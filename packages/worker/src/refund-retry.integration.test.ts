@@ -303,7 +303,6 @@ describe.skipIf(!url)('automatic refund retry job (PostgreSQL)', () => {
     });
     await repo.createSession(ctx, s.invoiceId, {
       id: 'cs-' + s.invoiceId,
-      url: 'https://checkout.test/unpaid',
       amountCents: 4200,
       paymentMethods: ['card'],
       expiresAt: null,

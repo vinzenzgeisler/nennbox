@@ -55,6 +55,7 @@ it('finds the persisted refund operation across pages after the provider idempot
     const provider = createStripePaymentProvider({
       secretKey: 'sk_test_fixture',
       webhookSecret: 'whsec_fixture',
+      publishableKey: ['pk', 'test', 'fixture'].join('_'),
       apiBaseUrl: 'http://127.0.0.1:' + port,
     });
     const request = {
@@ -105,6 +106,7 @@ describe('permanent Stripe refund errors', () => {
       return await createStripePaymentProvider({
         secretKey: 'sk_test_fixture',
         webhookSecret: 'whsec_fixture',
+        publishableKey: ['pk', 'test', 'fixture'].join('_'),
         apiBaseUrl: 'http://127.0.0.1:' + port,
       })
         .refund({

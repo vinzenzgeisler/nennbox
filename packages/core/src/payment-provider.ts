@@ -1,6 +1,10 @@
 import type { OrganizationId } from './context.js';
 
-export type OnlinePaymentMethod = 'card' | 'sepa_debit' | 'paypal' | 'klarna';
+/**
+ * Methods an organizer may restrict a checkout to. Without a restriction the
+ * provider's own configuration decides which methods the checkout offers.
+ */
+export type OnlinePaymentMethod = 'card' | 'paypal' | 'klarna';
 
 export interface CheckoutSessionRequest {
   readonly organizationId: OrganizationId;
@@ -9,17 +13,39 @@ export interface CheckoutSessionRequest {
   readonly amountCents: number;
   readonly currency: string;
   readonly description: string;
-  readonly successUrl: string;
-  readonly cancelUrl: string;
+  /** Where the payer returns to once the embedded checkout is finished. */
+  readonly returnUrl: string;
+  /** Restriction chosen by the organizer; empty leaves the choice to the provider. */
   readonly paymentMethods: readonly OnlinePaymentMethod[];
   readonly expiresAt?: string;
 }
 
+/**
+ * An embedded checkout: the browser mounts it with the provider's client
+ * library and `clientSecret`, which is only meant for the payer of this session.
+ */
 export interface CheckoutSession {
   readonly id: string;
-  readonly url: string;
+  readonly clientSecret: string;
   /** ISO instant after which the provider no longer accepts payment, when known. */
   readonly expiresAt?: string | null;
+}
+
+export interface CheckoutSessionResumeRequest {
+  readonly organizationId: OrganizationId;
+  readonly sessionId: string;
+}
+
+/**
+ * What the browser needs to mount a checkout. `accountId` names the provider
+ * account the session lives on when it is not the platform's own (Connect);
+ * Community leaves it out.
+ */
+export interface CheckoutClientConfig {
+  readonly publishableKey: string;
+  readonly accountId?: string;
+  /** Test keys move no real money; the office is told so. */
+  readonly mode: 'test' | 'live';
 }
 
 export interface CheckoutSessionExpiryRequest {
@@ -78,6 +104,18 @@ export interface PaymentProvider {
     request: CheckoutSessionRequest,
   ): Promise<CheckoutSession>;
   /**
+   * Returns the client secret of a checkout that is still open so the payer can
+   * continue it ("später bezahlen"); null when the session cannot be continued
+   * (finished, expired, or created by an older version without embedded mode).
+   */
+  resumeCheckoutSession(
+    request: CheckoutSessionResumeRequest,
+  ): Promise<{ readonly clientSecret: string } | null>;
+  /** Public browser-side configuration; resolved per organization like every other call. */
+  checkoutClientConfig(request: {
+    readonly organizationId: OrganizationId;
+  }): CheckoutClientConfig;
+  /**
    * Ends an unpaid checkout so its link stops working ("Zahlung abbrechen").
    * Resolves `completed` when the payer already paid it: such a session must
    * never be replaced, the payment is booked by its webhook instead.
@@ -100,7 +138,6 @@ export interface PaymentProvider {
 
 export interface PendingCheckoutSession {
   readonly id: string;
-  readonly url: string;
   /** Null for sessions created before the amount was stored. */
   readonly amountCents: number | null;
   /** Methods the session offers; null for sessions created before they were stored. */
@@ -113,6 +150,9 @@ export interface CheckoutInvoice {
   readonly organizationId: OrganizationId;
   readonly eventId: string;
   readonly eventSlug: string;
+  /** Online payment is switched on for the event. */
+  readonly onlineEnabled: boolean;
+  /** Organizer's restriction; empty means the provider decides which methods appear. */
   readonly paymentMethods: readonly OnlinePaymentMethod[];
   readonly totalCents: number;
   readonly paidCents: number;
@@ -148,7 +188,6 @@ export interface CheckoutRepository {
     invoiceId: string,
     session: {
       readonly id: string;
-      readonly url: string;
       readonly amountCents: number;
       readonly paymentMethods: readonly OnlinePaymentMethod[];
       readonly expiresAt: string | null;

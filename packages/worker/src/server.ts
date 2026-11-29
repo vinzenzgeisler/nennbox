@@ -50,20 +50,25 @@ console.info(
 );
 const stripeEnv = resolveStripeSecretFiles(env);
 if (
-  Boolean(stripeEnv.STRIPE_SECRET_KEY) !==
-  Boolean(stripeEnv.STRIPE_WEBHOOK_SECRET)
+  new Set([
+    Boolean(stripeEnv.STRIPE_SECRET_KEY),
+    Boolean(stripeEnv.STRIPE_WEBHOOK_SECRET),
+    Boolean(stripeEnv.STRIPE_PUBLISHABLE_KEY),
+  ]).size > 1
 )
   throw new Error(
-    'Invalid configuration variables: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET',
+    'Invalid configuration variables: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PUBLISHABLE_KEY',
   );
 // Single-account provider: Community only. Cloud supplies an account-aware provider.
 const paymentProvider =
   mode === 'community' &&
   stripeEnv.STRIPE_SECRET_KEY &&
-  stripeEnv.STRIPE_WEBHOOK_SECRET
+  stripeEnv.STRIPE_WEBHOOK_SECRET &&
+  stripeEnv.STRIPE_PUBLISHABLE_KEY
     ? createStripePaymentProvider({
         secretKey: stripeEnv.STRIPE_SECRET_KEY,
         webhookSecret: stripeEnv.STRIPE_WEBHOOK_SECRET,
+        publishableKey: stripeEnv.STRIPE_PUBLISHABLE_KEY,
         ...(stripeEnv.STRIPE_API_BASE_URL
           ? { apiBaseUrl: stripeEnv.STRIPE_API_BASE_URL }
           : {}),

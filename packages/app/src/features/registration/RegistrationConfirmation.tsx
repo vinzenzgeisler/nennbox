@@ -1,14 +1,14 @@
-import { Button } from '@nennbox/ui';
+import { EmbeddedCheckout } from '../payment/EmbeddedCheckout.js';
+import { startInvoiceCheckout } from '../payment/startInvoiceCheckout.js';
 import type { RegistrationModel } from './RegistrationModel.js';
-import type { RegistrationActions } from './RegistrationActions.js';
 
 export function RegistrationConfirmation({
   model,
-  actions,
+  organizationId,
   eventSlug,
 }: {
   model: RegistrationModel;
-  actions: RegistrationActions;
+  organizationId: string;
   eventSlug: string;
 }) {
   const { payload, t, locale, paymentInstructions } = model;
@@ -32,22 +32,19 @@ export function RegistrationConfirmation({
           ))}
         </ul>
       )}
-      {model.paymentError && (
-        <div role="alert">
-          <p>
-            {locale === 'de'
-              ? 'Zahlung nicht gestartet'
-              : 'Payment not started'}
-          </p>
-          <Button
-            type="button"
-            disabled={model.submitting}
-            onClick={() => void actions.retryPayment()}
-          >
-            {locale === 'de' ? 'Erneut versuchen' : 'Try again'}
-          </Button>
-        </div>
-      )}
+      {model.paymentChoice === 'online' &&
+        model.submissionResult?.invoiceId && (
+          <EmbeddedCheckout
+            configUrl={`/public/organizations/${encodeURIComponent(organizationId)}/payment-config`}
+            locale={locale}
+            startCheckout={() =>
+              startInvoiceCheckout(
+                organizationId,
+                model.submissionResult!.invoiceId!,
+              )
+            }
+          />
+        )}
       {paymentInstructions && (
         <section
           className="registration-payment-instructions"

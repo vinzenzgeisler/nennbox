@@ -9,6 +9,7 @@ import { EventPaymentSettings } from './EventPaymentSettings.js';
 vi.mock('../../auth.js', () => ({ adminFetch: vi.fn() }));
 
 let root: Root;
+let provider: { configured: boolean; mode: 'test' | 'live' | null };
 let container: HTMLDivElement;
 const json = (data: unknown, status = 200) =>
   Promise.resolve(
@@ -23,16 +24,23 @@ const button = (label: string) =>
   [...container.querySelectorAll('button')].find(
     (node) => node.textContent === label,
   )!;
+const onlineLabel = 'Online bezahlen anbieten (Stripe)';
+const option = (label: string) =>
+  [...container.querySelectorAll('label')]
+    .find((node) => node.textContent?.startsWith(label))!
+    .querySelector('input')!;
 const checkbox = (label: string) =>
   [...container.querySelectorAll('label')]
     .find((node) => node.textContent === label)!
     .querySelector('input')!;
 
 beforeEach(async () => {
+  provider = { configured: true, mode: 'live' };
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.mocked(adminFetch).mockImplementation(async (input, init) => {
     const url = String(input);
     if (init?.method === 'PUT') return json({});
+    if (url === '/admin/payments/provider') return json(provider);
     return url.includes('/events/')
       ? json({ config: {} })
       : json({ config: defaultRegistrationFormConfig });
@@ -63,17 +71,82 @@ describe('payment settings in the event setup', () => {
   });
 
   it('saves only the event override for the payments the organizer changed', async () => {
-    await act(async () => checkbox('Karte').click());
+    await act(async () => checkbox(onlineLabel).click());
+    await act(async () =>
+      option('Nur bestimmte Zahlungsarten anbieten').click(),
+    );
     await act(async () => button('Zahlungseinstellungen speichern').click());
     expect(puts()).toHaveLength(1);
     const [url, init] = puts()[0]!;
     expect(url).toBe('/admin/events/event-1/registration-form-config');
     expect(JSON.parse(String(init?.body))).toEqual({
-      payments: { onlineMethods: ['card'], bankTransfer: true },
+      payments: {
+        onlineEnabled: true,
+        onlineMethods: ['card'],
+        bankTransfer: true,
+      },
     });
     expect(container.textContent).toContain(
       'Zahlungseinstellungen gespeichert.',
     );
+  });
+
+  it('leaves the choice of methods to Stripe unless the organizer restricts them', async () => {
+    await act(async () => checkbox(onlineLabel).click());
+    expect(container.textContent).toContain('Stripe entscheidet (empfohlen)');
+    expect(container.textContent).toContain('Stripe-Dashboard');
+    await act(async () => button('Zahlungseinstellungen speichern').click());
+    expect(JSON.parse(String(puts()[0]![1]?.body))).toEqual({
+      payments: {
+        onlineEnabled: true,
+        onlineMethods: [],
+        bankTransfer: true,
+      },
+    });
+  });
+
+  it('does not offer SEPA direct debit any more', async () => {
+    await act(async () => checkbox(onlineLabel).click());
+    await act(async () =>
+      option('Nur bestimmte Zahlungsarten anbieten').click(),
+    );
+    expect(container.textContent).not.toMatch(/SEPA|Lastschrift/);
+    expect(
+      [
+        ...container.querySelectorAll(
+          '[aria-label="Erlaubte Zahlungsarten"] label',
+        ),
+      ].map((node) => node.textContent),
+    ).toEqual(['Karte', 'PayPal', 'Klarna']);
+  });
+
+  it('warns the organizer when online payment is on but the server has no Stripe keys', async () => {
+    provider = { configured: false, mode: null };
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await act(async () =>
+      root.render(<EventPaymentSettings eventId="event-1" />),
+    );
+    await act(async () => checkbox(onlineLabel).click());
+    expect(container.textContent).toContain(
+      'Stripe ist auf diesem Server nicht eingerichtet',
+    );
+    expect(container.textContent).toContain('STRIPE_PUBLISHABLE_KEY');
+  });
+
+  it('says so when the server runs Stripe in test mode', async () => {
+    provider = { configured: true, mode: 'test' };
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    await act(async () =>
+      root.render(<EventPaymentSettings eventId="event-1" />),
+    );
+    await act(async () => checkbox(onlineLabel).click());
+    expect(container.textContent).toContain('Stripe läuft im Testmodus');
+  });
+
+  it('shows no server warning while online payment is switched off', () => {
+    expect(container.textContent).not.toContain('nicht eingerichtet');
   });
 
   it('refuses to save an incomplete refund rule and says what is missing', async () => {

@@ -1,10 +1,16 @@
-import { AppCheckbox, AppSection } from '@nennbox/ui';
+import {
+  AppCheckbox,
+  AppNotice,
+  AppOptionCard,
+  AppOptionCards,
+  AppSection,
+} from '@nennbox/ui';
 import type { RegistrationFormConfig } from '@nennbox/contracts';
 import { RegistrationRefundSettings } from './RegistrationRefundSettings.js';
+import { usePaymentProvider } from './usePaymentProvider.js';
 
 const methods = [
   ['card', 'Karte'],
-  ['sepa_debit', 'SEPA-Lastschrift'],
   ['paypal', 'PayPal'],
   ['klarna', 'Klarna'],
 ] as const;
@@ -23,44 +29,90 @@ export function RegistrationPaymentSettings({
   onRefundProblem?: (problem: string | null) => void;
   showProblems?: boolean;
 }) {
+  const provider = usePaymentProvider();
+  const { onlineEnabled, onlineMethods } = config.payments;
+  const restricted = onlineMethods.length > 0;
+  const setPayments = (change: Partial<RegistrationFormConfig['payments']>) =>
+    updateConfig((current) => ({
+      ...current,
+      payments: { ...current.payments, ...change },
+    }));
   const toggleMethod = (
     method: (typeof methods)[number][0],
     enabled: boolean,
-  ) =>
-    updateConfig((current) => ({
-      ...current,
-      payments: {
-        ...current.payments,
-        onlineMethods: enabled
-          ? [...current.payments.onlineMethods, method]
-          : current.payments.onlineMethods.filter((item) => item !== method),
-      },
-    }));
+  ) => {
+    const next = enabled
+      ? [...onlineMethods, method]
+      : onlineMethods.filter((item) => item !== method);
+    // Unticking the last method would silently hand the choice back to Stripe.
+    if (next.length > 0) setPayments({ onlineMethods: next });
+  };
   return (
     <AppSection role="group" title="Zahlungsarten für diese Veranstaltung">
       <p>
         Überweisung bleibt zusätzlich verfügbar, wenn eine Bankverbindung
         hinterlegt ist.
       </p>
-      {methods.map(([method, label]) => (
-        <AppCheckbox
-          key={method}
-          label={label}
-          checked={config.payments.onlineMethods.includes(method)}
-          onChange={(event) => toggleMethod(method, event.target.checked)}
-        />
-      ))}
+      <AppCheckbox
+        label="Online bezahlen anbieten (Stripe)"
+        checked={onlineEnabled}
+        onChange={(event) =>
+          setPayments({ onlineEnabled: event.target.checked })
+        }
+      />
+      {onlineEnabled && provider && !provider.configured && (
+        <AppNotice
+          tone="warning"
+          title="Stripe ist auf diesem Server nicht eingerichtet"
+        >
+          Online-Zahlung ist eingeschaltet, aber der Server hat keine
+          Stripe-Schlüssel (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET und
+          STRIPE_PUBLISHABLE_KEY) oder keine CANONICAL_BASE_URL. Teilnehmende
+          sehen die Option erst, wenn der Betreiber sie hinterlegt hat.
+          Anleitung: docs/operations/stripe-payments.md.
+        </AppNotice>
+      )}
+      {onlineEnabled && provider?.configured && provider.mode === 'test' && (
+        <AppNotice tone="info" title="Stripe läuft im Testmodus">
+          Zahlungen mit Testkarten sind möglich und es wird kein echtes Geld
+          bewegt. Für den Echtbetrieb braucht der Server die Live-Schlüssel.
+        </AppNotice>
+      )}
+      {onlineEnabled && (
+        <AppOptionCards label="Welche Zahlungsarten bietet der Checkout an?">
+          <AppOptionCard
+            name="online-method-mode"
+            label="Stripe entscheidet (empfohlen)"
+            description="Es erscheinen die Zahlungsarten, die du im Stripe-Dashboard unter „Zahlungsmethoden“ aktiviert hast, passend zu Land, Betrag und Gerät (zum Beispiel Karte, Apple Pay, Google Pay, PayPal). Änderungen im Dashboard gelten sofort, ohne dass du hier etwas anpasst."
+            checked={!restricted}
+            onChange={() => setPayments({ onlineMethods: [] })}
+          />
+          <AppOptionCard
+            name="online-method-mode"
+            label="Nur bestimmte Zahlungsarten anbieten"
+            description="Der Checkout zeigt nur die gewählten Arten. Eine Art erscheint trotzdem nur, wenn sie auch im Stripe-Dashboard aktiviert ist."
+            checked={restricted}
+            onChange={() => setPayments({ onlineMethods: ['card'] })}
+          />
+        </AppOptionCards>
+      )}
+      {onlineEnabled && restricted && (
+        <div role="group" aria-label="Erlaubte Zahlungsarten">
+          {methods.map(([method, label]) => (
+            <AppCheckbox
+              key={method}
+              label={label}
+              checked={onlineMethods.includes(method)}
+              onChange={(event) => toggleMethod(method, event.target.checked)}
+            />
+          ))}
+        </div>
+      )}
       <AppCheckbox
         label="Überweisung anbieten"
         checked={config.payments.bankTransfer}
         onChange={(event) =>
-          updateConfig((current) => ({
-            ...current,
-            payments: {
-              ...current.payments,
-              bankTransfer: event.target.checked,
-            },
-          }))
+          setPayments({ bankTransfer: event.target.checked })
         }
       />
       <RegistrationRefundSettings

@@ -123,34 +123,16 @@ export function registerPaymentProviderRoutes(context: ApiRoutesContext): void {
         requestContext.organizationId !== c.req.param('organizationId')
       )
         return c.json({ error: 'Not found' }, 404);
-      const requested = z
-        .object({
-          paymentMethods: z
-            .array(z.enum(['card', 'sepa_debit', 'paypal', 'klarna']))
-            .min(1)
-            .max(4)
-            .optional(),
-        })
-        .strict()
-        .safeParse(await c.req.json().catch(() => ({})));
-      if (!requested.success)
-        return c.json({ error: 'Invalid payment methods' }, 400);
       const result = await createInvoiceCheckout(
         deps,
         requestContext,
         c.req.param('invoiceId'),
         (slug) => `/events/${encodeURIComponent(slug)}/register`,
-        {
-          methods: {
-            kind: 'configured',
-            ...(requested.data.paymentMethods
-              ? { requested: requested.data.paymentMethods }
-              : {}),
-          },
-          referenceInvoice: true,
-        },
+        { referenceInvoice: true },
       );
-      if (result.status === 201) return c.json({ url: result.url }, 201);
+      c.header('Cache-Control', 'private, no-store');
+      if (result.status === 201)
+        return c.json({ clientSecret: result.clientSecret }, 201);
       if (result.status === 400)
         return c.json({ error: 'Payment method unavailable' }, 400);
       if (result.status === 409)

@@ -393,6 +393,13 @@
       "when": 1795797853414,
       "tag": "0055_participant_memory_person_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795798853414,
+      "tag": "0056_payment_embedded_checkout",
+      "breakpoints": true
     }
   ]
 }

@@ -196,7 +196,6 @@ describe.skipIf(!url)('payment completion (PostgreSQL)', () => {
       for (const id of [`cs-${s.suffix}`, `cs-other-${s.suffix}`])
         await repo.createSession(s.ctx, s.invoice.id, {
           id,
-          url: `https://checkout.test/${id}`,
           amountCents: 4200,
           paymentMethods: ['card'],
           expiresAt: null,
@@ -360,26 +359,70 @@ describe.skipIf(!url)('payment completion (PostgreSQL)', () => {
 
   it('merges the organization default with the event override for the online methods', async () => {
     const { db, pool } = await createDatabase(url!);
-    const inherited = await seed(db, 'inherit', {
-      orgConfig: { payments: { onlineMethods: ['card', 'sepa_debit'] } },
-    });
-    const overridden = await seed(db, 'override', {
-      orgConfig: { payments: { onlineMethods: ['card', 'sepa_debit'] } },
-      eventConfig: { payments: { onlineMethods: ['card'] } },
-    });
-    const disabled = await seed(db, 'disabled', {
-      orgConfig: { payments: { onlineMethods: ['card'] } },
-      eventConfig: { payments: { onlineMethods: [] } },
-    });
+    const cases = {
+      inherited: {
+        orgConfig: {
+          payments: { onlineEnabled: true, onlineMethods: ['card', 'paypal'] },
+        },
+        expected: { onlineEnabled: true, paymentMethods: ['card', 'paypal'] },
+      },
+      overridden: {
+        orgConfig: {
+          payments: { onlineEnabled: true, onlineMethods: ['card', 'paypal'] },
+        },
+        eventConfig: {
+          payments: { onlineEnabled: true, onlineMethods: ['card'] },
+        },
+        expected: { onlineEnabled: true, paymentMethods: ['card'] },
+      },
+      // Enabled without a restriction: the provider's dashboard decides.
+      dashboard: {
+        orgConfig: { payments: { onlineEnabled: true, onlineMethods: [] } },
+        expected: { onlineEnabled: true, paymentMethods: [] },
+      },
+      disabled: {
+        orgConfig: {
+          payments: { onlineEnabled: true, onlineMethods: ['card'] },
+        },
+        eventConfig: {
+          payments: { onlineEnabled: false, onlineMethods: ['card'] },
+        },
+        expected: { onlineEnabled: false, paymentMethods: ['card'] },
+      },
+      // Settings saved before "enabled" existed: a method list implied it, and
+      // the dropped SEPA direct debit is ignored.
+      legacy: {
+        orgConfig: { payments: { onlineMethods: ['card', 'sepa_debit'] } },
+        expected: { onlineEnabled: true, paymentMethods: ['card'] },
+      },
+      legacyOverrideOff: {
+        orgConfig: { payments: { onlineMethods: ['card'] } },
+        eventConfig: { payments: { onlineMethods: [] } },
+        expected: { onlineEnabled: false, paymentMethods: [] },
+      },
+      legacySepaOnly: {
+        orgConfig: { payments: { onlineMethods: ['sepa_debit'] } },
+        expected: { onlineEnabled: false, paymentMethods: [] },
+      },
+    } as const;
+    const seeded: Record<string, Awaited<ReturnType<typeof seed>>> = {};
+    for (const [name, config] of Object.entries(cases))
+      seeded[name] = await seed(db, name.toLowerCase(), {
+        orgConfig: config.orgConfig,
+        ...('eventConfig' in config ? { eventConfig: config.eventConfig } : {}),
+      });
     try {
       const repo = createCheckoutRepository(db);
-      const methods = async (s: Awaited<ReturnType<typeof seed>>) =>
-        (await repo.get(s.ctx, s.invoice.id))?.paymentMethods;
-      expect(await methods(inherited)).toEqual(['card', 'sepa_debit']);
-      expect(await methods(overridden)).toEqual(['card']);
-      expect(await methods(disabled)).toEqual([]);
+      for (const [name, config] of Object.entries(cases)) {
+        const s = seeded[name]!;
+        const invoice = await repo.get(s.ctx, s.invoice.id);
+        expect({ name, ...invoice }, `settings case ${name}`).toMatchObject({
+          name,
+          ...config.expected,
+        });
+      }
     } finally {
-      await cleanup(db, inherited.org.id, overridden.org.id, disabled.org.id);
+      await cleanup(db, ...Object.values(seeded).map((s) => s.org.id));
       await pool.end();
     }
   });
@@ -414,7 +457,6 @@ describe.skipIf(!url)('payment completion (PostgreSQL)', () => {
       expect((await repo.get(s.ctx, s.invoice.id))?.pendingSession).toBeNull();
       await repo.createSession(s.ctx, s.invoice.id, {
         id: 'cs_old',
-        url: 'https://checkout.test/old',
         amountCents: 4200,
         paymentMethods: ['card'],
         expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
@@ -432,7 +474,6 @@ describe.skipIf(!url)('payment completion (PostgreSQL)', () => {
       // An expiry instant in the past hides a session the provider no longer accepts.
       await repo.createSession(s.ctx, s.invoice.id, {
         id: 'cs_stale',
-        url: 'https://checkout.test/stale',
         amountCents: 4200,
         paymentMethods: ['card'],
         expiresAt: new Date(Date.now() - 60_000).toISOString(),
@@ -452,6 +493,11 @@ describe.skipIf(!url)(
       createCheckoutSession: async () => {
         throw new Error('unused');
       },
+      resumeCheckoutSession: async () => null,
+      checkoutClientConfig: () => ({
+        publishableKey: 'pk_test_fixture',
+        mode: 'test' as const,
+      }),
       expireCheckoutSession: async () => 'expired' as const,
       verifyWebhook: async () => null,
       refund: async (request) => {
@@ -746,7 +792,6 @@ describe.skipIf(!url)('concurrent payment paths (PostgreSQL)', () => {
       for (const s of [first, second])
         await repo.createSession(s.ctx, s.invoice.id, {
           id: `cs-${s.suffix}`,
-          url: 'https://checkout.test/x',
           amountCents: 4200,
           paymentMethods: ['card'],
           expiresAt: null,
@@ -808,9 +853,8 @@ describe.skipIf(!url)('concurrent payment paths (PostgreSQL)', () => {
       const repo = createCheckoutRepository(db);
       const session = {
         id: `cs-${s.suffix}`,
-        url: 'https://checkout.test/same',
         amountCents: 4200,
-        paymentMethods: ['card', 'sepa_debit'] as ('card' | 'sepa_debit')[],
+        paymentMethods: ['card', 'paypal'] as ('card' | 'paypal')[],
         expiresAt: null,
       };
       await Promise.all([
@@ -821,7 +865,7 @@ describe.skipIf(!url)('concurrent payment paths (PostgreSQL)', () => {
       expect(open).toHaveLength(1);
       expect(open[0]).toMatchObject({
         amountCents: 4200,
-        paymentMethods: ['card', 'sepa_debit'],
+        paymentMethods: ['card', 'paypal'],
       });
     } finally {
       await cleanup(db, s.org.id);
@@ -1097,7 +1141,6 @@ describe.skipIf(!url)(
         const repo = createCheckoutRepository(db);
         await repo.createSession(s.ctx, s.invoice.id, {
           id: `cs-${s.suffix}`,
-          url: 'https://checkout.test/old',
           amountCents: 4200,
           paymentMethods: ['card'],
           expiresAt: new Date(Date.now() - 60000).toISOString(),

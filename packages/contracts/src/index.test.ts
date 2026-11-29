@@ -19,14 +19,64 @@ describe('registration brand contrast', () => {
         mergeRegistrationFormConfig(defaultRegistrationFormConfig, {}),
       ).payments,
     ).toEqual({
+      onlineEnabled: false,
       onlineMethods: [],
       bankTransfer: true,
     });
     expect(
       mergeRegistrationFormConfig(defaultRegistrationFormConfig, {
-        payments: { onlineMethods: ['card', 'paypal'], bankTransfer: false },
+        payments: {
+          onlineEnabled: true,
+          onlineMethods: ['card', 'paypal'],
+          bankTransfer: false,
+        },
       }).payments,
-    ).toEqual({ onlineMethods: ['card', 'paypal'], bankTransfer: false });
+    ).toEqual({
+      onlineEnabled: true,
+      onlineMethods: ['card', 'paypal'],
+      bankTransfer: false,
+    });
+  });
+  it('reads payment settings saved before "enabled" existed and drops SEPA direct debit', () => {
+    const read = (payments: unknown) =>
+      RegistrationFormConfigSchema.parse({
+        ...defaultRegistrationFormConfig,
+        payments,
+      }).payments;
+    // A method list used to imply that online payment is on.
+    expect(
+      read({ onlineMethods: ['card', 'sepa_debit'], bankTransfer: true }),
+    ).toEqual({
+      onlineEnabled: true,
+      onlineMethods: ['card'],
+      bankTransfer: true,
+    });
+    // Nothing but the dropped method left: online payment stays off.
+    expect(read({ onlineMethods: ['sepa_debit'], bankTransfer: true })).toEqual(
+      {
+        onlineEnabled: false,
+        onlineMethods: [],
+        bankTransfer: true,
+      },
+    );
+    expect(read({ onlineMethods: [], bankTransfer: true }).onlineEnabled).toBe(
+      false,
+    );
+    // An explicit choice is never overridden by the old implication.
+    expect(
+      read({
+        onlineEnabled: false,
+        onlineMethods: ['card'],
+        bankTransfer: true,
+      }).onlineEnabled,
+    ).toBe(false);
+    expect(() =>
+      read({
+        onlineEnabled: true,
+        onlineMethods: ['bitcoin'],
+        bankTransfer: true,
+      }),
+    ).toThrow();
   });
   it('validates localized custom-field schemas, unique keys and type-specific options', () => {
     const customFields = [

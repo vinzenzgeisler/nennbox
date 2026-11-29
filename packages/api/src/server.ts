@@ -29,11 +29,14 @@ const app = createProductApi({
   ...(config.CANONICAL_BASE_URL
     ? { paymentReturnOrigin: staticCanonicalOrigin(config.CANONICAL_BASE_URL) }
     : {}),
-  ...(config.STRIPE_SECRET_KEY && config.STRIPE_WEBHOOK_SECRET
+  ...(config.STRIPE_SECRET_KEY &&
+  config.STRIPE_WEBHOOK_SECRET &&
+  config.STRIPE_PUBLISHABLE_KEY
     ? {
         paymentProvider: createStripePaymentProvider({
           secretKey: config.STRIPE_SECRET_KEY,
           webhookSecret: config.STRIPE_WEBHOOK_SECRET,
+          publishableKey: config.STRIPE_PUBLISHABLE_KEY,
           ...(config.STRIPE_API_BASE_URL
             ? { apiBaseUrl: config.STRIPE_API_BASE_URL }
             : {}),

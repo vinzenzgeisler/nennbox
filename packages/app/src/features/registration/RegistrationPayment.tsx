@@ -3,7 +3,6 @@ import type { RegistrationModel } from './RegistrationModel.js';
 
 const paymentLabels: Record<string, string> = {
   card: 'VISA · MC',
-  sepa_debit: 'SEPA',
   paypal: 'PayPal',
   klarna: 'Klarna',
 };
@@ -13,9 +12,11 @@ export function RegistrationPayment({ model }: { model: RegistrationModel }) {
     model;
   const de = locale === 'de';
   const paymentConfig = payload.registrationFormConfig.payments;
-  const onlineMethods = payload.onlinePaymentAvailable
-    ? paymentConfig.onlineMethods
-    : [];
+  const onlineAvailable =
+    payload.onlinePaymentAvailable === true && paymentConfig.onlineEnabled;
+  // Only an organizer's restriction can be named here; otherwise the payment
+  // provider decides and the checkout itself lists the methods.
+  const onlineMethods = onlineAvailable ? paymentConfig.onlineMethods : [];
   const bankTransferAvailable =
     paymentConfig.bankTransfer && payload.bankTransferAvailable === true;
   const amount =
@@ -41,7 +42,7 @@ export function RegistrationPayment({ model }: { model: RegistrationModel }) {
         role="radiogroup"
         aria-label={de ? 'Zahlungsart' : 'Payment method'}
       >
-        {onlineMethods.length > 0 && (
+        {onlineAvailable && (
           <Radio
             name="payment-choice"
             value="online"
@@ -67,13 +68,21 @@ export function RegistrationPayment({ model }: { model: RegistrationModel }) {
           label={de ? 'Später bezahlen' : 'Pay later'}
         />
       </div>
-      {paymentChoice === 'online' && onlineMethods.length > 0 && (
+      {paymentChoice === 'online' && onlineAvailable && (
         <p className="registration-payment-methods">
+          {onlineMethods.length === 0 && (
+            <span>
+              {de
+                ? 'Nach dem Absenden wählst du die Zahlungsart im sicheren Zahlungsfenster.'
+                : 'After submitting you choose the payment method in the secure payment window.'}
+            </span>
+          )}
           <span
             className="registration-payment-badges"
             aria-label={
               de ? 'Verfügbare Zahlungsarten' : 'Available payment methods'
             }
+            hidden={onlineMethods.length === 0}
           >
             {onlineMethods.map((method) => (
               <span className="registration-payment-badge" key={method}>

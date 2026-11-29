@@ -35,7 +35,9 @@ async function seed(db: Database, suffix: string) {
       timezone: 'UTC',
       locale: 'de',
       currency: 'EUR',
-      registrationFormConfig: { payments: { onlineMethods: ['card'] } },
+      registrationFormConfig: {
+        payments: { onlineEnabled: true, onlineMethods: ['card'] },
+      },
     })
     .returning();
   const [event] = await db
@@ -141,7 +143,7 @@ describe.skipIf(!databaseUrl)(
           await providerReleased;
           return {
             id: `cs-${suffix}-${number}`,
-            url: `https://checkout.test/${suffix}/${number}`,
+            clientSecret: `secret-${suffix}-${number}`,
           };
         },
       );
@@ -161,6 +163,13 @@ describe.skipIf(!databaseUrl)(
         });
         const provider: PaymentProvider = {
           createCheckoutSession: createSession,
+          resumeCheckoutSession: async ({ sessionId }) => ({
+            clientSecret: `secret-${sessionId}`,
+          }),
+          checkoutClientConfig: () => ({
+            publishableKey: 'pk_test_fixture',
+            mode: 'test' as const,
+          }),
           expireCheckoutSession: expireSession,
           verifyWebhook: async () => null,
           refund: async () => {
@@ -224,8 +233,16 @@ describe.skipIf(!databaseUrl)(
         expect.soft(createSession).toHaveBeenCalledTimes(1);
         expect.soft(stored).toHaveLength(1);
         expect.soft(results).toEqual([
-          { status: 201, url: `https://checkout.test/${suffix}/1` },
-          { status: 201, url: `https://checkout.test/${suffix}/1` },
+          {
+            status: 201,
+            sessionId: `cs-${suffix}-1`,
+            clientSecret: `secret-${suffix}-1`,
+          },
+          {
+            status: 201,
+            sessionId: `cs-${suffix}-1`,
+            clientSecret: `secret-${suffix}-1`,
+          },
         ]);
         expect.soft(stored[0]).toMatchObject({
           providerSessionId: `cs-${suffix}-1`,

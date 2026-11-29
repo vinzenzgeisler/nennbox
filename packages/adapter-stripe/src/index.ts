@@ -3,16 +3,29 @@ import { createHash } from 'node:crypto';
 import { RefundRejectedError } from '@nennbox/core';
 import Stripe from 'stripe';
 import type {
+  CheckoutClientConfig,
   CheckoutSessionExpiryRequest,
   CheckoutSessionRequest,
+  CheckoutSessionResumeRequest,
   PaymentProvider,
   PaymentProviderEvent,
   PaymentRefundRequest,
 } from '@nennbox/core';
 
+/**
+ * The Stripe API version every request and the webhook payloads are written
+ * against. It equals the version the installed SDK ships with and is pinned on
+ * purpose: the type only accepts the SDK's own version, so updating the SDK
+ * fails the type check until this constant (and docs/architecture/payments.md)
+ * is reviewed together with the SDK changelog.
+ */
+export const STRIPE_API_VERSION: Stripe.LatestApiVersion = '2026-08-26.dahlia';
+
 export interface StripePaymentProviderOptions {
   readonly secretKey: string;
   readonly webhookSecret: string;
+  /** Publishable key for the browser (`pk_test_…` / `pk_live_…`); never a secret. */
+  readonly publishableKey: string;
   /** Optional local stripe-mock endpoint; never set in production. */
   readonly apiBaseUrl?: string;
 }
@@ -28,21 +41,29 @@ export function createStripePaymentProvider(
   const base = options.apiBaseUrl ? new URL(options.apiBaseUrl) : null;
   if (base && !['http:', 'https:'].includes(base.protocol))
     throw new Error('Invalid Stripe API base URL');
-  const stripe = new Stripe(
-    options.secretKey,
-    base
+  if (!/^pk_(test|live)_/.test(options.publishableKey))
+    throw new Error('Invalid Stripe publishable key');
+  const stripe = new Stripe(options.secretKey, {
+    apiVersion: STRIPE_API_VERSION,
+    ...(base
       ? {
           host: base.hostname,
           port: base.port || (base.protocol === 'https:' ? 443 : 80),
           protocol: base.protocol.slice(0, -1) as 'http' | 'https',
         }
-      : {},
-  );
+      : {}),
+  });
+  const clientConfig: CheckoutClientConfig = {
+    publishableKey: options.publishableKey,
+    mode: options.publishableKey.startsWith('pk_live_') ? 'live' : 'test',
+  };
   return {
     async createCheckoutSession(request: CheckoutSessionRequest) {
       const session = await stripe.checkout.sessions.create(
         {
           mode: 'payment',
+          ui_mode: 'embedded_page',
+          return_url: request.returnUrl,
           ...(request.expiresAt
             ? {
                 expires_at: Math.max(
@@ -51,8 +72,6 @@ export function createStripePaymentProvider(
                 ),
               }
             : {}),
-          success_url: request.successUrl,
-          cancel_url: request.cancelUrl,
           client_reference_id: request.invoiceId,
           metadata: {
             organizationId: request.organizationId,
@@ -68,21 +87,34 @@ export function createStripePaymentProvider(
               },
             },
           ],
+          // Without a restriction by the organizer no list is sent and the
+          // methods enabled in the Stripe dashboard decide (dynamic payment methods).
           ...(request.paymentMethods.length > 0
             ? { payment_method_types: [...request.paymentMethods] }
             : {}),
         },
         { idempotencyKey: request.idempotencyKey },
       );
-      if (!session.url) throw new Error('Stripe did not return a checkout URL');
+      if (!session.client_secret)
+        throw new Error('Stripe did not return a checkout client secret');
       return {
         id: session.id,
-        url: session.url,
+        clientSecret: session.client_secret,
         expiresAt: session.expires_at
           ? new Date(session.expires_at * 1000).toISOString()
           : null,
       };
     },
+    async resumeCheckoutSession(request: CheckoutSessionResumeRequest) {
+      const session = await stripe.checkout.sessions.retrieve(
+        request.sessionId,
+      );
+      // Sessions of earlier versions were hosted pages: they have no client secret.
+      return session.status === 'open' && session.client_secret
+        ? { clientSecret: session.client_secret }
+        : null;
+    },
+    checkoutClientConfig: () => clientConfig,
     async expireCheckoutSession(request: CheckoutSessionExpiryRequest) {
       try {
         await stripe.checkout.sessions.expire(request.sessionId);
@@ -114,8 +146,9 @@ export function createStripePaymentProvider(
         event.type === 'checkout.session.async_payment_succeeded'
       ) {
         const session = event.data.object;
-        // SEPA debit completes the checkout first and confirms the money later
-        // (async_payment_succeeded or _failed); nothing to apply until then.
+        // Asynchronous methods (enabled in the Stripe dashboard) complete the
+        // checkout first and confirm the money later (async_payment_succeeded
+        // or _failed); nothing to apply until then.
         if (session.payment_status !== 'paid') return null;
         const metadata = session.metadata;
         if (
@@ -232,10 +265,14 @@ const permanentRefundErrors: ReadonlySet<string> = new Set([
   'payment_intent_unexpected_state',
 ]);
 
-const secretNames = ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] as const;
+const secretNames = [
+  'STRIPE_SECRET_KEY',
+  'STRIPE_WEBHOOK_SECRET',
+  'STRIPE_PUBLISHABLE_KEY',
+] as const;
 
 /**
- * Stripe secrets come from the environment or, when `<NAME>_FILE` is set, from
+ * Stripe keys come from the environment or, when `<NAME>_FILE` is set, from
  * that file (Docker/systemd secrets), so they never need to sit in a unit file
  * or in the database. Both forms for one secret, an unreadable file and an empty
  * file are configuration errors; none of them silently disables online payment.

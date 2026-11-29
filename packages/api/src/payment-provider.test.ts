@@ -27,7 +27,7 @@ function makeApp(
 ) {
   const createCheckoutSession = vi.fn(async () => ({
     id: 'cs_1',
-    url: 'https://checkout.stripe.test/cs_1',
+    clientSecret: 'cs_1_secret',
   }));
   const applyProviderEvent = vi.fn(async () => applied);
   const warn = vi.fn();
@@ -38,6 +38,11 @@ function makeApp(
   const paymentProvider: PaymentProvider = {
     createCheckoutSession,
     verifyWebhook,
+    resumeCheckoutSession: async () => null,
+    checkoutClientConfig: () => ({
+      publishableKey: 'pk_test_fixture',
+      mode: 'test' as const,
+    }),
     expireCheckoutSession: async () => 'expired' as const,
     refund: async () => ({ id: 're_1' }),
   };
@@ -53,6 +58,7 @@ function makeApp(
           ctx.organizationId === organizationId(organization)
             ? {
                 id: invoiceId,
+                onlineEnabled: true,
                 paymentMethods: ['card'],
                 organizationId: organizationId(organization),
                 eventId: 'event-id',
@@ -73,6 +79,7 @@ function makeApp(
         applyProviderEvent,
       },
       logger: { info() {}, warn, error() {} },
+      ...member,
     }),
   );
   return {
@@ -98,16 +105,14 @@ describe('payment provider routes', () => {
       },
     );
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({
-      url: 'https://checkout.stripe.test/cs_1',
-    });
+    expect(await response.json()).toEqual({ clientSecret: 'cs_1_secret' });
     expect(createCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: organization,
         invoiceId,
         amountCents: 4200,
-        successUrl: `https://nennbox.example.test/events/sommer-rallye/register?payment=success&invoice=${invoiceId}`,
-        cancelUrl: `https://nennbox.example.test/events/sommer-rallye/register?payment=cancelled&invoice=${invoiceId}`,
+        returnUrl: `https://nennbox.example.test/events/sommer-rallye/register?payment=return&invoice=${invoiceId}`,
+        paymentMethods: ['card'],
       }),
     );
   });
@@ -225,7 +230,7 @@ describe('payment provider routes', () => {
     );
   });
 
-  it('rejects a payment method the event did not enable', async () => {
+  it('ignores payment methods named by the payer; the event setting decides', async () => {
     const { app, createCheckoutSession } = makeApp();
     const response = await app.request(
       `/public/organizations/${organization}/invoices/${invoiceId}/checkout`,
@@ -235,7 +240,84 @@ describe('payment provider routes', () => {
         body: JSON.stringify({ paymentMethods: ['klarna'] }),
       },
     );
-    expect(response.status).toBe(400);
-    expect(createCheckoutSession).not.toHaveBeenCalled();
+    expect(response.status).toBe(201);
+    expect(createCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentMethods: ['card'] }),
+    );
+  });
+});
+
+const member = {
+  authenticator: {
+    authenticate: async () => ({ issuer: 'test', subject: 'user' }),
+  },
+  memberships: { resolvePermissions: async () => new Set(['event:read']) },
+};
+
+describe('payment client routes', () => {
+  const withoutProvider = () =>
+    createApp(
+      testDeps({
+        config: { deploymentMode: 'community', organizationId: organization },
+        organizations: { getById: async () => null, update: async () => null },
+        events: {
+          listByOrganization: async () => [],
+          getById: async () => null,
+        },
+        ...member,
+      }),
+    );
+
+  it('hands the browser the publishable key for the embedded checkout, and nothing else', async () => {
+    const { app } = makeApp();
+    const response = await app.request(
+      `/public/organizations/${organization}/payment-config`,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toContain('no-store');
+    expect(await response.json()).toEqual({
+      publishableKey: 'pk_test_fixture',
+    });
+  });
+
+  it('answers 503 for the browser configuration when the server has no provider, and 404 for another tenant', async () => {
+    expect(
+      (
+        await withoutProvider().request(
+          `/public/organizations/${organization}/payment-config`,
+        )
+      ).status,
+    ).toBe(503);
+    const { app } = makeApp();
+    expect(
+      (
+        await app.request(
+          '/public/organizations/cccccccc-cccc-4ccc-8ccc-cccccccccccc/payment-config',
+        )
+      ).status,
+    ).toBe(404);
+  });
+
+  it('reports the invoice state the ledger holds for the returning payer', async () => {
+    const { app } = makeApp();
+    const response = await app.request(
+      `/public/organizations/${organization}/invoices/${invoiceId}/payment-status`,
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      status: 'open',
+      totalCents: 4200,
+      paidCents: 0,
+      currency: 'EUR',
+      checkoutOpen: false,
+    });
+  });
+
+  it('tells the office whether the server can take online payments, and in which mode', async () => {
+    const { app } = makeApp();
+    const configured = await app.request('/admin/payments/provider');
+    expect(await configured.json()).toEqual({ configured: true, mode: 'test' });
+    const missing = await withoutProvider().request('/admin/payments/provider');
+    expect(await missing.json()).toEqual({ configured: false, mode: null });
   });
 });

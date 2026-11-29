@@ -32,11 +32,25 @@ export function registerDriverPortalPaymentRoute(
       view.payment.invoiceId,
       (slug) => `/events/${encodeURIComponent(slug)}/my-entry`,
     );
-    if (result.status === 201) return c.json({ url: result.url }, 201);
+    if (result.status === 201)
+      return c.json({ clientSecret: result.clientSecret }, 201);
     if (result.status === 409) return c.json({ error: 'Payment pending' }, 409);
     return result.status === 404
       ? c.json({ error: 'Not found' }, 404)
       : c.json({ error: 'Unavailable' }, 503);
+  });
+  // Publishable key for the embedded checkout; the tenant comes from the portal session.
+  app.get('/public/driver-portal/payment/config', async (c) => {
+    c.header('Cache-Control', 'private, no-store');
+    const current = await access(c.req.raw);
+    if (!current) return c.json({ error: 'Not found' }, 404);
+    if (!deps.paymentProvider || !onlinePaymentConfigured(deps))
+      return c.json({ error: 'Unavailable' }, 503);
+    const { publishableKey, accountId } =
+      deps.paymentProvider.checkoutClientConfig({
+        organizationId: current.context.organizationId,
+      });
+    return c.json({ publishableKey, ...(accountId ? { accountId } : {}) });
   });
   app.post('/public/driver-portal/payment/cancel', async (c) => {
     c.header('Cache-Control', 'private, no-store');
