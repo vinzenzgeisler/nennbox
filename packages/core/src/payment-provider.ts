@@ -294,6 +294,16 @@ export interface PaymentRefundRepository {
     key: string,
     run: () => Promise<T>,
   ): Promise<T | null>;
+  /**
+   * Keeps the provider's refund id on a reservation as soon as the provider
+   * executed it, before the ledger booking. If the booking then fails, the
+   * office can see which refund exists at the provider and still has to be booked.
+   */
+  noteProviderRefund?(
+    ctx: import('./context.js').RequestContext,
+    key: string,
+    providerRefundId: string,
+  ): Promise<void>;
   /** Release only a provider-confirmed rejected operation, never an ambiguous failure. */
   rejectReservation?(
     ctx: import('./context.js').RequestContext,

@@ -60,6 +60,19 @@ export function createPaymentRefundRepository(
       };
     },
     rejectReservation: (ctx, key) => rejectReservation(db, ctx, key),
+    noteProviderRefund: async (ctx, key, providerRefundId) => {
+      await db
+        .update(paymentRefundReservations)
+        .set({ providerRefundId, updatedAt: new Date() })
+        .where(
+          and(
+            eq(paymentRefundReservations.organizationId, ctx.organizationId),
+            eq(paymentRefundReservations.idempotencyKey, key),
+            eq(paymentRefundReservations.status, 'reserved'),
+            sql`${paymentRefundReservations.providerRefundId} is null`,
+          ),
+        );
+    },
     recordFailedAttempt: (ctx, key, errorCode) =>
       recordFailedRefundAttempt(db, ctx, key, errorCode),
     abandonReservation: (ctx, request) =>

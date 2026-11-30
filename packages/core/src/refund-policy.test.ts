@@ -288,6 +288,21 @@ describe('settling a cancellation refund', () => {
     });
   });
 
+  it('keeps the provider refund id before booking, so a rejected booking can be finished later', async () => {
+    const s = setup({ ledger: null });
+    const noteProviderRefund = vi.fn(async () => {});
+    const refunds = { ...s.refunds, noteProviderRefund };
+    expect(
+      await settleCancellationRefund(ctx, 'invoice-1', { ...s, refunds }),
+    ).toMatchObject({ failure: 'ledger_rejected' });
+    expect(noteProviderRefund).toHaveBeenCalledTimes(1);
+    expect(noteProviderRefund).toHaveBeenCalledWith(
+      ctx,
+      'auto-refund:intent-1:pi_1',
+      expect.stringMatching(/^re_/),
+    );
+  });
+
   it('skips without calling the provider when the rule gives nothing back', async () => {
     const s = setup();
     s.intents.claim = vi.fn(async () => ({

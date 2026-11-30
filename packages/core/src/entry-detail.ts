@@ -87,6 +87,8 @@ export interface AdminEntryInvoice {
     key: string;
     providerPaymentId: string;
     amountCents: number;
+    /** The refund exists at the provider but is not in the ledger yet. */
+    providerRefundId?: string | null;
   }>;
 }
 

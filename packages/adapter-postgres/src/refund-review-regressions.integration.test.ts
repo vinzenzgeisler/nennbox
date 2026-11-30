@@ -886,6 +886,7 @@ describe.skipIf(!url)(
             key: reservation!.idempotencyKey,
             providerPaymentId: piOf(s),
             amountCents: 4200,
+            providerRefundId: null,
           },
         ]);
         expect(
@@ -952,6 +953,74 @@ describe.skipIf(!url)(
         ).toMatchObject({
           status: 'reserved',
         });
+      } finally {
+        await cleanup(db, s.org.id);
+        await pool.end();
+      }
+    });
+    it('keeps the id of a refund the provider executed but the ledger did not book, and shows it to the office', async () => {
+      const { db, pool } = await createDatabase(url!);
+      const s = await seed(db, 'noted', { orgConfig: cfg(100) });
+      try {
+        await createCheckoutRepository(db).applyProviderEvent(paid(s));
+        const refunds = createPaymentRefundRepository(db);
+        const reservation = await refunds.reserve(
+          s.ctx,
+          manual(s, piOf(s), 2100),
+        );
+        if (reservation.status !== 'reserved')
+          throw new Error('expected a reservation');
+        await refunds.noteProviderRefund!(
+          s.ctx,
+          reservation.idempotencyKey,
+          `re_noted_${s.suffix}`,
+        );
+        // A later note never overwrites the first one.
+        await refunds.noteProviderRefund!(
+          s.ctx,
+          reservation.idempotencyKey,
+          're_other',
+        );
+        const [stored] = await db
+          .select()
+          .from(paymentRefundReservations)
+          .where(eq(paymentRefundReservations.invoiceId, s.invoice.id));
+        expect(stored).toMatchObject({
+          status: 'reserved',
+          providerRefundId: `re_noted_${s.suffix}`,
+        });
+        // Fresh: the booking is probably just running, nothing to show yet.
+        const summary = async () =>
+          (await loadInvoiceSummaries(db, s.ctx, [s.group.id])).get(s.group.id)
+            ?.stuckRefunds;
+        expect(await summary()).toEqual([]);
+        await db
+          .update(paymentRefundReservations)
+          .set({ updatedAt: sql`now() - interval '10 minutes'` })
+          .where(eq(paymentRefundReservations.invoiceId, s.invoice.id));
+        expect(await summary()).toEqual([
+          {
+            key: reservation.idempotencyKey,
+            providerPaymentId: piOf(s),
+            amountCents: 2100,
+            providerRefundId: `re_noted_${s.suffix}`,
+          },
+        ]);
+        // Booking it completes the reservation and it disappears from the list.
+        expect(
+          await refunds.recordRefund(s.ctx, {
+            invoiceId: s.invoice.id,
+            providerPaymentId: piOf(s),
+            refundableCents: 4200,
+            currency: 'EUR',
+            amountCents: 2100,
+            providerRefundId: `re_noted_${s.suffix}`,
+            actor: 'office',
+            reason: 'Nachgebucht',
+            reservationKey: reservation.idempotencyKey,
+          }),
+        ).toBe('recorded');
+        expect(await summary()).toEqual([]);
       } finally {
         await cleanup(db, s.org.id);
         await pool.end();

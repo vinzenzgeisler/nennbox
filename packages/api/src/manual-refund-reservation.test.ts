@@ -17,7 +17,10 @@ function setup(reservation: RefundReservation) {
     async (_ctx, _key, run) => run(),
   );
   const rejectReservation = vi.fn(async () => {});
-  const recordRefund = vi.fn(async () => 'recorded' as const);
+  const recordRefund = vi.fn<PaymentRefundRepository['recordRefund']>(
+    async () => 'recorded' as const,
+  );
+  const noteProviderRefund = vi.fn(async () => {});
   const app = createApp(
     testDeps({
       config: { deploymentMode: 'community', organizationId: org },
@@ -37,6 +40,7 @@ function setup(reservation: RefundReservation) {
         rejectReservation,
         reserve,
         recordRefund,
+        noteProviderRefund,
         getRefundable: async () => ({
           invoiceId: 'invoice-1',
           providerPaymentId: 'pi_1',
@@ -63,12 +67,40 @@ function setup(reservation: RefundReservation) {
     reserve,
     refund,
     recordRefund,
+    noteProviderRefund,
     rejectReservation,
     withExecution,
   };
 }
 
 describe('manual refund reservation boundary', () => {
+  it('keeps the provider refund id and reports it when the ledger refuses the booking', async () => {
+    const s = setup({
+      status: 'reserved',
+      invoiceId: 'invoice-1',
+      providerPaymentId: 'pi_1',
+      idempotencyKey: key,
+      amountCents: 2100,
+      currency: 'EUR',
+    });
+    s.recordRefund.mockResolvedValueOnce(null);
+    const response = await s.request();
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: 'Refund could not be recorded',
+      providerRefundId: 're_1',
+    });
+    expect(s.noteProviderRefund).toHaveBeenCalledWith(
+      expect.anything(),
+      key,
+      're_1',
+    );
+    // The id is stored before the booking is attempted.
+    expect(s.noteProviderRefund.mock.invocationCallOrder[0]!).toBeLessThan(
+      s.recordRefund.mock.invocationCallOrder[0]!,
+    );
+  });
+
   it('refuses a stale reserved snapshot when the execution claim is lost', async () => {
     const s = setup({
       status: 'reserved',

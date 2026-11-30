@@ -154,7 +154,11 @@ export function EntryDocumentsSection({
       )}
       {invoice?.stuckRefunds?.map((stuck) => (
         <DetailNote key={stuck.key}>
-          {stuckRefundText(stuck.amountCents, invoice.currency)}{' '}
+          {stuckRefundText(
+            stuck.amountCents,
+            invoice.currency,
+            stuck.providerRefundId,
+          )}{' '}
           {canPay && onReconcileRefund && (
             <Button
               variant="text"

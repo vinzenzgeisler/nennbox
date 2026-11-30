@@ -46,6 +46,7 @@ export const AdminEntryInvoiceSchema = z
             key: z.string(),
             providerPaymentId: z.string(),
             amountCents: z.number().int().positive(),
+            providerRefundId: z.string().nullable().optional(),
           })
           .strict(),
       )
