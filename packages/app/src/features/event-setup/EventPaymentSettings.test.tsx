@@ -105,6 +105,28 @@ describe('payment settings in the event setup', () => {
     });
   });
 
+  it('lets the organizer set how long an opened online payment stays payable', async () => {
+    await act(async () => checkbox(onlineLabel).click());
+    const field = container.querySelector<HTMLInputElement>(
+      'input[inputmode="numeric"]',
+    )!;
+    const type = async (value: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          'value',
+        )!.set!.call(field, value);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    await type('10');
+    expect(container.textContent).toContain('von 30 bis 1440');
+    await type('90');
+    await act(async () => button('Zahlungseinstellungen speichern').click());
+    expect(
+      JSON.parse(String(puts()[0]![1]?.body)).payments.checkoutLifetimeMinutes,
+    ).toBe(90);
+  });
+
   it('does not offer SEPA direct debit any more', async () => {
     await act(async () => checkbox(onlineLabel).click());
     await act(async () =>

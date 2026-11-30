@@ -7,6 +7,7 @@ import {
 } from '@nennbox/ui';
 import type { RegistrationFormConfig } from '@nennbox/contracts';
 import { RegistrationRefundSettings } from './RegistrationRefundSettings.js';
+import { CheckoutLifetimeField } from './CheckoutLifetimeField.js';
 import { usePaymentProvider } from './usePaymentProvider.js';
 
 const methods = [
@@ -14,6 +15,17 @@ const methods = [
   ['paypal', 'PayPal'],
   ['klarna', 'Klarna'],
 ] as const;
+
+/** The payment settings with the checkout lifetime set, or removed to fall back to the default. */
+function withCheckoutLifetime(
+  payments: RegistrationFormConfig['payments'],
+  minutes: number | undefined,
+): RegistrationFormConfig['payments'] {
+  const next = { ...payments };
+  if (minutes === undefined) delete next.checkoutLifetimeMinutes;
+  else next.checkoutLifetimeMinutes = minutes;
+  return next;
+}
 
 export function RegistrationPaymentSettings({
   config,
@@ -69,7 +81,7 @@ export function RegistrationPaymentSettings({
           Stripe-Schlüssel (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET und
           STRIPE_PUBLISHABLE_KEY) oder keine CANONICAL_BASE_URL. Teilnehmende
           sehen die Option erst, wenn der Betreiber sie hinterlegt hat.
-          Anleitung: docs/operations/stripe-payments.md.
+          Anleitung: docs/self-hosting/stripe-payments.md.
         </AppNotice>
       )}
       {onlineEnabled && provider?.configured && provider.mode === 'test' && (
@@ -107,6 +119,17 @@ export function RegistrationPaymentSettings({
             />
           ))}
         </div>
+      )}
+      {onlineEnabled && (
+        <CheckoutLifetimeField
+          value={config.payments.checkoutLifetimeMinutes}
+          onChange={(minutes) =>
+            updateConfig((current) => ({
+              ...current,
+              payments: withCheckoutLifetime(current.payments, minutes),
+            }))
+          }
+        />
       )}
       <AppCheckbox
         label="Überweisung anbieten"
