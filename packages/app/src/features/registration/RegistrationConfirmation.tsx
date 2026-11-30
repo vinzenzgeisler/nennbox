@@ -34,16 +34,24 @@ export function RegistrationConfirmation({
       )}
       {model.paymentChoice === 'online' &&
         model.submissionResult?.invoiceId && (
-          <EmbeddedCheckout
-            configUrl={`/public/organizations/${encodeURIComponent(organizationId)}/payment-config`}
-            locale={locale}
-            startCheckout={() =>
-              startInvoiceCheckout(
-                organizationId,
-                model.submissionResult!.invoiceId!,
-              )
-            }
-          />
+          <section
+            className="registration-payment-return"
+            aria-labelledby="registration-pay-online"
+          >
+            <h3 id="registration-pay-online">
+              {locale === 'de' ? 'Jetzt bezahlen' : 'Pay now'}
+            </h3>
+            <EmbeddedCheckout
+              configUrl={`/public/organizations/${encodeURIComponent(organizationId)}/payment-config`}
+              locale={locale}
+              startCheckout={() =>
+                startInvoiceCheckout(
+                  organizationId,
+                  model.submissionResult!.invoiceId!,
+                )
+              }
+            />
+          </section>
         )}
       {paymentInstructions && (
         <section

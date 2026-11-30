@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { RegistrationConfirmation } from './RegistrationConfirmation.js';
 import type { RegistrationDraft } from '@nennbox/contracts';
 import { PaymentReturn } from './PaymentReturn.js';
@@ -46,36 +47,39 @@ export function Registration({
   const paymentReturn = new URLSearchParams(window.location.search).get(
     'payment',
   );
+  // Confirmation and payment return share the form's header and layout.
+  const framed = (content: ReactNode) => (
+    <section className="registration" style={registrationBrandStyle(model)}>
+      <RegistrationHeader
+        model={model}
+        organizationId={organizationId}
+        eventSlug={eventSlug}
+      />
+      <main className="registration-container">{content}</main>
+    </section>
+  );
   if (
     paymentReturn === 'return' ||
     paymentReturn === 'success' ||
     paymentReturn === 'cancelled'
   )
-    return (
-      <section className="registration" style={registrationBrandStyle(model)}>
-        <RegistrationHeader
-          model={model}
-          organizationId={organizationId}
-          eventSlug={eventSlug}
-        />
-        <main className="registration-container">
-          <PaymentReturn
-            organizationId={organizationId}
-            eventSlug={eventSlug}
-            locale={locale}
-          />
-        </main>
-      </section>
+    return framed(
+      <PaymentReturn
+        organizationId={organizationId}
+        eventSlug={eventSlug}
+        locale={locale}
+      />,
     );
-  const actions = createRegistrationActions(model, organizationId, eventSlug);
   if (submitted)
-    return (
+    return framed(
       <RegistrationConfirmation
         model={model}
         organizationId={organizationId}
         eventSlug={eventSlug}
-      />
+      />,
     );
+
+  const actions = createRegistrationActions(model, organizationId, eventSlug);
 
   if (!payload.consents.some((item) => item.language === locale))
     return (

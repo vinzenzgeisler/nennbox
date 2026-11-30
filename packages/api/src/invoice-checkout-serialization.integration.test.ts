@@ -164,7 +164,8 @@ describe.skipIf(!databaseUrl)(
         const provider: PaymentProvider = {
           createCheckoutSession: createSession,
           resumeCheckoutSession: async ({ sessionId }) => ({
-            clientSecret: `secret-${sessionId}`,
+            // Stripe hands out the same client secret for the same open session.
+            clientSecret: `secret-${sessionId.replace(/^cs-/, '')}`,
           }),
           checkoutClientConfig: () => ({
             publishableKey: 'pk_test_fixture',

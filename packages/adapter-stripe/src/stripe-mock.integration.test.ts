@@ -4,30 +4,34 @@ import { createStripePaymentProvider } from './index.js';
 
 const apiBaseUrl = process.env.STRIPE_MOCK_URL;
 describe.skipIf(!apiBaseUrl)('Stripe mock checkout', () => {
-  it('creates an embedded checkout session using the official Stripe SDK', async () => {
+  it('sends an embedded checkout request that passes the Stripe API validation', async () => {
     const provider = createStripePaymentProvider({
       secretKey: ['sk', 'test', 'x'.repeat(24)].join('_'),
       webhookSecret: 'whsec_test_fixture',
       publishableKey: ['pk', 'test', 'x'.repeat(24)].join('_'),
       apiBaseUrl: apiBaseUrl!,
     });
-    const session = await provider.createCheckoutSession({
-      organizationId: organizationId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-      invoiceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      idempotencyKey: 'checkout:invoice-fixture:4200',
-      amountCents: 4200,
-      currency: 'EUR',
-      description: 'Nennung Rallye',
-      returnUrl:
-        'https://community.example.test/events/rallye/register?payment=return',
-      paymentMethods: [],
-    });
-    expect(session.id).toMatch(/^cs_/);
-    expect(session.clientSecret).toMatch(/^cs_/);
+    // stripe-mock answers with an example object that has no client secret, so
+    // the adapter reports exactly that. What this proves is that the request
+    // (`ui_mode: embedded_page`, `return_url`, line items) passes Stripe's
+    // OpenAPI validation; the secret itself is covered by the sandbox test.
+    await expect(
+      provider.createCheckoutSession({
+        organizationId: organizationId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
+        invoiceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+        idempotencyKey: 'checkout:invoice-fixture:4200',
+        amountCents: 4200,
+        currency: 'EUR',
+        description: 'Nennung Rallye',
+        returnUrl:
+          'https://community.example.test/events/rallye/register?payment=return',
+        paymentMethods: [],
+      }),
+    ).rejects.toThrow('client secret');
     await expect(
       provider.expireCheckoutSession({
         organizationId: organizationId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-        sessionId: session.id,
+        sessionId: 'cs_test_mock',
       }),
     ).resolves.toBe('expired');
     await expect(

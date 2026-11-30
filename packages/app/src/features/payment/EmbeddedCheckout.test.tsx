@@ -2,11 +2,13 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { loadStripe } from '@stripe/stripe-js';
+// The pure entry loads Stripe.js only when a payment is opened; the default entry
+// would fetch it from js.stripe.com on every page that imports this module.
+import { loadStripe } from '@stripe/stripe-js/pure';
 import { CheckoutStartError, EmbeddedCheckout } from './EmbeddedCheckout.js';
 import { PaymentReturnStatus } from './PaymentReturnStatus.js';
 
-vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn() }));
+vi.mock('@stripe/stripe-js/pure', () => ({ loadStripe: vi.fn() }));
 
 let root: Root;
 let container: HTMLDivElement;

@@ -1,4 +1,6 @@
-import { loadStripe } from '@stripe/stripe-js';
+// The pure entry loads Stripe.js only when a payment is opened; the default entry
+// would fetch it from js.stripe.com on every page that imports this module.
+import { loadStripe } from '@stripe/stripe-js/pure';
 import type { StripeEmbeddedCheckout } from '@stripe/stripe-js';
 import { useEffect, useRef, useState } from 'react';
 import { Banner, Button } from '@nennbox/ui';
