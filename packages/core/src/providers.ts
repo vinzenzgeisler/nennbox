@@ -1,3 +1,4 @@
+import type { MembershipScope } from './membership-scope.js';
 import { teamRoles } from '@nennbox/contracts';
 import { organizationId } from './context.js';
 import { OrganizationId } from './context.js';
@@ -65,6 +66,7 @@ export interface MembershipRepository {
     identity: ExternalIdentity,
     organizationId: OrganizationId,
     bootstrap?: MembershipBootstrap,
+    scope?: MembershipScope,
   ): Promise<ReadonlySet<string>>;
 }
 

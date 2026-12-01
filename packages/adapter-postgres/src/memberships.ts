@@ -47,8 +47,11 @@ export function createMembershipRepository(db: Database): MembershipRepository {
       identity: ExternalIdentity,
       orgId,
       bootstrap?: MembershipBootstrap,
-    ) =>
-      db.transaction(async (tx) => {
+      scope = { kind: 'organization' },
+    ) => {
+      // Reserved scopes must never fall back to organization-wide authority.
+      if (scope.kind !== 'organization') return new Set<string>();
+      return db.transaction(async (tx) => {
         const isBootstrapCandidate =
           bootstrap?.issuer === identity.issuer &&
           (bootstrap.subject === identity.subject ||
@@ -120,6 +123,7 @@ export function createMembershipRepository(db: Database): MembershipRepository {
         if (!isMembershipRole(membership.role) && membership.role !== 'member')
           return new Set<string>();
         return permissionsForRole(membership.role);
-      }),
+      });
+    },
   };
 }

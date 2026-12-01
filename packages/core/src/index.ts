@@ -6,6 +6,8 @@ export * from './event-setup.js';
 export * from './event-opening.js';
 export * from './organization.js';
 export * from './providers.js';
+export * from './auth.js';
+export type { MembershipScope } from './membership-scope.js';
 export * from './workflow-model.js';
 export * from './status-config.js';
 export * from './status-projection.js';
