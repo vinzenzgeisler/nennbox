@@ -1,3 +1,4 @@
+import { registrationWindow } from './registrationWindow.js';
 import { z } from 'zod';
 import {
   request,
@@ -9,9 +10,11 @@ const SetupEventSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
+  registrationOpensAt: z.string().nullable().optional(),
+  registrationClosesAt: z.string().nullable().optional(),
   startsOn: z.string(),
   endsOn: z.string(),
-  status: z.enum(['draft', 'open', 'closed', 'archived']),
+  status: z.enum(['draft', 'open', 'closed', 'completed', 'archived']),
 });
 export async function createEventSetup(draft: SetupDraft): Promise<SetupEvent> {
   const classes = await Promise.all(
@@ -65,6 +68,7 @@ export async function createEventSetup(draft: SetupDraft): Promise<SetupEvent> {
     method: 'POST',
     body: JSON.stringify({
       event: {
+        ...registrationWindow(draft),
         name: draft.name.trim(),
         slug: draft.slug.trim(),
         startsOn: draft.startsOn,

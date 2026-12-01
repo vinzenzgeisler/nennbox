@@ -1,3 +1,4 @@
+import { registrationWindow } from './registrationWindow.js';
 import { adminFetch } from '../../auth.js';
 import { z } from 'zod';
 
@@ -12,7 +13,9 @@ export type SetupEvent = {
   arrivalNotes?: string | null | undefined;
   paddockNotes?: string | null | undefined;
 
-  status: 'draft' | 'open' | 'closed' | 'archived';
+  registrationOpensAt?: string | null | undefined;
+  registrationClosesAt?: string | null | undefined;
+  status: 'draft' | 'open' | 'closed' | 'completed' | 'archived';
 };
 export type SetupClass = {
   id: string;
@@ -56,6 +59,13 @@ export type SetupClassDraft = {
 };
 export type SetupDraft = {
   id?: string;
+  status?: SetupEvent['status'];
+  registrationOriginals?: {
+    registrationOpensAt?: string | null | undefined;
+    registrationClosesAt?: string | null | undefined;
+  };
+  registrationOpensAt?: string;
+  registrationClosesAt?: string;
   name: string;
   slug: string;
   startsOn: string;
@@ -80,7 +90,9 @@ const SetupEventSchema = z.object({
   slug: z.string(),
   startsOn: z.string(),
   endsOn: z.string(),
-  status: z.enum(['draft', 'open', 'closed', 'archived']),
+  status: z.enum(['draft', 'open', 'closed', 'completed', 'archived']),
+  registrationOpensAt: z.string().nullable().optional(),
+  registrationClosesAt: z.string().nullable().optional(),
   organizerName: z.string().nullable().optional(),
   organizerAddress: z.string().nullable().optional(),
   arrivalNotes: z.string().nullable().optional(),
@@ -164,6 +176,7 @@ export const saveEvent = (draft: SetupDraft) =>
         {
           method: 'PATCH',
           body: JSON.stringify({
+            ...registrationWindow(draft),
             name: draft.name.trim(),
             slug: draft.slug.trim(),
             startsOn: draft.startsOn,
@@ -178,6 +191,7 @@ export const saveEvent = (draft: SetupDraft) =>
     : request('/admin/events', SetupEventSchema, {
         method: 'POST',
         body: JSON.stringify({
+          ...registrationWindow(draft),
           name: draft.name.trim(),
           slug: draft.slug.trim(),
           startsOn: draft.startsOn,

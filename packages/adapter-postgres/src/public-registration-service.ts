@@ -107,7 +107,7 @@ export function createPublicRegistrationService(
           (event.registrationOpensAt &&
             event.registrationOpensAt > receivedAt) ||
           (event.registrationClosesAt &&
-            event.registrationClosesAt < receivedAt)
+            event.registrationClosesAt <= receivedAt)
         )
           throw new RegistrationUnavailable('registration-closed');
         const formConfig = (event.registrationFormConfig ?? {}) as Record<

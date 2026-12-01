@@ -37,7 +37,7 @@ export function createRegistrationUploadMethods(
       if (
         !event ||
         (event.registrationOpensAt && event.registrationOpensAt > new Date()) ||
-        (event.registrationClosesAt && event.registrationClosesAt < new Date())
+        (event.registrationClosesAt && event.registrationClosesAt <= new Date())
       )
         return false;
       const [org] = await db

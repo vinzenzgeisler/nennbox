@@ -53,6 +53,9 @@ const validTerms = [
 
 function readinessApp(
   input: {
+    status?: import('@nennbox/core').EventStatus;
+    deadline?: string | null;
+    concurrent?: boolean;
     classes?: (typeof eventClass)[];
     prices?: Array<{
       classId: string;
@@ -73,10 +76,15 @@ function readinessApp(
     },
     events: {
       listByOrganization: async () => [event],
-      getById: async () => event,
-      transition: async () => {
+      getById: async () => ({
+        ...event,
+        status: input.status ?? event.status,
+        registrationClosesAt: input.deadline ?? null,
+      }),
+      transition: async (_ctx, _id, _from, status) => {
         transitions += 1;
-        return { ...event, status: 'open' as const };
+        if (input.concurrent) return null;
+        return { ...event, status };
       },
     },
     classes: {
@@ -168,3 +176,62 @@ describe('opening an event', () => {
     expect(transitions()).toBe(1);
   });
 });
+
+describe('lifecycle conflicts', () => {
+  it.each(['open', 'archived', 'completed'] as const)(
+    'rejects reopening %s with 409 before checking readiness',
+    async (status) => {
+      const { app, transitions } = readinessApp({ status, classes: [] });
+      const response = await open(app);
+      expect(response.status).toBe(409);
+      expect((await response.json()).error).toMatch(/Invalid event transition/);
+      expect(transitions()).toBe(0);
+    },
+  );
+  it('rejects an elapsed deadline and a lost transition race with 409', async () => {
+    expect(
+      (
+        await open(
+          readinessApp({ status: 'closed', deadline: '2020-01-01T00:00:00Z' })
+            .app,
+        )
+      ).status,
+    ).toBe(409);
+    expect((await open(readinessApp({ concurrent: true }).app)).status).toBe(
+      409,
+    );
+  });
+  it.each([
+    ['draft', 'closed'],
+    ['open', 'completed'],
+    ['completed', 'closed'],
+    ['closed', 'closed'],
+  ] as const)('rejects %s -> %s with 409', async (status, target) => {
+    const { app } = readinessApp({ status });
+    const response = await app.request(`/admin/events/${eventId}/transitions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ status: target }),
+    });
+    expect(response.status).toBe(409);
+  });
+});
+
+it.each([
+  ['open', 'closed'],
+  ['closed', 'open'],
+  ['closed', 'completed'],
+  ['closed', 'archived'],
+] as const)(
+  'supports %s -> %s without changing legacy archive behavior',
+  async (status, target) => {
+    const { app } = readinessApp({ status });
+    const response = await app.request(`/admin/events/${eventId}/transitions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ status: target }),
+    });
+    expect(response.status).toBe(200);
+    expect((await response.json()).status).toBe(target);
+  },
+);

@@ -203,6 +203,7 @@ export function EventSetup({
                   })
                 }
                 onReset={setup.reset}
+                onEventChanged={onCreated}
                 onClearRecipient={setup.clearRecipient}
                 onSubmit={submit}
               />

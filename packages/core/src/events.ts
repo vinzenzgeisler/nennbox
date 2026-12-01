@@ -47,7 +47,8 @@ export interface Event {
   archivedAt: string | null;
 }
 
-export type EventStatus = 'draft' | 'open' | 'closed' | 'archived';
+export type EventStatus =
+  'draft' | 'open' | 'closed' | 'completed' | 'archived';
 
 export interface EventInput {
   slug: string;
@@ -117,14 +118,15 @@ export function canRegister(
     (event.registrationOpensAt === null ||
       time >= Date.parse(event.registrationOpensAt)) &&
     (event.registrationClosesAt === null ||
-      time <= Date.parse(event.registrationClosesAt))
+      time < Date.parse(event.registrationClosesAt))
   );
 }
 
 const eventTransitions: Record<EventStatus, readonly EventStatus[]> = {
   draft: ['open'],
   open: ['closed'],
-  closed: ['open', 'archived'],
+  closed: ['open', 'completed', 'archived'],
+  completed: ['archived'],
   archived: [],
 };
 
@@ -183,7 +185,26 @@ export async function transitionEvent(
   if (!event) return null;
   assertEventTransition(event.status, status);
   if (!deps.events.transition) throw new Error('Event transitions unavailable');
-  return deps.events.transition(ctx, eventId, event.status, status, now);
+  if (
+    status === 'open' &&
+    event.registrationClosesAt &&
+    Date.parse(event.registrationClosesAt) <= now.getTime()
+  )
+    throw new Error(
+      'Invalid event transition: Nennschluss liegt in der Vergangenheit. Bitte zuerst verlängern oder entfernen.',
+    );
+  const result = await deps.events.transition(
+    ctx,
+    eventId,
+    event.status,
+    status,
+    now,
+  );
+  if (!result)
+    throw new Error(
+      'Invalid event transition: Veranstaltung wurde gleichzeitig geändert. Bitte neu laden.',
+    );
+  return result;
 }
 
 export function validateEventInput(

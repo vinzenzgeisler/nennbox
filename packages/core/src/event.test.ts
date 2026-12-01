@@ -15,6 +15,10 @@ const event = {
 describe('event lifecycle and registration eligibility', () => {
   it('permits only declared transitions', () => {
     expect(() => assertEventTransition('draft', 'open')).not.toThrow();
+    expect(() => assertEventTransition('closed', 'open')).not.toThrow();
+    expect(() => assertEventTransition('closed', 'completed')).not.toThrow();
+    expect(() => assertEventTransition('completed', 'open')).toThrow();
+    expect(() => assertEventTransition('completed', 'archived')).not.toThrow();
     expect(() => assertEventTransition('draft', 'closed')).toThrow(
       /Invalid event transition/,
     );
@@ -68,7 +72,7 @@ describe('event lifecycle and registration eligibility', () => {
       canRegister(event, { closed: false }, new Date('2027-01-01T09:59:59Z')),
     ).toBe(false);
     expect(
-      canRegister(event, { closed: false }, new Date('2027-01-01T12:00:01Z')),
+      canRegister(event, { closed: false }, new Date('2027-01-01T12:00:00Z')),
     ).toBe(false);
     expect(
       canRegister(event, { closed: true }, new Date('2027-01-01T11:00:00Z')),

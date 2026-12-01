@@ -1,6 +1,6 @@
 import type { RequestContext } from './context.js';
 import type { ClassPriceRule, EventClassPricingRepository } from './pricing.js';
-import { transitionEvent } from './events.js';
+import { assertEventTransition, transitionEvent } from './events.js';
 import type {
   Event,
   EventClass,
@@ -44,6 +44,7 @@ export type EventConsentTerm = {
 
 export type EventOpenResult =
   | { status: 'opened'; event: Event }
+  | { status: 'conflict'; error: string }
   | { status: 'not-found' }
   | { status: 'forbidden' }
   | { status: 'not-ready'; issues: EventOpenReadinessIssue[] };
@@ -64,8 +65,13 @@ export async function openEvent(
   },
 ): Promise<EventOpenResult> {
   if (!ctx.permissions.has('event:write')) return { status: 'forbidden' };
-  if (!(await deps.events.getById(ctx, eventId)))
-    return { status: 'not-found' };
+  const current = await deps.events.getById(ctx, eventId);
+  if (!current) return { status: 'not-found' };
+  try {
+    assertEventTransition(current.status, 'open');
+  } catch (error) {
+    return { status: 'conflict', error: (error as Error).message };
+  }
   const [classes, prices, terms] = await Promise.all([
     deps.classes.listByEvent(ctx, eventId),
     deps.pricing.listByEvent(ctx, eventId),
@@ -78,8 +84,17 @@ export async function openEvent(
   });
   if (!readiness.ready)
     return { status: 'not-ready', issues: readiness.issues };
-  const event = await transitionEvent(ctx, eventId, 'open', new Date(), {
-    events: deps.events,
-  });
-  return event ? { status: 'opened', event } : { status: 'not-found' };
+  try {
+    const event = await transitionEvent(ctx, eventId, 'open', new Date(), {
+      events: deps.events,
+    });
+    return event ? { status: 'opened', event } : { status: 'not-found' };
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.startsWith('Invalid event transition:')
+    )
+      return { status: 'conflict', error: error.message };
+    throw error;
+  }
 }

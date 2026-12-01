@@ -97,9 +97,11 @@ export function registerEventsRoutes(context: ApiRoutesContext): void {
     const guard = await requireMember(c.req.raw);
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     const context = guard.context;
+    if (!context.permissions.has('event:write'))
+      return c.json({ error: 'Forbidden' }, 403);
     const body = await c.req.json().catch(() => null);
     const status = z
-      .enum(['open', 'closed', 'archived'])
+      .enum(['open', 'closed', 'completed', 'archived'])
       .safeParse(body?.status);
     if (!status.success) return c.json({ error: 'Invalid request' }, 400);
     if (status.data === 'open') {
@@ -109,6 +111,8 @@ export function registerEventsRoutes(context: ApiRoutesContext): void {
         pricing: deps.pricing,
         consents: deps.eventConsents,
       });
+      if (result.status === 'conflict')
+        return c.json({ error: result.error }, 409);
       if (result.status === 'forbidden')
         return c.json({ error: 'Forbidden' }, 403);
       if (result.status === 'not-found')
@@ -140,8 +144,13 @@ export function registerEventsRoutes(context: ApiRoutesContext): void {
       return result
         ? c.json(EventResponse.parse(result))
         : c.json({ error: 'Not found' }, 404);
-    } catch {
-      return c.json({ error: 'Forbidden or invalid transition' }, 403);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message.startsWith('Invalid event transition:')
+      )
+        return c.json({ error: error.message }, 409);
+      throw error;
     }
   });
   app.get('/admin/events/:eventId/pricing', async (c) => {

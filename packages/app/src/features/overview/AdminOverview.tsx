@@ -69,8 +69,7 @@ function OverviewForEvent({
       />
     );
   const overview = state.data;
-  const hasContent =
-    totalEntries(overview.statuses) > 0 || overview.classes.length > 0;
+  const hasContent = totalEntries(overview.statuses) > 0;
   return (
     <AppView>
       {onOpenEntry && (

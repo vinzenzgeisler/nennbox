@@ -217,6 +217,15 @@ describe.skipIf(!url)('PostgreSQL event overview', () => {
           })
         ).total,
       ).toBe(0);
+      for (const status of ['draft', 'closed', 'completed', 'archived']) {
+        await db.update(events).set({ status }).where(eq(events.id, event!.id));
+        const result = await repository.getEventOverview(
+          ctx,
+          event!.id,
+          new Date(),
+        );
+        expect(result.ok).toBe(true);
+      }
       const foreignCtx = createRequestContext({
         ...ctx,
         organizationId: organizationId('99999999-9999-4999-8999-999999999999'),
