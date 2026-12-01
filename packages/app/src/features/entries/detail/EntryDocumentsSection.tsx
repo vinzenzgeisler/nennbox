@@ -163,6 +163,7 @@ export function EntryDocumentsSection({
             <Button
               variant="text"
               size={32}
+              disabled={busy}
               onClick={() =>
                 onReconcileRefund(
                   stuck.key,
@@ -174,10 +175,11 @@ export function EntryDocumentsSection({
               Klärung anfordern
             </Button>
           )}
-          {canPay && onAbandonRefund && (
+          {canPay && onAbandonRefund && !stuck.providerRefundId && (
             <Button
               variant="text"
               size={32}
+              disabled={busy}
               onClick={() =>
                 onAbandonRefund(stuck.key, stuck.amountCents, invoice.currency)
               }
