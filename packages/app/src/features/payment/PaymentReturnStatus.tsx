@@ -8,16 +8,20 @@ const copy = {
     paid: 'Zahlung eingegangen. Vielen Dank!',
     waiting:
       'Deine Zahlung wurde an den Zahlungsdienstleister übermittelt. Die Bestätigung folgt, sobald die Zahlung verbucht ist.',
-    open: 'Es wurde nichts abgebucht. Du kannst den Zahlungsvorgang erneut starten.',
+    open: 'Es ist noch keine Zahlung verbucht. Prüfe bei einer bereits abgeschlossenen Zahlung zunächst den Zahlungsstand, bevor du erneut bezahlst.',
     partial: 'Ein Teil der Zahlung ist eingegangen. Der Rest ist noch offen.',
+    cancelled:
+      'Diese Rechnung wurde storniert. Den Zahlungs- und Erstattungsstand erhältst du beim Veranstalter.',
     unknown: 'Der Zahlungsstand konnte nicht abgerufen werden.',
   },
   en: {
     paid: 'Payment received. Thank you!',
     waiting:
       'Your payment was sent to the payment provider. Confirmation follows once the payment is recorded.',
-    open: 'You were not charged. You can try the payment again.',
+    open: 'No payment has been recorded yet. If you already completed a payment, check its status before paying again.',
     partial: 'Part of the payment has arrived. The rest is still open.',
+    cancelled:
+      'This invoice was cancelled. Contact the organizer for its payment and refund status.',
     unknown: 'The payment status could not be loaded.',
   },
 } as const;
@@ -93,7 +97,7 @@ export function PaymentReturnStatus({
     );
   if (status === 'paid') return <Banner tone="success">{t.paid}</Banner>;
   if (status === 'unknown') return <Banner tone="warning">{t.unknown}</Banner>;
-  if (status === 'cancelled') return <Banner tone="info">{t.open}</Banner>;
+  if (status === 'cancelled') return <Banner tone="info">{t.cancelled}</Banner>;
   if (checkoutOpen)
     return (
       <Banner tone="info">

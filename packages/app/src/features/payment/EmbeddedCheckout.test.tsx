@@ -218,6 +218,21 @@ describe('payment return status', () => {
     expect(container.textContent).toContain('Zahlung eingegangen');
   });
 
+  it.each(['open', 'cancelled'])(
+    'does not claim that no money moved for %s invoices',
+    async (status) => {
+      vi.stubGlobal('fetch', answer(status));
+      await act(async () =>
+        root.render(<PaymentReturnStatus statusUrl="/status" locale="de" />),
+      );
+      await flush();
+      expect(container.textContent).not.toContain('nichts abgebucht');
+      expect(container.textContent).toContain(
+        status === 'cancelled' ? 'storniert' : 'noch keine Zahlung verbucht',
+      );
+    },
+  );
+
   it('reports an unreadable status instead of claiming success', async () => {
     vi.stubGlobal(
       'fetch',

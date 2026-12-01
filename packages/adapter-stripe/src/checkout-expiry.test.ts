@@ -120,8 +120,22 @@ describe('embedded checkout request', () => {
         sent.bodies[0]!.get('payment_method_types[0]'),
         sent.bodies[0]!.get('payment_method_types[1]'),
       ]).toEqual(['card', 'paypal']);
-      expect([...sent.bodies[1]!.keys()].join()).not.toContain(
-        'payment_method_types',
+      expect(sent.bodies[1]!.has('payment_method_types[0]')).toBe(false);
+      expect(
+        [...sent.bodies[1]!.entries()]
+          .filter(([key]) => key.startsWith('excluded_payment_method_types['))
+          .map(([, value]) => value),
+      ).toEqual([
+        'acss_debit',
+        'au_becs_debit',
+        'bacs_debit',
+        'nz_bank_account',
+        'sepa_debit',
+        'us_bank_account',
+        'payto',
+      ]);
+      expect(sent.bodies[0]!.has('excluded_payment_method_types[0]')).toBe(
+        false,
       );
     });
   });
@@ -154,6 +168,15 @@ describe('resuming a checkout', () => {
   });
 
   it.each([
+    [
+      'legacy checkout allowing direct debit',
+      {
+        id: 'cs_x',
+        status: 'open',
+        client_secret: 's',
+        payment_method_types: ['card', 'sepa_debit'],
+      },
+    ],
     ['finished', { id: 'cs_x', status: 'complete', client_secret: 's' }],
     ['expired', { id: 'cs_x', status: 'expired', client_secret: 's' }],
     [

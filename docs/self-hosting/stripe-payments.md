@@ -75,10 +75,8 @@ In der Admin-App unter **Einrichten → Veranstalter und Zahlung** schaltest du
   und/oder Klarna. Eine Art erscheint trotzdem nur, wenn sie im Dashboard
   aktiviert ist.
 
-**SEPA-Lastschrift** bietet NENNBOX nicht als Auswahl an. Wenn du sie im Dashboard
-aktivierst und Stripe entscheiden lässt, kann sie im Checkout erscheinen; das
-Geld trifft dann erst nach einigen Tagen ein (verzögerte Bestätigung). Deaktiviere
-sie im Dashboard, wenn du das nicht möchtest. Die Zahlungsfrist eines geöffneten
+**Lastschrift** (einschließlich SEPA) ist auch bei dynamischen Zahlungsarten
+explizit ausgeschlossen, unabhängig vom Stripe-Dashboard. Die Zahlungsfrist eines geöffneten
 Zahlungsvorgangs (Standard 60 Minuten, 30 bis 1440) stellst du im selben
 Abschnitt ein.
 

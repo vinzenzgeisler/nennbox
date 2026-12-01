@@ -264,7 +264,8 @@ describe.skipIf(!enabled)(
       });
       // Dynamic payment methods: Stripe resolves the list from the dashboard.
       expect(session.payment_method_types).toContain('card');
-      expect(session.payment_method_types.length).toBeGreaterThan(1);
+      expect(session.payment_method_types).not.toContain('sepa_debit');
+      expect(session.excluded_payment_method_types).toContain('sepa_debit');
 
       const again = await startCheckout(item);
       expect(again.sessionId).toBe(sessionId);

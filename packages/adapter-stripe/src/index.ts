@@ -21,6 +21,17 @@ import type {
  */
 export const STRIPE_API_VERSION: Stripe.LatestApiVersion = '2026-08-26.dahlia';
 
+// Debit mandates are not offered, including through dynamic payment methods.
+const debitMethods = [
+  'acss_debit',
+  'au_becs_debit',
+  'bacs_debit',
+  'nz_bank_account',
+  'sepa_debit',
+  'us_bank_account',
+  'payto',
+] as const;
+
 export interface StripePaymentProviderOptions {
   readonly secretKey: string;
   readonly webhookSecret: string;
@@ -91,7 +102,7 @@ export function createStripePaymentProvider(
           // methods enabled in the Stripe dashboard decide (dynamic payment methods).
           ...(request.paymentMethods.length > 0
             ? { payment_method_types: [...request.paymentMethods] }
-            : {}),
+            : { excluded_payment_method_types: [...debitMethods] }),
         },
         { idempotencyKey: request.idempotencyKey },
       );
@@ -110,7 +121,11 @@ export function createStripePaymentProvider(
         request.sessionId,
       );
       // Sessions of earlier versions were hosted pages: they have no client secret.
-      return session.status === 'open' && session.client_secret
+      return session.status === 'open' &&
+        session.client_secret &&
+        !session.payment_method_types?.some((method) =>
+          debitMethods.some((debit) => debit === method),
+        )
         ? { clientSecret: session.client_secret }
         : null;
     },
