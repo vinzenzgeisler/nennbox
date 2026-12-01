@@ -205,6 +205,7 @@ describe('lifecycle conflicts', () => {
     ['draft', 'closed'],
     ['open', 'completed'],
     ['completed', 'closed'],
+    ['completed', 'archived'],
     ['closed', 'closed'],
   ] as const)('rejects %s -> %s with 409', async (status, target) => {
     const { app } = readinessApp({ status });

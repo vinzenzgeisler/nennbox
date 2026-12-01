@@ -1,4 +1,7 @@
-import { closeExpiredRegistration } from './event-lifecycle.js';
+import {
+  closeExpiredRegistration,
+  transitionPersistedEvent,
+} from './event-lifecycle.js';
 import type { Database } from './database.js';
 
 import type {
@@ -161,25 +164,14 @@ export function createEventRepository(db: Database): EventRepository {
       return row ? mapEvent(row) : null;
     },
     transition: async (ctx, eventId, from, status, now) => {
-      const timeField =
-        status === 'open'
-          ? { openedAt: now, closedAt: null }
-          : status === 'closed'
-            ? { closedAt: now }
-            : status === 'archived'
-              ? { archivedAt: now }
-              : {};
-      const [row] = await db
-        .update(events)
-        .set({ status, ...timeField, updatedAt: now })
-        .where(
-          and(
-            eq(events.organizationId, ctx.organizationId),
-            eq(events.id, eventId),
-            eq(events.status, from),
-          ),
-        )
-        .returning();
+      const row = await transitionPersistedEvent(
+        db,
+        ctx.organizationId,
+        eventId,
+        from,
+        status,
+        now,
+      );
       return row ? mapEvent(row) : null;
     },
   };

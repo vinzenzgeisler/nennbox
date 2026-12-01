@@ -126,7 +126,7 @@ const eventTransitions: Record<EventStatus, readonly EventStatus[]> = {
   draft: ['open'],
   open: ['closed'],
   closed: ['open', 'completed', 'archived'],
-  completed: ['archived'],
+  completed: [],
   archived: [],
 };
 

@@ -88,6 +88,36 @@ describe.skipIf(!url)('event lifecycle persistence', () => {
         .from(events)
         .where(eq(events.id, foreign!.id));
       expect(untouched!.status).toBe('open');
+      // A stale preflight saw a future deadline; a concurrent edit moves it
+      // to the cutoff. The transition must recheck the persisted row atomically.
+      await repository.update!(ctx, expired!.id, {
+        registrationClosesAt: new Date(Date.now() + 60_000).toISOString(),
+      });
+      expect((await repository.getById(ctx, expired!.id))?.status).toBe(
+        'closed',
+      );
+      await repository.update!(ctx, expired!.id, {
+        registrationClosesAt: deadline.toISOString(),
+      });
+      expect(
+        await repository.transition!(
+          ctx,
+          expired!.id,
+          'closed',
+          'open',
+          new Date(),
+        ),
+      ).toBeNull();
+      // Even a stale application timestamp must not reopen an expired window.
+      expect(
+        await repository.transition!(
+          ctx,
+          expired!.id,
+          'closed',
+          'open',
+          new Date('2019-01-01'),
+        ),
+      ).toBeNull();
       await repository.update!(ctx, expired!.id, {
         registrationClosesAt: null,
       });

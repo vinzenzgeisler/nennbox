@@ -18,7 +18,7 @@ describe('event lifecycle and registration eligibility', () => {
     expect(() => assertEventTransition('closed', 'open')).not.toThrow();
     expect(() => assertEventTransition('closed', 'completed')).not.toThrow();
     expect(() => assertEventTransition('completed', 'open')).toThrow();
-    expect(() => assertEventTransition('completed', 'archived')).not.toThrow();
+    expect(() => assertEventTransition('completed', 'archived')).toThrow();
     expect(() => assertEventTransition('draft', 'closed')).toThrow(
       /Invalid event transition/,
     );

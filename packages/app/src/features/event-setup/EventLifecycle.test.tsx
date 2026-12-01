@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EventLifecycle } from './EventLifecycle.js';
 import { adminFetch } from '../../auth.js';
 vi.mock('../../auth.js', () => ({ adminFetch: vi.fn() }));
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+  };
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
@@ -70,6 +78,12 @@ it('shows lifecycle conflicts and does not claim completion; completed events ha
     ),
   );
   await act(async () => host.querySelector('button')!.click());
+  expect(adminFetch).not.toHaveBeenCalled();
+  await act(async () =>
+    host
+      .querySelector('dialog footer button:last-child')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true })),
+  );
   expect(host.textContent).toContain('gleichzeitig geändert');
   expect(changed).not.toHaveBeenCalled();
   await act(async () =>
@@ -83,5 +97,66 @@ it('shows lifecycle conflicts and does not claim completion; completed events ha
     ),
   );
   expect(host.querySelector('button')).toBeNull();
+  act(() => root.unmount());
+});
+
+it('requires explicit final confirmation, supports cancel, and prevents duplicate completion writes', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  let finish!: (response: Response) => void;
+  vi.mocked(adminFetch).mockReturnValue(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const changed = vi.fn();
+  await act(async () =>
+    root.render(
+      <EventLifecycle
+        eventId={event.id}
+        status="closed"
+        disabled={false}
+        onChanged={changed}
+      />,
+    ),
+  );
+  await act(async () => host.querySelector('button')!.click());
+  expect(adminFetch).not.toHaveBeenCalled();
+  expect(host.querySelector('dialog[open]')?.textContent).toContain(
+    'nicht wieder geöffnet',
+  );
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('dialog footer button')!.click(),
+  );
+  expect(host.querySelector('dialog')).toBeNull();
+  expect(adminFetch).not.toHaveBeenCalled();
+  await act(async () => host.querySelector('button')!.click());
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('dialog footer button:last-child')!
+      .click(),
+  );
+  expect(adminFetch).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(adminFetch).mock.calls[0]?.[1]?.body).toBe(
+    JSON.stringify({ status: 'completed' }),
+  );
+  expect(
+    host.querySelector<HTMLButtonElement>('dialog footer button:last-child')!
+      .disabled,
+  ).toBe(true);
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('dialog footer button:last-child')!
+      .click(),
+  );
+  expect(adminFetch).toHaveBeenCalledTimes(1);
+  await act(async () =>
+    finish(new Response(JSON.stringify({ ...event, status: 'completed' }))),
+  );
+  expect(changed).toHaveBeenCalledWith(
+    expect.objectContaining({ status: 'completed' }),
+  );
+  expect(host.querySelector('dialog')).toBeNull();
   act(() => root.unmount());
 });
