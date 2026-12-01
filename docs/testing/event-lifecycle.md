@@ -57,9 +57,8 @@ draft/closed empty overview and genuine network failure; repeat with a non-admin
 Verify at the design's tablet/mobile widths. This document is not a claim that
 browser or database acceptance has already run.
 
-Migration 0057 is allocated separately from the concurrent Stripe migration 0056.
-When integrating both lanes, retain both journal entries and regenerate the 0057
-snapshot on the combined schema; this branch's snapshot is based on main's 0055.
-Lifecycle reserves 0057; the auth lane must
-use 0058 or later. Do not apply 0057 before integrating 0056: Drizzle's timestamp
+Migration 0057 follows Stripe migration 0056 from #251 (merged into main).
+Both journal entries are retained, and the 0057 snapshot is generated from the
+combined schema with 0056 as its predecessor. Lifecycle reserves 0057; the auth
+lane must use 0058 or later. Never apply 0057 without 0056: Drizzle's timestamp
 ordering would otherwise skip the earlier Stripe migration on that database.

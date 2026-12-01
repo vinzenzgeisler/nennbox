@@ -1,6 +1,6 @@
 {
-  "id": "f132c9ed-5e18-4205-9a29-9576f38d19bf",
-  "prevId": "c7242646-7826-4860-a2ad-4bff1eef0702",
+  "id": "ea87e27a-aaed-484b-a724-0bac1bd17d3f",
+  "prevId": "ac81c57a-ac7d-4e44-8d71-b2d56db94dd2",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6397,7 +6397,7 @@
           "name": "url",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "status": {
           "name": "status",
