@@ -121,3 +121,5 @@ export { deriveTeamInvitationToken } from './team-token.js';
 export * from './staff-auth-schema.js';
 export { createStaffAccountRepository } from './staff-accounts.js';
 export { createStaffSessionRepository } from './staff-sessions.js';
+
+export { createStaffEmailCodeCrypto } from './staff-email-code-crypto.js';

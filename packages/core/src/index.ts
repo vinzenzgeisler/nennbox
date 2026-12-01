@@ -64,3 +64,7 @@ export * from './team-email.js';
 export * from './participant-memory.js';
 
 export * from './auth-storage.js';
+
+export * from './auth-email-code-storage.js';
+export * from './auth-email-code-policy.js';
+export { createStaffEmailCodeService } from './auth-email-code.js';

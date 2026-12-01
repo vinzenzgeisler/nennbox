@@ -1200,6 +1200,22 @@
           "name": "qualifies rotation/revocation by account, including foreign session IDs"
         }
       ]
+    },
+    {
+      "id": "staff-email-code-mail-intent",
+      "kind": "job-payload",
+      "tenantKey": "deployment-global email ownership proof; not an organization grant",
+      "isolation": "Prepared port only, no active mail job. Atomic challenge/budget/account/outbox contract; sealed code is bound to normalized email and challenge ID, no plaintext proof in persistence. Future deployment-global outbox must not invent an organization context.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/staff-email-code-crypto.test.ts",
+          "name": "binds ciphertext to email, challenge and deployment key and rejects tampering or malformed envelopes"
+        },
+        {
+          "file": "packages/core/src/auth-email-code.test.ts",
+          "name": "rolls back challenge, budgets, outbox and audit when mail enqueue fails"
+        }
+      ]
     }
   ]
 }
