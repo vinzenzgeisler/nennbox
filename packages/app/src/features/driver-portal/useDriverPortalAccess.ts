@@ -30,6 +30,12 @@ export function useDriverPortalAccess() {
     'loading' | 'request' | 'sent' | 'ready' | 'invalid' | 'error'
   >('loading');
   const [view, setView] = useState<View | null>(null);
+  const [paymentReturn] = useState(() =>
+    ['return', 'success'].includes(
+      new URLSearchParams(location.search).get('payment') ?? '',
+    ),
+  );
+  const paymentChecks = useRef(0);
   const redeemed = useRef<string | null>(null);
   const inFlight = useRef(false);
   const refresh = useCallback(async () => {
@@ -42,6 +48,23 @@ export function useDriverPortalAccess() {
       throw error;
     }
   }, []);
+  // A signed webhook can arrive after Stripe returns the browser. Refresh the
+  // authenticated view for a bounded time instead of leaving a stale balance.
+  useEffect(() => {
+    if (
+      !paymentReturn ||
+      phase !== 'ready' ||
+      !view?.payment?.checkoutPending ||
+      view.payment.status === 'paid' ||
+      paymentChecks.current >= 8
+    )
+      return;
+    const timer = setTimeout(() => {
+      paymentChecks.current += 1;
+      void refresh().catch(() => undefined);
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [paymentReturn, phase, view, refresh]);
   const retry = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;

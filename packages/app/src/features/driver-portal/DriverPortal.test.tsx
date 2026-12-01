@@ -145,6 +145,53 @@ describe('DriverPortal access', () => {
   });
 });
 
+describe('payment return', () => {
+  it('refreshes a pending ledger after the webhook arrives and stops after settlement', async () => {
+    vi.useFakeTimers();
+    try {
+      history.replaceState(null, '', '/fahrer?payment=return');
+      const payment = {
+        status: 'open',
+        totalCents: 4200,
+        paidCents: 0,
+        checkoutPending: true,
+        onlinePayable: true,
+        currency: 'EUR',
+        paymentReference: 'TEST',
+        accountName: null,
+        iban: null,
+        bic: null,
+      };
+      fetchMock
+        .mockResolvedValueOnce(response({ ...view, payment }))
+        .mockResolvedValue(
+          response({
+            ...view,
+            payment: {
+              ...payment,
+              status: 'paid',
+              paidCents: 4200,
+              checkoutPending: false,
+              onlinePayable: false,
+            },
+          }),
+        );
+      await render();
+      expect(container.textContent).toContain('Noch offen');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2500);
+      });
+      expect(container.textContent).toContain('Bezahlt');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('shared driver contact corrections', () => {
   it('synchronizes forms, sends only changed fields, and keeps refreshed data when another form saves', async () => {
     let contact = { phone: '123', city: 'Berlin' };
