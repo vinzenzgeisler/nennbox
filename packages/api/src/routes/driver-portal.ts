@@ -140,7 +140,7 @@ export function registerDriverPortalRoutes(
       ? await portal.view(current.context, current.token)
       : null;
     if (!view) return c.json({ error: 'Link unavailable' }, 404);
-    // Online payment follows the event's own setting: no enabled method, no button.
+    // Online payment follows the event's own setting: switched off, no button.
     const checkout =
       current &&
       view.payment &&
@@ -156,7 +156,7 @@ export function registerDriverPortalRoutes(
       payment: view.payment && {
         ...view.payment,
         onlinePayable:
-          Boolean(checkout?.paymentMethods.length) &&
+          Boolean(checkout?.onlineEnabled) &&
           view.payment.status !== 'paid' &&
           view.payment.status !== 'cancelled' &&
           view.payment.totalCents > view.payment.paidCents,

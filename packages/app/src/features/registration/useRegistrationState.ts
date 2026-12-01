@@ -72,7 +72,6 @@ export function useRegistrationState({
   const [submitted, setSubmitted] = useState(false);
   const [submissionResult, setSubmissionResult] =
     useState<RegistrationSubmissionResult | null>(null);
-  const [paymentError, setPaymentError] = useState(false);
   const [paymentChoice, setPaymentChoice] = useState<
     'online' | 'bank_transfer' | 'later'
   >('later');
@@ -144,8 +143,6 @@ export function useRegistrationState({
     submitted,
     submissionResult,
     setSubmissionResult,
-    paymentError,
-    setPaymentError,
     setSubmitted,
     paymentChoice,
     setPaymentChoice,

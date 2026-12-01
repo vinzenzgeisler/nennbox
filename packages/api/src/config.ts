@@ -104,6 +104,10 @@ const configSchema = z.object({
   OIDC_BOOTSTRAP_EMAIL: z.string().email().optional(),
   STRIPE_SECRET_KEY: z.string().optional(),
   STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_PUBLISHABLE_KEY: z
+    .string()
+    .regex(/^pk_(test|live)_/)
+    .optional(),
   STRIPE_API_BASE_URL: z.string().url().optional(),
 });
 
@@ -157,12 +161,16 @@ export function loadConfig(rawEnv: NodeJS.ProcessEnv) {
     throw new Error(
       'Invalid configuration variables: STORAGE_S3_ACCESS_KEY_ID, STORAGE_S3_SECRET_ACCESS_KEY',
     );
+  // Online payment needs all three; a partial setup is an error, not "off".
   if (
-    Boolean(parsed.data.STRIPE_SECRET_KEY) !==
-    Boolean(parsed.data.STRIPE_WEBHOOK_SECRET)
+    new Set([
+      Boolean(parsed.data.STRIPE_SECRET_KEY),
+      Boolean(parsed.data.STRIPE_WEBHOOK_SECRET),
+      Boolean(parsed.data.STRIPE_PUBLISHABLE_KEY),
+    ]).size > 1
   )
     throw new Error(
-      'Invalid configuration variables: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET',
+      'Invalid configuration variables: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PUBLISHABLE_KEY',
     );
   const trustedProxyAddresses = parsed.data.TRUSTED_PROXIES.split(',')
     .map((address) => address.trim())

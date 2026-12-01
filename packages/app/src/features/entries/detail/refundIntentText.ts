@@ -57,7 +57,13 @@ export function refundIntentText(
 }
 
 /** A refund Stripe could not execute repeatedly; it still blocks its amount until the office decides. */
-export function stuckRefundText(amountCents: number, currency: string): string {
+export function stuckRefundText(
+  amountCents: number,
+  currency: string,
+  providerRefundId?: string | null,
+): string {
+  if (providerRefundId)
+    return `Eine Erstattung von ${formatMoney(amountCents, currency)} wurde bei Stripe ausgeführt (${providerRefundId}), ist aber noch nicht im Zahlungsprotokoll verbucht. Der Betrag bleibt reserviert. Fordere eine Klärung an, dann wird sie nachgebucht.`;
   return `Eine Erstattung von ${formatMoney(amountCents, currency)} hängt: Stripe konnte ihren Ausgang mehrfach nicht bestätigen. Unklare Vorgänge werden weiter abgeglichen. Der Betrag bleibt gesperrt, und die Nennung kann nicht wieder aufgenommen werden. Fordere eine Klärung an. Ein Abbruch ist nur bei sicher bestätigter Nichtausführung erlaubt, nicht allein weil im Dashboard noch keine Erstattung sichtbar ist.`;
 }
 

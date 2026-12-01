@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { refundDueCents } from '@nennbox/core';
 import type {
   RefundReservation,
@@ -221,6 +221,8 @@ export async function rejectReservation(
           eq(paymentRefundReservations.organizationId, ctx.organizationId),
           eq(paymentRefundReservations.id, operation.id),
           eq(paymentRefundReservations.status, 'reserved'),
+          // Provider confirmation must be booked, never released by a later error.
+          isNull(paymentRefundReservations.providerRefundId),
         ),
       );
   });

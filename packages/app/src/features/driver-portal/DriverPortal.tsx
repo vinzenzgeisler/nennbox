@@ -5,7 +5,6 @@ import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
 
 import {
-  HttpError,
   json,
   portalUrl,
   useDriverPortalAccess,
@@ -17,13 +16,14 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
     useDriverPortalAccess();
   const [notice, setNotice] = useState(() => {
     const result = new URLSearchParams(location.search).get('payment');
-    if (result === 'success')
+    if (result === 'success' || result === 'return')
       return 'Danke! Der Zahlungsstand wird aktualisiert, sobald die Zahlung bestätigt ist.';
     return result === 'cancelled'
       ? 'Die Zahlung wurde nicht abgeschlossen. Du kannst es jederzeit erneut versuchen.'
       : '';
   });
   const [working, setWorking] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -36,32 +36,18 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
       location.pathname + (search ? `?${search}` : '') + location.hash,
     );
   }, []);
+  // Opens the embedded checkout inside the payment panel; the panel asks the
+  // server for the checkout itself and handles an already running payment.
   const pay = async () => {
-    setWorking(true);
     setNotice('');
-    try {
-      const { url } = (await json(
-        `${portalUrl}/payment/checkout`,
-        'POST',
-        {},
-      )) as {
-        url: string;
-      };
-      window.location.assign(url);
-    } catch (error) {
-      setNotice(
-        error instanceof HttpError && error.status === 409
-          ? 'Für diese Nennung läuft bereits eine Zahlung oder sie wurde schon bezahlt. Der Zahlungsstand wird aktualisiert, sobald Stripe sie bestätigt.'
-          : 'Die Online-Zahlung konnte nicht gestartet werden.',
-      );
-      setWorking(false);
-    }
+    setCheckoutOpen(true);
   };
   const cancelPayment = async () => {
     setWorking(true);
     setNotice('');
     try {
       await json(`${portalUrl}/payment/cancel`, 'POST', {});
+      setCheckoutOpen(false);
       await refresh();
       setNotice(
         'Die Online-Zahlung wurde abgebrochen. Du kannst jederzeit später bezahlen, online oder per Überweisung.',
@@ -242,6 +228,7 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
             upload={upload}
             save={save}
             pay={pay}
+            checkoutOpen={checkoutOpen}
             cancelPayment={cancelPayment}
             setWithdrawId={setWithdrawId}
             onLogout={() => {

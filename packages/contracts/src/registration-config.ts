@@ -175,6 +175,47 @@ export const RefundPolicySchema = z
       policy.tiers.length,
     { message: 'Duplicate refund tier' },
   );
+export const onlinePaymentMethods = ['card', 'paypal', 'klarna'] as const;
+
+/**
+ * Stored settings of earlier versions: "SEPA direct debit" was a selectable
+ * method and "online payment enabled" was implied by a non-empty method list.
+ * The dropped method is ignored; a list that still names a method keeps online
+ * payment on (restricted to that list), so no club loses a working setup.
+ */
+function readLegacyPayments(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const { onlineMethods, onlineEnabled, ...rest } = value as Record<
+    string,
+    unknown
+  >;
+  if (!Array.isArray(onlineMethods)) return value;
+  const methods = onlineMethods.filter((method) => method !== 'sepa_debit');
+  return {
+    ...rest,
+    onlineMethods: methods,
+    onlineEnabled:
+      typeof onlineEnabled === 'boolean' ? onlineEnabled : methods.length > 0,
+  };
+}
+
+/**
+ * `onlineEnabled` switches online payment on. `onlineMethods` is an optional
+ * restriction: empty means the payment provider's own dashboard decides which
+ * methods the checkout offers, a non-empty list limits the checkout to them.
+ */
+const PaymentsConfigSchema = z.preprocess(
+  readLegacyPayments,
+  z
+    .object({
+      onlineEnabled: z.boolean(),
+      onlineMethods: z.array(z.enum(onlinePaymentMethods)).max(3),
+      bankTransfer: z.boolean(),
+      refundPolicy: RefundPolicySchema.optional(),
+      checkoutLifetimeMinutes: z.number().int().min(30).max(1440).optional(),
+    })
+    .strict(),
+);
 const registrationFormConfigObject = z
   .object({
     branding: RegistrationBrandingSchema,
@@ -182,17 +223,11 @@ const registrationFormConfigObject = z
     organizerNotice: z.string().max(10000),
     fields: fieldsWithDefaults,
     customFields: z.array(RegistrationCustomFieldSchema).max(30),
-    payments: z
-      .object({
-        onlineMethods: z
-          .array(z.enum(['card', 'sepa_debit', 'paypal', 'klarna']))
-          .max(4),
-        bankTransfer: z.boolean(),
-        refundPolicy: RefundPolicySchema.optional(),
-        checkoutLifetimeMinutes: z.number().int().min(30).max(1440).optional(),
-      })
-      .strict()
-      .default({ onlineMethods: [], bankTransfer: true }),
+    payments: PaymentsConfigSchema.default({
+      onlineEnabled: false,
+      onlineMethods: [],
+      bankTransfer: true,
+    }),
     features: z
       .object({
         passenger: z.boolean(),
@@ -265,7 +300,7 @@ export const defaultRegistrationFormConfig: RegistrationFormConfig = {
   ) as RegistrationFormConfig['fields'],
   customFields: [],
   features: { passenger: false, spareVehicle: false, multipleEntries: true },
-  payments: { onlineMethods: [], bankTransfer: true },
+  payments: { onlineEnabled: false, onlineMethods: [], bankTransfer: true },
 };
 export function mergeRegistrationFormConfig(
   base: RegistrationFormConfig,

@@ -8,9 +8,11 @@ Payment state stays in NENNBOX: the invoice and its append-only ledger (`invoice
 
 | Call | Purpose |
 | --- | --- |
-| `createCheckoutSession` | Hosted checkout for the open balance of one invoice; returns id, URL and expiry. |
-| `expireCheckoutSession` | Ends an unpaid checkout so its link stops working ("Zahlung abbrechen", replacing a checkout, cancelling a registration). Resolves `expired`, or `completed` when the payer already paid it; that session is never replaced. |
-| `verifyWebhook` | Checks the signature and maps the notification to a `PaymentProviderEvent`. Throws on an invalid signature or incomplete content, returns `null` for an authentic event that carries nothing to apply (other type, SEPA debit that is still pending). |
+| `createCheckoutSession` | Embedded checkout for the open balance of one invoice; returns the session id and the `clientSecret` the browser mounts it with. Takes a `returnUrl`; `paymentMethods` is the organizer's restriction (empty = the provider decides). |
+| `resumeCheckoutSession` | Returns the client secret of a checkout that is still open ("später bezahlen"), or `null` when it cannot be continued (finished, expired, or created by an older, hosted-page version). The secret is never stored in the database. |
+| `checkoutClientConfig` | Public browser configuration per organization: publishable key, optional `accountId` (Connect), and `test`/`live` mode. |
+| `expireCheckoutSession` | Ends an unpaid checkout so it can no longer be paid ("Zahlung abbrechen", replacing a checkout, cancelling a registration). Resolves `expired`, or `completed` when the payer already paid it; that session is never replaced. |
+| `verifyWebhook` | Checks the signature and maps the notification to a `PaymentProviderEvent`. Throws on an invalid signature or incomplete content, returns `null` for an authentic event that carries nothing to apply (other type, an asynchronous payment that is still pending). |
 | `refund` | Full or partial refund of one provider payment, idempotent by key. |
 
 Every call that moves money carries `organizationId`. The domain model never names a provider account.
@@ -23,9 +25,13 @@ POST /public/driver-portal/payment/…                    ├─▶ failed
                                                         └─▶ expired
 ```
 
-- The amount is always the open balance from the ledger, never from the request. The return URLs use the canonical origin, never the request host.
-- Payment methods are the ones enabled for the event (organization default, overridden by the event, same merge as the registration form). No enabled method means no online payment: the form hides the option, the portal hides the button, the endpoint answers 400/503.
-- An unpaid checkout is resumed ("später bezahlen") only while it still matches: same open amount, same set of methods as the event setting now, and not past its expiry. The session stores both when it is created; sessions from before that (NULL) never match.
+- The amount is always the open balance from the ledger, never from the request. The return URL uses the canonical origin, never the request host. The request carries no payment methods: the endpoints ignore a body.
+- **Embedded checkout.** The session is created with `ui_mode: 'embedded_page'` and a `return_url` (`…/register?payment=return&invoice=<id>` for the form, `…/my-entry?payment=return` for the driver portal). `embedded` is rejected by Stripe; `embedded_page` is the value of the installed API version. The endpoints answer `{ clientSecret }`; the browser mounts the checkout with `@stripe/stripe-js` (`createEmbeddedCheckoutPage`, the successor of `initEmbeddedCheckout` in stripe-js 10) on the confirmation page of the form and in the payment panel of the driver portal. The public form creates the entry first and opens the checkout afterwards, because the invoice exists only then.
+- **The return page trusts the ledger, not the URL.** It reads `GET …/invoices/:id/payment-status` (public, by invoice id) and asks again for a few seconds while the signed webhook is still on its way. "Paid" is shown only when the ledger says so.
+- **Publishable key.** `STRIPE_PUBLISHABLE_KEY` (also as `_FILE`) reaches the browser through `GET /public/organizations/:id/payment-config` and `GET /public/driver-portal/payment/config`, both resolved by the provider's `checkoutClientConfig`. It is never in the code or the bundle. Without all three Stripe variables the server has no provider.
+- **Payment methods.** `payments.onlineEnabled` switches online payment on. `payments.onlineMethods` is an optional restriction (`card`, `paypal`, `klarna`; **SEPA direct debit was removed**). Empty sends no `payment_method_types`: Stripe's dynamic payment methods then offer what the club enabled in the Stripe dashboard, fitted to country, amount and device, with direct-debit methods explicitly excluded through `excluded_payment_method_types`. A non-empty list is sent as `payment_method_types` and limits the checkout; a method still only appears if it is also active in the dashboard. The settings page says this in plain words. Settings saved before `onlineEnabled` existed are read tolerantly: a non-empty method list means "on", `sepa_debit` is dropped, a list that held nothing else switches online payment off (contract parser and `mergePaymentSettings`; no data migration is needed).
+- **Server hint.** `GET /admin/payments/provider` tells the settings page whether the server has a provider (all three keys and `CANONICAL_BASE_URL`) and whether it runs in test mode. Online payment can be switched on without one; the office then sees a warning instead of the option silently vanishing for participants.
+- An unpaid checkout is resumed ("später bezahlen") only while it still matches: same open amount, same restriction as the event setting now, not past its expiry, and still open at the provider. The session stores amount and restriction when it is created; sessions from before that (NULL) never match. A session that cannot be resumed is ended and replaced like any other.
 - Anything else open is **ended at the provider first** (`expireCheckoutSession`), marked locally afterwards, and only then is the replacement created. Otherwise the old link would stay payable next to the new one and the invoice could be paid twice. If the provider reports one of them as already paid (`completed`) or the call fails, no second checkout is opened (HTTP 409 / 503) and the driver is told. A payment that still arrives twice is booked as it is; the admin detail then shows the overpayment with the way to refund it.
 - The provider idempotency key contains the number of earlier sessions, so a replacement never receives the provider's cached, dead session. A double click sends the same key twice; the second request gets the same session and the session row is stored once (`ON CONFLICT DO NOTHING`).
 - A registration whose entries are all withdrawn or rejected cannot be paid any more (404).
@@ -42,7 +48,13 @@ POST /public/driver-portal/payment/…                    ├─▶ failed
 4. A succeeded event books the received amount in the ledger (`method = online`, audit entry, invoice status derived from the ledger), queues the payment confirmation mail and updates the session named by the event. **Money that was really received is always booked.** If the amount differs from the open balance (for example a transfer arrived while the checkout was open) the payment is still recorded, the ledger reason names expected and received amount, the response carries `amountMismatch`, and a warning is logged; the organizer can refund the difference.
 5. Unknown invoices, other currencies or cancelled invoices answer 404 and log a warning, so the provider keeps retrying and the case stays visible. Authentic but irrelevant events answer 200 (`ignored`).
 
-Handled event types: `checkout.session.completed` (when paid), `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`. A Checkout Session carries `organizationId` and `invoiceId` in its metadata, which is why session events are used instead of `payment_intent.succeeded`.
+Handled event types: `checkout.session.completed` (when paid), `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`. The async events exist for methods that confirm later (any such method the club enables in the dashboard); Direct debit is excluded even in dynamic mode. A Checkout Session carries `organizationId` and `invoiceId` in its metadata, which is why session events are used instead of `payment_intent.succeeded`.
+
+`charge.refunded` may be subscribed and is acknowledged (`200 ignored`) but not booked: every refund NENNBOX makes is recorded in the ledger when it is made (reservation, provider call, booking in one idempotent operation), so booking the event as well would count it twice. A refund made directly in the Stripe dashboard is **not** reflected in the ledger. This is the first gap the reconciliation below closes.
+
+### API version
+
+Every request uses the API version pinned in `STRIPE_API_VERSION` (`packages/adapter-stripe/src/index.ts`): **`2026-08-26.dahlia`**, the version of the installed SDK (`stripe` 22.6.2). The constant is typed against the SDK's own version, so an SDK update fails the type check until the constant is reviewed together with the changelog; a test asserts both are equal. Create the webhook endpoint in the dashboard with the same version, otherwise payloads can differ from what the adapter was tested with.
 
 ## Refunds
 
@@ -70,7 +82,28 @@ Configured per organization and overridable per event in the registration settin
 
 ## Secrets
 
-`STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` come from the environment or, as `STRIPE_SECRET_KEY_FILE` / `STRIPE_WEBHOOK_SECRET_FILE`, from a file (Docker/systemd secrets). Setting both forms for one secret, an unreadable or empty file, or only one of the two secrets is a configuration error; none of them silently switches online payment off. API and worker read them the same way (`resolveStripeSecretFiles` in the Stripe adapter). Nothing is stored in the database; logs never contain keys or provider payloads.
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PUBLISHABLE_KEY` come from the environment or, as `<NAME>_FILE`, from a file (Docker/systemd secrets). All three belong together: setting both forms for one value, an unreadable or empty file, a publishable key that is not `pk_test_…`/`pk_live_…`, or only some of the three is a configuration error; none of them silently switches online payment off. API and worker read them the same way (`resolveStripeSecretFiles` in the Stripe adapter). Nothing is stored in the database; logs never contain keys, client secrets or provider payloads. The publishable key is public by design, it only identifies the account to Stripe.js.
+
+Operation (keys, webhook endpoint and events, test mode, content security policy): [docs/self-hosting/stripe-payments.md](../self-hosting/stripe-payments.md).
+
+## Tests
+
+- Unit and `stripe-mock`: the adapter (request shape, pinned version, resume, signed fixtures) and the routes. `stripe-mock` runs in CI.
+- **Real sandbox, opt-in:** `scripts/stripe-sandbox-test.sh` runs `packages/api/src/stripe-sandbox.integration.test.ts` against a Stripe test account: embedded checkout created, paid with a test card in Chromium, `stripe listen` forwards the signed webhook to the real route, the ledger is booked, a partial refund is made (cashier allowed, office role refused), `charge.refunded` is acknowledged without a second booking, a declined card books nothing, a 3-D Secure card is booked after authentication. It needs `STRIPE_SECRET_KEY` (`sk_test_…`), `STRIPE_PUBLISHABLE_KEY` and a test database; without them it is skipped, so CI skips it. Keys are read from an env file outside the repository and are never printed.
+
+## Open: reconciliation of missed webhooks and dashboard refunds (specification)
+
+Not implemented. Today Stripe closes an unpaid session after its expiry on its own, and a delayed local state does not block a new payment because the provider is asked before a session is replaced. What is missing is a periodic comparison for lost deliveries:
+
+- **Scope.** Per organization, `payment_checkout_session` rows that are `checkout_pending` past their expiry plus rows paid at Stripe but not in the ledger within a grace period (default 15 minutes), and refunds at Stripe (`refunds.list` per booked payment) that the ledger does not hold.
+- **Port.** A read-only `PaymentProvider.reconcile(organizationId, sessions)` that returns the provider state per session (`open`, `complete+paid`, `expired`) and per payment the refunds. No new write path: a found payment is applied through `applyProviderEvent` with a synthetic event id (`reconcile:<session>`), so duplicate protection and the ledger rules stay the only booking path.
+- **Safety.** Repeatable and idempotent; a refund found only at Stripe is booked as a refund with actor `system:reconcile` and an audit entry, never silently adjusted. Differences that cannot be resolved (amount, currency) go to the office as a task, not into the ledger.
+- **Audit.** Every run records what it compared and changed.
+- Cloud: the same run per connected account with the `Stripe-Account` header.
+
+## Not covered here
+
+Refunds and cancellations of **bank transfers** (no "Rückzahlung erfassen", a cancellation leaves the booked payment as it is) are a separate lane. Connect, platform fees, billing and Terminal belong to the Cloud edition.
 
 ## Stripe Connect (Cloud, private repository)
 
@@ -79,14 +112,15 @@ Connect is **not** implemented here; the Cloud edition provides another `Payment
 - **Account per call.** `createCheckoutSession`, `expireCheckoutSession` and `refund` carry `organizationId`. A Connect adapter resolves the connected account of that organization (private store) and sets the `Stripe-Account` header per request. No port change is needed, and the domain model stays free of account ids.
 - **Webhook attribution (event → account → organization).** Connect events arrive with the connected account in `event.account`. The Connect adapter must (1) verify the signature with the Connect endpoint secret, (2) map `event.account` to an organization through its own store, and (3) require that this organization equals the `organizationId` in the session metadata, throwing otherwise. It returns the event with that `organizationId` (and may fill the optional `accountId`). The single-account Community adapter refuses events that carry an account.
 - **Per-organization capabilities.** Which methods work depends on the connected account; the adapter should drop or reject methods the account cannot use. The enabled list per event stays the upper bound.
-- **No platform fee.** The request type has no fee field on purpose; adding one later is an additive change of `CheckoutSessionRequest`.
+- **Platform fee.** The request type has no fee field on purpose; `application_fee_amount` is an additive optional field of `CheckoutSessionRequest` the Connect adapter can add when the commission is decided. Direct charges also need the connected account on the browser side: `checkoutClientConfig` already carries an optional `accountId` that the app passes to `loadStripe` as `stripeAccount`.
+- **Embedded checkout and Connect.** `resumeCheckoutSession`, `createCheckoutSession` and `expireCheckoutSession` are called per organization, so the adapter sets the `Stripe-Account` header from the same lookup; no port change.
 - **Onboarding** (account creation, status, disconnect) is Cloud-only and not part of the port.
 
 ## Review lifecycle guarantees
 
 Checkout creation is serialized on the invoice row in PostgreSQL, including the provider call and session persistence. Parallel HTTP requests therefore see the committed session rather than opening a second one. The existing unique provider-payment constraint independently prevents double ledger booking across different webhook IDs.
 
-`payments.checkoutLifetimeMinutes` is configurable in the organization registration configuration and overridable per event (30–1440 minutes, default **60 minutes**). Checkout sends the expiry to Stripe, which closes the checkout even if the driver never returns; its signed expiry event closes the local state. Elapsed sessions are never reused, even if the webhook is delayed; the next attempt reconciles them with the provider before replacement. This expiry governs unpaid hosted checkout, not an already submitted asynchronous SEPA debit, whose eventual outcome remains authoritative.
+`payments.checkoutLifetimeMinutes` is configurable in the organization registration configuration and overridable per event (30–1440 minutes, default **60 minutes**). Checkout sends the expiry to Stripe, which closes the checkout even if the driver never returns; its signed expiry event closes the local state. Elapsed sessions are never reused, even if the webhook is delayed; the next attempt reconciles them with the provider before replacement. This expiry governs unpaid hosted checkout, not an already submitted asynchronous payment (including legacy SEPA checkouts), whose eventual outcome remains authoritative.
 
 Cancellation and webhook settlement serialize on the invoice row. If settlement wins, cancellation sees the booked funds and queues the policy intent. If cancellation wins, later money is still recorded truthfully but marked **payment_after_cancellation** as a failed refund intent, visible in the office invoice detail with a manual-refund action. This applies even when the policy is disabled or a former refund intent was completed. The money is refundable in full; the refund rule does not apply to it (see "Who limits what"). No normal payment confirmation is sent for this case. A cancelled invoice remains cancelled after settlement/refund.
 

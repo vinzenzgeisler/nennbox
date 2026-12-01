@@ -12,18 +12,23 @@ const cookie = `driver_portal_session=${token}`;
 function makeApp(options: {
   online: boolean;
   paidCents?: number;
-  methods?: ('card' | 'sepa_debit')[];
+  methods?: ('card' | 'paypal')[];
+  /** Online payment switched off for the event. */
+  disabled?: boolean;
   pending?: boolean;
   extraPending?: boolean;
   pendingAmountCents?: number;
-  pendingMethods?: ('card' | 'sepa_debit')[] | null;
+  pendingMethods?: ('card' | 'paypal')[] | null;
   cancelled?: boolean;
 }) {
   const createCheckoutSession = vi.fn<PaymentProvider['createCheckoutSession']>(
     async () => ({
       id: 'cs_1',
-      url: 'https://checkout.stripe.test/cs_1',
+      clientSecret: 'cs_1_secret',
     }),
+  );
+  const resumeCheckoutSession = vi.fn<PaymentProvider['resumeCheckoutSession']>(
+    async ({ sessionId }) => ({ clientSecret: `${sessionId}_secret` }),
   );
   const expireCheckoutSession = vi.fn(
     async (): Promise<'expired' | 'completed'> => 'expired',
@@ -32,6 +37,11 @@ function makeApp(options: {
   const createSession = vi.fn(async () => {});
   const paymentProvider: PaymentProvider = {
     createCheckoutSession,
+    resumeCheckoutSession,
+    checkoutClientConfig: () => ({
+      publishableKey: 'pk_test_fixture',
+      mode: 'test' as const,
+    }),
     expireCheckoutSession,
     verifyWebhook: async () => {
       throw new Error('unused');
@@ -43,12 +53,11 @@ function makeApp(options: {
     options.pending
       ? {
           id: 'cs_pending',
-          url: 'https://checkout.stripe.test/cs_pending',
           amountCents: options.pendingAmountCents ?? 4200 - paidCents,
           // Sessions from before the methods were stored have none.
           paymentMethods:
             options.pendingMethods === undefined
-              ? (options.methods ?? ['card', 'sepa_debit'])
+              ? (options.methods ?? ['card', 'paypal'])
               : options.pendingMethods,
           expiresAt: null,
         }
@@ -89,7 +98,8 @@ function makeApp(options: {
                 organizationId: organizationId(organization),
                 eventId: 'event-id',
                 eventSlug: 'sommer-rallye',
-                paymentMethods: options.methods ?? ['card', 'sepa_debit'],
+                onlineEnabled: !options.disabled,
+                paymentMethods: options.methods ?? ['card', 'paypal'],
                 totalCents: 4200,
                 paidCents,
                 currency: 'EUR',
@@ -118,6 +128,7 @@ function makeApp(options: {
   return {
     app,
     createCheckoutSession,
+    resumeCheckoutSession,
     expireCheckoutSession,
     markSessionsExpired,
     createSession,
@@ -159,17 +170,13 @@ describe('driver portal online payment', () => {
     const { app, createCheckoutSession } = makeApp({ online: true });
     const response = await post(app);
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({
-      url: 'https://checkout.stripe.test/cs_1',
-    });
+    expect(await response.json()).toEqual({ clientSecret: 'cs_1_secret' });
     expect(createCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
         invoiceId,
         amountCents: 4200,
-        successUrl:
-          'https://nennbox.example.test/events/sommer-rallye/my-entry?payment=success',
-        cancelUrl:
-          'https://nennbox.example.test/events/sommer-rallye/my-entry?payment=cancelled',
+        returnUrl:
+          'https://nennbox.example.test/events/sommer-rallye/my-entry?payment=return',
       }),
     );
   });
@@ -206,10 +213,10 @@ describe('driver portal online payment', () => {
     ).toBe(404);
   });
 
-  it('follows the event setting: no enabled online method means no pay button and no checkout', async () => {
+  it('follows the event setting: online payment switched off means no pay button and no checkout', async () => {
     const { app, createCheckoutSession } = makeApp({
       online: true,
-      methods: [],
+      disabled: true,
     });
     const view = await (
       await app.request('/public/driver-portal', { headers: { cookie } })
@@ -222,16 +229,27 @@ describe('driver portal online payment', () => {
   it('offers the event methods, not a fixed list', async () => {
     const { app, createCheckoutSession } = makeApp({
       online: true,
-      methods: ['sepa_debit'],
+      methods: ['paypal'],
     });
     expect((await post(app)).status).toBe(201);
     expect(createCheckoutSession).toHaveBeenCalledWith(
-      expect.objectContaining({ paymentMethods: ['sepa_debit'] }),
+      expect.objectContaining({ paymentMethods: ['paypal'] }),
+    );
+  });
+
+  it('leaves the choice of methods to the provider when the event restricts none', async () => {
+    const { app, createCheckoutSession } = makeApp({
+      online: true,
+      methods: [],
+    });
+    expect((await post(app)).status).toBe(201);
+    expect(createCheckoutSession).toHaveBeenCalledWith(
+      expect.objectContaining({ paymentMethods: [] }),
     );
   });
 
   it('resumes an unpaid checkout instead of opening a second one ("später bezahlen")', async () => {
-    const { app, createCheckoutSession } = makeApp({
+    const { app, createCheckoutSession, resumeCheckoutSession } = makeApp({
       online: true,
       pending: true,
     });
@@ -242,9 +260,31 @@ describe('driver portal online payment', () => {
     const response = await post(app);
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({
-      url: 'https://checkout.stripe.test/cs_pending',
+      clientSecret: 'cs_pending_secret',
+    });
+    expect(resumeCheckoutSession).toHaveBeenCalledWith({
+      organizationId: organization,
+      sessionId: 'cs_pending',
     });
     expect(createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it('replaces an open checkout that cannot be continued (finished or from an earlier version)', async () => {
+    const {
+      app,
+      createCheckoutSession,
+      resumeCheckoutSession,
+      expireCheckoutSession,
+    } = makeApp({ online: true, pending: true });
+    resumeCheckoutSession.mockResolvedValueOnce(null);
+    const response = await post(app);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ clientSecret: 'cs_1_secret' });
+    expect(expireCheckoutSession).toHaveBeenCalledWith({
+      organizationId: organization,
+      sessionId: 'cs_pending',
+    });
+    expect(createCheckoutSession).toHaveBeenCalledTimes(1);
   });
 
   it('replaces a checkout created for an outdated amount with a fresh provider idempotency key', async () => {
@@ -255,9 +295,7 @@ describe('driver portal online payment', () => {
     });
     const response = await post(app);
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({
-      url: 'https://checkout.stripe.test/cs_1',
-    });
+    expect(await response.json()).toEqual({ clientSecret: 'cs_1_secret' });
     // The first checkout of the invoice used sequence 0; the replacement must not
     // collide with it or the provider would hand back the old, outdated session.
     expect(createCheckoutSession).toHaveBeenCalledWith(
@@ -318,7 +356,7 @@ describe('driver portal online payment', () => {
       online: true,
       pending: true,
       methods: ['card'],
-      pendingMethods: ['card', 'sepa_debit'],
+      pendingMethods: ['card', 'paypal'],
     });
     expect((await post(app)).status).toBe(201);
     expect(expireCheckoutSession).toHaveBeenCalledOnce();
@@ -360,8 +398,8 @@ describe('driver portal online payment', () => {
     const { app, createCheckoutSession } = makeApp({
       online: true,
       pending: true,
-      methods: ['card', 'sepa_debit'],
-      pendingMethods: ['sepa_debit', 'card'],
+      methods: ['card', 'paypal'],
+      pendingMethods: ['paypal', 'card'],
     });
     expect((await post(app)).status).toBe(201);
     expect(createCheckoutSession).not.toHaveBeenCalled();

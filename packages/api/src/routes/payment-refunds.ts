@@ -113,6 +113,15 @@ export function registerPaymentRefundRoutes(context: ApiRoutesContext): void {
               );
             return c.json({ error: 'Refund unavailable' }, 503);
           }
+          // From here the refund exists at the provider: keep its id so a failed
+          // booking can be finished from the entry detail instead of being lost.
+          await deps
+            .paymentRefunds!.noteProviderRefund?.(
+              guard.context,
+              reservation.idempotencyKey,
+              refund.id,
+            )
+            .catch(() => undefined);
           try {
             const result = await deps.paymentRefunds!.recordRefund(
               guard.context,
@@ -133,12 +142,22 @@ export function registerPaymentRefundRoutes(context: ApiRoutesContext): void {
                   { refundId: refund.id, duplicate: result === 'duplicate' },
                   201,
                 )
-              : c.json({ error: 'Refund could not be recorded' }, 409);
+              : c.json(
+                  {
+                    error: 'Refund could not be recorded',
+                    providerRefundId: refund.id,
+                  },
+                  409,
+                );
           } catch (error) {
             deps.logger.warn('Stripe refund ledger write failed', {
               errorName: error instanceof Error ? error.name : 'unknown',
+              providerRefundId: refund.id,
             });
-            return c.json({ error: 'Refund unavailable' }, 503);
+            return c.json(
+              { error: 'Refund unavailable', providerRefundId: refund.id },
+              503,
+            );
           }
         },
       )) ??

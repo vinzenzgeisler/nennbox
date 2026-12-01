@@ -1,19 +1,44 @@
 import { Button } from '@nennbox/ui';
 import { formatMoney } from '../../format.js';
+import {
+  CheckoutStartError,
+  EmbeddedCheckout,
+} from '../payment/EmbeddedCheckout.js';
+import { HttpError, json, portalUrl } from './useDriverPortalAccess.js';
 import type { View } from './driverPortalTypes.js';
 
 type Payment = NonNullable<View['payment']>;
+
+/** Asks the server to open (or resume) the checkout of the signed-in driver's invoice. */
+async function startCheckout(): Promise<string> {
+  try {
+    const { clientSecret } = (await json(
+      `${portalUrl}/payment/checkout`,
+      'POST',
+      {},
+    )) as { clientSecret?: string };
+    if (!clientSecret) throw new CheckoutStartError(502);
+    return clientSecret;
+  } catch (error) {
+    throw error instanceof HttpError
+      ? new CheckoutStartError(error.status)
+      : error;
+  }
+}
 
 /** Payment state of the driver: pay now or later, resume or cancel an open online payment, bank details. */
 export function DriverPortalPayment({
   payment,
   working,
   pay,
+  checkoutOpen,
   cancelPayment,
 }: {
   payment: Payment;
   working: boolean;
   pay: () => Promise<void>;
+  /** The embedded checkout is open inside this panel. */
+  checkoutOpen: boolean;
   cancelPayment: () => Promise<void>;
 }) {
   const open = payment.totalCents - payment.paidCents;
@@ -41,11 +66,19 @@ export function DriverPortalPayment({
               Du kannst sie fortsetzen oder abbrechen und später bezahlen.
             </p>
           )}
-          <Button disabled={working} onClick={() => void pay()}>
-            {payment.checkoutPending
-              ? 'Zahlung fortsetzen'
-              : 'Jetzt online bezahlen'}
-          </Button>
+          {checkoutOpen ? (
+            <EmbeddedCheckout
+              configUrl={`${portalUrl}/payment/config`}
+              locale="de"
+              startCheckout={startCheckout}
+            />
+          ) : (
+            <Button disabled={working} onClick={() => void pay()}>
+              {payment.checkoutPending
+                ? 'Zahlung fortsetzen'
+                : 'Jetzt online bezahlen'}
+            </Button>
+          )}
           {payment.checkoutPending && (
             <Button
               variant="text"

@@ -19,6 +19,7 @@ import {
   registerPaymentsRoutes,
   registerPaymentProviderRoutes,
 } from './routes/payments.js';
+import { registerPaymentClientRoutes } from './routes/payment-client.js';
 import { registerPaymentRefundRoutes } from './routes/payment-refunds.js';
 import { registerPublicRegistrationRoutes } from './routes/public-registration.js';
 import {
@@ -104,6 +105,7 @@ export function createApp(deps: ApiDeps) {
   registerMessageRoutes(routes);
   registerPaymentsRoutes(routes);
   registerPaymentProviderRoutes(routes);
+  registerPaymentClientRoutes(routes);
   registerPaymentRefundRoutes(routes);
   registerRegistrationRoutes(routes);
   if (registration) {

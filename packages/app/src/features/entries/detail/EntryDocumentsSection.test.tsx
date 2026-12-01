@@ -149,3 +149,45 @@ it('explains a payment after the cancellation as fully refundable', async () => 
   expect(text()).toContain('in voller Höhe erstattbar');
   expect(text()).toContain('Erstattungsregel gilt dafür nicht');
 });
+
+it('offers only reconciliation for a known provider refund and disables it while busy', async () => {
+  const onReconcileRefund = vi.fn();
+  const onAbandonRefund = vi.fn();
+  const renderKnown = (busy: boolean) =>
+    act(async () =>
+      root.render(
+        <SessionPermissions.Provider value={['payment:write']}>
+          <EntryDocumentsSection
+            entry={entryWith({
+              stuckRefunds: [
+                {
+                  key: 'known',
+                  amountCents: 2100,
+                  providerRefundId: 're_known',
+                },
+              ],
+            })}
+            busy={busy}
+            onDimensionAction={() => {}}
+            onRecordPayment={() => {}}
+            onRefundPayment={() => {}}
+            onReviewDocument={() => {}}
+            onRejectDocument={() => {}}
+            onAbandonRefund={onAbandonRefund}
+            onReconcileRefund={onReconcileRefund}
+          />
+        </SessionPermissions.Provider>,
+      ),
+    );
+  await renderKnown(false);
+  expect(text()).not.toContain('Erstattung abbrechen');
+  const button = host.querySelector('button')!;
+  expect(button.textContent).toBe('Klärung anfordern');
+  act(() => button.click());
+  expect(onReconcileRefund).toHaveBeenCalledWith('known', 2100, 'EUR');
+  await renderKnown(true);
+  expect(button.disabled).toBe(true);
+  act(() => button.click());
+  expect(onReconcileRefund).toHaveBeenCalledTimes(1);
+  expect(onAbandonRefund).not.toHaveBeenCalled();
+});

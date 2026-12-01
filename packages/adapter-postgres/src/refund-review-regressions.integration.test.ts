@@ -886,6 +886,7 @@ describe.skipIf(!url)(
             key: reservation!.idempotencyKey,
             providerPaymentId: piOf(s),
             amountCents: 4200,
+            providerRefundId: null,
           },
         ]);
         expect(
@@ -957,6 +958,146 @@ describe.skipIf(!url)(
         await pool.end();
       }
     });
+    it.each([false, true])(
+      'keeps known provider refunds reserved and reconcilable (review=%s)',
+      async (review) => {
+        const { db, pool } = await createDatabase(url!);
+        const s = await seed(db, 'noted', { orgConfig: cfg(100) });
+        try {
+          await createCheckoutRepository(db).applyProviderEvent(paid(s));
+          const refunds = createPaymentRefundRepository(db);
+          const reservation = await refunds.reserve(
+            s.ctx,
+            manual(s, piOf(s), 2100),
+          );
+          if (reservation.status !== 'reserved')
+            throw new Error('expected a reservation');
+          await refunds.noteProviderRefund!(
+            s.ctx,
+            reservation.idempotencyKey,
+            `re_noted_${s.suffix}`,
+          );
+          // A later note never overwrites the first one.
+          await refunds.noteProviderRefund!(
+            s.ctx,
+            reservation.idempotencyKey,
+            're_other',
+          );
+          const [stored] = await db
+            .select()
+            .from(paymentRefundReservations)
+            .where(eq(paymentRefundReservations.invoiceId, s.invoice.id));
+          expect(stored).toMatchObject({
+            status: 'reserved',
+            providerRefundId: `re_noted_${s.suffix}`,
+          });
+          // Fresh: the booking is probably just running, nothing to show yet.
+          const summary = async () =>
+            (await loadInvoiceSummaries(db, s.ctx, [s.group.id])).get(
+              s.group.id,
+            )?.stuckRefunds;
+          expect(await summary()).toEqual([]);
+          const request = {
+            invoiceId: s.invoice.id,
+            key: reservation.idempotencyKey,
+            actor: 'office',
+            reason: 'Confirm existing operation',
+          };
+          expect(await refunds.requestReconciliation!(s.ctx, request)).toBe(
+            'not_reviewable',
+          );
+          if (review) {
+            for (let i = 0; i < MAX_REFUND_ATTEMPTS; i++)
+              await refunds.recordFailedAttempt!(
+                s.ctx,
+                reservation.idempotencyKey,
+                'booking_failed',
+              );
+          }
+          expect(await refunds.abandonReservation!(s.ctx, request)).toBe(
+            'not_reviewable',
+          );
+          await refunds.rejectReservation!(s.ctx, reservation.idempotencyKey);
+          expect(
+            await refunds.reserve(s.ctx, manual(s, piOf(s), 2101)),
+          ).toMatchObject({ status: 'unavailable', availableCents: 2100 });
+          await db
+            .update(paymentRefundReservations)
+            .set({ updatedAt: sql`now() - interval '121 seconds'` })
+            .where(eq(paymentRefundReservations.invoiceId, s.invoice.id));
+          expect(await summary()).toEqual([
+            {
+              key: reservation.idempotencyKey,
+              providerPaymentId: piOf(s),
+              amountCents: 2100,
+              providerRefundId: `re_noted_${s.suffix}`,
+            },
+          ]);
+          // Even an early stale known refund cannot be rescheduled during execution.
+          // A review flag makes this executable after explicit reconciliation.
+          if (review)
+            expect(await refunds.requestReconciliation!(s.ctx, request)).toBe(
+              'scheduled',
+            );
+          await refunds.withExecution(
+            s.ctx,
+            reservation.idempotencyKey,
+            async () => {
+              await db
+                .update(paymentRefundReservations)
+                .set({ updatedAt: sql`now() - interval '121 seconds'` })
+                .where(eq(paymentRefundReservations.invoiceId, s.invoice.id));
+              expect(await refunds.requestReconciliation!(s.ctx, request)).toBe(
+                'not_reviewable',
+              );
+            },
+          );
+          expect(await refunds.requestReconciliation!(s.ctx, request)).toBe(
+            'scheduled',
+          );
+          const [scheduled] = await db
+            .select()
+            .from(paymentRefundReservations)
+            .where(eq(paymentRefundReservations.invoiceId, s.invoice.id));
+          expect(scheduled).toMatchObject({
+            status: 'reserved',
+            providerRefundId: `re_noted_${s.suffix}`,
+            needsReviewAt: null,
+            attempts: 0,
+            resolvedBy: 'office',
+          });
+          expect(
+            await refunds.reserve(
+              s.ctx,
+              manual(s, piOf(s), 2100, reservation.idempotencyKey),
+            ),
+          ).toMatchObject({
+            status: 'reserved',
+            idempotencyKey: reservation.idempotencyKey,
+          });
+          // Booking the same operation completes it and removes the warning.
+          expect(
+            await refunds.withExecution(s.ctx, reservation.idempotencyKey, () =>
+              refunds.recordRefund(s.ctx, {
+                invoiceId: s.invoice.id,
+                providerPaymentId: piOf(s),
+                refundableCents: 4200,
+                currency: 'EUR',
+                amountCents: 2100,
+                providerRefundId: `re_noted_${s.suffix}`,
+                actor: 'office',
+                reason: 'Nachgebucht',
+                reservationKey: reservation.idempotencyKey,
+              }),
+            ),
+          ).toBe('recorded');
+          expect(await summary()).toEqual([]);
+        } finally {
+          await cleanup(db, s.org.id);
+          await pool.end();
+        }
+      },
+    );
     it('refuses to abandon a reservation that is not flagged for review, so an in-flight refund cannot be released', async () => {
       const { db, pool } = await createDatabase(url!);
       const s = await seed(db, 'inflight');

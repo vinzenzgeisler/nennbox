@@ -154,11 +154,16 @@ export function EntryDocumentsSection({
       )}
       {invoice?.stuckRefunds?.map((stuck) => (
         <DetailNote key={stuck.key}>
-          {stuckRefundText(stuck.amountCents, invoice.currency)}{' '}
+          {stuckRefundText(
+            stuck.amountCents,
+            invoice.currency,
+            stuck.providerRefundId,
+          )}{' '}
           {canPay && onReconcileRefund && (
             <Button
               variant="text"
               size={32}
+              disabled={busy}
               onClick={() =>
                 onReconcileRefund(
                   stuck.key,
@@ -170,10 +175,11 @@ export function EntryDocumentsSection({
               Klärung anfordern
             </Button>
           )}
-          {canPay && onAbandonRefund && (
+          {canPay && onAbandonRefund && !stuck.providerRefundId && (
             <Button
               variant="text"
               size={32}
+              disabled={busy}
               onClick={() =>
                 onAbandonRefund(stuck.key, stuck.amountCents, invoice.currency)
               }

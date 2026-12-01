@@ -205,7 +205,7 @@ export function createRegistrationActions(
       if (!response.ok) throw new Error();
       const result = (await response.json()) as RegistrationSubmissionResult;
       model.setSubmissionResult(result);
-      await startPayment(result);
+      startPayment(result);
     } catch {
       setError(t.retry);
     } finally {
@@ -280,10 +280,7 @@ export function createRegistrationActions(
     }
   }
 
-  const { startPayment, retryPayment } = createPaymentActions(
-    model,
-    organizationId,
-  );
-  return { submit, saveDraft, uploadCustomField, retryPayment };
+  const { startPayment } = createPaymentActions(model);
+  return { submit, saveDraft, uploadCustomField };
 }
 export type RegistrationActions = ReturnType<typeof createRegistrationActions>;

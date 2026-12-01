@@ -105,10 +105,18 @@ it('places payment methods, refund rules and their inheritance under Veranstalte
   expect(patch.fields).toEqual({ bloodGroup: { state: 'required' } });
 
   await navigate('Veranstalter und Zahlung');
-  const card = [...organizer.querySelectorAll('label')]
-    .find((label) => label.textContent === 'Karte')!
-    .querySelector('input')!;
-  await act(async () => card.click());
+  const labelled = (text: (label: string) => boolean) =>
+    [...organizer.querySelectorAll('label')]
+      .find((label) => text(label.textContent ?? ''))!
+      .querySelector('input')!;
+  await act(async () =>
+    labelled((text) => text === 'Online bezahlen anbieten (Stripe)').click(),
+  );
+  await act(async () =>
+    labelled((text) =>
+      text.startsWith('Nur bestimmte Zahlungsarten anbieten'),
+    ).click(),
+  );
   await act(async () => button('Zahlungseinstellungen speichern').click());
   expect(patch.fields).toEqual({ bloodGroup: { state: 'required' } });
   expect(patch.payments?.onlineMethods).toEqual(['card']);

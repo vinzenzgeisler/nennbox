@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { claimRefundExecution } from './payment-refund-execution.js';
 import { MAX_REFUND_ATTEMPTS } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
@@ -55,7 +55,8 @@ export async function recordFailedRefundAttempt(
 /**
  * Office decision for a reservation flagged for review: the refund did not
  * happen at the provider (the office checked), so the amount is released. Only
- * a flagged reservation can be abandoned, never one a request may still be
+ * a flagged reservation without a known provider refund can be abandoned,
+ * never one a request may still be
  * executing. The decision is stored with actor and reason.
  */
 export async function abandonRefundReservation(
@@ -83,10 +84,11 @@ export async function abandonRefundReservation(
       operation.status !== 'reserved' ||
       !operation.needsReviewAt ||
       operation.executionToken ||
+      operation.providerRefundId ||
       operation.executionUncertain
     )
       return 'not_reviewable';
-    await tx
+    const abandoned = await tx
       .update(paymentRefundReservations)
       .set({
         status: 'abandoned',
@@ -95,7 +97,14 @@ export async function abandonRefundReservation(
         resolvedAt: new Date(),
         updatedAt: new Date(),
       })
-      .where(eq(paymentRefundReservations.id, operation.id));
+      .where(
+        and(
+          eq(paymentRefundReservations.id, operation.id),
+          isNull(paymentRefundReservations.providerRefundId),
+        ),
+      )
+      .returning({ id: paymentRefundReservations.id });
+    if (!abandoned.length) return 'not_reviewable';
     if (operation.intentId)
       await tx
         .update(paymentRefundIntents)
@@ -156,7 +165,14 @@ export async function requestRefundReconciliation(
         ),
       );
     if (!operation) return 'not_found';
-    if (operation.status !== 'reserved' || !operation.needsReviewAt)
+    if (
+      operation.status !== 'reserved' ||
+      (!operation.needsReviewAt &&
+        !(
+          operation.providerRefundId &&
+          operation.updatedAt.getTime() < Date.now() - 2 * 60_000
+        ))
+    )
       return 'not_reviewable';
     await tx
       .update(paymentRefundReservations)

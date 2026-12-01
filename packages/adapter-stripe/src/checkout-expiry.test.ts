@@ -1,55 +1,199 @@
 import { createServer } from 'node:http';
+import type { IncomingHttpHeaders } from 'node:http';
 import { once } from 'node:events';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { organizationId } from '@nennbox/core';
-import { createStripePaymentProvider } from './index.js';
+import type { CheckoutSessionRequest } from '@nennbox/core';
+import { createStripePaymentProvider, STRIPE_API_VERSION } from './index.js';
 
-it('sends the configured checkout deadline to Stripe, including its minimum thirty-minute window', async () => {
-  const bodies: URLSearchParams[] = [];
+const organization = organizationId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+const baseRequest: CheckoutSessionRequest = {
+  organizationId: organization,
+  invoiceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+  idempotencyKey: 'expiry-fixture',
+  amountCents: 4200,
+  currency: 'EUR',
+  description: 'Test',
+  returnUrl: 'https://test.example/return?payment=return',
+  paymentMethods: ['card'],
+};
+
+/** Runs a throwaway Stripe look-alike and records what the SDK sent. */
+async function withStripe<T>(
+  answer: (body: URLSearchParams, path: string) => unknown,
+  run: (
+    provider: ReturnType<typeof createStripePaymentProvider>,
+    sent: { bodies: URLSearchParams[]; headers: IncomingHttpHeaders[] },
+  ) => Promise<T>,
+): Promise<T> {
+  const sent = {
+    bodies: [] as URLSearchParams[],
+    headers: [] as IncomingHttpHeaders[],
+  };
   const server = createServer(async (request, response) => {
     let body = '';
     for await (const chunk of request) body += String(chunk);
-    bodies.push(new URLSearchParams(body));
+    const params = new URLSearchParams(body);
+    sent.bodies.push(params);
+    sent.headers.push(request.headers);
     response.setHeader('content-type', 'application/json');
-    response.end(
-      JSON.stringify({
-        id: 'cs_expiry',
-        url: 'https://checkout.test/expiry',
-        expires_at: Number(bodies.at(-1)!.get('expires_at')),
-      }),
-    );
+    response.end(JSON.stringify(answer(params, request.url ?? '')));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   try {
-    const address = server.address() as { port: number };
-    const provider = createStripePaymentProvider({
-      secretKey: 'sk_test_fixture',
-      webhookSecret: 'whsec_fixture',
-      apiBaseUrl: `http://127.0.0.1:${address.port}`,
-    });
-    const deadline = new Date(Date.now() + 90 * 60_000).toISOString();
-    const session = await provider.createCheckoutSession({
-      organizationId: organizationId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
-      invoiceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
-      idempotencyKey: 'expiry-fixture',
-      amountCents: 4200,
-      currency: 'EUR',
-      description: 'Test',
-      successUrl: 'https://test.example/success',
-      cancelUrl: 'https://test.example/cancel',
-      paymentMethods: ['card'],
-      expiresAt: deadline,
-    });
-    expect(Number(bodies[0]!.get('expires_at'))).toBe(
-      Math.floor(Date.parse(deadline) / 1000),
-    );
-    expect(Date.parse(session.expiresAt!)).toBeGreaterThan(
-      Date.now() + 89 * 60_000,
+    const { port } = server.address() as { port: number };
+    return await run(
+      createStripePaymentProvider({
+        secretKey: 'sk_test_fixture',
+        webhookSecret: 'whsec_fixture',
+        publishableKey: ['pk', 'test', 'fixture'].join('_'),
+        apiBaseUrl: `http://127.0.0.1:${port}`,
+      }),
+      sent,
     );
   } finally {
     await new Promise<void>((resolve, reject) =>
       server.close((error) => (error ? reject(error) : resolve())),
     );
   }
+}
+
+const embeddedSession = (body: URLSearchParams) => ({
+  id: 'cs_embedded',
+  client_secret: 'cs_embedded_secret_fixture',
+  expires_at: Number(body.get('expires_at')),
+});
+
+describe('embedded checkout request', () => {
+  it('sends the configured checkout deadline to Stripe, including its minimum thirty-minute window', async () => {
+    const deadline = new Date(Date.now() + 90 * 60_000).toISOString();
+    await withStripe(embeddedSession, async (provider, sent) => {
+      const session = await provider.createCheckoutSession({
+        ...baseRequest,
+        expiresAt: deadline,
+      });
+      expect(Number(sent.bodies[0]!.get('expires_at'))).toBe(
+        Math.floor(Date.parse(deadline) / 1000),
+      );
+      expect(Date.parse(session.expiresAt!)).toBeGreaterThan(
+        Date.now() + 89 * 60_000,
+      );
+    });
+  });
+
+  it('opens an embedded page with a return URL and hands out the client secret', async () => {
+    await withStripe(embeddedSession, async (provider, sent) => {
+      await expect(
+        provider.createCheckoutSession(baseRequest),
+      ).resolves.toMatchObject({
+        id: 'cs_embedded',
+        clientSecret: 'cs_embedded_secret_fixture',
+      });
+      const body = sent.bodies[0]!;
+      expect(body.get('ui_mode')).toBe('embedded_page');
+      expect(body.get('return_url')).toBe(baseRequest.returnUrl);
+      expect(body.has('success_url')).toBe(false);
+      expect(body.has('cancel_url')).toBe(false);
+    });
+  });
+
+  it('sends every request against the pinned API version', async () => {
+    await withStripe(embeddedSession, async (provider, sent) => {
+      await provider.createCheckoutSession(baseRequest);
+      expect(sent.headers[0]!['stripe-version']).toBe(STRIPE_API_VERSION);
+    });
+  });
+
+  it('restricts the methods only when the organizer chose some', async () => {
+    await withStripe(embeddedSession, async (provider, sent) => {
+      await provider.createCheckoutSession({
+        ...baseRequest,
+        paymentMethods: ['card', 'paypal'],
+      });
+      await provider.createCheckoutSession({
+        ...baseRequest,
+        idempotencyKey: 'unrestricted',
+        paymentMethods: [],
+      });
+      expect([
+        sent.bodies[0]!.get('payment_method_types[0]'),
+        sent.bodies[0]!.get('payment_method_types[1]'),
+      ]).toEqual(['card', 'paypal']);
+      expect(sent.bodies[1]!.has('payment_method_types[0]')).toBe(false);
+      expect(
+        [...sent.bodies[1]!.entries()]
+          .filter(([key]) => key.startsWith('excluded_payment_method_types['))
+          .map(([, value]) => value),
+      ).toEqual([
+        'acss_debit',
+        'au_becs_debit',
+        'bacs_debit',
+        'nz_bank_account',
+        'sepa_debit',
+        'us_bank_account',
+        'payto',
+      ]);
+      expect(sent.bodies[0]!.has('excluded_payment_method_types[0]')).toBe(
+        false,
+      );
+    });
+  });
+
+  it('fails when Stripe returns no client secret', async () => {
+    await withStripe(
+      () => ({ id: 'cs_hosted', url: 'https://checkout.test/x' }),
+      async (provider) => {
+        await expect(
+          provider.createCheckoutSession(baseRequest),
+        ).rejects.toThrow(/client secret/);
+      },
+    );
+  });
+});
+
+describe('resuming a checkout', () => {
+  it('returns the client secret of a session that is still open', async () => {
+    await withStripe(
+      () => ({ id: 'cs_open', status: 'open', client_secret: 'secret_open' }),
+      async (provider) => {
+        await expect(
+          provider.resumeCheckoutSession({
+            organizationId: organization,
+            sessionId: 'cs_open',
+          }),
+        ).resolves.toEqual({ clientSecret: 'secret_open' });
+      },
+    );
+  });
+
+  it.each([
+    [
+      'legacy checkout allowing direct debit',
+      {
+        id: 'cs_x',
+        status: 'open',
+        client_secret: 's',
+        payment_method_types: ['card', 'sepa_debit'],
+      },
+    ],
+    ['finished', { id: 'cs_x', status: 'complete', client_secret: 's' }],
+    ['expired', { id: 'cs_x', status: 'expired', client_secret: 's' }],
+    [
+      'hosted by an earlier version',
+      { id: 'cs_x', status: 'open', client_secret: null },
+    ],
+  ])('returns nothing for a session that is %s', async (_name, session) => {
+    await withStripe(
+      () => session,
+      async (provider) => {
+        await expect(
+          provider.resumeCheckoutSession({
+            organizationId: organization,
+            sessionId: 'cs_x',
+          }),
+        ).resolves.toBeNull();
+      },
+    );
+  });
 });

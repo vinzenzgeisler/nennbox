@@ -6,47 +6,23 @@ type PaymentInstructions = NonNullable<
 // Keep compatibility with a cached response from an older server.
 export type RegistrationSubmissionResult = Partial<PublicRegistrationResponse>;
 
-export async function completeRegistrationPayment({
+/**
+ * What follows a received entry. Bank-transfer details are shown right away.
+ * Online payment opens the embedded checkout on the confirmation page, which
+ * asks the server for it and can retry on its own, so nothing is started here.
+ */
+export function completeRegistrationPayment({
   result,
   paymentChoice,
-  organizationId,
-  paymentMethods,
   setPaymentInstructions,
   setSubmitted,
-  setPaymentError,
 }: {
   result: RegistrationSubmissionResult;
   paymentChoice: 'online' | 'bank_transfer' | 'later';
-  organizationId: string;
-  paymentMethods: readonly string[];
   setPaymentInstructions: (value: PaymentInstructions) => void;
   setSubmitted: (value: boolean) => void;
-  setPaymentError: (value: boolean) => void;
 }) {
   setSubmitted(true);
-  setPaymentError(false);
-  try {
-    if (paymentChoice === 'online') {
-      if (!result.invoiceId) throw new Error('Invoice unavailable');
-      const response = await fetch(
-        `/public/organizations/${encodeURIComponent(organizationId)}/invoices/${encodeURIComponent(result.invoiceId)}/checkout`,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ paymentMethods }),
-        },
-      );
-      const destination = (await response.json().catch(() => null)) as {
-        url?: string;
-      } | null;
-      if (!response.ok || !destination?.url)
-        throw new Error('Checkout unavailable');
-      window.location.assign(destination.url);
-      return;
-    }
-    if (paymentChoice === 'bank_transfer' && result.paymentInstructions)
-      setPaymentInstructions(result.paymentInstructions);
-  } catch {
-    setPaymentError(true);
-  }
+  if (paymentChoice === 'bank_transfer' && result.paymentInstructions)
+    setPaymentInstructions(result.paymentInstructions);
 }

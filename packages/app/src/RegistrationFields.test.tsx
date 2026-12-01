@@ -8,6 +8,10 @@ import {
   type RegistrationDraft,
 } from '@nennbox/contracts';
 import { Registration } from './Registration.js';
+
+vi.mock('@stripe/stripe-js/pure', () => ({
+  loadStripe: vi.fn(async () => null),
+}));
 import './styles.css';
 
 const classId = '30000000-0000-4000-8000-000000000001';
@@ -270,6 +274,7 @@ describe('public registration contact and vehicle fields', () => {
         ...form({}).registrationFormConfig,
         payments: {
           ...defaultRegistrationFormConfig.payments,
+          onlineEnabled: true,
           onlineMethods: ['card' as const],
         },
       },
