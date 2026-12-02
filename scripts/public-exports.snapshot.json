@@ -1,5 +1,7 @@
 {
-  "packages/adapter-local-storage/src/index.ts": ["createLocalObjectStorage"],
+  "packages/adapter-local-storage/src/index.ts": [
+    "createLocalObjectStorage"
+  ],
   "packages/adapter-oidc/src/index.ts": [
     "OIDCConfig",
     "createOIDCIdentityProvider"
@@ -23,6 +25,7 @@
     "artifactJobAudit",
     "artifactJobs",
     "checkoutSessions",
+    "cleanupStaffEmailCodes",
     "consentEvidence",
     "createArtifactJobRepository",
     "createCheckoutRepository",
@@ -66,6 +69,7 @@
     "createRegistrationUploadCleanupRepository",
     "createStaffAccountRepository",
     "createStaffEmailCodeCrypto",
+    "createStaffEmailCodeStore",
     "createStaffEmailDeliveryRepository",
     "createStaffSessionRepository",
     "createStartNumberService",
@@ -150,6 +154,10 @@
     "saveMailTemplateVersion",
     "setOrganizationMailConfiguration",
     "staffAccounts",
+    "staffEmailAudit",
+    "staffEmailBudgets",
+    "staffEmailChallenges",
+    "staffEmailOutbox",
     "staffSessions",
     "startNumberRanges",
     "teamHistory",
