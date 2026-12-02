@@ -44,6 +44,14 @@ const app = createProductApi({
       }
     : {}),
   db,
+  ...(config.STAFF_EMAIL_CODE_ENABLED === 'true'
+    ? {
+        staffEmailCode: {
+          key: config.STAFF_EMAIL_CODE_KEY!,
+          canonicalOrigin: config.CANONICAL_BASE_URL!,
+        },
+      }
+    : {}),
   ...(config.TEAM_INVITATION_TOKEN_KEY
     ? { invitationTokenKey: config.TEAM_INVITATION_TOKEN_KEY }
     : {}),

@@ -1,0 +1,3 @@
+ALTER TABLE "organization_membership" ADD COLUMN "scope_kind" text DEFAULT 'organization' NOT NULL;--> statement-breakpoint
+ALTER TABLE "organization_membership" ADD COLUMN "scope_id" uuid;--> statement-breakpoint
+ALTER TABLE "organization_membership" ADD CONSTRAINT "organization_membership_scope_check" CHECK (("organization_membership"."scope_kind" = 'organization' and "organization_membership"."scope_id" is null) or ("organization_membership"."scope_kind" in ('event','class') and "organization_membership"."scope_id" is not null));

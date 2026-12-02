@@ -124,6 +124,22 @@ export function createStaffSessionRepository(
         { isolationLevel: 'read committed' },
       );
     },
+    async revokeToken(tokenHash, now) {
+      if (!validStaffHash(tokenHash) || !validStaffTime(now)) return;
+      await db.transaction(async (tx) => {
+        const [owner] = await tx
+          .select({ accountId: staffSessions.accountId })
+          .from(staffSessions)
+          .where(eq(staffSessions.tokenHash, tokenHash));
+        if (!owner || !(await lockStaffAccount(tx, owner.accountId))) return;
+        const [session] = await tx
+          .select({ id: staffSessions.id })
+          .from(staffSessions)
+          .where(eq(staffSessions.tokenHash, tokenHash));
+        if (session)
+          await revokeStaffSessions(tx, owner.accountId, now, session.id);
+      });
+    },
     async revokeAll(accountId, now) {
       if (!validStaffTime(now))
         throw new ProviderError('invalid_input', 'Invalid time');

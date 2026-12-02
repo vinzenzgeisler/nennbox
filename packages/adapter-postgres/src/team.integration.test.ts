@@ -774,11 +774,21 @@ describe.skipIf(!url)('team role upgrade', () => {
         )
       ).rows;
       await migrateDrizzle(drizzle(pool), { migrationsFolder: migrations });
+      // Compare the original membership state independently of added schema columns.
+      // Keep the legacy-role expectations unchanged; assert new defaults separately.
       const after = (
         await pool.query(
-          'select * from organization_membership order by user_identity_id',
+          'select organization_id,user_identity_id,role,status,created_at,updated_at,last_signed_in_at from organization_membership order by user_identity_id',
         )
       ).rows;
+      const scopes = (
+        await pool.query(
+          'select scope_kind,scope_id from organization_membership',
+        )
+      ).rows;
+      expect(scopes).toHaveLength(3);
+      for (const scope of scopes)
+        expect(scope).toEqual({ scope_kind: 'organization', scope_id: null });
       expect(after).toEqual(
         before.map((row) => ({
           ...row,

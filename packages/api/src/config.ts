@@ -16,6 +16,11 @@ export function deploymentModeFromConfig(configured: string) {
 const configSchema = z.object({
   DEPLOYMENT_MODE: z.literal('community'),
   DATABASE_URL: z.string().url(),
+  STAFF_EMAIL_CODE_ENABLED: z.enum(['true', 'false']).default('false'),
+  STAFF_EMAIL_CODE_KEY: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/i)
+    .optional(),
   COMMUNITY_ORGANIZATION_SLUG: z.string().min(1),
   COMMUNITY_ORGANIZATION_NAME: z.string().min(1),
   COMMUNITY_ORGANIZATION_TIMEZONE: z.string().refine((value) => {
@@ -123,6 +128,15 @@ export function loadConfig(rawEnv: NodeJS.ProcessEnv) {
     throw new Error(`Invalid configuration variables: ${names.join(', ')}`);
   }
   const mailConfig = validateMailConfig(env);
+  if (
+    parsed.data.STAFF_EMAIL_CODE_ENABLED === 'true' &&
+    (!parsed.data.STAFF_EMAIL_CODE_KEY ||
+      parsed.data.MAIL_PROVIDER !== 'smtp' ||
+      !parsed.data.CANONICAL_BASE_URL?.startsWith('https://'))
+  )
+    throw new Error(
+      'Staff email-code requires SMTP, HTTPS canonical origin and STAFF_EMAIL_CODE_KEY',
+    );
   if (parsed.data.OIDC_PROVIDER === 'oidc') {
     const d = parsed.data;
     if (

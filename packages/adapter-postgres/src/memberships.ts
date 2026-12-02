@@ -38,6 +38,7 @@ export function createMembershipRepository(db: Database): MembershipRepository {
             eq(organizationMemberships.organizationId, orgId),
             eq(organizationMemberships.userIdentityId, user.id),
             eq(organizationMemberships.status, 'active'),
+            eq(organizationMemberships.scopeKind, 'organization'),
           ),
         )
         .returning({ id: organizationMemberships.userIdentityId });
@@ -117,6 +118,7 @@ export function createMembershipRepository(db: Database): MembershipRepository {
               eq(organizationMemberships.organizationId, orgId),
               eq(organizationMemberships.userIdentityId, stored.id),
               eq(organizationMemberships.status, 'active'),
+              eq(organizationMemberships.scopeKind, 'organization'),
             ),
           );
         if (!membership) return new Set<string>();

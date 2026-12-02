@@ -29,6 +29,8 @@ export interface StaffSessionStore extends StaffSessionRepository {
     readonly tokenHash: string;
     readonly now: Date;
   }): Promise<StaffSession | null>;
+  /** Revoke only the opaque credential presented by the browser. */
+  revokeToken(tokenHash: string, now: Date): Promise<void>;
   /** Account-qualified IDs prevent revoking another account's device. */
   revoke(accountId: string, sessionId: string, now: Date): Promise<void>;
   revokeAll(accountId: string, now: Date): Promise<void>;
