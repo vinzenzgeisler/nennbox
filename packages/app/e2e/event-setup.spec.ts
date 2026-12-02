@@ -6,7 +6,7 @@ test.use({ timezoneId: 'Europe/Berlin' });
 test('admin creates a class, terms and opens its public registration in the UI', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(process.env.DESIGN_VERIFICATION_DIR ? 180_000 : 60_000);
   const email = process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local';
   const password = process.env.COMMUNITY_ADMIN_PASSWORD;
   if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
@@ -57,6 +57,27 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page.getByLabel('Anreisehinweise').fill(`Anreise Tor ${suffix}`);
   await page.getByLabel('Fahrerlagerhinweise').fill(`Fahrerlager ${suffix}`);
   const verificationDir = process.env.DESIGN_VERIFICATION_DIR;
+  // Temporary hosted-only evidence; the product and all expectations stay unchanged.
+  const captureLifecycle = async (state: string, dialog = false) => {
+    if (!verificationDir) return;
+    const original = page.viewportSize();
+    for (const [width, height] of [
+      [1440, 900],
+      [768, 1024],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => {
+        (document.activeElement as HTMLElement | null)?.blur();
+        window.scrollTo(0, 0);
+      });
+      await page.screenshot({
+        path: `${verificationDir}/lifecycle-${state}-${width}x${height}.png`,
+        fullPage: !dialog,
+      });
+    }
+    if (original) await page.setViewportSize(original);
+  };
   if (verificationDir) {
     for (const [width, height] of [
       [1920, 1080],
@@ -243,10 +264,12 @@ test('admin creates a class, terms and opens its public registration in the UI',
   ).toContainText('Alle Uhrzeiten in Europe/Berlin.');
   const lifecycle = page.getByRole('region', { name: 'Lebenszyklus' });
   await expect(lifecycle.getByRole('status')).toHaveText('Nennung geöffnet');
+  await captureLifecycle('open-settings');
   await lifecycle
     .getByRole('button', { name: 'Nennung jetzt schließen', exact: true })
     .click();
   await expect(lifecycle.getByRole('status')).toHaveText('Nennung geschlossen');
+  await captureLifecycle('closed-settings');
   await page
     .getByRole('button', {
       name: 'Speichern und Nennung wieder öffnen',
@@ -433,6 +456,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   });
   await finish.click();
   await expect(confirmation).toBeVisible();
+  await captureLifecycle('completion-confirmation', true);
   await confirmation
     .getByRole('button', { name: 'Abbrechen', exact: true })
     .click();
@@ -450,6 +474,8 @@ test('admin creates a class, terms and opens its public registration in the UI',
     .selectOption({ label: name });
   await expect(lifecycle.getByRole('status')).toHaveText('Nennung geschlossen');
   await finish.click();
+  await expect(confirmation).toBeVisible();
+  await captureLifecycle('persisted-completion-confirmation', true);
   await confirmation
     .getByRole('button', { name: 'Endgültig abschließen', exact: true })
     .click();
@@ -468,6 +494,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await expect(lifecycle.getByRole('status')).toHaveText(
     'Veranstaltung abgeschlossen',
   );
+  await captureLifecycle('completed-settings');
   await expect(finish).toHaveCount(0);
   await expect(
     page.getByRole('button', {
