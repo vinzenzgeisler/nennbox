@@ -11,6 +11,7 @@ const cookie = `driver_portal_session=${token}`;
 
 function makeApp(options: {
   online: boolean;
+  totalCents?: number;
   paidCents?: number;
   methods?: ('card' | 'paypal')[];
   /** Online payment switched off for the event. */
@@ -69,8 +70,8 @@ function makeApp(options: {
       eventName: 'Sommer-Rallye',
       payment: {
         invoiceId,
-        status: paidCents >= 4200 ? 'paid' : 'open',
-        totalCents: 4200,
+        status: paidCents >= (options.totalCents ?? 4200) ? 'paid' : 'open',
+        totalCents: options.totalCents ?? 4200,
         paidCents,
         currency: 'EUR',
         paymentReference: 'NB-1',
@@ -100,10 +101,11 @@ function makeApp(options: {
                 eventSlug: 'sommer-rallye',
                 onlineEnabled: !options.disabled,
                 paymentMethods: options.methods ?? ['card', 'paypal'],
-                totalCents: 4200,
+                totalCents: options.totalCents ?? 4200,
                 paidCents,
                 currency: 'EUR',
-                status: paidCents >= 4200 ? 'paid' : 'open',
+                status:
+                  paidCents >= (options.totalCents ?? 4200) ? 'paid' : 'open',
                 sessionCount: options.pending ? 1 : 0,
                 allEntriesCancelled: options.cancelled ?? false,
                 pendingSession: pendingSession(),
@@ -245,6 +247,22 @@ describe('driver portal online payment', () => {
     expect((await post(app)).status).toBe(201);
     expect(createCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({ paymentMethods: [] }),
+    );
+  });
+
+  it('never collects a deferred waitlist fee, even with an older checkout pending', async () => {
+    const s = makeApp({ online: true, totalCents: 0, pending: true });
+    expect((await post(s.app)).status).toBe(404);
+    expect(s.createCheckoutSession).not.toHaveBeenCalled();
+    expect(s.resumeCheckoutSession).not.toHaveBeenCalled();
+    expect(s.expireCheckoutSession).toHaveBeenCalledWith({
+      organizationId: organization,
+      sessionId: 'cs_pending',
+    });
+    expect(s.markSessionsExpired).toHaveBeenCalledWith(
+      expect.anything(),
+      invoiceId,
+      ['cs_pending'],
     );
   });
 

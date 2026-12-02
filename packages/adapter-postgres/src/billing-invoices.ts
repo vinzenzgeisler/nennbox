@@ -97,13 +97,20 @@ export function createInvoiceRepository(db: Database): InvoiceRepository {
       const paymentReference = createPaymentReference(
         String(counter!.nextValue).padStart(8, '0'),
       );
+      const effective = await executorDb.execute(
+        sql`select registration_collectible_total(${ctx.organizationId}::uuid, ${registrationGroupId}::uuid, ${JSON.stringify(snapshot)}::jsonb) as amount`,
+      );
+      const totalCents = Number(
+        (effective as unknown as { rows: { amount: number }[] }).rows[0]
+          ?.amount ?? snapshot.totalCents,
+      );
       const [row] = await executorDb
         .insert(invoices)
         .values({
           organizationId: ctx.organizationId,
           eventId,
           registrationGroupId,
-          totalCents: snapshot.totalCents,
+          totalCents,
           currency: snapshot.currency,
           paymentReference,
         })
@@ -126,7 +133,7 @@ export function createInvoiceRepository(db: Database): InvoiceRepository {
         )[0];
       if (!invoice) throw new Error('Invoice creation failed');
       if (
-        invoice.totalCents !== snapshot.totalCents ||
+        invoice.totalCents !== totalCents ||
         invoice.currency !== snapshot.currency
       )
         throw new Error('Existing invoice does not match price snapshot');

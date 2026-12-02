@@ -15,6 +15,7 @@ import {
   eventClasses,
   events,
   organizations,
+  invoices,
   publicEntrySubmissions,
 } from './index.js';
 import {
@@ -149,7 +150,7 @@ describe.skipIf(!url)('public registration submission outcomes', () => {
           iban: 'DE89370400440532013000',
           bic: null,
           paymentReference: expect.any(String),
-          amountCents: 5000,
+          amountCents: 1000,
           currency: 'EUR',
         },
       });
@@ -200,6 +201,21 @@ describe.skipIf(!url)('public registration submission outcomes', () => {
         .where(eq(publicEntrySubmissions.submissionId, payload.submissionId));
       expect(submission!.response).toEqual(response);
 
+      const waiting = await service.submit(
+        ctx,
+        event!.slug,
+        request('all-waiting', [a!.id, b!.id]),
+      );
+      expect(
+        waiting.entries.every((entry) => entry.status === 'waitlisted'),
+      ).toBe(true);
+      expect(waiting.paymentInstructions).toBeUndefined();
+      const [waitingInvoice] = await db
+        .select()
+        .from(invoices)
+        .where(eq(invoices.id, waiting.invoiceId!));
+      expect(waitingInvoice).toMatchObject({ totalCents: 0, status: 'paid' });
+
       // Replay returns the persisted outcome, even after workflow/configuration changes.
       await db
         .update(entries)
@@ -226,7 +242,7 @@ describe.skipIf(!url)('public registration submission outcomes', () => {
           .select()
           .from(entries)
           .where(eq(entries.organizationId, org!.id)),
-      ).toHaveLength(10);
+      ).toHaveLength(12);
     } finally {
       await pool.end();
     }

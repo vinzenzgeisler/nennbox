@@ -31,18 +31,25 @@ export async function updateInvoice(
         eq(invoicePayments.invoiceId, invoice.id),
       ),
     );
-  const totalCents = Math.max(0, invoice.totalCents + difference);
+  const result =
+    await tx.execute(sql`select registration_collectible_total(${organizationId}::uuid, ${registrationGroupId}::uuid,
+    (select price_snapshot from entry where organization_id = ${organizationId} and registration_group_id = ${registrationGroupId} and price_snapshot is not null order by id limit 1)) as amount`);
+  const amount = (result as unknown as { rows: { amount: number | null }[] })
+    .rows[0]?.amount;
+  const totalCents = amount ?? Math.max(0, invoice.totalCents + difference);
   const paidCents = paid?.amount ?? 0;
   await tx
     .update(invoices)
     .set({
       totalCents,
       status:
-        paidCents >= totalCents
-          ? 'paid'
-          : paidCents > 0
-            ? 'partially_paid'
-            : 'open',
+        invoice.status === 'cancelled'
+          ? 'cancelled'
+          : paidCents >= totalCents
+            ? 'paid'
+            : paidCents > 0
+              ? 'partially_paid'
+              : 'open',
     })
     .where(eq(invoices.id, invoice.id));
 }
