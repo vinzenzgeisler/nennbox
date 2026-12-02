@@ -56,7 +56,6 @@ export function createCheckoutRepository(db: Database): CheckoutRepository {
       const open = await db
         .select({
           id: checkoutSessions.providerSessionId,
-          url: checkoutSessions.url,
           amountCents: checkoutSessions.amountCents,
           paymentMethods: checkoutSessions.paymentMethods,
           expiresAt: checkoutSessions.expiresAt,
@@ -92,6 +91,7 @@ export function createCheckoutRepository(db: Database): CheckoutRepository {
       return {
         ...rest,
         organizationId: invoice.organizationId as typeof ctx.organizationId,
+        onlineEnabled: settings?.onlineEnabled ?? false,
         paymentMethods: settings?.onlineMethods ?? [],
         checkoutLifetimeMinutes: settings?.checkoutLifetimeMinutes ?? 60,
         paidCents: Number(invoice.paidCents),
@@ -110,7 +110,6 @@ export function createCheckoutRepository(db: Database): CheckoutRepository {
           invoiceId,
           provider: 'stripe',
           providerSessionId: session.id,
-          url: session.url,
           amountCents: session.amountCents,
           paymentMethods: [...session.paymentMethods],
           expiresAt: session.expiresAt ? new Date(session.expiresAt) : null,

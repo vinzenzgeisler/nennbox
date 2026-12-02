@@ -280,7 +280,7 @@ export function AdminApplication() {
               onCreated={(event) => {
                 setEvents((current) => [
                   ...current.filter((item) => item.id !== event.id),
-                  { ...event, registrationClosesAt: null },
+                  ...parseShellEvents([event]),
                 ]);
                 changeEvent(event.id);
               }}

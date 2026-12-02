@@ -71,6 +71,7 @@ export interface AdminEntryInvoice {
   paidCents: number;
   paidAt?: string | null;
   status: 'open' | 'partially_paid' | 'paid' | 'cancelled';
+  manualPayments?: Array<{ paymentId: string; refundableCents: number }>;
   providerPayments: Array<{
     providerPaymentId: string;
     refundableCents: number;
@@ -87,6 +88,8 @@ export interface AdminEntryInvoice {
     key: string;
     providerPaymentId: string;
     amountCents: number;
+    /** The refund exists at the provider but is not in the ledger yet. */
+    providerRefundId?: string | null;
   }>;
 }
 

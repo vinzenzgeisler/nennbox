@@ -70,7 +70,10 @@ export function createEntryExportRepository(
           startNumber: entries.assignedStartNumber,
           orgaCode: entries.orgaCode,
           status: entries.acceptanceStatus,
-          priceSnapshot: entries.priceSnapshot,
+          statusLabelDe: sql<string>`(select s.value->'labels'->>'de' from entry_workflow_revision r cross join lateral jsonb_array_elements(r.workflow->'statuses') s(value) where r.organization_id = ${entries.organizationId} and r.id = ${entries.workflowRevisionId} and coalesce(s.value->>'id', s.value->>'key') = ${entries.acceptanceStatus})`,
+          priceCents: sql<
+            number | null
+          >`coalesce((select i.total_cents from invoice i where i.organization_id = ${entries.organizationId} and i.registration_group_id = ${entries.registrationGroupId}), registration_collectible_total(${entries.organizationId}, ${entries.registrationGroupId}, ${entries.priceSnapshot}))`,
         })
         .from(entries)
         .innerJoin(
@@ -103,7 +106,8 @@ export function createEntryExportRepository(
         startNumber: row.startNumber,
         orgaCode: row.orgaCode,
         status: row.status,
-        priceCents: row.priceSnapshot?.totalCents ?? null,
+        statusLabelDe: row.statusLabelDe,
+        priceCents: row.priceCents,
       }));
     },
   };

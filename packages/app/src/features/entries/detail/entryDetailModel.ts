@@ -128,3 +128,15 @@ export { timelineFor, type TimelineItem } from './entryTimeline.js';
 /** Whether the server offers this action for the entry. A missing list offers nothing. */
 export const entryCan = (entry: Entry, action: string): boolean =>
   entry.availableActions?.includes(action) ?? false;
+
+/** Cancelled groups with pending refunds must not ask for another incoming payment. */
+export function canRecordPayment(entry: Entry): boolean {
+  const invoice = entry.adminDetails?.invoice;
+  const payment = entry.statusProjection?.dimensions.find(
+    (d) => d.key === 'payment',
+  );
+  return (
+    ['open', 'partially_paid'].includes(invoice?.status ?? '') &&
+    !['refund_pending', 'not_relevant'].includes(payment?.value ?? '')
+  );
+}

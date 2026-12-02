@@ -3,29 +3,19 @@ import type { OnlinePaymentMethod, RequestContext } from '@nennbox/core';
 import type { ApiDeps } from '../types.js';
 
 export type InvoiceCheckoutResult =
-  | { readonly status: 201; readonly url: string }
+  | {
+      readonly status: 201;
+      readonly sessionId: string;
+      /** For the browser to mount the embedded checkout of this session. */
+      readonly clientSecret: string;
+    }
   /** 409: an earlier checkout of this invoice was paid or is being paid; no second one is opened. */
   | { readonly status: 400 | 404 | 409 | 503 };
 
-/**
- * Which payment methods a checkout offers: a fixed list, or the methods the
- * organizer enabled for the event (optionally narrowed by the payer).
- */
-export type InvoiceCheckoutMethods =
-  | { readonly kind: 'fixed'; readonly methods: readonly OnlinePaymentMethod[] }
-  | {
-      readonly kind: 'configured';
-      readonly requested?: readonly OnlinePaymentMethod[];
-    };
-
 export interface InvoiceCheckoutOptions {
-  readonly methods?: InvoiceCheckoutMethods;
-  /** Adds the invoice id to the return URLs so the page can confirm that payment. */
+  /** Adds the invoice id to the return URL so the page can read that payment's state. */
   readonly referenceInvoice?: boolean;
 }
-
-/** Without an explicit choice a checkout offers what the organizer enabled for the event. */
-const standardMethods: InvoiceCheckoutMethods = { kind: 'configured' };
 
 /** Whether this deployment can start an online payment at all. */
 export const onlinePaymentConfigured = (deps: ApiDeps): boolean =>
@@ -66,6 +56,17 @@ export async function createInvoiceCheckout(
   if (!origin) return { status: 503 };
   const invoice = await deps.checkoutRepository.get(requestContext, invoiceId);
   if (
+    invoice &&
+    invoice.totalCents <= invoice.paidCents &&
+    invoice.openSessions.length
+  )
+    await expireOpenCheckouts(
+      deps,
+      requestContext,
+      invoice.id,
+      invoice.openSessions.map((session) => session.id),
+    );
+  if (
     !invoice ||
     invoice.status === 'cancelled' ||
     invoice.status === 'paid' ||
@@ -73,36 +74,41 @@ export async function createInvoiceCheckout(
     invoice.totalCents <= invoice.paidCents
   )
     return { status: 404 };
-  const selection = options.methods ?? standardMethods;
-  const paymentMethods =
-    selection.kind === 'fixed'
-      ? selection.methods
-      : (selection.requested ?? invoice.paymentMethods);
-  if (
-    !paymentMethods.length ||
-    (selection.kind === 'configured' &&
-      paymentMethods.some((method) => !invoice.paymentMethods.includes(method)))
-  )
-    return { status: 400 };
-  const returnUrl = (outcome: 'success' | 'cancelled') =>
-    `${origin}${returnPath(invoice.eventSlug)}?payment=${outcome}${
-      options.referenceInvoice
-        ? `&invoice=${encodeURIComponent(invoice.id)}`
-        : ''
-    }`;
+  // The organizer's restriction; empty leaves the choice to the provider's dashboard.
+  if (!invoice.onlineEnabled) return { status: 400 };
+  const paymentMethods = invoice.paymentMethods;
+  const returnUrl = `${origin}${returnPath(invoice.eventSlug)}?payment=return${
+    options.referenceInvoice ? `&invoice=${encodeURIComponent(invoice.id)}` : ''
+  }`;
   const amountCents = invoice.totalCents - invoice.paidCents;
   const now = Date.now();
   // "Pay later": an unpaid checkout that still matches amount and methods is resumed.
-  const reusable = invoice.openSessions.find(
+  let reusable = invoice.openSessions.find(
     (session) =>
       session.amountCents === amountCents &&
       session.paymentMethods !== null &&
       sameMethods(session.paymentMethods, paymentMethods) &&
       (!session.expiresAt || Date.parse(session.expiresAt) > now),
   );
+  let resumed: { readonly clientSecret: string } | null = null;
   if (reusable) {
+    try {
+      resumed = await deps.paymentProvider.resumeCheckoutSession({
+        organizationId: requestContext.organizationId,
+        sessionId: reusable.id,
+      });
+    } catch (error) {
+      deps.logger.warn('Stripe checkout could not be resumed', {
+        errorName: error instanceof Error ? error.name : 'unknown',
+      });
+      return { status: 503 };
+    }
+    // Finished meanwhile, or created by an older version without embedded mode.
+    if (!resumed) reusable = undefined;
+  }
+  if (reusable && resumed) {
     const others = invoice.openSessions.filter(
-      (session) => session.id !== reusable.id,
+      (session) => session.id !== reusable!.id,
     );
     if (others.length) {
       const result = await expireOpenCheckouts(
@@ -119,7 +125,11 @@ export async function createInvoiceCheckout(
       }
       if (result === 'unavailable') return { status: 503 };
     }
-    return { status: 201, url: reusable.url };
+    return {
+      status: 201,
+      sessionId: reusable.id,
+      clientSecret: resumed.clientSecret,
+    };
   }
   // Anything else open would stay payable at the provider next to the new
   // checkout and could be paid twice, so it ends first. If one of them was
@@ -142,8 +152,7 @@ export async function createInvoiceCheckout(
       amountCents,
       currency: invoice.currency,
       description: `Nennung ${invoice.eventSlug}`,
-      successUrl: returnUrl('success'),
-      cancelUrl: returnUrl('cancelled'),
+      returnUrl,
       paymentMethods,
       expiresAt: new Date(
         now + (invoice.checkoutLifetimeMinutes ?? 60) * 60_000,
@@ -151,7 +160,6 @@ export async function createInvoiceCheckout(
     });
     await deps.checkoutRepository.createSession(requestContext, invoice.id, {
       id: session.id,
-      url: session.url,
       amountCents,
       paymentMethods,
       expiresAt:
@@ -160,7 +168,11 @@ export async function createInvoiceCheckout(
           now + (invoice.checkoutLifetimeMinutes ?? 60) * 60_000,
         ).toISOString(),
     });
-    return { status: 201, url: session.url };
+    return {
+      status: 201,
+      sessionId: session.id,
+      clientSecret: session.clientSecret,
+    };
   } catch (error) {
     deps.logger.warn('Stripe checkout could not be created', {
       errorName: error instanceof Error ? error.name : 'unknown',

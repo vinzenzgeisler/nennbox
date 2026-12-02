@@ -24,6 +24,7 @@ export function DriverPortalReady({
   upload,
   save,
   pay,
+  checkoutOpen,
   cancelPayment,
   setWithdrawId,
   onLogout,
@@ -33,6 +34,7 @@ export function DriverPortalReady({
   upload: (entryId: string, typeKey: string, file: File) => Promise<void>;
   save: (entryId: string, fields: Record<string, string>) => Promise<boolean>;
   pay: () => Promise<void>;
+  checkoutOpen: boolean;
   cancelPayment: () => Promise<void>;
   setWithdrawId: (id: string) => void;
   onLogout: () => void;
@@ -176,6 +178,7 @@ export function DriverPortalReady({
               payment={view.payment}
               working={working}
               pay={pay}
+              checkoutOpen={checkoutOpen}
               cancelPayment={cancelPayment}
             />
           )}

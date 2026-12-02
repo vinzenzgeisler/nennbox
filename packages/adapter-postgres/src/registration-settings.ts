@@ -106,7 +106,7 @@ export function createRegistrationFormConfigRepository(db: Database) {
             eq(events.id, eventId),
           ),
         );
-      return row?.config ?? null;
+      return row ? (row.config ?? {}) : null;
     },
     updateEvent: async (
       ctx: RequestContext,

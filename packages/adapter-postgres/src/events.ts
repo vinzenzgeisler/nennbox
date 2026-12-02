@@ -1,3 +1,7 @@
+import {
+  closeExpiredRegistration,
+  transitionPersistedEvent,
+} from './event-lifecycle.js';
 import type { Database } from './database.js';
 
 import type {
@@ -49,14 +53,17 @@ function mapEvent(row: typeof events.$inferSelect): Event {
 
 export function createEventRepository(db: Database): EventRepository {
   return {
-    listByOrganization: async (ctx) =>
-      (
+    listByOrganization: async (ctx) => {
+      await closeExpiredRegistration(db, ctx.organizationId);
+      return (
         await db
           .select()
           .from(events)
           .where(eq(events.organizationId, ctx.organizationId))
-      ).map(mapEvent),
+      ).map(mapEvent);
+    },
     getById: async (ctx, eventId) => {
+      await closeExpiredRegistration(db, ctx.organizationId);
       const [row] = await db
         .select()
         .from(events)
@@ -78,7 +85,7 @@ export function createEventRepository(db: Database): EventRepository {
             eq(events.slug, slug),
             eq(events.status, 'open'),
             sql`(${events.registrationOpensAt} is null or ${events.registrationOpensAt} <= ${now})`,
-            sql`(${events.registrationClosesAt} is null or ${events.registrationClosesAt} >= ${now})`,
+            sql`(${events.registrationClosesAt} is null or ${events.registrationClosesAt} > ${now})`,
           ),
         );
       if (!row) return null;
@@ -157,23 +164,14 @@ export function createEventRepository(db: Database): EventRepository {
       return row ? mapEvent(row) : null;
     },
     transition: async (ctx, eventId, from, status, now) => {
-      const timeField =
-        status === 'open'
-          ? { openedAt: now, closedAt: null }
-          : status === 'closed'
-            ? { closedAt: now }
-            : { archivedAt: now };
-      const [row] = await db
-        .update(events)
-        .set({ status, ...timeField, updatedAt: now })
-        .where(
-          and(
-            eq(events.organizationId, ctx.organizationId),
-            eq(events.id, eventId),
-            eq(events.status, from),
-          ),
-        )
-        .returning();
+      const row = await transitionPersistedEvent(
+        db,
+        ctx.organizationId,
+        eventId,
+        from,
+        status,
+        now,
+      );
       return row ? mapEvent(row) : null;
     },
   };

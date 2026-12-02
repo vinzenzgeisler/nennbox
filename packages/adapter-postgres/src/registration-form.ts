@@ -25,7 +25,7 @@ export function createRegistrationFormMethods(
       if (
         !event ||
         (event.registrationOpensAt && event.registrationOpensAt > new Date()) ||
-        (event.registrationClosesAt && event.registrationClosesAt < new Date())
+        (event.registrationClosesAt && event.registrationClosesAt <= new Date())
       )
         return null;
       const classRows = await db

@@ -65,7 +65,7 @@ export function EventSetupClasses({
           <AppTextInput
             required
             label="Kürzel"
-            pattern="[A-Za-z0-9][A-Za-z0-9_-]*"
+            pattern={'[A-Za-z0-9][A-Za-z0-9_\\x2d]*'}
             value={item.code}
             onChange={(event) =>
               updateClass(index, { code: event.target.value.trim() })

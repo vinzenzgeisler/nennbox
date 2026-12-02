@@ -23,7 +23,8 @@ export const checkoutSessions = pgTable(
     invoiceId: uuid('invoice_id').notNull(),
     provider: text('provider').notNull(),
     providerSessionId: text('provider_session_id').notNull(),
-    url: text('url').notNull(),
+    // Embedded checkouts have no hosted URL; only sessions of earlier versions do.
+    url: text('url'),
     status: text('status').notNull().default('checkout_pending'),
     amountCents: integer('amount_cents'),
     paymentMethods: text('payment_methods').array(),

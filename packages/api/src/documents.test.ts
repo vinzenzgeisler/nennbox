@@ -18,6 +18,7 @@ describe('entry confirmation PDF', () => {
         totalCents: 12500,
         lines: [],
       },
+      outstandingCents: 12500,
       paymentRecipient: {
         accountName: 'Example Club e.V.',
         iban: 'DE89370400440532013000',
@@ -57,6 +58,7 @@ describe('entry confirmation PDF', () => {
         totalCents: 12500,
         lines: [],
       },
+      outstandingCents: 12500,
       paymentRecipient: null,
       paymentReference: 'RP-1',
       bankTransferCapability: false,
@@ -87,6 +89,7 @@ describe('entry confirmation PDF', () => {
         totalCents: 1000,
         lines: [],
       },
+      outstandingCents: 1000,
       paymentRecipient: {
         accountName: 'Example Club',
         iban: 'DE89370400440532013000',

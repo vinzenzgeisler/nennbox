@@ -1,11 +1,13 @@
 import Stripe from 'stripe';
 import { describe, expect, it } from 'vitest';
-import { createStripePaymentProvider } from './index.js';
+import { organizationId } from '@nennbox/core';
+import { createStripePaymentProvider, STRIPE_API_VERSION } from './index.js';
 
 const secret = 'whsec_test_fixture';
 const provider = createStripePaymentProvider({
   secretKey: ['sk', 'test', 'fixture'].join('_'),
   webhookSecret: secret,
+  publishableKey: ['pk', 'test', 'fixture'].join('_'),
 });
 const paymentIntentFixture = {
   id: 'evt_test_paid_01',
@@ -73,15 +75,15 @@ describe('Stripe payment provider', () => {
     );
   });
 
-  it('ignores a checkout that completed but is not paid yet (SEPA debit confirms later)', async () => {
+  it('ignores a checkout that completed but is not paid yet (an asynchronous method confirms later)', async () => {
     const { rawBody, signature } = signed({
       ...paymentIntentFixture,
-      id: 'evt_test_pending_sepa',
+      id: 'evt_test_pending_async',
       data: {
         object: {
           ...paymentIntentFixture.data.object,
           payment_status: 'unpaid',
-          payment_intent: 'pi_sepa_01',
+          payment_intent: 'pi_async_01',
         },
       },
     });
@@ -90,16 +92,16 @@ describe('Stripe payment provider', () => {
     ).resolves.toBeNull();
   });
 
-  it('applies the later asynchronous confirmation of a SEPA payment', async () => {
+  it('applies the later asynchronous confirmation of a payment', async () => {
     const { rawBody, signature } = signed({
       ...paymentIntentFixture,
-      id: 'evt_test_sepa_paid',
+      id: 'evt_test_async_paid',
       type: 'checkout.session.async_payment_succeeded',
     });
     await expect(
       provider.verifyWebhook(rawBody, signature),
     ).resolves.toMatchObject({
-      id: 'evt_test_sepa_paid',
+      id: 'evt_test_async_paid',
       type: 'succeeded',
       sessionId: 'cs_test_01',
       paymentId: 'pi_test_01',
@@ -170,5 +172,36 @@ describe('Stripe payment provider', () => {
     await expect(
       provider.verifyWebhook(rawBody.replace('4200', '1'), signature),
     ).rejects.toThrow();
+  });
+
+  it('pins the API version to the one the installed SDK ships with', () => {
+    expect(STRIPE_API_VERSION).toBe(Stripe.API_VERSION);
+  });
+
+  it('hands the browser the publishable key and tells test from live mode', () => {
+    const organization = organizationId('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+    expect(
+      provider.checkoutClientConfig({ organizationId: organization }),
+    ).toEqual({
+      publishableKey: ['pk', 'test', 'fixture'].join('_'),
+      mode: 'test',
+    });
+    expect(
+      createStripePaymentProvider({
+        secretKey: ['sk', 'live', 'fixture'].join('_'),
+        webhookSecret: secret,
+        publishableKey: ['pk', 'live', 'fixture'].join('_'),
+      }).checkoutClientConfig({ organizationId: organization }).mode,
+    ).toBe('live');
+  });
+
+  it('refuses a publishable key that is a secret key', () => {
+    expect(() =>
+      createStripePaymentProvider({
+        secretKey: ['sk', 'test', 'fixture'].join('_'),
+        webhookSecret: secret,
+        publishableKey: ['sk', 'test', 'fixture'].join('_'),
+      }),
+    ).toThrow(/publishable/);
   });
 });

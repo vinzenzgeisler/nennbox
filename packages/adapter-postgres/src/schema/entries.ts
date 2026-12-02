@@ -1,5 +1,6 @@
 import {
   pgTable,
+  boolean,
   uuid,
   text,
   date,
@@ -149,6 +150,7 @@ export const entries = pgTable(
       .notNull()
       .default('unverified'),
     acceptanceCategory: text('acceptance_category'),
+    startFeeDeferred: boolean('start_fee_deferred').notNull().default(false),
     acceptanceStatus: text('acceptance_status').notNull().default('pending'),
     statusHints: jsonb('status_hints')
       .$type<Record<'double_starter' | 'passenger' | 'late_entry', boolean>>()

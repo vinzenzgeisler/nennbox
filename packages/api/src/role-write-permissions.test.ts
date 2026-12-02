@@ -177,6 +177,12 @@ async function build(role: MembershipRole, withEvent = false) {
     objectStorage: port<NonNullable<ApiDeps['objectStorage']>>('storage'),
     paymentProvider:
       port<NonNullable<ApiDeps['paymentProvider']>>('paymentProvider'),
+    payments: {
+      refundManual: async () => {
+        writes();
+        return null;
+      },
+    },
     paymentRefunds: port<NonNullable<ApiDeps['paymentRefunds']>>('refunds', {
       abandonReservation: async () => 'not_found',
       requestReconciliation: async () => 'not_found',
@@ -259,9 +265,9 @@ const cases: RouteCase[] = [
   route('POST', '/admin/events', 'admin', eventInput),
   route('POST', '/admin/events/setup', 'admin', setupInput),
   route('PATCH', '/admin/events/:eventId', 'admin', { name: 'Updated' }),
-  route('POST', '/admin/events/:eventId/transitions', 'admin', {
-    status: 'open',
-  }),
+  ...(['open', 'closed', 'completed'] as const).map((status) =>
+    route('POST', '/admin/events/:eventId/transitions', 'admin', { status }),
+  ),
   route('PUT', '/admin/events/:eventId/pricing/:classId', 'admin'),
   route('POST', '/admin/events/:eventId/classes', 'admin', classInput),
   route('PATCH', '/admin/events/:eventId/classes/:classId', 'admin', {
@@ -317,6 +323,12 @@ const cases: RouteCase[] = [
   route('DELETE', '/admin/organization/payment-recipient', 'admin'),
   route('POST', '/admin/invoices/:invoiceId/payments', 'cashier'),
   route('POST', '/admin/payments/:paymentId/corrections', 'cashier'),
+  route('POST', '/admin/payments/:paymentId/manual-refunds', 'cashier', {
+    amountCents: 1250,
+    reason: 'Bank return',
+    idempotencyKey: id,
+    refundedOn: '2026-12-01',
+  }),
   route('POST', '/admin/invoices/:invoiceId/refunds', 'cashier'),
   route(
     'POST',
@@ -409,7 +421,7 @@ describe('writing admin route role matrix (#240)', () => {
           .map((r) => `${r.method} ${r.path}`),
       ),
     ].sort();
-    expect(cases.map(keyFor).sort()).toEqual(mounted);
+    expect([...new Set(cases.map(keyFor))].sort()).toEqual(mounted);
   });
 
   describe.each(roles)('%s', (role) => {

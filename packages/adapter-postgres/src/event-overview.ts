@@ -26,7 +26,6 @@ export function createOverviewRepository(db: Database): OverviewRepository {
           and(
             eq(events.organizationId, ctx.organizationId),
             eq(events.id, eventId),
-            eq(events.status, 'open'),
           ),
         )
         .limit(EVENT_QUERY_LIMIT);

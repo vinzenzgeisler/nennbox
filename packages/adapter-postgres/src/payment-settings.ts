@@ -9,13 +9,15 @@ import type { Database } from './database.js';
 import { events, organizations } from './schema/organization.js';
 
 export interface EffectivePaymentSettings {
+  readonly onlineEnabled: boolean;
+  /** Restriction chosen by the organizer; empty leaves the choice to the provider. */
   readonly onlineMethods: readonly OnlinePaymentMethod[];
   readonly bankTransfer: boolean;
   readonly checkoutLifetimeMinutes: number;
   readonly refundPolicy: RefundPolicy;
 }
 
-const onlineMethods = ['card', 'sepa_debit', 'paypal', 'klarna'] as const;
+const onlineMethods = ['card', 'paypal', 'klarna'] as const;
 
 const percent = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 100;
@@ -55,15 +57,29 @@ export function mergePaymentSettings(
   organizationConfig: unknown,
   eventConfig: unknown,
 ): EffectivePaymentSettings {
-  const read = (config: unknown) =>
-    ((config as { payments?: Record<string, unknown> } | null)?.payments ??
-      {}) as Record<string, unknown>;
+  const read = (config: unknown): Record<string, unknown> => {
+    const payments = ((config as { payments?: Record<string, unknown> } | null)
+      ?.payments ?? {}) as Record<string, unknown>;
+    // Settings saved before "enabled" existed implied it by a non-empty method
+    // list. Decided per level, so an old event override that listed no method
+    // still switches online payment off for that event.
+    return typeof payments.onlineEnabled !== 'boolean' &&
+      Array.isArray(payments.onlineMethods)
+      ? {
+          ...payments,
+          onlineEnabled: onlineMethods.some((method) =>
+            (payments.onlineMethods as unknown[]).includes(method),
+          ),
+        }
+      : payments;
+  };
   const merged = { ...read(organizationConfig), ...read(eventConfig) };
   const configured = merged.onlineMethods;
   const methods = Array.isArray(configured)
     ? onlineMethods.filter((method) => configured.includes(method))
     : [];
   return {
+    onlineEnabled: merged.onlineEnabled === true,
     onlineMethods: methods,
     bankTransfer: merged.bankTransfer !== false,
     checkoutLifetimeMinutes:

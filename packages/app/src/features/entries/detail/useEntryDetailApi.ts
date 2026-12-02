@@ -240,16 +240,22 @@ export function useEntryDetailApi(
       amountCents: number,
       reason: string,
       idempotencyKey: string,
+      refundedOn?: string,
     ) =>
       run(
-        `/admin/invoices/${encodeURIComponent(invoiceId)}/refunds`,
+        providerPaymentId.startsWith('manual:')
+          ? `/admin/payments/${encodeURIComponent(providerPaymentId.slice(7))}/manual-refunds`
+          : `/admin/invoices/${encodeURIComponent(invoiceId)}/refunds`,
         {
           method: 'POST',
           body: JSON.stringify({
-            providerPaymentId,
+            ...(!providerPaymentId.startsWith('manual:')
+              ? { providerPaymentId }
+              : {}),
             amountCents,
             reason,
             idempotencyKey,
+            ...(refundedOn ? { refundedOn } : {}),
           }),
         },
         'Erstattungen auslösen',

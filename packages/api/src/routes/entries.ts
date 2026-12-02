@@ -1,3 +1,4 @@
+import { expireCheckouts } from './entry-checkout-balance.js';
 import { entryActionPermissions } from './entry-action-permissions.js';
 import type { ApiRoutesContext } from './context.js';
 import { registerEntryExportRoutes } from './entry-exports.js';
@@ -146,6 +147,7 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
           : undefined,
       );
       if (!result) return c.json({ error: 'Not found' }, 404);
+      await expireCheckouts(deps, context, result.adminDetails?.invoice?.id);
       const refund =
         parsed.data.transition === 'acceptance'
           ? await settleRefundAfterCancellation(

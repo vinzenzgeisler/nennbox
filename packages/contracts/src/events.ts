@@ -5,6 +5,7 @@ export const EventStatusSchema = z.enum([
   'draft',
   'open',
   'closed',
+  'completed',
   'archived',
 ]);
 export const EventClassSchema = z

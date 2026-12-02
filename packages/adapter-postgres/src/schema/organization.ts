@@ -127,7 +127,7 @@ export const events = pgTable(
     unique('event_organization_id_unique').on(t.organizationId, t.id),
     check(
       'event_status_check',
-      sql`${t.status} in ('draft','open','closed','archived')`,
+      sql`${t.status} in ('draft','open','closed','completed','archived')`,
     ),
     check('event_dates_check', sql`${t.endsOn} >= ${t.startsOn}`),
   ],

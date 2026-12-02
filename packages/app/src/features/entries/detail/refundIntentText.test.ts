@@ -23,7 +23,7 @@ describe('refund intent text', () => {
     );
     expect(text).toContain('fehlgeschlagen');
     expect(text).toContain('Stripe war nicht erreichbar');
-    expect(text).toContain('Erstattung auslösen');
+    expect(text).toContain('Erstattung / Rückzahlung');
   });
 
   it('mentions what was already refunded when only part of it went through', () => {
@@ -62,7 +62,7 @@ describe('overpayment text', () => {
   it('names the surplus and points to the online refund when a provider payment exists', () => {
     const text = overpaymentText(invoice, true)!.replace(/\s/g, ' ');
     expect(text).toContain('Überzahlt um 42,00 €');
-    expect(text).toContain('Erstattung auslösen');
+    expect(text).toContain('Erstattung / Rückzahlung');
   });
 
   it('asks for a manual refund when only bank payments exist', () => {

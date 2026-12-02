@@ -22,23 +22,30 @@ async function mount(
     ok: !(saveFails && init?.method === 'PUT'),
     status: 200,
     json: async () =>
-      init?.method === 'POST'
-        ? { objectId: 'uploaded-logo' }
-        : {
-            config: _url.includes('/events/')
-              ? eventConfig
-              : {
-                  ...defaultRegistrationFormConfig,
-                  customFields: [
-                    {
-                      key: 'existing',
-                      type: 'text',
-                      label: { de: 'Eigenes Testfeld', en: 'Test field' },
-                      required: false,
+      _url === '/admin/payments/provider'
+        ? { configured: true, mode: 'live' }
+        : init?.method === 'POST'
+          ? { objectId: 'uploaded-logo' }
+          : {
+              config: _url.includes('/events/')
+                ? eventConfig
+                : {
+                    ...defaultRegistrationFormConfig,
+                    payments: {
+                      onlineEnabled: true,
+                      onlineMethods: ['paypal'],
+                      bankTransfer: true,
                     },
-                  ],
-                },
-          },
+                    customFields: [
+                      {
+                        key: 'existing',
+                        type: 'text',
+                        label: { de: 'Eigenes Testfeld', en: 'Test field' },
+                        required: false,
+                      },
+                    ],
+                  },
+            },
   }));
   vi.stubGlobal('fetch', fetch);
   container = document.createElement('div');

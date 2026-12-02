@@ -32,6 +32,10 @@ export async function resolveMessageRecipients(
     eq(entries.eventId, eventId),
     isNull(entries.deletedAt),
   ];
+  if (filter.payment === 'open')
+    where.push(
+      sql`entry_status_category(${entries.organizationId}, ${entries.workflowRevisionId}, ${entries.acceptanceStatus}) NOT IN ('rejected', 'withdrawn', 'waitlisted')`,
+    );
   const rows = await db
     .select({
       address: sql<

@@ -176,6 +176,7 @@
     "createSmtpMailProvider"
   ],
   "packages/adapter-stripe/src/index.ts": [
+    "STRIPE_API_VERSION",
     "StripePaymentProviderOptions",
     "createStripePaymentProvider",
     "resolveStripeSecretFiles"
@@ -441,11 +442,13 @@
     "ArtifactKind",
     "ArtifactStatus",
     "CanonicalOrigin",
+    "CheckoutClientConfig",
     "CheckoutInvoice",
     "CheckoutRepository",
     "CheckoutSession",
     "CheckoutSessionExpiryRequest",
     "CheckoutSessionRequest",
+    "CheckoutSessionResumeRequest",
     "ClaimedRefundIntent",
     "ClassPriceRule",
     "DeploymentMailMessage",

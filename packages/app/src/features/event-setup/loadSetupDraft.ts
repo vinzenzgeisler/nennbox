@@ -1,3 +1,4 @@
+import { localRegistrationTime } from './registrationWindow.js';
 import {
   listClasses,
   listPricing,
@@ -30,6 +31,13 @@ export async function loadSetupDraft(
           : 3;
   const draft: SetupDraft = {
     id: event.id,
+    status: event.status,
+    registrationOriginals: {
+      registrationOpensAt: event.registrationOpensAt ?? null,
+      registrationClosesAt: event.registrationClosesAt ?? null,
+    },
+    registrationOpensAt: localRegistrationTime(event.registrationOpensAt),
+    registrationClosesAt: localRegistrationTime(event.registrationClosesAt),
     name: event.name,
     slug: event.slug,
     startsOn: event.startsOn.slice(0, 10),

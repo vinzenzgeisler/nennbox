@@ -245,6 +245,11 @@ export async function settleCancellationRefund(
                 amountCents: reservation.amountCents,
                 reason,
               });
+              await deps.refunds.noteProviderRefund?.(
+                ctx,
+                reservation.idempotencyKey,
+                refund.id,
+              );
               const recorded = await deps.refunds.recordRefund(ctx, {
                 invoiceId: reservation.invoiceId,
                 providerPaymentId: reservation.providerPaymentId,

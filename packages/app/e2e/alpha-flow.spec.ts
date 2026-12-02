@@ -148,7 +148,7 @@ test('Community registration and admin lifecycle with API setup', async ({
       city: { state: 'hidden' },
       displacement: { state: 'required' },
     },
-    payments: { onlineMethods: ['card'], bankTransfer: true },
+    payments: { onlineEnabled: true, onlineMethods: [], bankTransfer: true },
     customFields: [
       {
         key: 'vehicle_photo',
@@ -271,26 +271,40 @@ test('Community registration and admin lifecycle with API setup', async ({
   await expect(page.getByRole('group', { name: 'Bezahlen' })).toBeVisible();
   await expect(page.getByLabel('Per Überweisung')).toBeVisible();
   const stripeEnabled = Boolean(
-    process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET,
+    process.env.STRIPE_SECRET_KEY &&
+    process.env.STRIPE_WEBHOOK_SECRET &&
+    process.env.STRIPE_PUBLISHABLE_KEY,
   );
   if (stripeEnabled) {
     await expect(page.getByLabel('Jetzt online bezahlen')).toBeVisible();
     await page.getByLabel('Jetzt online bezahlen').check();
-    await expect(page.getByText('VISA · MC')).toBeVisible();
+    await expect(
+      page.getByText('Nach dem Absenden wählst du die Zahlungsart'),
+    ).toBeVisible();
+    // The embedded checkout lives in Stripe's iframes; the browser run replaces
+    // Stripe.js with a stand-in that mounts a marker, so the app's own flow is
+    // what is verified here. The real checkout is covered by the sandbox test.
     await page.route('**/invoices/*/checkout', (route) =>
       route.fulfill({
         status: 201,
         contentType: 'application/json',
         body: JSON.stringify({
-          url: 'https://checkout.stripe.com/c/pay/cs_test_browser',
+          clientSecret: 'cs_test_browser_secret_fixture',
         }),
       }),
     );
-    await page.route('https://checkout.stripe.com/**', (route) =>
+    await page.route('https://js.stripe.com/**', (route) =>
       route.fulfill({
         status: 200,
-        contentType: 'text/html',
-        body: '<title>Stripe Checkout mock</title>',
+        contentType: 'application/javascript',
+        body: `window.Stripe = () => ({
+          createEmbeddedCheckoutPage: async ({ clientSecret }) => ({
+            mount(element) {
+              element.innerHTML = '<p id="stripe-embedded-mock">Stripe Embedded Checkout Mock ' + clientSecret.length + '</p>';
+            },
+            destroy() {},
+          }),
+        });`,
       }),
     );
   } else {
@@ -317,14 +331,28 @@ test('Community registration and admin lifecycle with API setup', async ({
   if (stripeEnabled) {
     const checkoutResponse = await checkoutResponsePromise!;
     expect(checkoutResponse.status()).toBe(201);
-    await expect(page).toHaveURL(/checkout\.stripe\.com/);
+    await expect(page.locator('#stripe-embedded-mock')).toBeVisible();
+    await expect(page).not.toHaveURL(/checkout\.stripe\.com/);
+    for (const [width, height] of [
+      [1920, 1080],
+      [1440, 900],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.screenshot({
+        fullPage: true,
+        path: `${stripeScreenshotDir}/embedded-${width}.png`,
+      });
+    }
     const invoiceId = submissionBody.invoiceId as string;
+    // Stripe sends the payer here after the checkout; nothing is booked yet.
     await page.goto(
-      `/events/${slug}/register?payment=cancelled&invoice=${encodeURIComponent(invoiceId)}`,
+      `/events/${slug}/register?payment=return&invoice=${encodeURIComponent(invoiceId)}`,
     );
     await expect(
-      page.getByRole('heading', { name: 'Zahlung abgebrochen' }),
+      page.getByRole('heading', { name: 'Zahlung', exact: true }),
     ).toBeVisible();
+    await expect(page.getByText('Zahlung eingegangen')).toHaveCount(0);
     for (const [width, height] of [
       [1920, 1080],
       [1440, 900],
@@ -333,28 +361,11 @@ test('Community registration and admin lifecycle with API setup', async ({
       await page.setViewportSize({ width, height });
       await page.screenshot({
         fullPage: true,
-        path: `${stripeScreenshotDir}/cancelled-${width}.png`,
+        path: `${stripeScreenshotDir}/return-open-${width}.png`,
       });
     }
-    await page.getByRole('button', { name: 'Erneut bezahlen' }).click();
-    await expect(page).toHaveURL(/checkout\.stripe\.com/);
-    await page.goto(
-      `/events/${slug}/register?payment=success&invoice=${encodeURIComponent(invoiceId)}`,
-    );
-    await expect(
-      page.getByRole('heading', { name: 'Zahlung erfolgreich' }),
-    ).toBeVisible();
-    for (const [width, height] of [
-      [1920, 1080],
-      [1440, 900],
-      [390, 844],
-    ]) {
-      await page.setViewportSize({ width, height });
-      await page.screenshot({
-        fullPage: true,
-        path: `${stripeScreenshotDir}/success-${width}.png`,
-      });
-    }
+    await page.getByRole('button', { name: 'Jetzt bezahlen' }).click();
+    await expect(page.locator('#stripe-embedded-mock')).toBeVisible();
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
     const paymentIntentId = `pi_browser_${randomUUID().replaceAll('-', '')}`;
     const webhookEvent = {
@@ -402,6 +413,21 @@ test('Community registration and admin lifecycle with API setup', async ({
       received: true,
       duplicate: false,
     });
+    await page.reload();
+    await expect(page.getByText('Zahlung eingegangen')).toBeVisible();
+    for (const [width, height] of [
+      [1920, 1080],
+      [1440, 900],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.screenshot({
+        fullPage: true,
+        path: `${stripeScreenshotDir}/return-paid-${width}.png`,
+      });
+    }
+    // The admin part below needs the desktop layout again.
+    await page.setViewportSize({ width: 1440, height: 900 });
   }
   let mail: { ID: string };
   await expect
@@ -412,9 +438,11 @@ test('Community registration and admin lifecycle with API setup', async ({
         const body = (await res.json()) as {
           messages?: Array<{ ID: string; To?: unknown }>;
         };
-        mail = body.messages?.find((message) =>
-          JSON.stringify(message).includes(participant),
-        );
+        // Mailpit lists the newest first. The verification mail is the first one
+        // sent; a payment confirmation (Stripe-enabled runs) comes after it.
+        mail = body.messages
+          ?.filter((message) => JSON.stringify(message).includes(participant))
+          .at(-1);
         return Boolean(mail);
       },
       { timeout: 30000 },
@@ -697,7 +725,9 @@ test('admin records payment from entry detail UI', async ({
   });
   await expect(documents).toContainText('Startgeld');
   const stripeEnabled = Boolean(
-    process.env.STRIPE_SECRET_KEY && process.env.STRIPE_WEBHOOK_SECRET,
+    process.env.STRIPE_SECRET_KEY &&
+    process.env.STRIPE_WEBHOOK_SECRET &&
+    process.env.STRIPE_PUBLISHABLE_KEY,
   );
   let dialog: ReturnType<typeof page.getByRole>;
   if (stripeEnabled) {

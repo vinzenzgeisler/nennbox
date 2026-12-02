@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
+test.use({ timezoneId: 'Europe/Berlin' });
+
 test('admin creates a class, terms and opens its public registration in the UI', async ({
   page,
 }) => {
@@ -29,8 +31,14 @@ test('admin creates a class, terms and opens its public registration in the UI',
   const name = `UI Setup ${suffix}`;
   const terms = `Teilnahmebedingungen ${suffix}`;
   await page.getByLabel('Name', { exact: true }).fill(name);
-  await page.getByLabel('Beginn').fill('2027-06-01');
-  await page.getByLabel('Ende').fill('2027-06-02');
+  await page.getByLabel('Beginn', { exact: true }).fill('2027-06-01');
+  await page.getByLabel('Ende', { exact: true }).fill('2027-06-02');
+  await page
+    .getByLabel('Nennbeginn', { exact: true })
+    .fill('2026-01-15T09:30:15');
+  await page
+    .getByLabel('Nennschluss', { exact: true })
+    .fill('2027-05-31T18:45:30');
   await page.getByLabel('Klassenname').fill('Motorrad');
   await page.getByLabel('Kürzel', { exact: true }).fill('MOTO');
   await page.getByLabel('Fahrzeugtyp').selectOption('motorcycle');
@@ -69,9 +77,21 @@ test('admin creates a class, terms and opens its public registration in the UI',
     await page.setViewportSize({ width: 1280, height: 720 });
   }
 
+  const creation = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/admin/events/setup') &&
+      response.request().method() === 'POST',
+  );
   await page
     .getByRole('button', { name: 'Speichern und Nennung öffnen' })
     .click();
+  const created = await creation;
+  expect(created.status(), await created.text()).toBe(201);
+  // Berlin uses UTC+1 in January and UTC+2 in May; verify actual persistence.
+  await expect(created.json()).resolves.toMatchObject({
+    registrationOpensAt: '2026-01-15T08:30:15.000Z',
+    registrationClosesAt: '2027-05-31T16:45:30.000Z',
+  });
 
   await expect(
     page.getByRole('status').filter({
@@ -95,7 +115,18 @@ test('admin creates a class, terms and opens its public registration in the UI',
       'Online-Zahlungen bei Absage automatisch erstatten',
     ),
   ).toBeVisible();
+  await organizerSettings
+    .getByLabel('Online bezahlen anbieten (Stripe)')
+    .check();
+  await organizerSettings
+    .getByRole('radio', {
+      name: /^Nur bestimmte Zahlungsarten anbieten/,
+    })
+    .check();
   await organizerSettings.getByLabel('Karte', { exact: true }).check();
+  await expect(
+    organizerSettings.getByLabel('SEPA-Lastschrift', { exact: true }),
+  ).toHaveCount(0);
   await organizerSettings
     .getByRole('button', {
       name: 'Zahlungseinstellungen speichern',
@@ -193,9 +224,36 @@ test('admin creates a class, terms and opens its public registration in the UI',
   expect(url).toBeTruthy();
   if (!url) throw new Error('public registration link was not provided');
 
+  await page.reload();
+  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
   await page
-    .getByLabel('Gespeicherte Veranstaltung bearbeiten')
+    .getByRole('combobox', {
+      name: 'Gespeicherte Veranstaltung bearbeiten',
+      exact: true,
+    })
     .selectOption({ label: name });
+  await expect(page.getByLabel('Nennbeginn', { exact: true })).toHaveValue(
+    '2026-01-15T09:30:15',
+  );
+  await expect(page.getByLabel('Nennschluss', { exact: true })).toHaveValue(
+    '2027-05-31T18:45:30',
+  );
+  await expect(
+    page.getByRole('region', { name: 'Nennzeitraum' }),
+  ).toContainText('Alle Uhrzeiten in Europe/Berlin.');
+  const lifecycle = page.getByRole('region', { name: 'Lebenszyklus' });
+  await expect(lifecycle.getByRole('status')).toHaveText('Nennung geöffnet');
+  await lifecycle
+    .getByRole('button', { name: 'Nennung jetzt schließen', exact: true })
+    .click();
+  await expect(lifecycle.getByRole('status')).toHaveText('Nennung geschlossen');
+  await page
+    .getByRole('button', {
+      name: 'Speichern und Nennung wieder öffnen',
+      exact: true,
+    })
+    .click();
+  await expect(lifecycle.getByRole('status')).toHaveText('Nennung geöffnet');
   await expect(page.getByLabel('Veranstaltername')).toHaveValue(
     `MSC ${suffix}`,
   );
@@ -233,7 +291,8 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await expect(
     page
       .getByRole('region', { name: 'Veranstaltung einrichten' })
-      .getByRole('status'),
+      .getByRole('status')
+      .filter({ hasText: 'Einstellungen gespeichert.' }),
   ).toContainText('Einstellungen gespeichert.');
   if (verificationDir) {
     for (const [width, height] of [
@@ -349,4 +408,82 @@ test('admin creates a class, terms and opens its public registration in the UI',
       });
     }
   }
+
+  // Complete only this test's event, after proving its public registration works.
+  await page.goto('/app');
+  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
+  await page
+    .getByRole('combobox', {
+      name: 'Gespeicherte Veranstaltung bearbeiten',
+      exact: true,
+    })
+    .selectOption({ label: name });
+  await expect(lifecycle.getByRole('status')).toHaveText('Nennung geöffnet');
+  await lifecycle
+    .getByRole('button', { name: 'Nennung jetzt schließen', exact: true })
+    .click();
+  await expect(lifecycle.getByRole('status')).toHaveText('Nennung geschlossen');
+  const finish = lifecycle.getByRole('button', {
+    name: 'Veranstaltung abschließen',
+    exact: true,
+  });
+  const confirmation = page.getByRole('dialog', {
+    name: 'Veranstaltung endgültig abschließen?',
+    exact: true,
+  });
+  await finish.click();
+  await expect(confirmation).toBeVisible();
+  await confirmation
+    .getByRole('button', { name: 'Abbrechen', exact: true })
+    .click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(lifecycle.getByRole('status')).toHaveText('Nennung geschlossen');
+
+  // Reload proves cancellation kept the persisted event closed.
+  await page.reload();
+  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
+  await page
+    .getByRole('combobox', {
+      name: 'Gespeicherte Veranstaltung bearbeiten',
+      exact: true,
+    })
+    .selectOption({ label: name });
+  await expect(lifecycle.getByRole('status')).toHaveText('Nennung geschlossen');
+  await finish.click();
+  await confirmation
+    .getByRole('button', { name: 'Endgültig abschließen', exact: true })
+    .click();
+  await expect(confirmation).toHaveCount(0);
+  await expect(lifecycle.getByRole('status')).toHaveText(
+    'Veranstaltung abgeschlossen',
+  );
+  await page.reload();
+  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
+  await page
+    .getByRole('combobox', {
+      name: 'Gespeicherte Veranstaltung bearbeiten',
+      exact: true,
+    })
+    .selectOption({ label: name });
+  await expect(lifecycle.getByRole('status')).toHaveText(
+    'Veranstaltung abgeschlossen',
+  );
+  await expect(finish).toHaveCount(0);
+  await expect(
+    page.getByRole('button', {
+      name: 'Speichern und Nennung wieder öffnen',
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', {
+      name: 'Speichern und Nennung öffnen',
+      exact: true,
+    }),
+  ).toBeDisabled();
+  await page.goto('/app');
+  await page
+    .getByRole('combobox', { name: 'Veranstaltung', exact: true })
+    .selectOption({ label: name });
+  await expect(row).toBeVisible();
 });

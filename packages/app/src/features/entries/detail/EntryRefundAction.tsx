@@ -9,6 +9,7 @@ type RefundPayment = (
   amountCents: number,
   reason: string,
   idempotencyKey: string,
+  refundedOn?: string,
 ) => Promise<Outcome>;
 
 export function EntryRefundAction({
@@ -31,11 +32,17 @@ export function EntryRefundAction({
     cents: number,
     reason: string,
     key: string,
+    refundedOn?: string,
   ) => {
     onError('');
-    void refundPayment(invoice.id, paymentId, cents, reason, key).then(
-      (result) => (result.ok ? onClose() : onError(result.message)),
-    );
+    void refundPayment(
+      invoice.id,
+      paymentId,
+      cents,
+      reason,
+      key,
+      refundedOn,
+    ).then((result) => (result.ok ? onClose() : onError(result.message)));
   };
   return (
     <EntryRefundDialog
