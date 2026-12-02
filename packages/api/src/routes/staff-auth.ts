@@ -16,15 +16,18 @@ import {
   issueStaffSession,
 } from '../staff-auth.js';
 import type { ApiRoutesContext } from './context.js';
+import { registerStaffSetupRoute } from './staff-setup.js';
 
 /** Opt-in Community routes; no account, challenge or limit details leave this boundary. */
-export function registerStaffAuthRoutes({ app, deps }: ApiRoutesContext): void {
+export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
+  const { app, deps, ...rest } = context;
   const staff = deps.staffEmailCode;
   if (!staff) return;
   const trusted = compileTrustedProxyList(deps.config.TRUSTED_PROXIES ?? []);
   app.use('*', async (c, next) => {
     const isAuth =
       c.req.path.startsWith('/auth/email-code/') ||
+      c.req.path === '/auth/setup' ||
       c.req.path === '/auth/logout';
     if (isAuth) c.header('Cache-Control', 'no-store');
     const cookieWrite =
@@ -55,6 +58,7 @@ export function registerStaffAuthRoutes({ app, deps }: ApiRoutesContext): void {
     deleteCookie(c, staffSessionCookie.name, staffSessionCookie);
     return c.body(null, 204);
   });
+  registerStaffSetupRoute({ app, deps, ...rest }, staff, trusted);
   app.use(
     '/auth/email-code/*',
     bodyLimit({

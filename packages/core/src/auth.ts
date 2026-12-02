@@ -103,6 +103,24 @@ export const staffSessionCookie = Object.freeze({
 });
 
 /** Missing, opaque, malformed or foreign Origin must fail closed on writes. */
+/**
+ * Session cookies need a secure origin: HTTPS, or plain HTTP only on a loopback
+ * host (local development and the isolated smoke stack, never reachable remotely).
+ */
+export function isSecureStaffOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    if (url.origin !== origin) return false;
+    if (url.protocol === 'https:') return true;
+    return (
+      url.protocol === 'http:' &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function isStaffRequestSameOrigin(
   origin: string | undefined,
   canonicalOrigin: string,

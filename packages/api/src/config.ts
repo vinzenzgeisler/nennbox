@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { resolveStripeSecretFiles } from '@nennbox/adapter-stripe';
 import { mailConfigSchema, validateMailConfig } from '@nennbox/contracts';
 import { compileTrustedProxyList } from './rate-limit.js';
-import { parseDeploymentMode } from '@nennbox/core';
+import { isSecureStaffOrigin, parseDeploymentMode } from '@nennbox/core';
 import { healthResponseSchema } from '@nennbox/contracts';
 
 export function health(version: string) {
@@ -17,6 +17,8 @@ const configSchema = z.object({
   DEPLOYMENT_MODE: z.literal('community'),
   DATABASE_URL: z.string().url(),
   STAFF_EMAIL_CODE_ENABLED: z.enum(['true', 'false']).default('false'),
+  /** First-administrator proof; 32+ characters. Generated and logged at start when unset. */
+  SETUP_TOKEN: z.string().min(32).optional(),
   STAFF_EMAIL_CODE_KEY: z
     .string()
     .regex(/^[a-f0-9]{64}$/i)
@@ -132,7 +134,7 @@ export function loadConfig(rawEnv: NodeJS.ProcessEnv) {
     parsed.data.STAFF_EMAIL_CODE_ENABLED === 'true' &&
     (!parsed.data.STAFF_EMAIL_CODE_KEY ||
       parsed.data.MAIL_PROVIDER !== 'smtp' ||
-      !parsed.data.CANONICAL_BASE_URL?.startsWith('https://'))
+      !isSecureStaffOrigin(parsed.data.CANONICAL_BASE_URL ?? ''))
   )
     throw new Error(
       'Staff email-code requires SMTP, HTTPS canonical origin and STAFF_EMAIL_CODE_KEY',

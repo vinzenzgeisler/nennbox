@@ -1,10 +1,12 @@
 import { registerStaffAuthRoutes } from './routes/staff-auth.js';
+import { isStaffSetupOpen } from './routes/staff-setup.js';
 import { createStaffCookieAuthenticator } from './staff-auth.js';
 import { registerTeamRoutes } from './routes/team.js';
 import { registerParticipantMemoryRoutes } from './routes/participant-memory.js';
 import { registerParticipantMemoryAdminRoutes } from './routes/participant-memory-admin.js';
 import { registerDriverPortalRoutes } from './routes/driver-portal.js';
 import { Hono } from 'hono';
+import { isSecureStaffOrigin } from '@nennbox/core';
 import { requestBodyLimit } from './request-body-limit.js';
 import { createContextResolvers } from './context-resolvers.js';
 import { createPublicRegistrationRouteDeps } from './registration-budget.js';
@@ -41,16 +43,14 @@ import type { ApiDeps } from './types.js';
 /** Fails at startup for edition inputs that cannot work together. */
 function assertEditionWiring(deps: ApiDeps): void {
   if (deps.staffEmailCode) {
-    const origin = new URL(deps.staffEmailCode.canonicalOrigin);
     if (
       deps.config.deploymentMode !== 'community' ||
       deps.contextResolvers ||
       !deps.memberships ||
-      origin.protocol !== 'https:' ||
-      origin.origin !== deps.staffEmailCode.canonicalOrigin
+      !isSecureStaffOrigin(deps.staffEmailCode.canonicalOrigin)
     )
       throw new Error(
-        'Staff email-code HTTP requires Community membership and canonical HTTPS origin',
+        'Staff email-code HTTP requires Community membership and a canonical HTTPS (or loopback HTTP) origin',
       );
   }
   if (deps.team && !deps.memberships)
@@ -119,10 +119,11 @@ export function createApp(deps: ApiDeps) {
     : undefined;
   registerStaffAuthRoutes(routes);
   registerRuntimeBootstrapRoute(routes);
-  app.get('/auth/config', (c) =>
+  app.get('/auth/config', async (c) =>
     c.json({
       oidc: deps.oidcClient ?? null,
       ...(deps.staffEmailCode ? { session: true } : {}),
+      ...((await isStaffSetupOpen(deps)) ? { setup: true } : {}),
     }),
   );
   registerOrganizationRoutes(routes);

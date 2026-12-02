@@ -1,11 +1,13 @@
 import { serve } from '@hono/node-server';
 import {
   createDatabase,
+  createMembershipRepository,
   ensureCommunityOrganization,
   getOrganizationMailConfiguration,
   migrate,
 } from '@nennbox/adapter-postgres';
 import { staticCanonicalOrigin } from '@nennbox/core';
+import { randomBytes } from 'node:crypto';
 import { loadConfig } from './config.js';
 import {
   createCommunityIdentity,
@@ -24,6 +26,21 @@ const organization = await ensureCommunityOrganization(db, {
   locale: config.COMMUNITY_ORGANIZATION_LOCALE,
 });
 const identity = await createCommunityIdentity(config);
+// First start: the operator proves ownership with a setup token (ADR 0006 §4).
+// It lives in memory only and stops working once any membership exists.
+let setupToken: string | undefined;
+if (
+  config.STAFF_EMAIL_CODE_ENABLED === 'true' &&
+  (await createMembershipRepository(db).hasNoMembers?.(organization.id))
+) {
+  setupToken = config.SETUP_TOKEN ?? randomBytes(24).toString('base64url');
+  const link = `${config.CANONICAL_BASE_URL}/setup#token=${setupToken}`;
+  console.log(
+    config.SETUP_TOKEN
+      ? `NENNBOX first-start setup: open ${config.CANONICAL_BASE_URL}/setup and enter the configured SETUP_TOKEN.`
+      : `NENNBOX first-start setup: open ${link}`,
+  );
+}
 const objectStorage = createCommunityObjectStorage(config);
 const app = createProductApi({
   ...(config.CANONICAL_BASE_URL
@@ -49,6 +66,7 @@ const app = createProductApi({
         staffEmailCode: {
           key: config.STAFF_EMAIL_CODE_KEY!,
           canonicalOrigin: config.CANONICAL_BASE_URL!,
+          ...(setupToken ? { setupToken } : {}),
         },
       }
     : {}),

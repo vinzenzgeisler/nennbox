@@ -768,6 +768,7 @@
     "getPublicEvent",
     "holdsClassSeat",
     "isMembershipRole",
+    "isSecureStaffOrigin",
     "isStaffEmailChallengeUsable",
     "isStaffRequestSameOrigin",
     "isStaffSessionActive",

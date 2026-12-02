@@ -14,6 +14,8 @@ export interface StaffEmailCodeHttp {
   sessions: StaffSessionStore;
   clientKey(address: string): string;
   admission: RegistrationRateLimiter;
+  /** First-administrator proof held in memory; absent once the deployment is set up. */
+  setupToken?: string;
   now(): Date;
 }
 

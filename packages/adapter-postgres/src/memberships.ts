@@ -19,6 +19,14 @@ import { permissionsForRole, isMembershipRole } from '@nennbox/core';
 
 export function createMembershipRepository(db: Database): MembershipRepository {
   return {
+    hasNoMembers: async (orgId) => {
+      const [row] = await db
+        .select({ id: organizationMemberships.userIdentityId })
+        .from(organizationMemberships)
+        .where(eq(organizationMemberships.organizationId, orgId))
+        .limit(1);
+      return !row;
+    },
     recordSignIn: async (identity, orgId) => {
       const [user] = await db
         .select({ id: userIdentities.id })

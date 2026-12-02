@@ -83,7 +83,11 @@ export type ProductEdition = CommunityEdition | CloudEdition;
 
 export interface ProductApiOptions {
   readonly db: Database;
-  readonly staffEmailCode?: { key: string; canonicalOrigin: string };
+  readonly staffEmailCode?: {
+    key: string;
+    canonicalOrigin: string;
+    setupToken?: string;
+  };
   readonly invitationTokenKey?: string;
   readonly invitationLifetime?: import('@nennbox/core').InvitationLifetime;
   readonly participantMemoryRetention?: import('@nennbox/core').ParticipantMemoryRetention;
@@ -194,6 +198,9 @@ export function createProductApi(options: ProductApiOptions): Hono {
               }),
               sessions: createStaffSessionRepository(db),
               admission: createPostgresRegistrationRateLimiter(db),
+              ...(options.staffEmailCode.setupToken
+                ? { setupToken: options.staffEmailCode.setupToken }
+                : {}),
               clientKey: crypto.clientKey,
               now,
             };

@@ -57,6 +57,8 @@ export interface MembershipBootstrap {
 }
 
 export interface MembershipRepository {
+  /** True while the organization has no membership at all, active or not (first-start state). */
+  hasNoMembers?(organizationId: OrganizationId): Promise<boolean>;
   /** Called only by the successful login completion boundary, never request resolution. */
   recordSignIn?(
     identity: Pick<ExternalIdentity, 'issuer' | 'subject'>,

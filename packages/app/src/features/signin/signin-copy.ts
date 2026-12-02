@@ -30,6 +30,12 @@ export type SignInCopy = {
   loading: string;
   unavailablePage: string;
   notConfigured: string;
+  setupTitle: string;
+  setupLead: string;
+  setupTokenLabel: string;
+  setupTokenHint: string;
+  setupNext: string;
+  setupUnavailable: string;
   inviteTitle: string;
   inviteIntro: string;
   inviteSignedIn: (name: string) => string;
@@ -83,6 +89,15 @@ export const signInCopy: Record<AuthLocale, SignInCopy> = {
     loading: 'NENNBOX lädt…',
     unavailablePage: 'Die Anmeldung ist derzeit nicht verfügbar.',
     notConfigured: 'Die Anmeldung ist noch nicht eingerichtet.',
+    setupTitle: 'Ersteinrichtung',
+    setupLead:
+      'Lege das erste Administratorkonto an. Du brauchst den Einrichtungscode des Betreibers und deine E-Mail-Adresse.',
+    setupTokenLabel: 'Einrichtungscode',
+    setupTokenHint:
+      'Steht im Protokoll des Servers beim Start oder in der Einstellung SETUP_TOKEN.',
+    setupNext: 'Weiter',
+    setupUnavailable:
+      'Die Ersteinrichtung ist nicht (mehr) verfügbar. Melde dich normal an oder frage den Betreiber.',
     inviteTitle: 'Du bist eingeladen',
     inviteIntro:
       'Melde dich mit der Adresse an, an die die Einladung geschickt wurde. Dafür bekommst du einen Code per E-Mail, ein Passwort brauchst du nicht.',
@@ -139,6 +154,15 @@ export const signInCopy: Record<AuthLocale, SignInCopy> = {
     loading: 'NENNBOX is loading…',
     unavailablePage: 'Sign-in is currently unavailable.',
     notConfigured: 'Sign-in has not been set up yet.',
+    setupTitle: 'First-time setup',
+    setupLead:
+      'Create the first administrator account. You need the operator’s setup code and your email address.',
+    setupTokenLabel: 'Setup code',
+    setupTokenHint:
+      'Printed in the server log at start, or the SETUP_TOKEN setting.',
+    setupNext: 'Continue',
+    setupUnavailable:
+      'First-time setup is not (or no longer) available. Sign in normally or ask the operator.',
     inviteTitle: 'You are invited',
     inviteIntro:
       'Sign in with the address the invitation was sent to. You will get a code by email; no password is needed.',

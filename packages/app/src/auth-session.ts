@@ -99,8 +99,11 @@ export const sessionAuthClient: AuthClient = {
     async verifyEmailCode(
       email: string,
       code: string,
+      setupToken?: string,
     ): Promise<EmailCodeResult> {
-      const response = await post('/auth/email-code/redeem', { email, code });
+      const response = setupToken
+        ? await post('/auth/setup', { token: setupToken, email, code })
+        : await post('/auth/email-code/redeem', { email, code });
       if (response.status === 204) return 'authenticated';
       if (response.status === 401) return 'invalid';
       throw new Error('code-verify-failed');
