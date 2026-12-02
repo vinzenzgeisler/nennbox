@@ -259,9 +259,9 @@ const cases: RouteCase[] = [
   route('POST', '/admin/events', 'admin', eventInput),
   route('POST', '/admin/events/setup', 'admin', setupInput),
   route('PATCH', '/admin/events/:eventId', 'admin', { name: 'Updated' }),
-  route('POST', '/admin/events/:eventId/transitions', 'admin', {
-    status: 'open',
-  }),
+  ...(['open', 'closed', 'completed'] as const).map((status) =>
+    route('POST', '/admin/events/:eventId/transitions', 'admin', { status }),
+  ),
   route('PUT', '/admin/events/:eventId/pricing/:classId', 'admin'),
   route('POST', '/admin/events/:eventId/classes', 'admin', classInput),
   route('PATCH', '/admin/events/:eventId/classes/:classId', 'admin', {
@@ -409,7 +409,7 @@ describe('writing admin route role matrix (#240)', () => {
           .map((r) => `${r.method} ${r.path}`),
       ),
     ].sort();
-    expect(cases.map(keyFor).sort()).toEqual(mounted);
+    expect([...new Set(cases.map(keyFor))].sort()).toEqual(mounted);
   });
 
   describe.each(roles)('%s', (role) => {

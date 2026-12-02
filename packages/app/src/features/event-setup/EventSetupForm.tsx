@@ -1,3 +1,5 @@
+import { RegistrationWindowFields } from './RegistrationWindowFields.js';
+import { EventLifecycle } from './EventLifecycle.js';
 import {
   AppButton,
   AppTextInput,
@@ -20,7 +22,9 @@ export function EventSetupForm({
   onReset,
   onClearRecipient,
   onSubmit,
+  onEventChanged,
 }: {
+  onEventChanged?: (event: import('./eventSetupApi.js').SetupEvent) => void;
   draft: SetupDraft;
   setDraft: (draft: SetupDraft | ((current: SetupDraft) => SetupDraft)) => void;
   events: Array<{ id: string; name: string; status: string }>;
@@ -88,7 +92,7 @@ export function EventSetupForm({
               required
               label="Link-Kürzel"
               name="event-slug"
-              pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+              pattern={'[a-z0-9]+(?:\\x2d[a-z0-9]+)*'}
               title="Nur Kleinbuchstaben, Zahlen und Bindestriche verwenden."
               value={draft.slug}
               hint="Zum Beispiel: rallye-2027"
@@ -128,6 +132,11 @@ export function EventSetupForm({
             />
           </AppSection>
         </section>
+        <RegistrationWindowFields
+          draft={draft}
+          setDraft={setDraft}
+          busy={busy}
+        />
         <section id="event-setup-classes" className="nb-app-anchor">
           <AppSection title="Klassen und Startgeld">
             <EventSetupClasses
@@ -194,19 +203,40 @@ export function EventSetupForm({
           className="nb-app-inline nb-app-actions nb-app-anchor"
         >
           <AppButton type="submit" tone="secondary" disabled={busy}>
-            Entwurf speichern
+            {draft.status && draft.status !== 'draft'
+              ? 'Änderungen speichern'
+              : 'Entwurf speichern'}
           </AppButton>
           <AppButton
             type="submit"
             name="setup-action"
             value="open"
             tone="primary"
-            disabled={busy}
+            disabled={
+              busy ||
+              draft.status === 'completed' ||
+              draft.status === 'archived' ||
+              draft.status === 'open'
+            }
           >
-            Speichern und Nennung öffnen
+            {draft.status === 'closed'
+              ? 'Speichern und Nennung wieder öffnen'
+              : 'Speichern und Nennung öffnen'}
           </AppButton>
         </div>
       </form>
+      {draft.id && (
+        <EventLifecycle
+          key={draft.id}
+          eventId={draft.id}
+          status={draft.status ?? 'draft'}
+          disabled={busy}
+          onChanged={(event) => {
+            setDraft((current) => ({ ...current, status: event.status }));
+            onEventChanged?.(event);
+          }}
+        />
+      )}
     </>
   );
 }

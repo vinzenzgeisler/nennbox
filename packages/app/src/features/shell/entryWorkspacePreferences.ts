@@ -67,7 +67,7 @@ export type ShellEvent = {
   name: string;
   slug: string;
   registrationClosesAt: string | null;
-  status: 'draft' | 'open' | 'closed' | 'archived';
+  status: 'draft' | 'open' | 'closed' | 'completed' | 'archived';
 };
 
 /** Lenient read of `/admin/events`: rows without id and name are dropped, unknown status reads as draft. */
@@ -89,6 +89,7 @@ export function parseShellEvents(rows: unknown[]): ShellEvent[] {
         status:
           value.status === 'open' ||
           value.status === 'closed' ||
+          value.status === 'completed' ||
           value.status === 'archived'
             ? value.status
             : 'draft',

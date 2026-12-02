@@ -1,3 +1,5 @@
+import { parseFee } from './parseFee.js';
+export { parseFee } from './parseFee.js';
 import { useCallback, useReducer, useRef } from 'react';
 import {
   initialState,
@@ -155,7 +157,11 @@ export function useEventSetup(onCreated: (event: SetupEvent) => void) {
           }
           throw error;
         }
-        setDraft((current) => ({ ...current, id: stored.id }));
+        setDraft((current) => ({
+          ...current,
+          id: stored.id,
+          status: stored.status,
+        }));
         if (draft.recipientRemoval) {
           await deleteRecipient();
           setDraft((current) => ({
@@ -172,8 +178,9 @@ export function useEventSetup(onCreated: (event: SetupEvent) => void) {
           let finalEvent = stored;
           if (open) finalEvent = await openEvent(stored.id);
           setLink(`${window.location.origin}/events/${stored.slug}/register`);
-          setMessage(savedMessage(open));
+          setMessage(savedMessage(open, finalEvent.status));
           await refreshEvents();
+          setDraft((current) => ({ ...current, status: finalEvent.status }));
           onCreated(finalEvent);
           return;
         }
@@ -240,8 +247,9 @@ export function useEventSetup(onCreated: (event: SetupEvent) => void) {
         const publicLink = `${window.location.origin}/events/${stored.slug}/register`;
         setLink(publicLink);
         setCurrentStep(4);
-        setMessage(savedMessage(open));
+        setMessage(savedMessage(open, finalEvent.status));
         await refreshEvents();
+        setDraft((current) => ({ ...current, status: finalEvent.status }));
         onCreated(finalEvent);
       } catch (error) {
         setMessage(
@@ -292,16 +300,4 @@ export function useEventSetup(onCreated: (event: SetupEvent) => void) {
     reset,
     save,
   };
-}
-
-export function parseFee(value: string): number {
-  const normalized = value.trim().replace(',', '.');
-  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized))
-    throw new Error(
-      'Startgeld bitte als Betrag mit höchstens zwei Dezimalstellen eingeben.',
-    );
-  const amount = Number(normalized);
-  if (!Number.isFinite(amount) || amount < 0)
-    throw new Error('Startgeld muss mindestens 0 € betragen.');
-  return amount;
 }

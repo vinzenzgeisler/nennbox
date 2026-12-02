@@ -31,11 +31,13 @@ export const setupSuccess = (text: string): SetupMessage => ({
   text,
 });
 
-export const savedMessage = (open: boolean): SetupMessage =>
+export const savedMessage = (open: boolean, status = 'draft'): SetupMessage =>
   setupSuccess(
     open
       ? 'Veranstaltung gespeichert und Nennung geöffnet.'
-      : 'Entwurf gespeichert. Du kannst ihn jederzeit fortsetzen.',
+      : status === 'draft'
+        ? 'Entwurf gespeichert. Du kannst ihn jederzeit fortsetzen.'
+        : 'Veranstaltung gespeichert.',
   );
 
 export type EventSetupState = {
