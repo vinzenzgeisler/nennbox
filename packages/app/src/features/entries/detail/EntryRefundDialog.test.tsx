@@ -31,6 +31,7 @@ it('records a bank return with a reason and stable retry key, without claiming t
           paidCents: 4200,
           status: 'paid',
           providerPayments: [],
+          stuckRefunds: [],
           manualPayments: [{ paymentId: 'receipt', refundableCents: 1250 }],
         }}
         busy={false}
@@ -62,6 +63,7 @@ it('records a bank return with a reason and stable retry key, without claiming t
     1250,
     'Bereits überwiesen',
     expect.any(String),
+    new Date().toLocaleDateString('sv-SE'),
   );
   expect(onConfirm.mock.calls[0]![3]).toBe(onConfirm.mock.calls[1]![3]);
 });

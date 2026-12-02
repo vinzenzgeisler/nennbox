@@ -112,6 +112,7 @@ export interface InvoicePaymentRepository {
       actor: string;
       reason: string;
       idempotencyKey: string;
+      refundedOn?: string | undefined;
     },
   ): Promise<unknown | null>;
   record(

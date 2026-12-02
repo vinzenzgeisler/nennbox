@@ -10,6 +10,8 @@ function setup(allowed = true, available = true) {
   const app = createApp(
     testDeps({
       config: { deploymentMode: 'community', organizationId: org },
+      organizations: { getById: async () => null, update: async () => null },
+      events: { listByOrganization: async () => [], getById: async () => null },
       authenticator: {
         authenticate: async () => ({
           issuer: 'https://id.example',
@@ -58,6 +60,16 @@ describe('recording bank refunds without any payment provider', () => {
       }),
     );
   });
+  it('passes the bank transfer date without changing the audit clock', async () => {
+    const s = setup();
+    expect((await s.request(1250, { refundedOn: '2026-12-01' })).status).toBe(
+      201,
+    );
+    expect(s.refundManual).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ refundedOn: '2026-12-01' }),
+    );
+  });
   it('requires payment permission before accessing any ledger', async () => {
     const s = setup(false);
     expect((await s.request()).status).toBe(403);
@@ -68,6 +80,8 @@ describe('recording bank refunds without any payment provider', () => {
   });
   it.each([
     { reason: '   ' },
+    { refundedOn: '2026-02-30' },
+    { refundedOn: 'invalid' },
     { reason: 'x'.repeat(1001) },
     { idempotencyKey: 'not-a-uuid' },
     { providerPaymentId: 'pi_unexpected' },

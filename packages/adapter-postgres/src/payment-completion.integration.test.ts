@@ -1540,11 +1540,13 @@ describe.skipIf(!url)('office bank refund receipts', () => {
         amountCents: 1250,
         actor: 'office',
         reason: 'Bereits überwiesen',
+        refundedOn: '2026-12-01',
         idempotencyKey: crypto.randomUUID(),
       };
       const first = await repo.refundManual!(s.ctx, input);
       expect(first).toMatchObject({
         amountCents: -1250,
+        occurredAt: new Date('2026-12-01T12:00:00Z'),
         reversesPaymentId: receipt.id,
       });
       expect(await repo.refundManual!(s.ctx, input)).toEqual(first);
@@ -1792,13 +1794,25 @@ describe.skipIf(!url)('waitlist mixed class balances', () => {
       expect((await read()).totalCents).toBe(1000);
       // Group-level manual price adjustment scales only the collectible portion.
       await db.transaction(async (tx) => {
-        await tx
-          .update(entries)
-          .set({ priceSnapshot: { ...snapshot, totalCents: 4500 } })
-          .where(eq(entries.registrationGroupId, s.group.id));
-        const { updateInvoice } =
-          await import('./entry-admin-action-invoice.js');
-        await updateInvoice(tx, s.org.id, s.group.id, -4500);
+        const [entry] = await tx
+          .select()
+          .from(entries)
+          .where(eq(entries.id, s.entries[0]!.id));
+        const { adjustAmount } = await import('./entry-admin-action-amount.js');
+        expect(
+          await adjustAmount(
+            tx,
+            s.org.id,
+            entry!,
+            {
+              kind: 'adjust_amount',
+              amountCents: 4500,
+              reason: 'Kulanz',
+              expectedVersion: entry!.revision,
+            },
+            'office',
+          ),
+        ).toEqual({ status: 'updated' });
       });
       expect((await read()).totalCents).toBe(500);
       await transition(1, 'waitlisted', 'accepted');

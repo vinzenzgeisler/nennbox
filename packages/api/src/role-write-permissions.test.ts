@@ -177,6 +177,12 @@ async function build(role: MembershipRole, withEvent = false) {
     objectStorage: port<NonNullable<ApiDeps['objectStorage']>>('storage'),
     paymentProvider:
       port<NonNullable<ApiDeps['paymentProvider']>>('paymentProvider'),
+    payments: {
+      refundManual: async () => {
+        writes();
+        return null;
+      },
+    },
     paymentRefunds: port<NonNullable<ApiDeps['paymentRefunds']>>('refunds', {
       abandonReservation: async () => 'not_found',
       requestReconciliation: async () => 'not_found',
@@ -317,6 +323,12 @@ const cases: RouteCase[] = [
   route('DELETE', '/admin/organization/payment-recipient', 'admin'),
   route('POST', '/admin/invoices/:invoiceId/payments', 'cashier'),
   route('POST', '/admin/payments/:paymentId/corrections', 'cashier'),
+  route('POST', '/admin/payments/:paymentId/manual-refunds', 'cashier', {
+    amountCents: 1250,
+    reason: 'Bank return',
+    idempotencyKey: id,
+    refundedOn: '2026-12-01',
+  }),
   route('POST', '/admin/invoices/:invoiceId/refunds', 'cashier'),
   route(
     'POST',

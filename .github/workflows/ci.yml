@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feat/community-1-office-payments-export]
 
 permissions:
   contents: read

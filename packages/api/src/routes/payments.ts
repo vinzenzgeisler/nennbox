@@ -93,6 +93,7 @@ export function registerPaymentsRoutes(context: ApiRoutesContext): void {
         amountCents: z.number().int().positive().max(2147483647),
         reason: z.string().trim().min(1).max(1000),
         idempotencyKey: z.string().uuid(),
+        refundedOn: z.iso.date().optional(),
       })
       .strict()
       .safeParse(await c.req.json().catch(() => null));

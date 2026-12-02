@@ -17,6 +17,7 @@ export async function recordManualRefund(
     actor: string;
     reason: string;
     idempotencyKey: string;
+    refundedOn?: string | undefined;
   },
 ) {
   if (!ctx.permissions.has('payment:write')) throw new Error('Forbidden');
@@ -24,6 +25,11 @@ export async function recordManualRefund(
     !Number.isSafeInteger(input.amountCents) ||
     input.amountCents <= 0 ||
     input.amountCents > 2147483647 ||
+    (input.refundedOn !== undefined &&
+      (!/^\d{4}-\d{2}-\d{2}$/.test(input.refundedOn) ||
+        !Number.isFinite(Date.parse(input.refundedOn)) ||
+        new Date(input.refundedOn).toISOString().slice(0, 10) !==
+          input.refundedOn)) ||
     !input.actor.trim() ||
     !input.reason.trim()
   )
@@ -70,7 +76,9 @@ export async function recordManualRefund(
       return duplicate.reversesPaymentId === receipt.id &&
         duplicate.amountCents === -input.amountCents &&
         duplicate.reason === input.reason &&
-        duplicate.actor === input.actor
+        duplicate.actor === input.actor &&
+        (!input.refundedOn ||
+          duplicate.occurredAt.toISOString().slice(0, 10) === input.refundedOn)
         ? duplicate
         : null;
     const [refunds] = await tx
@@ -93,6 +101,9 @@ export async function recordManualRefund(
         organizationId: ctx.organizationId,
         invoiceId: invoice.id,
         amountCents: -input.amountCents,
+        ...(input.refundedOn
+          ? { occurredAt: new Date(`${input.refundedOn}T12:00:00Z`) }
+          : {}),
         reversesPaymentId: receipt.id,
         method: 'manual',
         actor: input.actor,

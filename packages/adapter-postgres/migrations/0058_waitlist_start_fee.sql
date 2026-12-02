@@ -2,12 +2,13 @@
 -- must not create a fee that was never due.
 ALTER TABLE entry ADD COLUMN start_fee_deferred boolean NOT NULL DEFAULT false;
 UPDATE entry SET start_fee_deferred = true
-WHERE entry_status_category(organization_id, workflow_revision_id, acceptance_status) = 'waitlisted';
+WHERE entry_status_category(organization_id, workflow_revision_id, acceptance_status, false) = 'waitlisted';
 --> statement-breakpoint
 CREATE FUNCTION entry_start_fee_deferral() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE category text;
 BEGIN
- category := entry_status_category(NEW.organization_id, NEW.workflow_revision_id, NEW.acceptance_status);
+ category := entry_status_category(NEW.organization_id, NEW.workflow_revision_id, NEW.acceptance_status, false);
+ IF category IS NULL THEN RETURN NEW; END IF;
  IF category = 'waitlisted' THEN NEW.start_fee_deferred := true;
  ELSIF category IN ('withdrawn', 'rejected') THEN
    NEW.start_fee_deferred := CASE WHEN TG_OP = 'UPDATE' THEN OLD.start_fee_deferred ELSE false END;

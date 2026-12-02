@@ -22,6 +22,7 @@ export function EntryRefundDialog({
     amountCents: number,
     reason: string,
     idempotencyKey: string,
+    refundedOn?: string,
   ) => void;
   onClose: () => void;
 }) {
@@ -43,9 +44,15 @@ export function EntryRefundDialog({
     formatAmountInput(payments[0]?.refundableCents ?? 0),
   );
   const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [refundedOn, setRefundedOn] = useState(() =>
+    new Date().toLocaleDateString('sv-SE'),
+  );
   const cents = parseEuroToCents(amount);
   const valid =
-    !!selected && cents !== null && cents <= selected.refundableCents;
+    !!selected &&
+    cents !== null &&
+    cents <= selected.refundableCents &&
+    (!manual || !!refundedOn);
   return (
     <ReasonDialog
       open
@@ -66,7 +73,13 @@ export function EntryRefundDialog({
       onConfirm={(reason) =>
         selected &&
         cents !== null &&
-        onConfirm(providerPaymentId, cents, reason, idempotencyKey)
+        onConfirm(
+          providerPaymentId,
+          cents,
+          reason,
+          idempotencyKey,
+          ...(manual ? [refundedOn] : []),
+        )
       }
       onClose={onClose}
     >
@@ -94,6 +107,14 @@ export function EntryRefundDialog({
             </option>
           ))}
         </SelectField>
+      )}
+      {manual && (
+        <TextInput
+          label="Datum der Rücküberweisung"
+          type="date"
+          value={refundedOn}
+          onChange={(event) => setRefundedOn(event.target.value)}
+        />
       )}
       <TextInput
         label={`Erstattungsbetrag (${invoice.currency})`}

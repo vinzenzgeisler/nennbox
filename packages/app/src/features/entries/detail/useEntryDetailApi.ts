@@ -240,6 +240,7 @@ export function useEntryDetailApi(
       amountCents: number,
       reason: string,
       idempotencyKey: string,
+      refundedOn?: string,
     ) =>
       run(
         providerPaymentId.startsWith('manual:')
@@ -254,6 +255,7 @@ export function useEntryDetailApi(
             amountCents,
             reason,
             idempotencyKey,
+            ...(refundedOn ? { refundedOn } : {}),
           }),
         },
         'Erstattungen auslösen',

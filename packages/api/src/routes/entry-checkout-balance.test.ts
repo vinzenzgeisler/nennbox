@@ -87,13 +87,20 @@ describe('checkout expiry after a participation balance change', () => {
   it('reads and expires under the invoice lock used by checkout creation', async () => {
     const s = fixture(4200, 1000);
     const repository = s.deps.checkoutRepository!;
-    const withInvoiceLock = vi.fn<
-      NonNullable<typeof repository.withInvoiceLock>
-    >(async (_ctx, _id, run) => run(repository));
+    const withInvoiceLock = vi.fn();
+    const repositoryLock: NonNullable<
+      typeof repository.withInvoiceLock
+    > = async (context, id, run) => {
+      withInvoiceLock(context, id, run);
+      return run(repository);
+    };
     await expireCheckouts(
       {
         ...s.deps,
-        checkoutRepository: { ...repository, withInvoiceLock },
+        checkoutRepository: {
+          ...repository,
+          withInvoiceLock: (...args) => repositoryLock(...args),
+        },
       },
       ctx,
       'invoice',

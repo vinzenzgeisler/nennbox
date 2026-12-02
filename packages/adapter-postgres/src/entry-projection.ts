@@ -1,3 +1,7 @@
+import {
+  refundPending,
+  projectPendingRefund,
+} from './entry-refund-projection.js';
 import { entries } from './schema/entries.js';
 import {
   organizationId,
@@ -121,6 +125,7 @@ export async function projectEntryRows(
       .select({
         registrationGroupId: invoices.registrationGroupId,
         status: invoices.status,
+        refundPending,
       })
       .from(invoices)
       .where(
@@ -249,19 +254,24 @@ export async function projectEntryRows(
         : invoiceStatus === 'cancelled'
           ? 'not_relevant'
           : invoiceStatus;
-    const statusProjection = projectEntryStatuses({
-      workflow:
-        workflowMap.get(row.workflowRevisionId ?? '') ?? defaultEntryWorkflow,
-      acceptanceStatus: row.acceptanceStatus,
-      paymentStatus,
-      technicalStatus:
-        stateMap.get(`${row.id}:technical_inspection`) ?? 'not_relevant',
-      waiverStatus: stateMap.get(`${row.id}:waiver`) ?? 'not_relevant',
-      emailStatus: row.verificationStatus,
-      config: configMap.get(row.eventId) ?? defaultEntryStatusDimensionConfig,
-      hints,
-      doubleStarterEntries: relatedEntries,
-    });
+    const statusProjection = projectPendingRefund(
+      projectEntryStatuses({
+        workflow:
+          workflowMap.get(row.workflowRevisionId ?? '') ?? defaultEntryWorkflow,
+        acceptanceStatus: row.acceptanceStatus,
+        paymentStatus,
+        technicalStatus:
+          stateMap.get(`${row.id}:technical_inspection`) ?? 'not_relevant',
+        waiverStatus: stateMap.get(`${row.id}:waiver`) ?? 'not_relevant',
+        emailStatus: row.verificationStatus,
+        config: configMap.get(row.eventId) ?? defaultEntryStatusDimensionConfig,
+        hints,
+        doubleStarterEntries: relatedEntries,
+      }),
+      invoiceRows.find(
+        (invoice) => invoice.registrationGroupId === row.registrationGroupId,
+      )?.refundPending ?? 'active',
+    );
     const documentProjection = projectEntryDocumentLines(
       row.id,
       typeMap.get(row.eventId) ?? [],
