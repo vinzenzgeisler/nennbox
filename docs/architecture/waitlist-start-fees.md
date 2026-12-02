@@ -36,42 +36,37 @@ creation by the invoice lock. An already completed payment or provider outage
 requires reconciliation; it must not be relabelled as a successful expiry or a
 refund.
 
-## Migration integration gate
+## Integrated migration and verification
 
-0058 is deliberately **not registered in the migration journal** in this slice.
-The code requires its schema/functions; this commit is not independently
-deployable against a database at 0056.
+0058 is registered in the migration journal at index **58**, after the integrated
+`0057_event_completion.sql` at index **57** (lifecycle PR #252). The snapshot's
+`prevId` is the landed 0057 snapshot `ea87e27a-aaed-484b-a724-0bac1bd17d3f`.
+The chain is **0056 → 0057 → 0058**; 0058's journal timestamp is later than
+0057's `1796108400000`. Deploy the combined chain, not 0058 against 0056 alone.
 
-The lifecycle dependency reviewed was exact commit
-`abb0c5f` (PR #252), whose migration is `0057_event_completion.sql`.
-It extends the event status constraint with `completed`; no lifecycle code or
-PR state was changed here. The draft 0058 snapshot is based on that exact 0057
-snapshot (`ea87e27a-aaed-484b-a724-0bac1bd17d3f`) plus the deferral column,
-not on 0056. It is an integration artifact, not proof that #252 has landed.
+The full disposable-PostgreSQL integration gate exercises the fresh migration
+chain, waitlist submission responses, promotion, invoice recalculation and
+payment completion. Review regressions additionally cover mixed/all-waiting
+confirmation/export balances and office changes with a deleted stale snapshot.
+The pre-push gate covers formatting, lint, types, boundaries and unit tests.
 
-After lifecycle lands:
+Confirmation data retains the original quote separately from the collectible
+group total and unpaid invoice balance. PDF payment instructions and GiroCode use
+only that unpaid balance and disappear at zero (including cancelled invoices).
+CSV exports the collectible group total (derived from the quote with deferrals
+excluded when no invoice exists), repeated for each entry in the group;
+its header explicitly identifies this group amount, not a per-entry charge or
+a sum to aggregate across rows. The original quote is not exported as a debt.
 
-1. Integrate the landed lifecycle commit and confirm 0057's SQL, snapshot and
-   journal entry match the reviewed dependency. Resolve any intervening schema
-   changes before enabling 0058.
-2. Regenerate/verify the combined 0058 snapshot against the actual merged schema.
-   Its parent must be the landed 0057 snapshot. Register 0058 at journal index
-   **58**, after 0057 at **57**, with a timestamp later than 0057's
-   `1796108400000`. Preserve the order **0056 → 0057 → 0058**.
-3. On an isolated disposable database, test both a fresh migration chain and an
-   upgrade containing mixed groups, custom status keys, all-waiting invoices,
-   partial/full payments, cancelled invoices and tenant separation. Run
-   `payment-completion.integration.test.ts` and
-   `registration-submit-response.integration.test.ts` with that database.
-4. Verify the backfill changes invoice amounts/status only, leaves ledger rows
-   byte-for-byte unchanged, and handles repeated migration startup safely.
-5. Run full typecheck, lint, test/build gates and a real browser/DB payment and
-   promotion walkthrough before publishing/releasing.
+### Remaining release/upgrade gates
+
+Before upgrading an existing deployment, rehearse on an isolated copy with
+mixed groups, custom status keys, all-waiting invoices, partial/full receipts,
+cancelled invoices and multiple tenants. Compare ledger rows byte-for-byte before
+and after 0058, and repeat migration startup to verify journal idempotency.
+The fresh-chain integration suite does not replace this historic-data rehearsal.
+Perform the real payment/promotion browser walkthrough before release.
 
 The backfill marks currently waitlisted entries only. It does not infer a past
 waitlist history for entries already withdrawn/rejected at upgrade time. Review
 those historic cases explicitly rather than inventing fee/refund history.
-
-No migration or database verification was performed in this resource-constrained
-lane. The database regressions are added but remain unexecuted. Do not apply,
-publish or deploy this slice until these gates are met.

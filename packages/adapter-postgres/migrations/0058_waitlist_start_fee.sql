@@ -28,7 +28,7 @@ RETURNS integer LANGUAGE sql STABLE AS $$
      SELECT count(*)::int FROM entry e
      WHERE e.organization_id = org AND e.registration_group_id = grp
        AND e.class_id::text = l->>'classId'
-       AND e.start_fee_deferred
+       AND e.deleted_at IS NULL AND e.start_fee_deferred
    )) AS quantity
    FROM jsonb_array_elements(snapshot->'lines') l
  ), amounts AS (
@@ -43,7 +43,7 @@ RETURNS integer LANGUAGE sql STABLE AS $$
  )
  SELECT CASE WHEN NOT EXISTS (
    SELECT 1 FROM entry e WHERE e.organization_id = org AND e.registration_group_id = grp
-     AND e.start_fee_deferred
+     AND e.deleted_at IS NULL AND e.start_fee_deferred
  ) THEN (snapshot->>'totalCents')::int
  WHEN original > 0 THEN least((snapshot->>'totalCents')::int, round((snapshot->>'totalCents')::numeric * collectible / original)::int)
  -- An office adjustment can give an originally free group a nonzero price.
@@ -57,7 +57,7 @@ DECLARE snapshot jsonb;
 BEGIN
  SELECT price_snapshot INTO snapshot FROM entry
  WHERE organization_id = NEW.organization_id AND registration_group_id = NEW.registration_group_id
-   AND price_snapshot IS NOT NULL ORDER BY id LIMIT 1;
+   AND deleted_at IS NULL AND price_snapshot IS NOT NULL ORDER BY id LIMIT 1;
  IF snapshot IS NOT NULL THEN
    NEW.total_cents := registration_collectible_total(NEW.organization_id, NEW.registration_group_id, snapshot);
    IF NEW.total_cents = 0 THEN NEW.status := 'paid'; END IF;
@@ -93,11 +93,11 @@ FOR EACH ROW EXECUTE FUNCTION entry_waitlist_invoice_amount();
 WITH amounts AS (
  SELECT i.id, registration_collectible_total(i.organization_id, i.registration_group_id,
    (SELECT e.price_snapshot FROM entry e WHERE e.organization_id = i.organization_id
-     AND e.registration_group_id = i.registration_group_id AND e.price_snapshot IS NOT NULL ORDER BY e.id LIMIT 1)) AS total,
+     AND e.registration_group_id = i.registration_group_id AND e.deleted_at IS NULL AND e.price_snapshot IS NOT NULL ORDER BY e.id LIMIT 1)) AS total,
    (SELECT coalesce(sum(p.amount_cents), 0) FROM invoice_payment p WHERE p.organization_id = i.organization_id AND p.invoice_id = i.id) AS received
  FROM invoice i WHERE EXISTS (SELECT 1 FROM entry e WHERE e.organization_id = i.organization_id
    AND e.registration_group_id = i.registration_group_id AND e.price_snapshot IS NOT NULL
-   AND e.start_fee_deferred)
+   AND e.deleted_at IS NULL AND e.start_fee_deferred)
 )
 UPDATE invoice i SET total_cents = a.total, status = CASE WHEN i.status = 'cancelled' THEN i.status
  WHEN a.received >= a.total THEN 'paid' WHEN a.received > 0 THEN 'partially_paid' ELSE 'open' END

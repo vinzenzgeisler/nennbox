@@ -1281,6 +1281,8 @@ describe('entry confirmation artifact routes', () => {
                     totalCents: 1000,
                     lines: [],
                   },
+                  collectibleTotalCents: 1000,
+                  outstandingCents: 1000,
                   paymentReference: 'RP-1',
                   orgaCodes: ['4K7QZ'],
                 }

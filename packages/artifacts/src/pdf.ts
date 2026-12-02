@@ -15,6 +15,7 @@ export interface EntryConfirmationData {
   readonly vehicle: string;
   readonly classes: readonly string[];
   readonly priceSnapshot: PriceSnapshot;
+  readonly outstandingCents: number;
   readonly paymentRecipient: PaymentRecipient | null;
   readonly paymentReference: string;
   readonly orgaCodes?: readonly string[];
@@ -89,16 +90,16 @@ export async function createEntryConfirmationPdf(
   text('Fahrzeug: ' + input.vehicle, 48, 603);
   text('Klassen: ' + input.classes.join(', '), 48, 581);
   const amount =
-    (input.priceSnapshot.totalCents / 100).toFixed(2) +
+    (input.outstandingCents / 100).toFixed(2) +
     ' ' +
     input.priceSnapshot.currency;
-  text('Preis laut Preissnapshot: ' + amount, 48, 535, 14, bold);
+  text('Offener Rechnungsbetrag: ' + amount, 48, 535, 14, bold);
   if (input.orgaCodes?.length)
     text('Orga-Code: ' + input.orgaCodes.join(', '), 48, 515);
-  if (input.bankTransferCapability) {
+  if (input.bankTransferCapability && input.outstandingCents > 0) {
     const instruction = createTransferInstruction({
       recipient: input.paymentRecipient,
-      amountCents: input.priceSnapshot.totalCents,
+      amountCents: input.outstandingCents,
       currency: input.priceSnapshot.currency,
       reference: input.paymentReference,
     });

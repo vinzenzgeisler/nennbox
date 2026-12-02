@@ -91,6 +91,7 @@ export function createArtifactTask(deps: {
           vehicle: data.vehicles.join(', '),
           classes: data.classes,
           priceSnapshot: data.priceSnapshot,
+          outstandingCents: data.outstandingCents,
           paymentRecipient,
           paymentReference: data.paymentReference,
           orgaCodes: data.orgaCodes,
@@ -116,7 +117,7 @@ export function createArtifactTask(deps: {
           startNumber: 'Startnummer',
           orgaCode: 'Nenncode',
           status: 'Status',
-          price: 'Nenngeld (Dezimalbetrag)',
+          price: 'Fälliges Gruppen-Nenngeld (Dezimalbetrag)',
         };
         const fields = job.fields.filter((field): field is EntryExportField =>
           entryExportFields.some((candidate) => candidate === field),

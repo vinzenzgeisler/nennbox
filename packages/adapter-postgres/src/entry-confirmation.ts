@@ -34,6 +34,8 @@ export function createEntryConfirmationRepository(
           className: eventClasses.name,
           snapshot: entries.priceSnapshot,
           paymentReference: invoices.paymentReference,
+          collectibleTotalCents: invoices.totalCents,
+          outstandingCents: sql<number>`case when ${invoices.status} = 'cancelled' then 0 else greatest(0, coalesce(${invoices.totalCents}, 0) - (select coalesce(sum(p.amount_cents), 0) from invoice_payment p where p.organization_id = ${invoices.organizationId} and p.invoice_id = ${invoices.id}))::int end`,
           orgaCode: entries.orgaCode,
         })
         .from(registrationGroups)
@@ -119,6 +121,8 @@ export function createEntryConfirmationRepository(
         ],
         classes: [...new Set(rows.map((row) => row.className))],
         priceSnapshot: snapshot,
+        collectibleTotalCents: rows[0]!.collectibleTotalCents ?? 0,
+        outstandingCents: rows[0]!.outstandingCents,
         paymentReference: reference,
         orgaCodes: [...new Set(rows.map((row) => row.orgaCode))],
       };

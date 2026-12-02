@@ -77,7 +77,7 @@ export async function adjustAmount(
     tx,
     organizationId,
     entry.registrationGroupId,
-    action.amountCents - previous,
+    updatedSnapshot,
   );
   return { status: 'updated' };
 }
