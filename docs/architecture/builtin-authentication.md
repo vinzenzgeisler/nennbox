@@ -135,4 +135,5 @@ Use `NODE_OPTIONS=--max-old-space-size=1536` for pre-push and integration on the
 8 GB host. Temporary swap can provide headroom when existing swap is exhausted;
 remove it afterwards. Run `npm ci` after merging dependency changes.
 Never skip the shared pre-push hook. Push-triggered CI stays on `main` only
-(`scripts/pr253-review.test.ts` enforces it); a feature branch gets CI through its PR.
+(`scripts/pr253-review.test.ts` enforces it); a feature branch gets CI through its PR or, earlier, through
+`gh workflow run ci.yml --ref <branch>` (`workflow_dispatch`).
