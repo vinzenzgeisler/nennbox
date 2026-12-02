@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sessionAuthClient } from './auth-session.js';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status });
+afterEach(() => vi.unstubAllGlobals());
+
+describe('built-in session auth client', () => {
+  it('reports signed-out on 401 and never contacts the organization', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({}, 401));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await sessionAuthClient.restoreAdminSession()).toBe('signed-out');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sessionAuthClient.getAdminIdentity()).toBeNull();
+  });
+
+  it('records the sign-in and reads the role label for a member', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ name: 'Anna Beispiel' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(json({ role: 'office' }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await sessionAuthClient.restoreAdminSession()).toBe('ready');
+    expect(sessionAuthClient.getAdminIdentity()).toEqual({
+      name: 'Anna Beispiel',
+      role: 'Nennbüro',
+    });
+    expect(fetchMock.mock.calls[1]![0]).toBe('/auth/session');
+  });
+
+  it('distinguishes an account without any membership', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json({ name: 'Neu' }))
+        .mockResolvedValueOnce(json({ error: 'Forbidden' }, 403)),
+    );
+    expect(await sessionAuthClient.restoreAdminSession()).toBe('no-access');
+  });
+
+  it('invitation restore proves identity only and records no sign-in', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({ name: 'Neu' }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await sessionAuthClient.restoreInvitationSession!()).toBe('ready');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps credentials to cookies: no Authorization header, same-origin only', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null));
+    vi.stubGlobal('fetch', fetchMock);
+    await sessionAuthClient.adminFetch('/admin/events');
+    const init = fetchMock.mock.calls[0]![1] as RequestInit;
+    expect(init.credentials).toBe('same-origin');
+    expect(new Headers(init.headers).has('Authorization')).toBe(false);
+  });
+
+  it('maps code answers without distinguishing unknown accounts', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ status: 'accepted' }, 202))
+      .mockResolvedValueOnce(json({ status: 'invalid_code' }, 401))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(json({ error: 'x' }, 503));
+    vi.stubGlobal('fetch', fetchMock);
+    const auth = sessionAuthClient.emailCode!;
+    await expect(
+      auth.requestEmailCode('a@example.test', 'de'),
+    ).resolves.toBeUndefined();
+    expect(
+      JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string),
+    ).toEqual({
+      email: 'a@example.test',
+      locale: 'de',
+    });
+    expect(await auth.verifyEmailCode('a@example.test', '000000')).toBe(
+      'invalid',
+    );
+    expect(await auth.verifyEmailCode('a@example.test', '123456')).toBe(
+      'authenticated',
+    );
+    await expect(
+      auth.verifyEmailCode('a@example.test', '123456'),
+    ).rejects.toThrow();
+  });
+
+  it('classifies invitation redemption failures', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(json({}, 403))
+        .mockResolvedValueOnce(json({}, 404)),
+    );
+    await expect(sessionAuthClient.redeemInvitation!('t')).rejects.toThrow(
+      'invitation-address-mismatch',
+    );
+    await expect(sessionAuthClient.redeemInvitation!('t')).rejects.toThrow(
+      'invitation-invalid',
+    );
+  });
+});

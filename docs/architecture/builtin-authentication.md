@@ -88,9 +88,14 @@ revocation and reserved columns; isolated fixture tests cover account/session
 locking and expiry. The normal integration runner and existing browser smoke
 remain required compatibility gates.
 
-Still required for slice a: `sessionAuthClient` behind `AuthClient`, DE/EN
-design-brief-1 sign-in screens, browser code/invitation acceptance against SMTP,
-Cloud session-context integration, and privilege-change session rotation.
+Delivered for slice a in the browser: `sessionAuthClient` (`auth-session.ts`)
+behind `AuthClient`, chosen at start-up when `/auth/config` reports `session: true`
+(`selectAuthClient`); DE/EN email-code sign-in (`features/signin`) and a built-in
+invitation page (`features/invitation/SessionInvitation.tsx`): link, code, explicit
+consent. Passkey, Google and password controls of design brief 1 are not rendered
+because they have no function yet. Still required for slice a: browser run against
+SMTP (isolated smoke), Cloud session-context integration, and privilege-change
+session rotation.
 Slice b: first-admin setup token, SMTP readiness, seeds, then removal of mandatory
 Keycloak from compose, smoke and CI. Slice c: passkeys and device management.
 Slice d: optional passwords and server-side OIDC with explicit identity linking.
@@ -101,5 +106,5 @@ Check `free -m` before heavy commands; run one gate/stack at a time.
 Use `NODE_OPTIONS=--max-old-space-size=1536` for pre-push and integration on the
 8 GB host. Temporary swap can provide headroom when existing swap is exhausted;
 remove it afterwards. Run `npm ci` after merging dependency changes.
-Never skip the shared pre-push hook. CI runs on this feature branch so its result
-can be inspected before opening a PR.
+Never skip the shared pre-push hook. Push-triggered CI stays on `main` only
+(`scripts/pr253-review.test.ts` enforces it); a feature branch gets CI through its PR.
