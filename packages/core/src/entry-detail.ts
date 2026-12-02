@@ -71,6 +71,7 @@ export interface AdminEntryInvoice {
   paidCents: number;
   paidAt?: string | null;
   status: 'open' | 'partially_paid' | 'paid' | 'cancelled';
+  manualPayments?: Array<{ paymentId: string; refundableCents: number }>;
   providerPayments: Array<{
     providerPaymentId: string;
     refundableCents: number;

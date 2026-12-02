@@ -10,6 +10,10 @@ export interface EntryConfirmationData {
   readonly vehicles: readonly string[];
   readonly classes: readonly string[];
   readonly priceSnapshot: PriceSnapshot;
+  /** Currently chargeable group total, excluding deferred fees. */
+  readonly collectibleTotalCents: number;
+  /** Unpaid invoice balance; zero for cancelled or absent invoices. */
+  readonly outstandingCents: number;
   readonly paymentReference: string;
   readonly orgaCodes: readonly string[];
 }

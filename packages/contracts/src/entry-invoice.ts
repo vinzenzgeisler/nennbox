@@ -10,6 +10,16 @@ export const AdminEntryInvoiceSchema = z
     paidCents: z.number().int(),
     paidAt: z.string().datetime({ offset: true }).nullable().optional(),
     status: z.enum(['open', 'partially_paid', 'paid', 'cancelled']),
+    manualPayments: z
+      .array(
+        z
+          .object({
+            paymentId: z.string().uuid(),
+            refundableCents: z.number().int().nonnegative(),
+          })
+          .strict(),
+      )
+      .optional(),
     providerPayments: z
       .array(
         z

@@ -12,6 +12,9 @@ export interface EntryExportRow {
   readonly startNumber: string | null;
   readonly orgaCode: string;
   readonly status: EntryAcceptanceStatus;
+  /** German label of the pinned workflow; raw status stays available to machine consumers. */
+  readonly statusLabelDe?: string;
+  /** Collectible group total, repeated per entry; not a per-entry amount or unpaid balance. */
   readonly priceCents: number | null;
 }
 

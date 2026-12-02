@@ -17,7 +17,7 @@ import {
   requestableUploads,
   type UploadLine,
 } from '../documents/documentLines.js';
-import { missingRequirements } from './entryDetailModel.js';
+import { canRecordPayment, missingRequirements } from './entryDetailModel.js';
 
 export type StatusStep = { to: string; label: string; danger: boolean };
 
@@ -105,13 +105,11 @@ export function EntryActionRail({
   const regular = others.filter((step) => !step.danger);
   const destructive = others.filter((step) => step.danger);
   const missing = missingRequirements(entry);
-  const invoice = entry.adminDetails?.invoice;
   const onSite = (entry.statusProjection?.dimensions ?? []).flatMap((item) => {
     const action = dimensionAction(item);
     return canInspect && action && item.required ? [action] : [];
   });
-  const canPay =
-    canPayInvoice && ['open', 'partially_paid'].includes(invoice?.status ?? '');
+  const canPay = canPayInvoice && canRecordPayment(entry);
   const canVerify = canWrite && entry.verificationStatus !== 'verified';
   const canAddPassenger = entry.availableActions?.includes('passenger:add');
   const canLinkPassenger = entry.availableActions?.includes('passenger:link');

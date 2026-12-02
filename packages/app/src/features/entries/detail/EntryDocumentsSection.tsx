@@ -119,6 +119,7 @@ export function EntryDocumentsSection({
             ),
             action:
               canPay &&
+              payment.value !== 'refund_pending' &&
               invoice &&
               (invoice.status === 'open' ||
                 invoice.status === 'partially_paid') ? (
@@ -137,9 +138,13 @@ export function EntryDocumentsSection({
         empty={<p>Für diese Nennung sind keine Unterlagen erforderlich.</p>}
       />
       {canPay &&
-        invoice?.providerPayments?.some((item) => item.refundableCents > 0) && (
+        invoice &&
+        (invoice.providerPayments.some((item) => item.refundableCents > 0) ||
+          invoice.manualPayments?.some((item) => item.refundableCents > 0)) && (
           <Button variant="text" onClick={onRefundPayment}>
-            Erstattung auslösen
+            {invoice.manualPayments?.some((item) => item.refundableCents > 0)
+              ? 'Erstattung / Rückzahlung'
+              : 'Erstattung auslösen'}
           </Button>
         )}
       {invoice && overpaymentText(invoice, hasRefundablePayment(invoice)) && (

@@ -1519,3 +1519,319 @@ describe.skipIf(!url)('refund reservation concurrency regressions', () => {
     },
   );
 });
+
+describe.skipIf(!url)('office bank refund receipts', () => {
+  it('records partial/full bank returns once, rejects excess/foreign/online receipts, and keeps cancellation explicit', async () => {
+    const { db, pool } = await createDatabase(url!);
+    const { createInvoicePaymentRepository } =
+      await import('./billing-payments.js');
+    const s = await seed(db, 'bank-return');
+    try {
+      const repo = createInvoicePaymentRepository(db);
+      const receipt = (await repo.record(
+        s.ctx,
+        s.invoice.id,
+        4200,
+        'office',
+        'Eingang',
+      )) as { id: string };
+      const input = {
+        paymentId: receipt.id,
+        amountCents: 1250,
+        actor: 'office',
+        reason: 'Bereits überwiesen',
+        refundedOn: '2026-12-01',
+        idempotencyKey: crypto.randomUUID(),
+      };
+      const first = await repo.refundManual!(s.ctx, input);
+      expect(first).toMatchObject({
+        amountCents: -1250,
+        occurredAt: new Date('2026-12-01T12:00:00Z'),
+        reversesPaymentId: receipt.id,
+      });
+      expect(await repo.refundManual!(s.ctx, input)).toEqual(first);
+      expect(
+        await repo.refundManual!(s.ctx, {
+          ...input,
+          amountCents: 3000,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      ).toBeNull();
+      expect(
+        await repo.refundManual!(
+          { ...s.ctx, organizationId: organizationId(crypto.randomUUID()) },
+          input,
+        ),
+      ).toBeNull();
+      expect(
+        await repo.correct(
+          s.ctx,
+          receipt.id,
+          'office',
+          'Keine doppelte Rücknahme',
+        ),
+      ).toBeNull();
+      let [invoice] = await db
+        .select()
+        .from(invoices)
+        .where(eq(invoices.id, s.invoice.id));
+      expect(invoice?.status).toBe('partially_paid');
+      const [online] = await db
+        .insert(invoicePayments)
+        .values({
+          organizationId: s.org.id,
+          invoiceId: s.invoice.id,
+          amountCents: 1,
+          method: 'online',
+          providerPaymentId: 'pi-bank-test',
+          actor: 'provider',
+          reason: 'Stripe',
+        })
+        .returning();
+      expect(
+        await repo.refundManual!(s.ctx, {
+          ...input,
+          paymentId: online!.id,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      ).toBeNull();
+      await db
+        .update(invoices)
+        .set({ status: 'cancelled' })
+        .where(eq(invoices.id, s.invoice.id));
+      expect(
+        await repo.refundManual!(s.ctx, {
+          ...input,
+          amountCents: 2950,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      ).toMatchObject({ amountCents: -2950 });
+      [invoice] = await db
+        .select()
+        .from(invoices)
+        .where(eq(invoices.id, s.invoice.id));
+      expect(invoice?.status).toBe('cancelled');
+    } finally {
+      await cleanup(db, s.org.id);
+      await pool.end();
+    }
+  });
+});
+
+describe.skipIf(!url)('waitlist start fee deferral', () => {
+  it('charges only promoted quantities, keeps historic money and never charges a withdrawal from waiting', async () => {
+    const { db, pool } = await createDatabase(url!);
+    const s = await seed(db, 'waitlist-fee', {
+      entryCount: 2,
+      totalCents: 8000,
+    });
+    try {
+      const entry = s.entries[0]!;
+      const snapshot = {
+        version: '1' as const,
+        currency: 'EUR',
+        calculatedAt: new Date().toISOString(),
+        totalCents: 8000,
+        lines: [
+          {
+            classId: entry.classId,
+            quantity: 2,
+            baseCents: 4200,
+            additionalEntryAdjustmentCents: -400,
+            earlyBirdDiscountCents: 0,
+            totalCents: 8000,
+          },
+        ],
+      };
+      await db
+        .update(entries)
+        .set({ priceSnapshot: snapshot, priceSnapshotVersion: '1' })
+        .where(eq(entries.registrationGroupId, s.group.id));
+      await db.insert(invoicePayments).values({
+        organizationId: s.org.id,
+        invoiceId: s.invoice.id,
+        amountCents: 8000,
+        actor: 'office',
+        reason: 'Historischer Eingang',
+      });
+      const read = async () =>
+        (
+          await db.select().from(invoices).where(eq(invoices.id, s.invoice.id))
+        )[0]!;
+      await db
+        .update(entries)
+        .set({ acceptanceStatus: 'waitlisted' })
+        .where(eq(entries.id, entry.id));
+      expect((await read()).totalCents).toBe(4200);
+      await db
+        .update(entries)
+        .set({ acceptanceStatus: 'waitlisted' })
+        .where(eq(entries.id, s.entries[1]!.id));
+      expect((await read()).totalCents).toBe(0);
+      expect(
+        (await createCheckoutRepository(db).get(s.ctx, s.invoice.id))
+          ?.paidCents,
+      ).toBe(8000);
+      const { createInvoicePaymentRepository } =
+        await import('./billing-payments.js');
+      expect(
+        await createInvoicePaymentRepository(db).record(
+          s.ctx,
+          s.invoice.id,
+          100,
+          'office',
+          'Kein Startgeld auf Warteliste',
+        ),
+      ).toBeNull();
+      await db
+        .update(entries)
+        .set({ acceptanceStatus: 'withdrawn' })
+        .where(eq(entries.id, entry.id));
+      expect((await read()).totalCents).toBe(0);
+      await db
+        .update(entries)
+        .set({ acceptanceStatus: 'accepted' })
+        .where(eq(entries.id, s.entries[1]!.id));
+      expect((await read()).totalCents).toBe(4200);
+      expect((await read()).status).toBe('paid');
+      const ledger = await db
+        .select()
+        .from(invoicePayments)
+        .where(eq(invoicePayments.invoiceId, s.invoice.id));
+      expect(ledger).toHaveLength(1);
+      expect(ledger[0]?.amountCents).toBe(8000);
+    } finally {
+      await cleanup(db, s.org.id);
+      await pool.end();
+    }
+  });
+});
+
+describe.skipIf(!url)('waitlist mixed class balances', () => {
+  it('recomputes discounted quantities and an office adjustment while preserving partial receipts', async () => {
+    const { db, pool } = await createDatabase(url!);
+    const s = await seed(db, 'waitlist-mixed', {
+      entryCount: 3,
+      totalCents: 9000,
+    });
+    try {
+      const [otherClass] = await db
+        .insert(eventClasses)
+        .values({
+          organizationId: s.org.id,
+          eventId: s.event.id,
+          name: 'Other',
+          code: 'OTHER',
+          vehicleType: 'car',
+        })
+        .returning();
+      await db
+        .update(entries)
+        .set({ classId: otherClass!.id })
+        .where(eq(entries.id, s.entries[2]!.id));
+      const snapshot = {
+        version: '1' as const,
+        currency: 'EUR',
+        calculatedAt: new Date().toISOString(),
+        totalCents: 9000,
+        lines: [
+          {
+            classId: s.entries[0]!.classId,
+            quantity: 2,
+            baseCents: 4400,
+            additionalEntryAdjustmentCents: -400,
+            earlyBirdDiscountCents: 200,
+            totalCents: 8000,
+          },
+          {
+            classId: otherClass!.id,
+            quantity: 1,
+            baseCents: 1000,
+            additionalEntryAdjustmentCents: 0,
+            earlyBirdDiscountCents: 0,
+            totalCents: 1000,
+          },
+        ],
+      };
+      await db
+        .update(entries)
+        .set({ priceSnapshot: snapshot })
+        .where(eq(entries.registrationGroupId, s.group.id));
+      const { createInvoicePaymentRepository } =
+        await import('./billing-payments.js');
+      await createInvoicePaymentRepository(db).record(
+        s.ctx,
+        s.invoice.id,
+        2000,
+        'office',
+        'Eingang',
+      );
+      const read = async () =>
+        (
+          await db.select().from(invoices).where(eq(invoices.id, s.invoice.id))
+        )[0]!;
+      const transition = async (index: number, from: string, to: string) => {
+        expect(
+          await createEntryTransitionMethod(db).transition(
+            s.ctx,
+            s.entries[index]!.id,
+            'acceptance',
+            from,
+            to,
+            'office',
+            'Waitlist test',
+          ),
+        ).not.toBeNull();
+      };
+      await transition(0, 'pending', 'waitlisted');
+      expect(await read()).toMatchObject({
+        totalCents: 5200,
+        status: 'partially_paid',
+      });
+      await transition(1, 'pending', 'waitlisted');
+      expect(await read()).toMatchObject({ totalCents: 1000, status: 'paid' });
+      await transition(0, 'waitlisted', 'rejected');
+      expect((await read()).totalCents).toBe(1000);
+      // Group-level manual price adjustment scales only the collectible portion.
+      await db.transaction(async (tx) => {
+        const [entry] = await tx
+          .select()
+          .from(entries)
+          .where(eq(entries.id, s.entries[0]!.id));
+        const { adjustAmount } = await import('./entry-admin-action-amount.js');
+        expect(
+          await adjustAmount(
+            tx,
+            s.org.id,
+            entry!,
+            {
+              kind: 'adjust_amount',
+              amountCents: 4500,
+              reason: 'Kulanz',
+              expectedVersion: entry!.revision,
+            },
+            'office',
+          ),
+        ).toEqual({ status: 'updated' });
+      });
+      expect((await read()).totalCents).toBe(500);
+      await transition(1, 'waitlisted', 'accepted');
+      expect(await read()).toMatchObject({
+        totalCents: 2600,
+        status: 'partially_paid',
+      });
+      // Cancelling a previously participating entry does not invent a bank return.
+      await transition(1, 'accepted', 'withdrawn');
+      expect((await read()).totalCents).toBe(2600);
+      const ledger = await db
+        .select()
+        .from(invoicePayments)
+        .where(eq(invoicePayments.invoiceId, s.invoice.id));
+      expect(ledger).toHaveLength(1);
+      expect(ledger[0]?.amountCents).toBe(2000);
+    } finally {
+      await cleanup(db, s.org.id);
+      await pool.end();
+    }
+  });
+});

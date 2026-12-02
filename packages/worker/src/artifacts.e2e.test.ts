@@ -120,6 +120,8 @@ describe('artifact PDF end-to-end', () => {
             totalCents: 2500,
             lines: [],
           },
+          collectibleTotalCents: 2500,
+          outstandingCents: 2500,
           paymentReference: 'RP-E2E',
         }),
       } as never,

@@ -65,7 +65,7 @@ it('shows an overpayment with the amount and the way to refund it', async () => 
     }),
   );
   expect(text()).toContain('Überzahlt um 42,00 €');
-  expect(text()).toContain('Erstattung auslösen');
+  expect(text()).toContain('Erstattung / Rückzahlung');
 });
 
 it('shows nothing about overpayment when the invoice was paid exactly', async () => {
@@ -190,4 +190,13 @@ it('offers only reconciliation for a known provider refund and disables it while
   act(() => button.click());
   expect(onReconcileRefund).toHaveBeenCalledTimes(1);
   expect(onAbandonRefund).not.toHaveBeenCalled();
+});
+
+it('offers recorded bank refunds even when no Stripe payment exists', async () => {
+  await render(
+    entryWith({
+      manualPayments: [{ paymentId: 'receipt', refundableCents: 4200 }],
+    }),
+  );
+  expect(text()).toContain('Erstattung / Rückzahlung');
 });

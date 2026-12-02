@@ -97,11 +97,24 @@ export function deriveInvoiceStatus(
   cancelled = false,
 ): InvoiceStatus {
   if (cancelled) return 'cancelled';
+  if (totalCents === 0 && receivedCents >= 0) return 'paid';
   if (receivedCents <= 0) return 'open';
   return receivedCents >= totalCents ? 'paid' : 'partially_paid';
 }
 
 export interface InvoicePaymentRepository {
+  /** Records money already returned by bank transfer; never initiates a transfer. */
+  refundManual?(
+    ctx: RequestContext,
+    input: {
+      paymentId: string;
+      amountCents: number;
+      actor: string;
+      reason: string;
+      idempotencyKey: string;
+      refundedOn?: string | undefined;
+    },
+  ): Promise<unknown | null>;
   record(
     ctx: RequestContext,
     invoiceId: string,

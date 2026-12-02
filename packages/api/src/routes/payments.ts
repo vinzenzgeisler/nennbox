@@ -83,6 +83,37 @@ export function registerPaymentsRoutes(context: ApiRoutesContext): void {
       return c.json({ error: 'Forbidden or invalid payment' }, 403);
     }
   });
+  app.post('/admin/payments/:paymentId/manual-refunds', async (c) => {
+    const guard = await requireMember(c.req.raw, 'payment:write');
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    if (!deps.payments.refundManual)
+      return c.json({ error: 'Unavailable' }, 503);
+    const parsed = z
+      .object({
+        amountCents: z.number().int().positive().max(2147483647),
+        reason: z.string().trim().min(1).max(1000),
+        idempotencyKey: z.string().uuid(),
+        refundedOn: z.iso.date().optional(),
+      })
+      .strict()
+      .safeParse(await c.req.json().catch(() => null));
+    if (
+      !parsed.success ||
+      !z.string().uuid().safeParse(c.req.param('paymentId')).success
+    )
+      return c.json({ error: 'Invalid request' }, 400);
+    const ctx = guard.context;
+    const result = await deps.payments.refundManual(ctx, {
+      ...parsed.data,
+      paymentId: c.req.param('paymentId'),
+      actor: ctx.subject
+        ? `${ctx.subject.issuer}#${ctx.subject.subject}`
+        : ctx.correlationId,
+    });
+    return result
+      ? c.json(result, 201)
+      : c.json({ error: 'Payment or refundable amount unavailable' }, 409);
+  });
   app.post('/admin/payments/:paymentId/corrections', async (c) => {
     const guard = await requireMember(c.req.raw, 'payment:write');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);

@@ -1,4 +1,5 @@
 import { and, eq, sql } from 'drizzle-orm';
+import type { PriceSnapshot } from '@nennbox/core';
 import type { Database } from './database.js';
 import { invoices, invoicePayments } from './schema/billing.js';
 
@@ -6,7 +7,7 @@ export async function updateInvoice(
   tx: Parameters<Parameters<Database['transaction']>[0]>[0],
   organizationId: string,
   registrationGroupId: string,
-  difference: number,
+  snapshot: PriceSnapshot,
 ): Promise<void> {
   const [invoice] = await tx
     .select()
@@ -31,18 +32,30 @@ export async function updateInvoice(
         eq(invoicePayments.invoiceId, invoice.id),
       ),
     );
-  const totalCents = Math.max(0, invoice.totalCents + difference);
+  const result =
+    await tx.execute(sql`select registration_collectible_total(${organizationId}::uuid, ${registrationGroupId}::uuid,
+    ${JSON.stringify(snapshot)}::jsonb) as amount`);
+  const amount = (result as unknown as { rows: { amount: number | null }[] })
+    .rows[0]?.amount;
+  const totalCents = amount ?? snapshot.totalCents;
   const paidCents = paid?.amount ?? 0;
   await tx
     .update(invoices)
     .set({
       totalCents,
       status:
-        paidCents >= totalCents
-          ? 'paid'
-          : paidCents > 0
-            ? 'partially_paid'
-            : 'open',
+        invoice.status === 'cancelled'
+          ? 'cancelled'
+          : paidCents >= totalCents
+            ? 'paid'
+            : paidCents > 0
+              ? 'partially_paid'
+              : 'open',
     })
-    .where(eq(invoices.id, invoice.id));
+    .where(
+      and(
+        eq(invoices.organizationId, organizationId),
+        eq(invoices.id, invoice.id),
+      ),
+    );
 }

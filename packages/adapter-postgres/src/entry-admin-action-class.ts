@@ -162,7 +162,7 @@ export async function changeClass(
       tx,
       organizationId,
       entry.registrationGroupId,
-      snapshot.totalCents - previousTotal,
+      snapshot,
     );
   return { status: 'updated' };
 }

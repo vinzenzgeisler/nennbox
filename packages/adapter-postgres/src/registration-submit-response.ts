@@ -84,7 +84,7 @@ export async function createRegistrationSubmissionResponse({
     ...(invoice
       ? {
           invoiceId: invoice.id,
-          ...(recipient
+          ...(recipient && invoice.totalCents > 0
             ? {
                 paymentInstructions: {
                   accountName: recipient.accountName,

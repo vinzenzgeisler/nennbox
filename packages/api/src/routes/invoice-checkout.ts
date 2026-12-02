@@ -56,6 +56,17 @@ export async function createInvoiceCheckout(
   if (!origin) return { status: 503 };
   const invoice = await deps.checkoutRepository.get(requestContext, invoiceId);
   if (
+    invoice &&
+    invoice.totalCents <= invoice.paidCents &&
+    invoice.openSessions.length
+  )
+    await expireOpenCheckouts(
+      deps,
+      requestContext,
+      invoice.id,
+      invoice.openSessions.map((session) => session.id),
+    );
+  if (
     !invoice ||
     invoice.status === 'cancelled' ||
     invoice.status === 'paid' ||
