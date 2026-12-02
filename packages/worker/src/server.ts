@@ -1,7 +1,7 @@
 import { run } from 'graphile-worker';
 import { and, eq } from 'drizzle-orm';
 import { createDatabase, organizations } from '@nennbox/adapter-postgres';
-import { createSmtpMailProvider } from '@nennbox/adapter-smtp';
+import { createSmtpDeploymentMailProvider } from '@nennbox/adapter-smtp';
 import {
   createStripePaymentProvider,
   resolveStripeSecretFiles,
@@ -32,7 +32,7 @@ if (!Number.isSafeInteger(leaseMs) || leaseMs <= smtpTimeoutMs * 3)
   throw new Error('MAIL_OUTBOX_LEASE_MS must be greater than the SMTP timeout');
 const smtp =
   mailConfig.MAIL_PROVIDER === 'smtp' && canonicalBaseUrl
-    ? createSmtpMailProvider({
+    ? createSmtpDeploymentMailProvider({
         host: mailConfig.SMTP_HOST ?? '',
         port: mailConfig.SMTP_PORT ?? 0,
         secure: mailConfig.SMTP_SECURE === 'true',
@@ -45,6 +45,19 @@ const smtp =
           : {}),
       })
     : undefined;
+const staffEmailCodeEnabled = env.STAFF_EMAIL_CODE_WORKER_ENABLED === 'true';
+if (
+  env.STAFF_EMAIL_CODE_WORKER_ENABLED &&
+  !['true', 'false'].includes(env.STAFF_EMAIL_CODE_WORKER_ENABLED)
+)
+  throw new Error('Invalid STAFF_EMAIL_CODE_WORKER_ENABLED');
+if (
+  staffEmailCodeEnabled &&
+  (mode !== 'community' || !smtp || !env.STAFF_EMAIL_CODE_KEY)
+)
+  throw new Error(
+    'Staff email worker requires Community mode, SMTP and STAFF_EMAIL_CODE_KEY',
+  );
 console.info(
   `Mail delivery capability: ${smtp ? 'enabled' : 'disabled (SMTP or CANONICAL_BASE_URL is not fully configured)'}`,
 );
@@ -95,6 +108,11 @@ async function readEdition(): Promise<ProductWorkerEdition> {
 const { taskList } = createProductWorker({
   db,
   edition: await readEdition(),
+  ...(staffEmailCodeEnabled && smtp
+    ? {
+        staffEmailCode: { provider: smtp, key: env.STAFF_EMAIL_CODE_KEY! },
+      }
+    : {}),
   ...(storage ? { storage } : {}),
   ...(paymentProvider
     ? { payments: { provider: paymentProvider, refundRetryAfterMs } }
@@ -118,6 +136,7 @@ const { taskList } = createProductWorker({
   onRejected: (task, reason) => console.warn(`Rejected job ${task}: ${reason}`),
 });
 const crontab = [
+  ...(staffEmailCodeEnabled ? ['*/5 * * * * staff_email_code_cleanup'] : []),
   ...(storage ? ['*/5 * * * * registration_upload_cleanup'] : []),
   '17 * * * * participant_memory_cleanup',
   ...(env.TEAM_INVITATION_TOKEN_KEY && smtp && canonicalBaseUrl

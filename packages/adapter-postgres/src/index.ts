@@ -128,3 +128,10 @@ export {
   createStaffEmailCodeStore,
   cleanupStaffEmailCodes,
 } from './staff-email-codes.js';
+
+export { createStaffEmailDeliveryRepository } from './staff-email-delivery.js';
+export type {
+  StaffEmailDelivery,
+  StaffEmailDeliveryRepository,
+  StaffEmailDeliveryTransaction,
+} from './staff-email-delivery.js';

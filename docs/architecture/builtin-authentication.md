@@ -147,10 +147,9 @@ Existing `MailMessage`/SMTP and `enqueueMailOutbox` were reviewed. Their persist
 outbox and provider contract require an organization, while these identities are
 deployment-global. The new port therefore only records a minimal, idempotent sealed
 mail intent; it neither invents an organization nor sends mail outside a transaction.
-A later worker/outbox integration must reuse the SMTP transport, provide DE/EN mail
-rendering and deployment SMTP configuration, check current challenge/expiry before
-sending stale queued mail, and avoid persisting decrypted codes in variables/logs.
-No database challenge table, mail job, route, key setting or SMTP delivery is active.
+The prepared worker integration below reuses SMTP with DE/EN copy, checks current
+challenge/expiry and never persists decrypted variables. No route, migration, key
+setting or SMTP delivery is active on this host.
 
 The Core tests use a serialized rollback-capable reference store and deterministic
 fake crypto, not PostgreSQL or production persistence. They prove service policy and
@@ -184,21 +183,22 @@ do not call a standalone session transaction while holding it.
 and audit tables with uniqueness, time, hash, envelope, locale and counter checks.
 The outbox stores the existing AES-GCM envelope only, with normalized recipient,
 challenge binding and unique idempotency key. It is deployment-global, not a bypass
-of the organization-qualified tenant mail outbox. No worker job is enqueued yet.
-A worker must check the current challenge/expiry before decrypting, reuse SMTP,
-provide DE/EN templates, establish retry/lease/delivery state, erase terminal
-envelopes promptly and avoid plaintext persisted variables or error/log payloads.
+of the organization-qualified tenant mail outbox. Enqueue now also schedules an ID-only Graphile job in the same transaction.
+The prepared worker below checks current challenge/expiry before decrypting,
+reuses SMTP and DE/EN templates, retries bounded failures and deletes terminal
+envelopes without persisting plaintext variables or error/log payloads.
 The anonymous method audit stores only action, outcome and time, no address,
 client key, challenge, account, code, digest or sealed payload.
 
-`cleanupStaffEmailCodes` is an explicit, unscheduled maintenance entry point:
+`cleanupStaffEmailCodes` is the bounded maintenance entry point:
 each invocation removes at most 500 rows per table (configurable 1–1000), using
 age indexes and FOR UPDATE SKIP LOCKED. It removes challenges/outbox intents one
 day after expiry, budgets one day after window start, audit after 30 days.
 It skips live locked rows and never resets an active ten-minute budget window.
-Coordinated integration must schedule repeated batches, monitor backlog, align
-audit retention with deployment policy and promptly purge delivered envelopes;
-defining cleanup alone does not enforce wall-clock retention.
+The opt-in worker registers five-minute repeated batches. Integration must monitor
+backlog and align audit retention with deployment policy; bounded batches alone
+do not guarantee wall-clock retention. Successful/terminal delivery deletes its
+entire outbox record promptly, independent of the expiry retention sweep.
 
 The new lightweight tests use real Drizzle SQL generation and scripted pg replies:
 ordered locks and budget keys, proof-before-account resolution, disabled/profile
@@ -210,6 +210,57 @@ numbered migration, production build, full prepush, push, deploy or merge ran in
 this slice. Coordinate migrations after lifecycle/Block 2; then verify real
 multi-connection single-use and attempt/IP/email races, account creation/disable,
 outbox/audit rollback/retries and fresh-install/upgrade before enabling the adapter.
+
+## Prepared worker/SMTP delivery (local slice, not activated)
+
+Issuance schedules `staff_email_code` atomically with the encrypted intent. Graphile
+receives only `{outboxId}` and an opaque UUID job key, never tenant, recipient,
+challenge proof, ciphertext or plaintext. Duplicate insertions do not enqueue again.
+Delivery uses a separate deployment task/port; tenant `MailMessage`, OIDC,
+membership contexts and tenant outbox qualification are unchanged.
+
+`createStaffEmailDeliveryRepository` acquires the same 24802 challenge advisory
+lock as issuance/redemption, then locks/re-reads the outbox. Both locks are held
+through the current-challenge check, transient decryption, bounded SMTP and
+completion. No durable lease is required: row/advisory locks exclude duplicate
+workers and release on rollback/disconnect. Replacement or redemption that loses
+the lock waits for delivery, preventing stale sends after it has committed. This
+intentionally occupies one connection and may block authentication for that address
+for the SMTP timeout (the existing transport has 30-second connection/greeting/socket
+timeouts). Validate contention and operational transaction timeouts before activation.
+
+The worker rejects missing, consumed, exhausted, replaced, future or exactly expired
+challenges before opening an envelope. SMTP uses the existing transport implementation
+and deployment SMTP sender, without a fabricated organization. DE/EN copy is fixed;
+only six digits may be substituted. Plaintext exists only in the transient transport
+message. Provider errors (including causes/body) are discarded; infrastructure errors
+are replaced by constant messages before Graphile receives them. No delivery payload
+or recipient is added to the minimal authentication audit.
+
+Failures share tenant mail's 30-second exponential backoff (one-hour cap), with at
+most five sends and no retry scheduled at/after challenge expiry. Retry count,
+availability and Graphile rescheduling commit atomically. Success, stale delivery,
+terminal failure or expiry removes the entire envelope row. Graphile's own retries
+recover infrastructure/transaction failures. A crash or uncertain SMTP acceptance
+before DB commit can still duplicate delivery; this is at-least-once, not exactly-once.
+The current SMTP adapter does not implement provider-side idempotency.
+
+`createProductWorker` registers delivery and bounded cleanup only with an explicit
+`staffEmailCode` option and valid deployment key. The server bootstrap additionally
+requires `STAFF_EMAIL_CODE_WORKER_ENABLED=true`, Community mode, complete existing
+SMTP/canonical-origin configuration and `STAFF_EMAIL_CODE_KEY` matching the issuer.
+The flag defaults off and rejects Cloud activation. Its cleanup cron runs every five
+minutes. No environment setting or running service was changed here. Do not enable
+this until #252/Block 2 migration coordination and the real DB gates below are done.
+
+Only source schema fields `attempts` and `available_at` were added to the existing
+sealed outbox; no duplicated storage layer or numbered migration was introduced.
+Targeted single-worker unit/SQL contracts cover ID-only enqueue, schedule rollback,
+lock/binding/expiry checks, bounded retry cleanup, DE/EN rendering, SMTP with a mocked
+transport, opt-in composition and existing tenant mail/core flow regressions. These
+do not prove live PostgreSQL contention, Graphile recovery, SMTP acceptance or
+migration upgrades. No real email, DB/browser stack, dependency install, full build,
+heavy hook, Cloud activation, PR merge or deployment was performed.
 
 ## Follow-up obligations (ordered integration slices)
 

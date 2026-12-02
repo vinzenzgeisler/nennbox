@@ -93,9 +93,21 @@ export const staffEmailOutbox = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     idempotencyKey: text('idempotency_key').notNull().unique(),
     sealedCode: text('sealed_code').notNull(),
+    attempts: integer('attempts').default(0).notNull(),
+    availableAt: timestamp('available_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
   },
   (t) => [
     index('staff_email_outbox_expiry_idx').on(t.expiresAt),
+    check(
+      'staff_email_outbox_attempts_check',
+      sql`${t.attempts} between 0 and 5`,
+    ),
+    check(
+      'staff_email_outbox_available_check',
+      sql`isfinite(${t.availableAt})`,
+    ),
     check('staff_email_outbox_locale_check', sql`${t.locale} in ('de','en')`),
     check(
       'staff_email_outbox_id_check',

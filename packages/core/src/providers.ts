@@ -112,6 +112,12 @@ export interface MailMessage {
   readonly attachments?: readonly MailAttachment[];
 }
 
+/** Deployment authentication mail has no tenant or authorization context. */
+export type DeploymentMailMessage = Omit<MailMessage, 'organizationId'>;
+export interface DeploymentMailProvider {
+  send(message: DeploymentMailMessage): Promise<void>;
+}
+
 export interface MailProvider {
   send(message: MailMessage): Promise<void>;
 }

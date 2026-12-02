@@ -12,6 +12,9 @@
     "PublicRegistrationPayload",
     "RegistrationSettings",
     "RegistrationUploadCleanupObject",
+    "StaffEmailDelivery",
+    "StaffEmailDeliveryRepository",
+    "StaffEmailDeliveryTransaction",
     "TimingMeasurementInput",
     "TimingMeasurementRecord",
     "TimingRepository",
@@ -63,6 +66,7 @@
     "createRegistrationUploadCleanupRepository",
     "createStaffAccountRepository",
     "createStaffEmailCodeCrypto",
+    "createStaffEmailDeliveryRepository",
     "createStaffSessionRepository",
     "createStartNumberService",
     "createTeamRepository",
@@ -162,6 +166,7 @@
   ],
   "packages/adapter-smtp/src/index.ts": [
     "SmtpConfig",
+    "createSmtpDeploymentMailProvider",
     "createSmtpMailProvider"
   ],
   "packages/adapter-stripe/src/index.ts": [
@@ -437,6 +442,8 @@
     "CheckoutSessionRequest",
     "ClaimedRefundIntent",
     "ClassPriceRule",
+    "DeploymentMailMessage",
+    "DeploymentMailProvider",
     "DeploymentMode",
     "ENTRY_DOCUMENT_MAX_BYTES",
     "ENTRY_DOCUMENT_TYPES",

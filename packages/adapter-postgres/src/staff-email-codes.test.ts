@@ -154,7 +154,18 @@ describe('staff email-code PostgreSQL contract (scripted pg, no database)', () =
       { sql: /from "staff_email_challenge".*for update$/ },
       writeChallenge,
       readChallenge,
-      { sql: /^insert into "staff_email_outbox"/ },
+      {
+        sql: /^insert into "staff_email_outbox"/,
+        rows: [['00000000-0000-4000-8000-000000000001']],
+      },
+      {
+        sql: /^select graphile_worker.add_job/,
+        params: [
+          JSON.stringify({ outboxId: '00000000-0000-4000-8000-000000000001' }),
+          now,
+          'staff-email-code:00000000-0000-4000-8000-000000000001',
+        ],
+      },
       audit,
       commit,
     ]);
@@ -328,7 +339,7 @@ describe('staff email-code PostgreSQL contract (scripted pg, no database)', () =
     f.done();
   });
 
-  it.each(['outbox', 'audit', 'account'])(
+  it.each(['outbox', 'schedule', 'audit', 'account'])(
     'rolls back the transaction on %s persistence failure',
     async (failure) => {
       const error = new Error('Persistence failed');
@@ -339,9 +350,19 @@ describe('staff email-code PostgreSQL contract (scripted pg, no database)', () =
               readChallenge,
               { sql: /^insert into "staff_email_outbox"/, error },
             ]
-          : failure === 'account'
-            ? [writeChallenge, { sql: /^insert into "staff_account"/, error }]
-            : [writeChallenge, { ...audit, error }];
+          : failure === 'schedule'
+            ? [
+                writeChallenge,
+                readChallenge,
+                {
+                  sql: /^insert into "staff_email_outbox"/,
+                  rows: [['00000000-0000-4000-8000-000000000001']],
+                },
+                { sql: /^select graphile_worker.add_job/, error },
+              ]
+            : failure === 'account'
+              ? [writeChallenge, { sql: /^insert into "staff_account"/, error }]
+              : [writeChallenge, { ...audit, error }];
       const f = fixture([begin, ...locks(), ...steps, { sql: 'rollback' }]);
       await expect(
         f.store.transact({ email, clientKey }, async (tx) => {
@@ -351,7 +372,7 @@ describe('staff email-code PostgreSQL contract (scripted pg, no database)', () =
               : challenge,
           );
           if (failure === 'account') return tx.resolveVerifiedAccount('de');
-          if (failure === 'outbox')
+          if (failure === 'outbox' || failure === 'schedule')
             return tx.enqueueMail({
               recipient: email,
               challengeId: secret.id,

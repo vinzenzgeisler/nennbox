@@ -22,6 +22,8 @@ import {
   staffEmailOutbox,
 } from './staff-email-code-schema.js';
 
+import { scheduleStaffEmailDelivery } from './staff-email-delivery.js';
+
 const lanes: StaffEmailBudgetLane[] = [
   'request-ip',
   'request-email',
@@ -127,12 +129,19 @@ export function createStaffEmailCodeStore(
                   'invalid_input',
                   'Invalid staff email delivery',
                 );
-              await tx
+              const [inserted] = await tx
                 .insert(staffEmailOutbox)
                 .values(value)
                 .onConflictDoNothing({
                   target: staffEmailOutbox.idempotencyKey,
-                });
+                })
+                .returning({ id: staffEmailOutbox.id });
+              if (inserted)
+                await scheduleStaffEmailDelivery(
+                  tx,
+                  inserted.id,
+                  challenge.createdAt,
+                );
             },
             async resolveVerifiedAccount(locale) {
               if (!consumed || consumed.locale !== locale)

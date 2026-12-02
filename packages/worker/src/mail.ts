@@ -10,6 +10,7 @@ import type {
 } from '@nennbox/core';
 import { JobEnvelope, MESSAGE_ATTACHMENT_LIMITS } from '@nennbox/contracts';
 import { createJobContext } from './index.js';
+import { mailRetryAt } from './mail-retry.js';
 import {
   participantMemoryLink,
   participantMemoryMailContracts,
@@ -327,11 +328,10 @@ export async function processMailOutboxJob(input: {
     const max = deps.maxAttempts ?? 5;
     const now = (deps.now ?? (() => new Date()))();
     const terminal = attempts >= max;
-    const delayMs = Math.min(60 * 60_000, 30_000 * 2 ** (attempts - 1));
     await deps.repository.finish(ctx, claimed.id, {
       outcome: terminal ? 'failed' : 'retry',
       attempts,
-      ...(!terminal ? { availableAt: new Date(now.getTime() + delayMs) } : {}),
+      ...(!terminal ? { availableAt: mailRetryAt(now, attempts) } : {}),
       error:
         error instanceof Error
           ? error.message.slice(0, 500)
