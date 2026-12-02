@@ -34,7 +34,7 @@ export function SignInFrame({
   participantHint?: boolean;
 }) {
   return (
-    <main className="nb-signin" lang={locale}>
+    <main className="nb-signin nb-app-design" lang={locale}>
       <Wordmark className="nb-signin-brand" />
       <section className="nb-signin-card">{children}</section>
       {participantHint && (

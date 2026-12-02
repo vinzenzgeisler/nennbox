@@ -69,6 +69,7 @@ export function SetupPage() {
           locale={locale}
           title={copy.setupTitle}
           subtitle={copy.setupLead}
+          emailHint={copy.setupEmailHint}
           onAuthenticated={() => window.location.assign('/app')}
         />
       ) : (

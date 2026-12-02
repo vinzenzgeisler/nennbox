@@ -12,6 +12,7 @@ export function EmailCodeSignIn({
   locale,
   title,
   subtitle,
+  emailHint,
   onAuthenticated,
 }: {
   auth: EmailCodeAuth;
@@ -19,6 +20,7 @@ export function EmailCodeSignIn({
   locale: AuthLocale;
   title?: string;
   subtitle?: string;
+  emailHint?: string;
   onAuthenticated: () => void;
 }) {
   const [step, setStep] = useState<Step>('email');
@@ -74,7 +76,7 @@ export function EmailCodeSignIn({
         <p className="nb-signin-lead">{subtitle ?? copy.subtitle}</p>
         <TextInput
           label={copy.emailLabel}
-          hint={copy.emailHint}
+          hint={emailHint ?? copy.emailHint}
           error={error ?? undefined}
           type="email"
           name="email"

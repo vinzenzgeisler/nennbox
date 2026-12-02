@@ -32,6 +32,7 @@ export type SignInCopy = {
   notConfigured: string;
   setupTitle: string;
   setupLead: string;
+  setupEmailHint: string;
   setupTokenLabel: string;
   setupTokenHint: string;
   setupNext: string;
@@ -92,6 +93,7 @@ export const signInCopy: Record<AuthLocale, SignInCopy> = {
     setupTitle: 'Ersteinrichtung',
     setupLead:
       'Lege das erste Administratorkonto an. Du brauchst den Einrichtungscode des Betreibers und deine E-Mail-Adresse.',
+    setupEmailHint: 'Mit dieser Adresse meldest du dich künftig an.',
     setupTokenLabel: 'Einrichtungscode',
     setupTokenHint:
       'Steht im Protokoll des Servers beim Start oder in der Einstellung SETUP_TOKEN.',
@@ -157,6 +159,7 @@ export const signInCopy: Record<AuthLocale, SignInCopy> = {
     setupTitle: 'First-time setup',
     setupLead:
       'Create the first administrator account. You need the operator’s setup code and your email address.',
+    setupEmailHint: 'You will sign in with this address from now on.',
     setupTokenLabel: 'Setup code',
     setupTokenHint:
       'Printed in the server log at start, or the SETUP_TOKEN setting.',
