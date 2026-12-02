@@ -19,9 +19,9 @@ stack_pid=''
 docker_cmd=(docker)
 docker info >/dev/null 2>&1 || docker_cmd=(sudo -n docker)
 
-read -r COMMUNITY_POSTGRES_PORT COMMUNITY_KEYCLOAK_PORT COMMUNITY_SMTP_PORT COMMUNITY_MAILPIT_PORT COMMUNITY_API_PORT COMMUNITY_APP_PORT < <(python3 - <<'PY'
+read -r COMMUNITY_POSTGRES_PORT COMMUNITY_SMTP_PORT COMMUNITY_MAILPIT_PORT COMMUNITY_API_PORT COMMUNITY_APP_PORT < <(python3 - <<'PY'
 import socket
-socks = [socket.socket() for _ in range(6)]
+socks = [socket.socket() for _ in range(5)]
 for sock in socks:
     sock.bind(('127.0.0.1', 0))
 print(*(sock.getsockname()[1] for sock in socks))
@@ -29,14 +29,13 @@ for sock in socks:
     sock.close()
 PY
 )
-export COMMUNITY_POSTGRES_PORT COMMUNITY_KEYCLOAK_PORT COMMUNITY_SMTP_PORT COMMUNITY_MAILPIT_PORT COMMUNITY_API_PORT COMMUNITY_APP_PORT
-export COMMUNITY_KEYCLOAK_URL="http://127.0.0.1:$COMMUNITY_KEYCLOAK_PORT"
+export COMMUNITY_POSTGRES_PORT COMMUNITY_SMTP_PORT COMMUNITY_MAILPIT_PORT COMMUNITY_API_PORT COMMUNITY_APP_PORT
 export COMMUNITY_APP_URL="http://127.0.0.1:$COMMUNITY_APP_PORT"
 export COMPOSE_PROJECT_NAME="$tag"
 
 compose=("${docker_cmd[@]}" compose --project-name "$COMPOSE_PROJECT_NAME" --env-file .community-local/compose.env -f compose.community.dev.yaml)
 start_stack() {
-  COMMUNITY_PRINT_PASSWORD=0 COMMUNITY_SEED_DEMO=0 bash scripts/community-up.sh >"$logs/community-up.log" 2>&1 &
+  COMMUNITY_PRINT_SETUP=0 COMMUNITY_SEED_DEMO=0 bash scripts/community-up.sh >"$logs/community-up.log" 2>&1 &
   stack_pid=$!
   for attempt in $(seq 1 120); do
     if curl -fsS "http://127.0.0.1:$COMMUNITY_API_PORT/health" >/dev/null 2>&1 && curl -fsS "$COMMUNITY_APP_URL/app" >/dev/null 2>&1; then return; fi
@@ -69,9 +68,6 @@ start_stack
 export DATABASE_URL="postgres://nennbox:nennbox-local@127.0.0.1:$COMMUNITY_POSTGRES_PORT/nennbox"
 export DEPLOYMENT_MODE=community COMMUNITY_ORGANIZATION_SLUG=community COMMUNITY_ORGANIZATION_NAME=NENNBOX
 export COMMUNITY_ORGANIZATION_TIMEZONE=Europe/Berlin COMMUNITY_ORGANIZATION_LOCALE=de
-export OIDC_PROVIDER=oidc OIDC_ISSUER_URL="$COMMUNITY_KEYCLOAK_URL/realms/nennbox" OIDC_AUDIENCE=nennbox-api
-export OIDC_CLIENT_ID=nennbox-app OIDC_REDIRECT_URI="$COMMUNITY_APP_URL/auth/callback"
-export OIDC_BOOTSTRAP_EMAIL="$(node scripts/community-config.mjs --email)"
 export CANONICAL_BASE_URL="$COMMUNITY_APP_URL"
 export MAIL_PROVIDER=smtp SMTP_HOST=127.0.0.1 SMTP_PORT="$COMMUNITY_SMTP_PORT" SMTP_FROM=noreply@nennbox.local
 export STORAGE_PROVIDER=local STORAGE_LOCAL_ROOT="$PWD/.community-local/uploads"
@@ -85,12 +81,12 @@ stop_stack
 bash scripts/community-restore.sh "$backup"
 start_stack
 
-export COMMUNITY_ADMIN_PASSWORD="$(node scripts/community-config.mjs --password)"
+# The restored database has no administrator yet: the browser run claims it through /setup.
 export COMMUNITY_ADMIN_EMAIL="$(node scripts/community-config.mjs --email)"
-export KC_BOOTSTRAP_ADMIN_PASSWORD="$(node scripts/community-config.mjs --operator-password)"
+export NENNBOX_SETUP_TOKEN="$(node scripts/community-config.mjs --setup-token)"
 export NENNBOX_API_URL="http://127.0.0.1:$COMMUNITY_API_PORT"
 export NENNBOX_APP_URL="$COMMUNITY_APP_URL"
 export NENNBOX_MAILPIT_URL="http://127.0.0.1:$COMMUNITY_MAILPIT_PORT"
 npx playwright test --config packages/app/playwright.config.ts
 
-echo 'Community backup/restore proof passed: login, registration submissions, and uploaded-document download verified.'
+echo 'Community backup/restore proof passed: first-administrator setup, registration submissions, and uploaded-document download verified.'

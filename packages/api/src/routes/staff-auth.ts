@@ -48,7 +48,7 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
       ?.authenticate(c.req.raw)
       .catch(() => null);
     return identity
-      ? c.json({ name: identity.displayName ?? identity.email ?? '' })
+      ? c.json({ name: identity.displayName || identity.email || '' })
       : c.json({ error: 'Unauthorized' }, 401);
   });
   app.post('/auth/logout', async (c) => {

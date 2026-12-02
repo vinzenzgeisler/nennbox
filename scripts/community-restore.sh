@@ -9,8 +9,7 @@ rm -rf .community-local
 tar -xzf "$backup_dir/community-local.tar.gz"
 compose=(docker compose --project-name "$project" --env-file .community-local/compose.env -f compose.community.dev.yaml)
 "${compose[@]}" down --volumes --remove-orphans
-"${compose[@]}" --profile prepare run --rm keycloak-prepare
-"${compose[@]}" up -d --wait postgres keycloak
+"${compose[@]}" up -d --wait postgres
 "${compose[@]}" exec -T postgres pg_restore -U nennbox -d nennbox --clean --if-exists < "$backup_dir/community.dump"
-echo 'Datenbank, Keycloak-Realm-Import und lokaler Upload-Speicher wiederhergestellt.'
+echo 'Datenbank und lokaler Upload-Speicher wiederhergestellt.'
 echo 'Für API/Worker/App: bash scripts/community-up.sh (mit gleicher Compose-Projektkennung).'

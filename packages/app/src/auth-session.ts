@@ -23,20 +23,6 @@ function post(path: string, body?: unknown): Promise<Response> {
   });
 }
 
-async function roleLabel(): Promise<string> {
-  const response = await fetch('/admin/session', {
-    credentials: 'same-origin',
-    cache: 'no-store',
-  }).catch(() => null);
-  if (!response?.ok) return 'Angemeldet';
-  const session = (await response.json().catch(() => null)) as {
-    role?: unknown;
-  } | null;
-  const role = TeamRoleSchema.safeParse(session?.role);
-  if (role.success) return teamRoles[role.data].label;
-  return session?.role === 'member' ? 'Mitglied' : 'Angemeldet';
-}
-
 /** `invitation`: only proves who the person is; joining needs explicit consent. */
 async function restore(invitation: boolean): Promise<AdminSession> {
   const response = await fetch('/auth/identity', {
@@ -53,18 +39,37 @@ async function restore(invitation: boolean): Promise<AdminSession> {
   } | null;
   const name =
     typeof profile?.name === 'string' && profile.name ? profile.name : '';
-  if (invitation) {
-    identity = { name: name || 'Angemeldet', role: 'Angemeldet' };
-    return 'ready';
-  }
-  const recorded = await post('/auth/session');
-  if (recorded.status === 403) {
-    identity = { name: name || 'Angemeldet', role: 'Angemeldet' };
-    return 'no-access';
-  }
-  if (!recorded.ok) throw new Error('Organization sign-in failed');
-  identity = { name: name || 'Angemeldet', role: await roleLabel() };
+  identity = { name: name || 'Angemeldet', role: 'Angemeldet' };
+  if (invitation) return 'ready';
+  const membership = await fetch('/admin/session', {
+    credentials: 'same-origin',
+    cache: 'no-store',
+  });
+  // A verified account without (or no longer with) a membership gets no administration.
+  if (membership.status === 403) return 'no-access';
+  if (!membership.ok) throw new Error('Organization sign-in failed');
+  const session = (await membership.json().catch(() => null)) as {
+    role?: unknown;
+  } | null;
+  const role = TeamRoleSchema.safeParse(session?.role);
+  identity.role = role.success
+    ? teamRoles[role.data].label
+    : session?.role === 'member'
+      ? 'Mitglied'
+      : 'Angemeldet';
+  await recordPendingSignIn();
   return 'ready';
+}
+
+// A fresh proof marks the sign-in as unrecorded; it is recorded once the person
+// is known to be a member, never before an invitation has been accepted.
+const pendingKey = 'nennbox.signin.pending';
+const markSignIn = () => window.sessionStorage.setItem(pendingKey, '1');
+const clearSignIn = () => window.sessionStorage.removeItem(pendingKey);
+async function recordPendingSignIn(): Promise<void> {
+  if (!window.sessionStorage.getItem(pendingKey)) return;
+  clearSignIn();
+  await post('/auth/session').catch(() => undefined);
 }
 
 export const sessionAuthClient: AuthClient = {
@@ -74,6 +79,7 @@ export const sessionAuthClient: AuthClient = {
     const response = await post('/auth/invitations/redeem', { token });
     if (response.status === 403) throw new Error('invitation-address-mismatch');
     if (!response.ok) throw new Error('invitation-invalid');
+    clearSignIn();
     const recorded = await post('/auth/session');
     if (!recorded.ok) throw new Error('invitation-signin-incomplete');
   },
@@ -104,7 +110,10 @@ export const sessionAuthClient: AuthClient = {
       const response = setupToken
         ? await post('/auth/setup', { token: setupToken, email, code })
         : await post('/auth/email-code/redeem', { email, code });
-      if (response.status === 204) return 'authenticated';
+      if (response.status === 204) {
+        markSignIn();
+        return 'authenticated';
+      }
       if (response.status === 401) return 'invalid';
       throw new Error('code-verify-failed');
     },

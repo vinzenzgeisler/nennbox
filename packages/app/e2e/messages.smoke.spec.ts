@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { signInAsAdmin } from './support/admin-session.js';
 
 const mailpitUrl = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
 
@@ -9,15 +10,7 @@ test('Admin filters recipients, sends a message, and sees Mailpit delivery and s
   request,
 }) => {
   test.setTimeout(180_000);
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page
-    .locator('#username')
-    .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-  const password = process.env.COMMUNITY_ADMIN_PASSWORD;
-  if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
-  await page.locator('#password').fill(password);
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible();

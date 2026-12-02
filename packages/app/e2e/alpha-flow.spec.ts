@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 
 // The payment test continues with the entry that the lifecycle test registered.
 test.describe.configure({ mode: 'serial' });
@@ -24,11 +25,6 @@ const apiBaseUrl =
   'http://127.0.0.1:3000';
 const stripeScreenshotDir =
   process.env.STRIPE_SCREENSHOT_DIR ?? 'packages/app/test-results/stripe';
-const adminPassword = () => {
-  const password = process.env.COMMUNITY_ADMIN_PASSWORD;
-  if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
-  return password;
-};
 
 test('Community registration and admin lifecycle with API setup', async ({
   page,
@@ -36,26 +32,13 @@ test('Community registration and admin lifecycle with API setup', async ({
 }) => {
   // Includes SMTP/job polling and desktop/mobile evidence for the whole lifecycle.
   test.setTimeout(180_000);
-  const email = process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local';
-  const password = process.env.COMMUNITY_ADMIN_PASSWORD;
-  if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page.locator('#username').fill(email);
-  await page.locator('#password').fill(password);
-  let token = '';
-  page.on('request', (req) => {
-    const auth = req.headers().authorization;
-    if (auth?.startsWith('Bearer ')) token = auth.slice(7);
-  });
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible({ timeout: 30_000 });
-  await expect.poll(() => token).not.toBe('');
 
   // Labelled test setup via the logged-in admin API.
-  const api = (
+  const api = async (
     path: string,
     method = 'GET',
     data?: unknown,
@@ -64,7 +47,7 @@ test('Community registration and admin lifecycle with API setup', async ({
     request.fetch(`${apiBaseUrl}${path}`, {
       method,
       headers: {
-        authorization: ['Bearer', token].join(' '),
+        ...(await adminApiHeaders(page.context())),
         ...headers,
         ...(data ? { 'content-type': 'application/json' } : {}),
       },
@@ -688,19 +671,8 @@ test('admin records payment from entry detail UI', async ({
   request,
 }) => {
   test.setTimeout(60_000);
-  let token = '';
-  page.on('request', (req) => {
-    const auth = req.headers().authorization;
-    if (auth?.startsWith('Bearer ')) token = auth.slice(7);
-  });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page
-    .locator('#username')
-    .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-  await page.locator('#password').fill(adminPassword());
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await page
     .getByRole('combobox', { name: 'Veranstaltung' })
     .selectOption(shared.eventId);
@@ -768,10 +740,9 @@ test('admin records payment from entry detail UI', async ({
       'Zahlung eingegangen',
     );
   }
-  expect(token, 'bearer token captured from admin requests').not.toBe('');
   const detail = await request.fetch(
     `${apiBaseUrl}/admin/entries?eventId=${shared.eventId}`,
-    { headers: { authorization: ['Bearer', token].join(' ') } },
+    { headers: await adminApiHeaders(page.context()) },
   );
   expect(await detail.text()).toMatch(
     stripeEnabled ? /"paidCents":900/ : /"paidCents":1000/,

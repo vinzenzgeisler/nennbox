@@ -1,18 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { signInAsAdmin } from './support/admin-session.js';
 
 test('reference entry list, embedded preview and selection interactions', async ({
   page,
 }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page
-    .locator('#username')
-    .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-  await page.locator('#password').fill(process.env.COMMUNITY_ADMIN_PASSWORD!);
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible();

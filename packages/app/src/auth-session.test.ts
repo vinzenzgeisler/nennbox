@@ -4,7 +4,10 @@ import { sessionAuthClient } from './auth-session.js';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.sessionStorage.clear();
+});
 
 describe('built-in session auth client', () => {
   it('reports signed-out on 401 and never contacts the organization', async () => {
@@ -15,11 +18,10 @@ describe('built-in session auth client', () => {
     expect(sessionAuthClient.getAdminIdentity()).toBeNull();
   });
 
-  it('records the sign-in and reads the role label for a member', async () => {
+  it('reads the role label of a member without recording a sign-in', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(json({ name: 'Anna Beispiel' }))
-      .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(json({ role: 'office' }));
     vi.stubGlobal('fetch', fetchMock);
     expect(await sessionAuthClient.restoreAdminSession()).toBe('ready');
@@ -27,7 +29,10 @@ describe('built-in session auth client', () => {
       name: 'Anna Beispiel',
       role: 'Nennbüro',
     });
-    expect(fetchMock.mock.calls[1]![0]).toBe('/auth/session');
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+      '/auth/identity',
+      '/admin/session',
+    ]);
   });
 
   it('distinguishes an account without any membership', async () => {
@@ -41,7 +46,7 @@ describe('built-in session auth client', () => {
     expect(await sessionAuthClient.restoreAdminSession()).toBe('no-access');
   });
 
-  it('invitation restore proves identity only and records no sign-in', async () => {
+  it('invitation restore proves identity only', async () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ name: 'Neu' }));
     vi.stubGlobal('fetch', fetchMock);
     expect(await sessionAuthClient.restoreInvitationSession!()).toBe('ready');
@@ -100,5 +105,35 @@ describe('built-in session auth client', () => {
     await expect(sessionAuthClient.redeemInvitation!('t')).rejects.toThrow(
       'invitation-invalid',
     );
+  });
+
+  it('records a fresh sign-in once, after membership is known, and not during an invitation', async () => {
+    window.sessionStorage.setItem('nennbox.signin.pending', '1');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ name: 'Neu' }))
+      .mockResolvedValueOnce(json({ role: 'admin' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(json({ name: 'Neu' }))
+      .mockResolvedValueOnce(json({ role: 'admin' }));
+    vi.stubGlobal('fetch', fetchMock);
+    await sessionAuthClient.restoreInvitationSession!();
+    expect(window.sessionStorage.getItem('nennbox.signin.pending')).toBe('1');
+    fetchMock.mockReset();
+    fetchMock
+      .mockResolvedValueOnce(json({ name: 'Neu' }))
+      .mockResolvedValueOnce(json({ role: 'admin' }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(json({ name: 'Neu' }))
+      .mockResolvedValueOnce(json({ role: 'admin' }));
+    await sessionAuthClient.restoreAdminSession();
+    await sessionAuthClient.restoreAdminSession();
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+      '/auth/identity',
+      '/admin/session',
+      '/auth/session',
+      '/auth/identity',
+      '/admin/session',
+    ]);
   });
 });
