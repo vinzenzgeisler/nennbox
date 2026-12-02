@@ -48,8 +48,8 @@ access. Existing OIDC identities, memberships and invitations are not rewritten.
 prior proof of email ownership, normalizes with the existing team-email policy and
 never upserts, overwrites or re-enables an account by matching email. Verified email
 is an invariant of every persisted staff account, not an anonymous registration API.
-Email-code proof now has Core orchestration, but its persistent transaction adapter
-is still future work; do not wire this method directly to a public request.
+Email-code proof now has Core orchestration and a prepared persistent transaction
+adapter below; do not wire this standalone method directly to a public request.
 
 `createStaffSessionRepository` prepares creation, authentication/touch, single-device
 revocation, all-device revocation and atomic replacement. It accepts SHA-256 hex
@@ -87,12 +87,12 @@ the current host-pressure restriction. Their fixture is not a production migrati
 and does not substitute for generated-schema/upgrade validation.
 
 No SQL migration, numbered snapshot or journal entry was generated here. Stripe owns
-0056 and lifecycle owns 0057. After integrating those schemas, generate the next free
-migration (0058 or later) through the repository's normal generator/journal workflow,
+0056, lifecycle owns 0057 and dirty Block 2 currently owns 0058. After integrating
+those schemas, coordinate the next free number through the normal generator/journal workflow,
 review it for auth-only changes and preservation of existing tenant/OIDC rows, then
 run fresh-install/upgrade and real DB tests before activating any adapter. Account
-creation is not yet composable with the email-code store contract; implement that
-shared transaction boundary when adding the persistent challenge adapter.
+creation is now composable within the email-code store transaction described below;
+real DB account-creation/disable races remain a coordinated verification gate.
 
 ## Prepared default email-code service (not activated)
 
@@ -127,8 +127,8 @@ commit/rollback together. Existing active profiles are preserved; disabled accou
 are never re-enabled. Concurrent redemption must yield at most one authenticated
 result. The service never calls the existing standalone account repository from
 inside this transaction. It creates no membership, redeems no invitation and issues
-no cookie. DB implementation must add retention/cleanup, indexed unique email scope,
-transactional account resolution and real parallel contract tests before use.
+no cookie. The prepared DB implementation below adds retention/cleanup, indexed unique email
+scope and transactional account resolution; real parallel DB tests remain required.
 
 `createStaffEmailCodeCrypto` uses Node standard-library `randomInt(1_000_000)`,
 32-byte random challenge IDs, purpose-separated HMAC-SHA-256 proof/rate keys,
@@ -159,6 +159,58 @@ Separate lightweight tests exercise real standard-library cryptography and envel
 tampering/context binding. PostgreSQL multi-connection single-use/attempt-budget
 races, real outbox rollback/retry and HTTP/browser tests remain unexecuted obligations.
 
+## Prepared PostgreSQL email-code storage (local slice, not activated)
+
+`createStaffEmailCodeStore` implements the atomic Core port using READ COMMITTED.
+It locks all four IP/email budget keys before the email challenge, including absent
+rows through transaction-scoped PostgreSQL advisory locks. Namespaces 24801
+(budgets) and 24802 (challenges) are reserved for these writers. Actual signed
+32-bit lock IDs are sorted and deduplicated before acquisition: a hash collision
+only adds serialization and cannot reverse lock order. Every writer using these
+tables must use this same protocol. State is read with FOR UPDATE after the locks.
+IP lanes persist only the keyed client pseudonym; email lanes persist a SHA-256
+email key (not anonymous against dictionary guessing). Challenge email is unique,
+so replacement invalidates the previous code without retaining challenge history.
+
+Challenge/budget writes, sealed outbox intent, minimal method audit and verified
+account resolution share one database transaction. Account creation uses email
+conflict-do-nothing, then re-reads through the existing account row-lock helper.
+It preserves display name, locale and disabled status and never touches roles,
+memberships, invitations, OIDC or sessions. Resolution requires a challenge consumed
+within this transaction. Future session creation must follow the held account lock;
+do not call a standalone session transaction while holding it.
+
+`staff-email-code-schema.ts` defines source-only challenge, budget, sealed outbox
+and audit tables with uniqueness, time, hash, envelope, locale and counter checks.
+The outbox stores the existing AES-GCM envelope only, with normalized recipient,
+challenge binding and unique idempotency key. It is deployment-global, not a bypass
+of the organization-qualified tenant mail outbox. No worker job is enqueued yet.
+A worker must check the current challenge/expiry before decrypting, reuse SMTP,
+provide DE/EN templates, establish retry/lease/delivery state, erase terminal
+envelopes promptly and avoid plaintext persisted variables or error/log payloads.
+The anonymous method audit stores only action, outcome and time, no address,
+client key, challenge, account, code, digest or sealed payload.
+
+`cleanupStaffEmailCodes` is an explicit, unscheduled maintenance entry point:
+each invocation removes at most 500 rows per table (configurable 1–1000), using
+age indexes and FOR UPDATE SKIP LOCKED. It removes challenges/outbox intents one
+day after expiry, budgets one day after window start, audit after 30 days.
+It skips live locked rows and never resets an active ten-minute budget window.
+Coordinated integration must schedule repeated batches, monitor backlog, align
+audit retention with deployment policy and promptly purge delivered envelopes;
+defining cleanup alone does not enforce wall-clock retention.
+
+The new lightweight tests use real Drizzle SQL generation and scripted pg replies:
+ordered locks and budget keys, proof-before-account resolution, disabled/profile
+preservation, sealed delivery binding, saturated rate rejection, minimal audit,
+transaction rollback on account/outbox/audit failures, bounded cleanup and source
+constraints. These are SQL/control-flow signals, not proof of PostgreSQL lock
+behavior, constraint acceptance or durable rollback. No PostgreSQL/browser stack,
+numbered migration, production build, full prepush, push, deploy or merge ran in
+this slice. Coordinate migrations after lifecycle/Block 2; then verify real
+multi-connection single-use and attempt/IP/email races, account creation/disable,
+outbox/audit rollback/retries and fresh-install/upgrade before enabling the adapter.
+
 ## Follow-up obligations (ordered integration slices)
 
 1. Coordinate the generator/journal migration ordering with other active branches.
@@ -170,8 +222,8 @@ races, real outbox rollback/retry and HTTP/browser tests remain unexecuted oblig
    checks. Integrate rotation with sign-in and privilege changes, including the
    shared membership transaction. Implement cryptographic token generation/digestion
    with the standard library, not handwritten cryptography.
-3. Implement the persistent email-code store and deployment-global mail delivery
-   around the prepared Core service. Prove concurrent challenge consumption, attempt
+3. Activate the prepared persistent email-code store and implement deployment-global
+   mail delivery around the prepared Core service. Prove concurrent challenge consumption, attempt
    counts, IP/email budgets, audit/outbox rollback and account creation with real DB
    connections. Keep codes usable despite optional password lockout. Do not treat
    reference-port tests as proof of production DB atomicity.
