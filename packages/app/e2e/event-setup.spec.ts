@@ -227,7 +227,10 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page.reload();
   await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
   await page
-    .getByLabel('Gespeicherte Veranstaltung bearbeiten', { exact: true })
+    .getByRole('combobox', {
+      name: 'Gespeicherte Veranstaltung bearbeiten',
+      exact: true,
+    })
     .selectOption({ label: name });
   await expect(page.getByLabel('Nennbeginn', { exact: true })).toHaveValue(
     '2026-01-15T09:30:15',
@@ -288,7 +291,8 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await expect(
     page
       .getByRole('region', { name: 'Veranstaltung einrichten' })
-      .getByRole('status'),
+      .getByRole('status')
+      .filter({ hasText: 'Einstellungen gespeichert.' }),
   ).toContainText('Einstellungen gespeichert.');
   if (verificationDir) {
     for (const [width, height] of [
@@ -409,7 +413,10 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page.goto('/app');
   await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
   await page
-    .getByLabel('Gespeicherte Veranstaltung bearbeiten', { exact: true })
+    .getByRole('combobox', {
+      name: 'Gespeicherte Veranstaltung bearbeiten',
+      exact: true,
+    })
     .selectOption({ label: name });
   await expect(lifecycle.getByRole('status')).toHaveText('Nennung geöffnet');
   await lifecycle
@@ -436,7 +443,10 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page.reload();
   await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
   await page
-    .getByLabel('Gespeicherte Veranstaltung bearbeiten', { exact: true })
+    .getByRole('combobox', {
+      name: 'Gespeicherte Veranstaltung bearbeiten',
+      exact: true,
+    })
     .selectOption({ label: name });
   await expect(lifecycle.getByRole('status')).toHaveText('Nennung geschlossen');
   await finish.click();
@@ -450,7 +460,10 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page.reload();
   await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
   await page
-    .getByLabel('Gespeicherte Veranstaltung bearbeiten', { exact: true })
+    .getByRole('combobox', {
+      name: 'Gespeicherte Veranstaltung bearbeiten',
+      exact: true,
+    })
     .selectOption({ label: name });
   await expect(lifecycle.getByRole('status')).toHaveText(
     'Veranstaltung abgeschlossen',
