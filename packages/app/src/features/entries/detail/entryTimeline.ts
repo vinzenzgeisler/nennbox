@@ -156,7 +156,7 @@ function describe(
   if (event.kind === 'payment')
     return {
       title:
-        event.label === 'refund'
+        event.label === 'refund' || event.label === 'refund_manual'
           ? 'Zahlung erstattet'
           : event.label === 'reversal'
             ? 'Zahlung zurückgenommen'

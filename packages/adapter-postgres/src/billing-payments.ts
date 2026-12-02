@@ -1,3 +1,4 @@
+import { recordManualRefund } from './billing-manual-refunds.js';
 import type { Database } from './database.js';
 
 import type {
@@ -23,6 +24,7 @@ export function createInvoicePaymentRepository(
   db: Database,
 ): InvoicePaymentRepository {
   return {
+    refundManual: (ctx, input) => recordManualRefund(db, ctx, input),
     record: async (ctx, invoiceId, amountCents, actor, reason) =>
       db.transaction(async (tx) => {
         const [invoice] = await tx
@@ -35,7 +37,12 @@ export function createInvoicePaymentRepository(
             ),
           )
           .for('update');
-        if (!invoice || invoice.status === 'cancelled') return null;
+        if (
+          !invoice ||
+          invoice.status === 'cancelled' ||
+          invoice.totalCents === 0
+        )
+          return null;
         const [payment] = await tx
           .insert(invoicePayments)
           .values({
@@ -89,9 +96,24 @@ export function createInvoicePaymentRepository(
               eq(invoicePayments.organizationId, ctx.organizationId),
               eq(invoicePayments.id, paymentId),
             ),
+          );
+        if (
+          !original ||
+          original.reversesPaymentId !== null ||
+          original.method !== 'manual' ||
+          original.amountCents <= 0
+        )
+          return null;
+        await tx
+          .select({ id: invoices.id })
+          .from(invoices)
+          .where(
+            and(
+              eq(invoices.organizationId, ctx.organizationId),
+              eq(invoices.id, original.invoiceId),
+            ),
           )
           .for('update');
-        if (!original || original.reversesPaymentId !== null) return null;
         const [alreadyReversed] = await tx
           .select({ id: invoicePayments.id })
           .from(invoicePayments)
@@ -148,6 +170,7 @@ export function createInvoicePaymentRepository(
               status: deriveInvoiceStatus(
                 invoice.totalCents,
                 Number(sums[0]?.total ?? 0),
+                invoice.status === 'cancelled',
               ),
             })
             .where(

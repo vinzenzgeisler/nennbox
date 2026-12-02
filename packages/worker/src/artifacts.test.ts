@@ -10,7 +10,7 @@ const job = {
   eventId: event,
   kind: 'entries_csv' as const,
   registrationGroupId: null,
-  fields: ['driver', 'orgaCode', 'status'],
+  fields: ['driver', 'orgaCode', 'status', 'price'],
   filters: {},
   delimiter: ';' as const,
   expiresAt: null,
@@ -107,7 +107,26 @@ describe('artifact worker', () => {
             class: 'GT',
             startNumber: null,
             orgaCode: '4K7QZ',
-            status: 'accepted',
+            status: 'custom_accepted',
+            statusLabelDe: 'Zugelassen (Büro)',
+            priceCents: 12505,
+          },
+          {
+            driver: 'Anna; Müller',
+            vehicle: 'Car',
+            class: 'GT',
+            startNumber: null,
+            orgaCode: 'TEST1',
+            status: 'waitlisted',
+            priceCents: 0,
+          },
+          {
+            driver: 'Ohne Preis',
+            vehicle: 'Car',
+            class: 'GT',
+            startNumber: null,
+            orgaCode: 'TEST2',
+            status: 'pending',
             priceCents: null,
           },
         ],
@@ -143,8 +162,14 @@ describe('artifact worker', () => {
     const csv = new TextDecoder().decode(stored);
     expect(Array.from(stored?.slice(0, 3) ?? [])).toEqual([0xef, 0xbb, 0xbf]);
     expect(csv).toContain(';');
-    expect(csv).toContain('Orga code');
+    expect(csv).toContain('Nenncode');
+    expect(csv).toContain('Zugelassen (Büro)');
+    expect(csv).not.toContain('custom_accepted');
+    expect(csv).toContain('125,05');
+    expect(csv).not.toContain('12505');
     expect(csv).toContain('4K7QZ');
     expect(csv).toContain("'=1+1");
+    expect(csv).toContain('"Anna; Müller";"TEST1";"Warteliste";"0,00"');
+    expect(csv).toContain('"Ohne Preis";"TEST2";"Ausstehend";""');
   });
 });

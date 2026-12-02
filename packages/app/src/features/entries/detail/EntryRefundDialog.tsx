@@ -25,15 +25,20 @@ export function EntryRefundDialog({
   ) => void;
   onClose: () => void;
 }) {
-  const payments = invoice.providerPayments.filter(
-    (payment) => payment.refundableCents > 0,
-  );
+  const payments = [
+    ...invoice.providerPayments,
+    ...(invoice.manualPayments ?? []).map((p) => ({
+      providerPaymentId: `manual:${p.paymentId}`,
+      refundableCents: p.refundableCents,
+    })),
+  ].filter((payment) => payment.refundableCents > 0);
   const [providerPaymentId, setProviderPaymentId] = useState(
     payments[0]?.providerPaymentId ?? '',
   );
   const selected = payments.find(
     (payment) => payment.providerPaymentId === providerPaymentId,
   );
+  const manual = providerPaymentId.startsWith('manual:');
   const [amount, setAmount] = useState(() =>
     formatAmountInput(payments[0]?.refundableCents ?? 0),
   );
@@ -44,14 +49,14 @@ export function EntryRefundDialog({
   return (
     <ReasonDialog
       open
-      title="Stripe-Erstattung"
+      title={manual ? 'Überweisungsrückzahlung erfassen' : 'Stripe-Erstattung'}
       message={
         selected
-          ? `Noch erstattbar: ${formatMoney(selected.refundableCents, invoice.currency)}. Bereits bezahlt: ${formatMoney(invoice.paidCents, invoice.currency)}.`
-          : 'Keine erstattbare Stripe-Zahlung verfügbar.'
+          ? `${manual ? 'Nur eine bereits ausgeführte Rücküberweisung erfassen. Es wird keine Überweisung ausgelöst. ' : ''}Noch erstattbar: ${formatMoney(selected.refundableCents, invoice.currency)}. Bereits bezahlt: ${formatMoney(invoice.paidCents, invoice.currency)}.`
+          : 'Keine erstattbare Zahlung verfügbar.'
       }
       reasonLabel="Grund für die Erstattung (für das Protokoll erforderlich)"
-      confirmLabel="Erstattung auslösen"
+      confirmLabel={manual ? 'Rückzahlung erfassen' : 'Erstattung auslösen'}
       cancelLabel="Abbrechen"
       closeLabel="Dialog schließen"
       confirmTone="danger"
@@ -67,7 +72,7 @@ export function EntryRefundDialog({
     >
       {payments.length > 1 && (
         <SelectField
-          label="Stripe-Zahlung"
+          label="Zahlung"
           value={providerPaymentId}
           onChange={(event) => {
             const next = payments.find(
@@ -82,6 +87,9 @@ export function EntryRefundDialog({
               key={payment.providerPaymentId}
               value={payment.providerPaymentId}
             >
+              {payment.providerPaymentId.startsWith('manual:')
+                ? 'Überweisung: '
+                : 'Stripe: '}
               {formatMoney(payment.refundableCents, invoice.currency)}
             </option>
           ))}

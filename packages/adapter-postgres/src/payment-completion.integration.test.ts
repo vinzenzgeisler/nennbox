@@ -1519,3 +1519,99 @@ describe.skipIf(!url)('refund reservation concurrency regressions', () => {
     },
   );
 });
+
+describe.skipIf(!url)('office bank refund receipts', () => {
+  it('records partial/full bank returns once, rejects excess/foreign/online receipts, and keeps cancellation explicit', async () => {
+    const { db, pool } = await createDatabase(url!);
+    const { createInvoicePaymentRepository } =
+      await import('./billing-payments.js');
+    const s = await seed(db, 'bank-return');
+    try {
+      const repo = createInvoicePaymentRepository(db);
+      const receipt = (await repo.record(
+        s.ctx,
+        s.invoice.id,
+        4200,
+        'office',
+        'Eingang',
+      )) as { id: string };
+      const input = {
+        paymentId: receipt.id,
+        amountCents: 1250,
+        actor: 'office',
+        reason: 'Bereits überwiesen',
+        idempotencyKey: crypto.randomUUID(),
+      };
+      const first = await repo.refundManual!(s.ctx, input);
+      expect(first).toMatchObject({
+        amountCents: -1250,
+        reversesPaymentId: receipt.id,
+      });
+      expect(await repo.refundManual!(s.ctx, input)).toEqual(first);
+      expect(
+        await repo.refundManual!(s.ctx, {
+          ...input,
+          amountCents: 3000,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      ).toBeNull();
+      expect(
+        await repo.refundManual!(
+          { ...s.ctx, organizationId: organizationId(crypto.randomUUID()) },
+          input,
+        ),
+      ).toBeNull();
+      expect(
+        await repo.correct(
+          s.ctx,
+          receipt.id,
+          'office',
+          'Keine doppelte Rücknahme',
+        ),
+      ).toBeNull();
+      let [invoice] = await db
+        .select()
+        .from(invoices)
+        .where(eq(invoices.id, s.invoice.id));
+      expect(invoice?.status).toBe('partially_paid');
+      const [online] = await db
+        .insert(invoicePayments)
+        .values({
+          organizationId: s.org.id,
+          invoiceId: s.invoice.id,
+          amountCents: 1,
+          method: 'online',
+          providerPaymentId: 'pi-bank-test',
+          actor: 'provider',
+          reason: 'Stripe',
+        })
+        .returning();
+      expect(
+        await repo.refundManual!(s.ctx, {
+          ...input,
+          paymentId: online!.id,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      ).toBeNull();
+      await db
+        .update(invoices)
+        .set({ status: 'cancelled' })
+        .where(eq(invoices.id, s.invoice.id));
+      expect(
+        await repo.refundManual!(s.ctx, {
+          ...input,
+          amountCents: 2950,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      ).toMatchObject({ amountCents: -2950 });
+      [invoice] = await db
+        .select()
+        .from(invoices)
+        .where(eq(invoices.id, s.invoice.id));
+      expect(invoice?.status).toBe('cancelled');
+    } finally {
+      await cleanup(db, s.org.id);
+      await pool.end();
+    }
+  });
+});

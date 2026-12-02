@@ -137,9 +137,11 @@ export function EntryDocumentsSection({
         empty={<p>Für diese Nennung sind keine Unterlagen erforderlich.</p>}
       />
       {canPay &&
-        invoice?.providerPayments?.some((item) => item.refundableCents > 0) && (
+        invoice &&
+        (invoice.providerPayments.some((item) => item.refundableCents > 0) ||
+          invoice.manualPayments?.some((item) => item.refundableCents > 0)) && (
           <Button variant="text" onClick={onRefundPayment}>
-            Erstattung auslösen
+            Erstattung / Rückzahlung
           </Button>
         )}
       {invoice && overpaymentText(invoice, hasRefundablePayment(invoice)) && (

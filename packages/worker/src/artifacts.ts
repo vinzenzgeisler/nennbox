@@ -110,13 +110,13 @@ export function createArtifactTask(deps: {
           job.filters,
         );
         const labels: Record<EntryExportField, string> = {
-          driver: 'Driver',
-          vehicle: 'Vehicle',
-          class: 'Class',
-          startNumber: 'Start number',
-          orgaCode: 'Orga code',
+          driver: 'Fahrer',
+          vehicle: 'Fahrzeug',
+          class: 'Klasse',
+          startNumber: 'Startnummer',
+          orgaCode: 'Nenncode',
           status: 'Status',
-          price: 'Price (minor units)',
+          price: 'Nenngeld (Dezimalbetrag)',
         };
         const fields = job.fields.filter((field): field is EntryExportField =>
           entryExportFields.some((candidate) => candidate === field),
@@ -139,9 +139,21 @@ export function createArtifactTask(deps: {
             case 'orgaCode':
               return row.orgaCode;
             case 'status':
-              return row.status;
+              return (
+                row.statusLabelDe ??
+                {
+                  pending: 'Ausstehend',
+                  waitlisted: 'Warteliste',
+                  accepted: 'Angenommen',
+                  rejected: 'Abgelehnt',
+                  withdrawn: 'Zurückgezogen',
+                }[row.status] ??
+                row.status
+              );
             case 'price':
-              return row.priceCents;
+              return row.priceCents === null
+                ? null
+                : (row.priceCents / 100).toFixed(2).replace('.', ',');
             default: {
               const exhaustive: never = field;
               return exhaustive;

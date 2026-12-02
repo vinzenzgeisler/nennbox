@@ -19,6 +19,9 @@ export async function loadInvoiceSummaries(
       status: invoices.status,
       paidAt: invoices.paidAt,
       paidCents: sql<number>`coalesce((select sum(p.amount_cents) from invoice_payment p where p.organization_id = invoice.organization_id and p.invoice_id = invoice.id), 0)::int`,
+      manualPayments: sql<
+        Array<{ paymentId: string; refundableCents: number }>
+      >`coalesce((select jsonb_agg(jsonb_build_object('paymentId', p.id, 'refundableCents', p.amount_cents + coalesce((select sum(r.amount_cents) from invoice_payment r where r.organization_id = p.organization_id and r.reverses_payment_id = p.id), 0))) from invoice_payment p where p.organization_id = invoice.organization_id and p.invoice_id = invoice.id and p.method = 'manual' and p.provider_payment_id is null and p.amount_cents > 0 and p.reverses_payment_id is null and p.amount_cents + coalesce((select sum(r.amount_cents) from invoice_payment r where r.organization_id = p.organization_id and r.reverses_payment_id = p.id), 0) > 0), '[]'::jsonb)`,
       providerPayments: sql<
         AdminEntryInvoice['providerPayments']
       >`coalesce((select jsonb_agg(jsonb_build_object('providerPaymentId', refundable.provider_payment_id, 'refundableCents', refundable.refundable_cents)) from (select p.provider_payment_id, sum(p.amount_cents)::int as refundable_cents from invoice_payment p where p.organization_id = invoice.organization_id and p.invoice_id = invoice.id and p.provider_payment_id is not null group by p.provider_payment_id having sum(p.amount_cents) > 0) refundable), '[]'::jsonb)`,

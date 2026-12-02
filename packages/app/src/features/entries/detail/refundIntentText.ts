@@ -32,7 +32,7 @@ export function refundIntentText(
   currency: string,
 ): string {
   if (intent.failure === 'payment_after_cancellation')
-    return 'Zahlung nach der Absage eingegangen. Sie ist in voller Höhe erstattbar, die Erstattungsregel gilt dafür nicht. Bitte zahle sie über „Erstattung auslösen“ zurück.';
+    return 'Zahlung nach der Absage eingegangen. Sie ist in voller Höhe erstattbar, die Erstattungsregel gilt dafür nicht. Bitte zahle sie über „Erstattung / Rückzahlung“ zurück.';
   if (intent.status === 'superseded')
     return `Die frühere automatische Erstattung (${formatMoney(intent.refundedCents, currency)}) wurde ausgeführt. Danach wurde die Nennung wieder aufgenommen.`;
   if (intent.status === 'pending' || intent.status === 'processing')
@@ -53,7 +53,7 @@ export function refundIntentText(
       : '';
   if (intent.failure === 'needs_review')
     return `Die automatische Erstattung ist fehlgeschlagen (${reason}).${partial}`;
-  return `Die automatische Erstattung ist fehlgeschlagen (${reason}).${partial} Bitte erstatte den Rest über „Erstattung auslösen“.`;
+  return `Die automatische Erstattung ist fehlgeschlagen (${reason}).${partial} Bitte erstatte den Rest über „Erstattung / Rückzahlung“.`;
 }
 
 /** A refund Stripe could not execute repeatedly; it still blocks its amount until the office decides. */
@@ -76,7 +76,7 @@ export function overpaymentText(
   if (surplus <= 0) return null;
   return `Überzahlt um ${formatMoney(surplus, invoice.currency)}: Es wurde mehr bezahlt, als die Rechnung verlangt. ${
     canRefundOnline
-      ? 'Den Überschuss kannst du über „Erstattung auslösen“ zurückzahlen.'
+      ? 'Den Überschuss kannst du über „Erstattung / Rückzahlung“ zurückzahlen.'
       : 'Bitte erstatte den Überschuss manuell, zum Beispiel per Überweisung, und erfasse die Rückzahlung.'
   }`;
 }
