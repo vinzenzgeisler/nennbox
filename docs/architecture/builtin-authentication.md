@@ -1,8 +1,10 @@
 # Built-in staff authentication (#248)
 
 [ADR 0006](../adr/0006-builtin-authentication.md) defines the target. This branch
-delivers persistence, email proof, delivery and an opt-in Community HTTP transport.
-It does not yet replace the browser sign-in or first-administrator workflow.
+delivers persistence, email proof, delivery, the Community HTTP transport, the
+browser sign-in (German/English), invitation acceptance without an operator step and
+the first-administrator setup. Keycloak is gone from compose, the smoke stack and CI;
+external OIDC stays an optional legacy path until slice d.
 
 ## Shared composition and activation
 
@@ -16,7 +18,9 @@ are not implemented (the existing organization/identity uniqueness remains).
 the Community entrypoint (ADR 0005). Its optional `staffEmailCode` configuration
 requires a deployment key and canonical HTTPS origin. Community env activation:
 `STAFF_EMAIL_CODE_ENABLED=true`, `STAFF_EMAIL_CODE_KEY` (64 hex characters),
-SMTP and an exact HTTPS `CANONICAL_BASE_URL`. Existing OIDC remains the default.
+SMTP and an exact canonical origin: HTTPS, or plain HTTP only on a loopback host
+(`isSecureStaffOrigin`; local stacks and the smoke run). `community-up.sh` and the
+smoke scripts enable it by default. Without it the legacy OIDC path is unchanged.
 Do not enable the API without the mail worker: set
 `STAFF_EMAIL_CODE_WORKER_ENABLED=true` there and provide the same key and SMTP
 configuration. Cloud activation currently fails closed: authenticated Cloud
@@ -30,7 +34,9 @@ context resolution still needs its separate session integration.
   invalid proofs return the same 401 response, success returns 204 with a cookie.
 - `GET /auth/identity`: verified identity only; grants no membership or permission.
 - `POST /auth/logout`: revokes only the presented credential and expires its cookie.
-- `GET /auth/config`: adds `session: true` only when configured.
+- `GET /auth/config`: adds `session: true` only when configured, and `setup: true`
+  only while a setup token is held and the organization has no membership at all.
+- `POST /auth/setup`: first administrator (below).
 
 The session token is 32 cryptographically random bytes; persistence receives only
 SHA-256 hex. The `__Host-nennbox-session` cookie is Secure, HttpOnly,
@@ -52,6 +58,32 @@ Built-in identity never triggers OIDC first-admin bootstrap. Memberships and
 permissions remain the sole authority. Existing invitation redemption verifies
 the authenticated email and requires explicit join consent; sign-in alone never
 joins an organization. The browser invitation/sign-in UI is not connected yet.
+
+## First administrator
+
+`SETUP_TOKEN` (32+ characters) or, when unset, a random token generated at API start
+and printed once as a `/setup#token=…` link, is held in memory only. `POST /auth/setup`
+takes `{token, email, code}`: the token is compared as fixed-length digests, the
+usual email proof consumes the code, and the existing serialized bootstrap claim in
+the membership repository creates the single admin membership (it refuses once any
+membership, even a disabled one, exists). Every failure answers the same 401
+`invalid_setup`; attempts share the per-client admission budget (10 per minute). On
+success the token is dropped and a session cookie is set. `OIDC_BOOTSTRAP_*` is only
+required by the legacy OIDC path. The browser page `/setup` reads the token from the
+URL fragment, removes it from the address bar and offers the setup only while
+`/auth/config` says `setup: true`.
+
+## Browser
+
+`selectAuthClient` runs before the app mounts: `/auth/config` with `session: true`
+installs `sessionAuthClient`; otherwise the OIDC client stays. The session client
+sends no bearer token. A fresh email proof is recorded once (`POST /auth/session`)
+after membership is confirmed, and for an invitation only after explicit consent.
+An account without membership gets "Noch kein Verein" instead of an empty admin
+shell. Parallel requests of one browser queue on the session lock; the cookie
+authenticator retries a lock-queue loser with a fresh clock reading (three attempts),
+because the adapter deliberately refuses a `lastSeenAt` later than the request's
+clock.
 
 ## Email proofs, transactions and delivery
 
@@ -82,23 +114,19 @@ Rotate the shared key only with a deliberate strategy for outstanding challenges
 ## Verification and remaining slices
 
 HTTP tests cover uniform responses, strict Origin, cookie attributes, hash-only
-session creation, logout revocation and no built-in bootstrap. Live PostgreSQL
-tests exercise the generated schema, concurrent proof consumption, session
-revocation and reserved columns; isolated fixture tests cover account/session
-locking and expiry. The normal integration runner and existing browser smoke
-remain required compatibility gates.
+session creation, logout revocation, the setup route and no built-in bootstrap
+through ordinary sign-in. Live PostgreSQL tests exercise the generated schema,
+concurrent proof consumption, session revocation and reserved columns. Browser
+specs (`packages/app/e2e`) sign in once in `global-setup.ts` through the real
+screens (first-administrator setup on a fresh stack, code sign-in otherwise, codes
+read from Mailpit) and give every spec that session; `team-lifecycle.spec.ts` walks
+the invitation from link to accepted membership with a brand-new account.
 
-Delivered for slice a in the browser: `sessionAuthClient` (`auth-session.ts`)
-behind `AuthClient`, chosen at start-up when `/auth/config` reports `session: true`
-(`selectAuthClient`); DE/EN email-code sign-in (`features/signin`) and a built-in
-invitation page (`features/invitation/SessionInvitation.tsx`): link, code, explicit
-consent. Passkey, Google and password controls of design brief 1 are not rendered
-because they have no function yet. Still required for slice a: browser run against
-SMTP (isolated smoke), Cloud session-context integration, and privilege-change
-session rotation.
-Slice b: first-admin setup token, SMTP readiness, seeds, then removal of mandatory
-Keycloak from compose, smoke and CI. Slice c: passkeys and device management.
-Slice d: optional passwords and server-side OIDC with explicit identity linking.
+Still open for slice a: Cloud session-context integration and privilege-change
+session rotation (Cloud stays fail-closed). Passkey, Google and password controls
+of design brief 1 are not rendered because nothing behind them exists yet. Slice c:
+passkeys and device management. Slice d: optional passwords and server-side OIDC with
+explicit identity linking (then `adapter-oidc` and `OIDC_BOOTSTRAP_*` can go).
 
 ## Running gates on the development host
 
