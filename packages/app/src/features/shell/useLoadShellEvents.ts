@@ -44,4 +44,9 @@ export function useLoadShellEvents(
       active = false;
     };
   }, [setEvents, setSelectedEvent, activeEvent, setEventsLoaded]);
+  return (event: import('../event-setup/eventSetupApi.js').SetupEvent) =>
+    setEvents((current) => [
+      ...current.filter((item) => item.id !== event.id),
+      ...parseShellEvents([event]),
+    ]);
 }

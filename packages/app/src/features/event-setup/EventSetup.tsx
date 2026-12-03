@@ -54,19 +54,23 @@ export function EventSetup({
   onCreated,
   eventId = '',
   onNewEvent,
+  initialView = 'event',
 }: {
   onCreated: (event: SetupEvent) => void;
   eventId?: string;
   onNewEvent?: () => void;
+  initialView?: SetupView;
 }) {
   const setup = useEventSetup(onCreated);
   const [pendingSave, setPendingSave] = useState<{
     form: HTMLFormElement;
     open: boolean;
   } | null>(null);
-  const [view, setView] = useState<SetupView>('event');
+  const [view, setView] = useState<SetupView>(initialView);
   const target = useRef('');
-  const [activeId, setActiveId] = useState(sections[0]!.id);
+  const [activeId, setActiveId] = useState(
+    sections.find((section) => section.view === initialView)!.id,
+  );
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (target.current)

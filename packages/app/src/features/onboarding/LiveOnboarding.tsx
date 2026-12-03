@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   AppButton,
   AppNotice,
-  OnboardingField,
   OnboardingShell,
+  OnboardingSections,
   QuestionStep,
   Signet,
   StepActions,
@@ -11,7 +11,7 @@ import {
 import { defaultRegistrationFormConfig } from '@nennbox/contracts';
 import { initialState } from '../event-setup/eventSetupState.js';
 import type { SetupEvent } from '../event-setup/eventSetupApi.js';
-import { EventSetupClasses } from '../event-setup/EventSetupClasses.js';
+import { LiveClasses } from './LiveClasses.js';
 import { RegistrationWindowFields } from '../event-setup/RegistrationWindowFields.js';
 import { EventOrganizerFields } from '../event-setup/EventOrganizerFields.js';
 import { RegistrationPaymentSettings } from '../registration/RegistrationPaymentSettings.js';
@@ -122,11 +122,32 @@ export function LiveOnboarding({
           </AppButton>
         )
       }
+      sections={
+        <OnboardingSections
+          label="Einrichtungsschritte"
+          doneLabel="erledigt"
+          sections={titles.map((label, index) => ({
+            id: String(index),
+            label,
+            state: index < step ? 'done' : index === step ? 'active' : 'todo',
+          }))}
+          onSelect={(id) => {
+            const index = Number(id);
+            if (!busy && !draft.id && index < step) setStep(index);
+          }}
+          note={{
+            title: 'Als Entwurf starten',
+            text: 'Klassen und Preise werden nur aus euren tatsächlichen Angaben oder der vorigen Veranstaltung übernommen.',
+          }}
+        />
+      }
       actions={
         <StepActions
           backLabel="Zurück"
           onBack={
-            step > 0 && !draft.id && !busy ? () => setStep(step - 1) : undefined
+            step > 0 && !busy && (!draft.id || step === 3)
+              ? () => setStep(draft.id ? 2 : step - 1)
+              : undefined
           }
           continueLabel={
             busy
@@ -172,51 +193,7 @@ export function LiveOnboarding({
                 </>
               )}
               {step === 1 && (
-                <>
-                  <EventSetupClasses
-                    draft={draft}
-                    setDraft={setDraft}
-                    busy={busy}
-                  />
-                  {draft.classes.map((item, index) => (
-                    <OnboardingField
-                      key={index}
-                      label={`Kapazität Klasse ${index + 1}`}
-                      type="number"
-                      min="1"
-                      value={item.maxParticipants ?? ''}
-                      onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
-                          classes: current.classes.map((row, i) =>
-                            i === index
-                              ? {
-                                  ...row,
-                                  maxParticipants: event.target.value
-                                    ? Number(event.target.value)
-                                    : null,
-                                }
-                              : row,
-                          ),
-                        }))
-                      }
-                    />
-                  ))}
-                  <AppButton
-                    type="button"
-                    onClick={() =>
-                      setDraft((current) => ({
-                        ...current,
-                        classes: [
-                          ...current.classes,
-                          { name: '', code: '', fee: '', vehicleType: 'car' },
-                        ],
-                      }))
-                    }
-                  >
-                    Klasse hinzufügen
-                  </AppButton>
-                </>
+                <LiveClasses draft={draft} setDraft={setDraft} busy={busy} />
               )}
               {step === 2 && (
                 <EventOrganizerFields

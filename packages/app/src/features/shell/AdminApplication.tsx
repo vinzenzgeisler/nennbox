@@ -6,7 +6,6 @@ import {
   usePreviewPreference,
   useEntryEventHistory,
   readEntryEvent,
-  parseShellEvents,
   type ShellEvent,
 } from './entryWorkspacePreferences.js';
 import { usePreviewStatusChange } from './usePreviewStatusChange.js';
@@ -95,7 +94,12 @@ export function AdminApplication() {
     },
     [setPreviewOpen],
   );
-  useLoadShellEvents(setEvents, setSelectedEvent, activeEvent, setEventsLoaded);
+  const upsertEvent = useLoadShellEvents(
+    setEvents,
+    setSelectedEvent,
+    activeEvent,
+    setEventsLoaded,
+  );
   const [entriesRevision, setEntriesRevision] = useState(0);
   const [previewAdvance, setPreviewAdvance] = useState<{
     eventId: string;
@@ -159,10 +163,7 @@ export function AdminApplication() {
   const eventCreated = (
     event: import('../event-setup/eventSetupApi.js').SetupEvent,
   ) => {
-    setEvents((current) => [
-      ...current.filter((item) => item.id !== event.id),
-      ...parseShellEvents([event]),
-    ]);
+    upsertEvent(event);
     changeEvent(event.id);
     setCreated(true);
     setOnboarding(null);
@@ -280,8 +281,10 @@ export function AdminApplication() {
               eventId={selectedEvent}
               seed={messageSeed ?? undefined}
             />
-          ) : view === 'setup' ? (
+          ) : view === 'setup' || view === 'workflow' ? (
             <EventSetup
+              key={view}
+              initialView={view === 'workflow' ? 'workflow' : 'event'}
               eventId={selectedEvent}
               onNewEvent={() => setOnboarding({ templateId: selectedEvent })}
               onCreated={eventCreated}

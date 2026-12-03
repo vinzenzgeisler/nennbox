@@ -61,3 +61,8 @@ export const APP_NAVIGATION_REGISTRY: Array<{
     ],
   },
 ];
+
+/** Deep links into event settings, deliberately absent from permanent main navigation. */
+export const APP_SETTINGS_TARGETS: NavItem[] = [
+  { id: 'workflow', label: 'Nennungsablauf', icon: 'check', mobile: false },
+];

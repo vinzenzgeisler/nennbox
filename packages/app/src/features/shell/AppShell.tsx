@@ -15,6 +15,7 @@ import {
 import { entrySearchCommand, shellCommands } from './shellCommands.js';
 import {
   APP_NAVIGATION_REGISTRY,
+  APP_SETTINGS_TARGETS,
   VIEW_TITLES,
   type View,
 } from './navigationRegistry.js';
@@ -142,6 +143,7 @@ export function AppShell({
   );
   const navigationItems = navigationGroups
     .flatMap((group) => group.items)
+    .concat(APP_SETTINGS_TARGETS.filter((item) => allowed(item.id)))
     .concat(
       canManageModules
         ? [{ id: 'modules', label: 'Module', icon: 'settings' }]
