@@ -64,12 +64,12 @@ export function defaultParticipantNotificationSettings(): ParticipantNotificatio
           de: {
             enabled: true,
             subject: `${deSubject}: {{eventName}}`,
-            text: `Hallo {{recipientName}},\n\n${deText}\n\nVeranstaltung: {{eventName}}\nMeine Nennung: persönlichen Zugangslink per E-Mail anfordern: {{portalUrl}}`,
+            text: `Hallo {{recipientName}},\n\n${deText}\n\nVeranstaltung: {{eventName}}\nDeine Nennung ansehen (den persönlichen Zugangslink schicken wir dir auf Anfrage per E-Mail): {{portalUrl}}`,
           },
           en: {
             enabled: true,
             subject: `${enSubject}: {{eventName}}`,
-            text: `Hello {{recipientName}},\n\n${enText}\n\nEvent: {{eventName}}\nMy entry: request your personal access link by email: {{portalUrl}}`,
+            text: `Hello {{recipientName}},\n\n${enText}\n\nEvent: {{eventName}}\nView your entry (we email you a personal access link on request): {{portalUrl}}`,
           },
         },
       ],
