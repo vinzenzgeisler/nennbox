@@ -1,3 +1,5 @@
+import { loadParticipantNotificationTemplate } from './participant-notification-settings.js';
+import { notificationLocale } from './participant-notification-mail.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PaymentProviderEvent } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
@@ -33,7 +35,10 @@ export async function loadInvoiceMailRecipient(
         string | null
       >`coalesce(${registrationGroups.contactEmail}, ${people.email})`,
       recipientName: sql<string>`concat_ws(' ', ${people.firstName}, ${people.lastName})`,
-      locale: organizations.locale,
+      locale: notificationLocale(
+        registrationGroups.id,
+        invoices.organizationId,
+      ),
       currency: invoices.currency,
       totalCents: invoices.totalCents,
       paymentReference: invoices.paymentReference,
@@ -88,6 +93,17 @@ export async function queuePaymentReceivedMail(
   );
   if (!recipient?.email) return;
   const locale = recipient.locale === 'en' ? 'en' : 'de';
+  if (
+    !(
+      await loadParticipantNotificationTemplate(
+        tx,
+        event.organizationId,
+        'payment-received',
+        locale,
+      )
+    ).enabled
+  )
+    return;
   await enqueueMailOutbox(
     db,
     event.organizationId,

@@ -1,5 +1,12 @@
 import { deriveTeamInvitationToken } from '@nennbox/adapter-postgres';
-import { organizationId, resolveCanonicalOrigin } from '@nennbox/core';
+import {
+  defaultParticipantNotificationSettings,
+  participantNotificationKeys,
+  participantNotificationHtml,
+  participantNotificationVariables,
+  organizationId,
+  resolveCanonicalOrigin,
+} from '@nennbox/core';
 import type { CanonicalOrigin } from '@nennbox/core';
 import type {
   JobContext,
@@ -35,8 +42,11 @@ export const mailTemplateContracts = {
     'paymentReference',
     'portalUrl',
   ],
-  accepted: ['recipientName', 'eventName'],
-  rejected: ['recipientName', 'eventName'],
+  accepted: participantNotificationVariables,
+  refund: participantNotificationVariables,
+  'document-rejected': participantNotificationVariables,
+  'waitlist-promoted': participantNotificationVariables,
+  rejected: participantNotificationVariables,
   'status-change': [
     'recipientName',
     'eventName',
@@ -52,11 +62,12 @@ export const mailTemplateContracts = {
 export type MailTemplateKey = keyof typeof mailTemplateContracts;
 export type MailLocale = 'de' | 'en';
 export interface MailTemplate {
+  readonly enabled?: boolean;
   readonly subject: string;
   readonly text: string;
   readonly html: string;
 }
-const defaultCopy: Record<MailTemplateKey, Record<MailLocale, MailTemplate>> = {
+const defaultCopy = {
   ...participantMemoryMailCopy,
   'team-invitation': {
     de: {
@@ -120,9 +131,9 @@ const defaultCopy: Record<MailTemplateKey, Record<MailLocale, MailTemplate>> = {
   },
   accepted: {
     de: {
-      subject: 'Nennung angenommen: {{eventName}}',
-      text: 'Hallo {{recipientName}}, deine Nennung für {{eventName}} wurde angenommen.',
-      html: '<p>Hallo {{recipientName}}, deine Nennung für {{eventName}} wurde angenommen.</p>',
+      subject: 'Deine Nennung ist zugelassen: {{eventName}}',
+      text: 'Hallo {{recipientName}}, deine Nennung für {{eventName}} ist zugelassen.',
+      html: '<p>Hallo {{recipientName}}, deine Nennung für {{eventName}} ist zugelassen.</p>',
     },
     en: {
       subject: 'Entry accepted: {{eventName}}',
@@ -189,12 +200,30 @@ export function renderMailTemplate(
   values: Record<string, string>,
 ): MailTemplate {
   const allowed = new Set<string>(mailTemplateContracts[key]);
+  if ((participantNotificationKeys as readonly string[]).includes(key)) {
+    values = {
+      portalUrl: '',
+      eventName: '',
+      recipientName: '',
+      reason: '',
+      amount: '',
+      ...values,
+    };
+    for (const name of participantNotificationVariables) allowed.add(name);
+  }
   for (const part of [template.subject, template.text, template.html]) {
     for (const match of part.matchAll(/{{\s*([^{}]+?)\s*}}/g))
       if (!allowed.has(match[1]!))
         throw new Error('Unknown mail template placeholder');
   }
-  for (const name of allowed)
+  const required = new Set(
+    [
+      ...`${template.subject} ${template.text} ${template.html}`.matchAll(
+        /{{\s*([^{}]+?)\s*}}/g,
+      ),
+    ].map((match) => match[1]!),
+  );
+  for (const name of required)
     if (!(name in values)) throw new Error('Missing mail template placeholder');
   const replace = (input: string, escape: boolean) =>
     input.replace(/{{\s*([^{}]+?)\s*}}/g, (_m, name: string) => {
@@ -218,16 +247,36 @@ export function renderMailTemplate(
         : value;
     });
   return {
-    subject: replace(template.subject, false),
+    // A line break in a participant-controlled value would add a mail header.
+    subject: replace(template.subject, false)
+      .replace(/[\r\n\u2028\u2029]+/g, ' ')
+      .trim(),
     text: replace(template.text, false),
-    html: replace(template.html, true),
+    html:
+      key === 'message-campaign'
+        ? replace(template.html, true).replace(/\r?\n/g, '<br>')
+        : replace(template.html, true),
   };
 }
 export function defaultMailTemplate(
   key: MailTemplateKey,
   locale: MailLocale,
 ): MailTemplate {
-  return defaultCopy[key][locale];
+  if (
+    key !== 'payment-received' &&
+    (participantNotificationKeys as readonly string[]).includes(key)
+  ) {
+    const settings =
+      defaultParticipantNotificationSettings()[
+        key as (typeof participantNotificationKeys)[number]
+      ][locale];
+    return {
+      subject: settings.subject,
+      text: settings.text,
+      html: participantNotificationHtml(settings.text),
+    };
+  }
+  return defaultCopy[key as keyof typeof defaultCopy][locale];
 }
 
 export interface MailOutboxRecord {
@@ -301,9 +350,16 @@ export async function processMailOutboxJob(input: {
         claimed.locale,
       ),
     ]);
-    if (!config) throw new Error('Organization mail configuration unavailable');
     const template =
       override ?? defaultMailTemplate(claimed.templateKey, claimed.locale);
+    if (template.enabled === false) {
+      await deps.repository.finish(ctx, claimed.id, {
+        outcome: 'sent',
+        attempts,
+      });
+      return;
+    }
+    if (!config) throw new Error('Organization mail configuration unavailable');
     const rendered = renderMailTemplate(
       template,
       claimed.templateKey,
@@ -441,6 +497,11 @@ export function createMailOutboxTask(deps: {
       'driver-portal-link': 'linkUrl',
       'entry-received': 'portalUrl',
       'payment-received': 'portalUrl',
+      accepted: 'portalUrl',
+      rejected: 'portalUrl',
+      refund: 'portalUrl',
+      'document-rejected': 'portalUrl',
+      'waitlist-promoted': 'portalUrl',
     }[row.templateKey as string];
     if (linkVariable) {
       const variableName = linkVariable;

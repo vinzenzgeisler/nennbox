@@ -118,6 +118,10 @@ export { createTeamRepository } from './team.js';
 
 export { deriveTeamInvitationToken } from './team-token.js';
 
+export {
+  createParticipantNotificationSettingsRepository,
+  loadParticipantNotificationTemplate,
+} from './participant-notification-settings.js';
 export * from './staff-auth-schema.js';
 export { createStaffAccountRepository } from './staff-accounts.js';
 export { createStaffSessionRepository } from './staff-sessions.js';

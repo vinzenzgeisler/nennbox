@@ -28,6 +28,9 @@ export const organizations = pgTable(
     timezone: text('timezone').notNull(),
     locale: text('locale').notNull(),
     currency: text('currency').notNull().default('EUR'),
+    participantNotificationSettings: jsonb(
+      'participant_notification_settings',
+    ).$type<import('@nennbox/core').ParticipantNotificationSettings | null>(),
     registrationSettings: jsonb('registration_settings')
       .$type<{
         sharedContactEmail: 'allowed' | 'disallowed';

@@ -65,6 +65,7 @@ export async function createRegistrationGroup(args: {
       eventId: event.id,
       personId,
       contactEmail: payload.person.email.trim(),
+      language: payload.language,
       guardianName: needsGuardian ? payload.person.guardianName!.trim() : null,
       guardianEmail: needsGuardian
         ? payload.person.guardianEmail!.trim()

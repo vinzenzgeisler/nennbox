@@ -1,5 +1,5 @@
 import { staticCanonicalOrigin, generateOrgaCode } from '@nennbox/core';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { runMigrations } from 'graphile-worker';
 import {
   organizationId,
@@ -315,6 +315,16 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         idempotencyKey: `history-${suffix}`,
         variables: {},
       });
+      // This test pins the history order of its own seeded mail; status and
+      // payment mails queued by the actions above are covered elsewhere.
+      await db
+        .delete(emailOutbox)
+        .where(
+          and(
+            eq(emailOutbox.organizationId, orgId),
+            ne(emailOutbox.id, mailJobId),
+          ),
+        );
       await db
         .update(emailOutbox)
         .set({ createdAt: new Date('2030-01-01T00:00:00.000Z') })
@@ -404,6 +414,9 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         await db.delete(emailOutbox).where(eq(emailOutbox.id, mailJobId));
       }
       if (orgId) {
+        await db
+          .delete(emailOutbox)
+          .where(eq(emailOutbox.organizationId, orgId));
         await db.delete(events).where(eq(events.organizationId, orgId));
         await db.delete(organizations).where(eq(organizations.id, orgId));
       }
@@ -2372,6 +2385,9 @@ describe.skipIf(!url)('pricing and invoice isolation', () => {
           ?.status,
       ).toBe('open');
     } finally {
+      await db.execute(
+        sql`delete from email_outbox where event_id in (select id from event where slug = 'event')`,
+      );
       await db.delete(events).where(eq(events.slug, 'event'));
       await db
         .delete(organizations)

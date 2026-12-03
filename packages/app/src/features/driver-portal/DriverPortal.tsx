@@ -137,7 +137,7 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
     }
   };
   return (
-    <div className="driver-portal" style={passengerBrandStyle}>
+    <div className="driver-portal" lang="de" style={passengerBrandStyle}>
       <div className="driver-portal-hero">
         <header className="driver-portal-header">
           <Wordmark variant="on-green" />

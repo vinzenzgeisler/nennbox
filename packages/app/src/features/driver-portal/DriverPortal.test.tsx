@@ -14,6 +14,10 @@ const view: View = {
     driverName: 'Test Fahrer',
     className: 'Touring',
     status: 'accepted',
+    statusCategory: 'accepted',
+    statusLabelDe: 'Angenommen',
+    waitlistPosition: null,
+    notes: [],
     startNumber: null,
     vehicle: 'Auto',
     documents: [],
@@ -320,5 +324,75 @@ describe('driver portal payment', () => {
     await render();
     expect(text()).not.toContain('Jetzt online bezahlen');
     expect(text()).toContain('RF18 0000 0000');
+  });
+});
+
+describe('participant information', () => {
+  const portalEntry = (override: Partial<View['entries'][number]>) => {
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/redeem')
+        ? response({})
+        : response({
+            ...view,
+            entries: [{ ...view.entries[0]!, ...override }],
+          }),
+    );
+  };
+  it('shows the pinned workflow label, waitlist class and position, and safely renders driver notes', async () => {
+    portalEntry({
+      status: 'custom-wait',
+      statusCategory: 'waitlisted',
+      statusLabelDe: 'Warten auf einen Startplatz',
+      waitlistPosition: 3,
+      notes: [
+        {
+          id: 'note',
+          body: 'Bitte Lizenz mitbringen.\n<script>alert(1)</script>',
+          createdAt: '2026-12-01T10:00:00Z',
+        },
+      ],
+    });
+    await render();
+    expect(container.textContent).toContain('Warten auf einen Startplatz');
+    expect(container.textContent).toContain('Warteliste (Touring): Platz 3');
+    expect(container.textContent).toContain('Bitte Lizenz mitbringen.');
+    expect(container.textContent).not.toContain('custom-wait');
+    expect(container.querySelector('script')).toBeNull();
+  });
+  it('uses a localized category fallback and does not fabricate a missing waitlist position', async () => {
+    portalEntry({
+      status: 'custom-wait',
+      statusCategory: 'waitlisted',
+      statusLabelDe: null,
+      waitlistPosition: null,
+    });
+    await render();
+    expect(container.textContent).toContain('Warteliste');
+    expect(container.textContent).toContain('Position wird noch ermittelt');
+    expect(container.textContent).not.toContain('custom-wait');
+    expect(container.textContent).not.toContain('Hinweise vom Veranstalter');
+  });
+  it('uses the pinned category for controls even when the raw key collides with withdrawn', async () => {
+    portalEntry({
+      status: 'withdrawn',
+      statusCategory: 'accepted',
+      statusLabelDe: 'Startberechtigt',
+      waitlistPosition: 4,
+    });
+    await render();
+    expect(container.textContent).toContain('Startberechtigt');
+    expect(container.textContent).toContain('Nennung zurückziehen');
+    expect(container.textContent).not.toContain('Warteliste (');
+  });
+  it('hides editing and withdrawal for a custom withdrawn status', async () => {
+    portalEntry({
+      status: 'custom-gone',
+      statusCategory: 'withdrawn',
+      statusLabelDe: 'Abgemeldet',
+    });
+    await render();
+    expect(container.textContent).toContain('Abgemeldet');
+    expect(container.textContent).not.toContain('Nennung zurückziehen');
+    expect(container.textContent).not.toContain('Angaben korrigieren');
   });
 });

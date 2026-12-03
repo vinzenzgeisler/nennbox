@@ -10,6 +10,10 @@ export type Entry = {
   driverName: string;
   className: string;
   status: string;
+  statusCategory: string;
+  statusLabelDe: string | null;
+  waitlistPosition: number | null;
+  notes: { id: string; body: string; createdAt: string }[];
   startNumber: string | null;
   vehicle: string;
   documents: Document[];

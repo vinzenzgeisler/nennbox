@@ -33,6 +33,7 @@ import type {
   PaymentRefundRepository,
   RefundIntentRepository,
   CanonicalOrigin,
+  ParticipantNotificationSettingsRepository,
 } from '@nennbox/core';
 import type { ModuleApiDeps } from './modules.js';
 import type { RegistrationRateLimiter } from './rate-limit.js';
@@ -93,6 +94,7 @@ export interface CoreApiDeps {
   paymentRecipients: PaymentRecipientRepository;
   messages: MessageService;
   registrationSettings: RegistrationSettingsService;
+  participantNotificationSettings: ParticipantNotificationSettingsRepository;
   registrationFormConfigs: RegistrationFormConfigService;
   publicRegistrationRateLimits: RegistrationRateLimitSettings;
 }

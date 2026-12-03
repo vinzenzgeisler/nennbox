@@ -37,6 +37,8 @@
   color: var(--brand-primary-text);
   font: var(--text-registration-display);
   max-width: 18ch;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .driver-portal-intro > p {

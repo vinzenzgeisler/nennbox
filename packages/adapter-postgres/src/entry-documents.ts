@@ -1,10 +1,9 @@
+import { mapDocument, mapType } from './entry-document-mapping.js';
+import { queueEntryNotification } from './participant-notification-mail.js';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type {
   EntryDocumentsRepository,
   EntryDocumentResult,
-  EntryDocument,
-  EntryDocumentType,
-  EntryDocumentStatus,
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import { withOrganizationTransaction } from './database-service.js';
@@ -14,46 +13,7 @@ import {
   entryDocuments,
   entryDocumentAudit,
 } from './schema/documents.js';
-
 const result = <T>(value: T): EntryDocumentResult<T> => ({ ok: true, value });
-const statusOf = (value: string): EntryDocumentStatus => {
-  if (value === 'uploaded' || value === 'reviewed' || value === 'rejected')
-    return value;
-  throw new Error('Invalid persisted entry document status');
-};
-const mapDocument = (
-  row: typeof entryDocuments.$inferSelect,
-): EntryDocument => ({
-  id: row.id,
-  organizationId: row.organizationId,
-  eventId: row.eventId,
-  entryId: row.entryId,
-  typeKey: row.typeKey,
-  objectId: row.objectId,
-  fileName: row.fileName,
-  contentType: row.contentType,
-  size: row.size,
-  sha256: row.sha256,
-  status: statusOf(row.status),
-  uploadedAt: row.uploadedAt.toISOString(),
-  uploadedBy: row.uploadedBy,
-  reviewedAt: row.reviewedAt?.toISOString() ?? null,
-  reviewedBy: row.reviewedBy,
-  rejectionReason: row.rejectionReason,
-});
-
-const mapType = (
-  row: typeof eventEntryDocumentTypes.$inferSelect,
-  configured: boolean,
-): EntryDocumentType => ({
-  key: row.key,
-  eventId: row.eventId,
-  name: row.name,
-  required: row.required,
-  hint: row.hint,
-  ...(configured ? { enabled: row.enabled } : {}),
-});
-
 export function createEntryDocumentsRepository(
   db: Database,
 ): EntryDocumentsRepository {
@@ -297,6 +257,12 @@ export function createEntryDocumentsRepository(
           reason: input.reason || null,
           occurredAt: reviewedAt,
         });
+        if (input.status === 'rejected')
+          await queueEntryNotification(tx, ctx.organizationId, input.entryId, {
+            templateKey: 'document-rejected',
+            idempotencyKey: `document-rejected:${prior.id}`,
+            reason: input.reason,
+          });
         return result(mapDocument(updated));
       }),
   };
