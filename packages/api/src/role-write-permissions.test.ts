@@ -360,7 +360,8 @@ const cases: RouteCase[] = [
   route('PUT', '/admin/events/:eventId/driver-portal-fields', 'admin'),
   route('PUT', '/admin/events/:eventId/print-settings', 'admin'),
   route('POST', '/admin/events/:eventId/print-documents', 'office'),
-  route('PATCH', '/admin/events/:eventId/entries/:entryId/waiver', 'office', {
+  // Paper receipt belongs to inspection, just like the existing waiver dimension.
+  route('PATCH', '/admin/events/:eventId/entries/:entryId/waiver', 'inspect', {
     received: true,
   }),
   // CSV remains read-authorized; printed documents require the office print permission.
