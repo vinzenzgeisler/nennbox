@@ -88,7 +88,9 @@ export function DriverPortalReady({
               <div className="driver-portal-entry-heading">
                 <h2 id={`entry-title-${entry.id}`}>{entry.driverName}</h2>
                 <span className="driver-portal-status">
-                  {statusLabels[entry.status] ?? entry.status}
+                  {entry.statusLabelDe ||
+                    statusLabels[entry.statusCategory] ||
+                    'In Prüfung'}
                 </span>
               </div>
               <p>
@@ -98,6 +100,26 @@ export function DriverPortalReady({
                 <strong>Startnummer:</strong>{' '}
                 {entry.startNumber ?? 'Noch nicht vergeben'}
               </p>
+              {entry.statusCategory === 'waitlisted' && (
+                <p>
+                  <strong>Warteliste ({entry.className}):</strong>{' '}
+                  {entry.waitlistPosition != null
+                    ? `Platz ${entry.waitlistPosition}`
+                    : 'Position wird noch ermittelt'}
+                </p>
+              )}
+              {entry.notes.length > 0 && (
+                <section aria-label="Hinweise vom Veranstalter">
+                  <h3>Hinweise vom Veranstalter</h3>
+                  <ul className="driver-portal-messages">
+                    {entry.notes.map((note) => (
+                      <li key={note.id}>
+                        <p>{note.body}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               <h3>Unterlagen</h3>
               {entry.documents.length ? (
                 <ul className="driver-portal-docs">
@@ -115,7 +137,7 @@ export function DriverPortalReady({
                                 : 'Hochgeladen – wird geprüft'}
                         </span>
                       </div>
-                      {entry.status !== 'withdrawn' && (
+                      {entry.statusCategory !== 'withdrawn' && (
                         <FileUpload
                           label={
                             doc.status === 'missing' ||
@@ -141,7 +163,7 @@ export function DriverPortalReady({
                 </p>
               )}
               {view.editableFields.length > 0 &&
-                entry.status !== 'withdrawn' && (
+                entry.statusCategory !== 'withdrawn' && (
                   <CorrectionForm
                     entry={entry}
                     fields={view.editableFields}
@@ -164,7 +186,7 @@ export function DriverPortalReady({
                     }}
                   />
                 )}
-              {entry.status !== 'withdrawn' && (
+              {entry.statusCategory !== 'withdrawn' && (
                 <Button variant="text" onClick={() => setWithdrawId(entry.id)}>
                   Nennung zurückziehen
                 </Button>

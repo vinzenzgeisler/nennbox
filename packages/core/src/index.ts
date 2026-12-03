@@ -60,3 +60,7 @@ export * from './team.js';
 export * from './team-email.js';
 
 export * from './participant-memory.js';
+
+export * from './participant-notifications.js';
+
+export { participantStatusEvent } from './participant-notification-event.js';

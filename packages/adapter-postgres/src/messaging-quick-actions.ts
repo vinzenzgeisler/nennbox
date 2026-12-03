@@ -63,8 +63,8 @@ export function createMessageQuickActions(
               ...selected,
               emailVerified: false as const,
             },
-            subject: 'Verify your email address',
-            text: 'Follow the verification link to confirm your email address.',
+            subject: 'Bitte bestätige deine E-Mail-Adresse',
+            text: 'Bitte bestätige deine E-Mail-Adresse über deinen persönlichen Bestätigungslink.',
             attachments: [],
           }
         : {
@@ -73,8 +73,8 @@ export function createMessageQuickActions(
               ...selected,
               payment: 'open' as const,
             },
-            subject: 'Payment reminder for {{eventName}}',
-            text: 'This is a reminder that a payment for {{eventName}} is still open. Please review your payment details.',
+            subject: 'Zahlungserinnerung für {{eventName}}',
+            text: 'Für {{eventName}} ist noch eine Zahlung offen. Bitte prüfe deine Zahlungsdaten unter „Meine Nennung“.',
             attachments: [],
           };
     return send(

@@ -34,6 +34,7 @@ import {
   createPublicRegistrationService,
   createRegistrationFormConfigRepository,
   createRegistrationSettingsRepository,
+  createParticipantNotificationSettingsRepository,
   createStartNumberService,
   createWorkbasketRepository,
   createTimingRepository,
@@ -185,6 +186,8 @@ export function createProductApi(options: ProductApiOptions): Hono {
     ...(objectStorage ? { objectStorage } : {}),
     classes: createEventClassRepository(db),
     registrationSettings: createRegistrationSettingsRepository(db),
+    participantNotificationSettings:
+      createParticipantNotificationSettingsRepository(db),
     startNumbers: createStartNumberService(db),
     workbasket: createWorkbasketRepository(db),
     registrationFormConfigs: createRegistrationFormConfigRepository(db),

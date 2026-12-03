@@ -117,3 +117,8 @@ export { deriveParticipantMemoryToken } from './participant-memory-token.js';
 export { createTeamRepository } from './team.js';
 
 export { deriveTeamInvitationToken } from './team-token.js';
+
+export {
+  createParticipantNotificationSettingsRepository,
+  loadParticipantNotificationTemplate,
+} from './participant-notification-settings.js';

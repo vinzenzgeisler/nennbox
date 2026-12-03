@@ -414,6 +414,13 @@
       "when": 1796200000000,
       "tag": "0058_waitlist_start_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796300000000,
+      "tag": "0059_participant_notification_settings",
+      "breakpoints": true
     }
   ]
 }

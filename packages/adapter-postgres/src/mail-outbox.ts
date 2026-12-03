@@ -1,18 +1,13 @@
 import type { Database } from './database.js';
+import { loadOutboxMailTemplate } from './mail-templates.js';
 import { transitionMessageRecipient } from '@nennbox/core';
 
-import { sql } from 'drizzle-orm';
-
-import { eq, and, or, lt, lte } from 'drizzle-orm';
+import { eq, and, or, lt, lte, sql } from 'drizzle-orm';
 
 import { organizations } from './schema/organization.js';
 import { messageCampaignRecipients } from './messaging-schema.js';
 
-import {
-  emailOutbox,
-  emailTemplateVersions,
-  emailDeliveries,
-} from './mail-schema.js';
+import { emailOutbox, emailDeliveries } from './mail-schema.js';
 
 export type MailOutboxExecutor = Pick<
   Database,
@@ -98,8 +93,6 @@ export function createMailOutboxRepository(
       | 'verification'
       | 'registration-resume'
       | 'entry-received'
-      | 'accepted'
-      | 'rejected'
       | 'status-change'
       | 'message-campaign'
       | 'passenger-link'
@@ -107,7 +100,7 @@ export function createMailOutboxRepository(
       | 'participant-memory-link'
       | 'participant-memory-delete'
       | 'driver-portal-link'
-      | 'payment-received',
+      | import('@nennbox/core').ParticipantNotificationKey,
     templateVersion: row.templateVersion,
     locale: row.locale as 'de' | 'en',
     recipient: row.recipient,
@@ -180,25 +173,13 @@ export function createMailOutboxRepository(
       version: number,
       locale: string,
     ) => {
-      const [row] = await db
-        .select({
-          subject: emailTemplateVersions.subject,
-          text: emailTemplateVersions.textBody,
-          html: emailTemplateVersions.htmlBody,
-        })
-        .from(emailTemplateVersions)
-        .where(
-          and(
-            eq(emailTemplateVersions.organizationId, ctx.organizationId),
-            eq(emailTemplateVersions.templateKey, key),
-            eq(emailTemplateVersions.version, version),
-            eq(emailTemplateVersions.locale, locale),
-          ),
-        )
-        .limit(1);
-      return row
-        ? { subject: row.subject, text: row.text, html: row.html }
-        : null;
+      return loadOutboxMailTemplate(
+        db,
+        ctx.organizationId,
+        key,
+        version,
+        locale,
+      );
     },
     organizationMailConfig: async (ctx: { organizationId: string }) => {
       const [row] = await db

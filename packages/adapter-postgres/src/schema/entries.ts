@@ -90,6 +90,7 @@ export const registrationGroups = pgTable(
     eventId: uuid('event_id').notNull(),
     personId: uuid('person_id').notNull(),
     contactEmail: text('contact_email'),
+    language: text('language'),
     guardianName: text('guardian_name'),
     guardianEmail: text('guardian_email'),
     phone: text('phone'),

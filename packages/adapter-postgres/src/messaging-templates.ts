@@ -6,16 +6,24 @@ import type {
 } from '@nennbox/core';
 import { renderMessageTemplate, validateMessageTemplate } from '@nennbox/core';
 import type { Database } from './database.js';
-import { events } from './schema/organization.js';
+import { events, organizations } from './schema/organization.js';
 import { messageTemplates } from './messaging-schema.js';
 import { resolveMessageRecipients } from './messaging-recipients.js';
 
-const DEFAULT_MESSAGE_TEMPLATE = Object.freeze({
-  name: 'General update',
-  subject: 'An update about {{eventName}}',
-  textBody:
-    'Hello {{firstName}},\n\nWe have an update to share about {{eventName}}.\n\nBest regards,\nThe event team',
-});
+const DEFAULT_MESSAGE_TEMPLATES = [
+  {
+    name: 'Allgemeine Mitteilung',
+    subject: 'Neuigkeiten zu {{eventName}}',
+    textBody:
+      'Hallo {{firstName}},\n\nwir haben Neuigkeiten zu {{eventName}}.\n\nViele Grüße\nDas Veranstaltungsteam',
+  },
+  {
+    name: 'General update',
+    subject: 'An update about {{eventName}}',
+    textBody:
+      'Hello {{firstName}},\n\nWe have an update to share about {{eventName}}.\n\nBest regards,\nThe event team',
+  },
+];
 
 export function createMessageTemplateRepository(db: Database) {
   return {
@@ -37,8 +45,9 @@ export function createMessageTemplateRepository(db: Database) {
     },
     listTemplates: async (ctx: RequestContext, eventId: string) => {
       const [event] = await db
-        .select({ id: events.id })
+        .select({ id: events.id, locale: organizations.locale })
         .from(events)
+        .innerJoin(organizations, eq(organizations.id, events.organizationId))
         .where(
           and(
             eq(events.organizationId, ctx.organizationId),
@@ -59,14 +68,21 @@ export function createMessageTemplateRepository(db: Database) {
         .from(messageTemplates)
         .where(templateScope)
         .orderBy(messageTemplates.name);
-      if (existing.length) return existing;
+      const standard =
+        DEFAULT_MESSAGE_TEMPLATES[event.locale === 'en' ? 1 : 0]!;
+      const missing = existing.some((row) => row.name === standard.name)
+        ? []
+        : [standard];
+      if (!missing.length) return existing;
       await db
         .insert(messageTemplates)
-        .values({
-          organizationId: ctx.organizationId,
-          eventId,
-          ...DEFAULT_MESSAGE_TEMPLATE,
-        })
+        .values(
+          missing.map((template) => ({
+            organizationId: ctx.organizationId,
+            eventId,
+            ...template,
+          })),
+        )
         .onConflictDoNothing();
       return db
         .select()

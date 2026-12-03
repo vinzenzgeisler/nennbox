@@ -1,3 +1,4 @@
+import { ParticipantNotificationSettings } from '../participant-notifications/ParticipantNotificationSettings.js';
 import { useState, type ReactNode } from 'react';
 import { AppSettingsLayout, AppSettingsNav } from '@nennbox/ui';
 import { TeamView } from './TeamView.js';
@@ -10,13 +11,20 @@ export function AccountSettings({ children }: { children: ReactNode }) {
           items={[
             { id: 'registration', label: 'Nennung und Unterlagen' },
             { id: 'team', label: 'Team' },
+            { id: 'notifications', label: 'Status-E-Mails' },
           ]}
           activeId={section}
           onSelect={setSection}
         />
       }
     >
-      {section === 'team' ? <TeamView /> : children}
+      {section === 'team' ? (
+        <TeamView />
+      ) : section === 'notifications' ? (
+        <ParticipantNotificationSettings />
+      ) : (
+        children
+      )}
     </AppSettingsLayout>
   );
 }

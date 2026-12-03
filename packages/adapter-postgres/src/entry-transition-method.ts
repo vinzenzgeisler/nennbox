@@ -1,15 +1,17 @@
-import { people, registrationGroups, entries } from './schema/entries.js';
+import { entries } from './schema/entries.js';
 import { entryAuditEvents } from './schema/entry-audit.js';
-import { eq, and, desc } from 'drizzle-orm';
-import { entryNotes } from './schema/entry-admin.js';
+import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { organizations, events } from './schema/organization.js';
-import { enqueueMailOutbox } from './mail-outbox.js';
+import { queueEntryNotification } from './participant-notification-mail.js';
 import { projectEntryRows } from './entry-projection.js';
 import type { Database } from './database.js';
 import type { EntryRepository } from '@nennbox/core';
 import { attachAdminEntryDetails } from './entry-admin-details.js';
-import { releasesPlace } from '@nennbox/core';
+import {
+  releasesPlace,
+  participantStatusEvent,
+  type EntryWorkflowCategory,
+} from '@nennbox/core';
 import { offerWaitlistSeat } from './waitlist-offer.js';
 import { seatOrWaitlistReactivated } from './entry-reactivation.js';
 import {
@@ -91,18 +93,21 @@ export function createEntryTransitionMethod(
             .returning();
           if (!updatedRow) return null;
           let row = updatedRow;
-          await tx.insert(entryAuditEvents).values({
-            organizationId: ctx.organizationId,
-            entryId: id,
-            transition,
-            fromStatus,
-            toStatus,
-            actor,
-            reason,
-            workflowRevisionId:
-              workflow?.workflowRevisionId ?? row.workflowRevisionId!,
-            ...(workflow ? { statusCategory: workflow.statusCategory } : {}),
-          });
+          const [audit] = await tx
+            .insert(entryAuditEvents)
+            .values({
+              organizationId: ctx.organizationId,
+              entryId: id,
+              transition,
+              fromStatus,
+              toStatus,
+              actor,
+              reason,
+              workflowRevisionId:
+                workflow?.workflowRevisionId ?? row.workflowRevisionId!,
+              ...(workflow ? { statusCategory: workflow.statusCategory } : {}),
+            })
+            .returning({ id: entryAuditEvents.id });
           // Reactivation: a released place is taken again, or the class is full.
           let redirectedToWaitlist = false;
           if (
@@ -148,93 +153,19 @@ export function createEntryTransitionMethod(
           }
           if (transition === 'acceptance')
             await invalidateReactivatedRefunds(tx, ctx.organizationId, id);
-          // The target's notification would announce a status the entry no longer has.
-          if (
-            transition === 'acceptance' &&
-            workflow?.notification &&
-            !redirectedToWaitlist
-          ) {
-            const [recipient] = await tx
-              .select({
-                email: sql<
-                  string | null
-                >`coalesce(${registrationGroups.contactEmail}, ${people.email})`,
-                recipientName: sql<string>`concat_ws(' ', ${people.firstName}, ${people.lastName})`,
-                eventName: events.name,
-                orgaCode: entries.orgaCode,
-                locale: organizations.locale,
-              })
-              .from(entries)
-              .innerJoin(
-                events,
-                and(
-                  eq(events.id, entries.eventId),
-                  eq(events.organizationId, entries.organizationId),
-                ),
-              )
-              .innerJoin(
-                organizations,
-                eq(organizations.id, entries.organizationId),
-              )
-              .innerJoin(
-                people,
-                and(
-                  eq(people.id, entries.driverPersonId),
-                  eq(people.organizationId, entries.organizationId),
-                ),
-              )
-              .innerJoin(
-                registrationGroups,
-                and(
-                  eq(registrationGroups.id, entries.registrationGroupId),
-                  eq(registrationGroups.organizationId, entries.organizationId),
-                ),
-              )
-              .where(
-                and(
-                  eq(entries.organizationId, ctx.organizationId),
-                  eq(entries.id, id),
-                ),
-              )
-              .limit(1);
-            if (recipient?.email) {
-              const [driverNote] = await tx
-                .select({ body: entryNotes.body })
-                .from(entryNotes)
-                .where(
-                  and(
-                    eq(entryNotes.organizationId, ctx.organizationId),
-                    eq(entryNotes.entryId, id),
-                    eq(entryNotes.visibility, 'driver'),
-                  ),
-                )
-                .orderBy(desc(entryNotes.createdAt))
-                .limit(1);
-              await enqueueMailOutbox(
-                db,
-                ctx.organizationId,
-                {
-                  eventId: row.eventId,
-                  registrationGroupId: row.registrationGroupId,
-                  templateKey: 'status-change',
-                  templateVersion: 1,
-                  locale: recipient.locale === 'en' ? 'en' : 'de',
-                  recipient: recipient.email,
-                  idempotencyKey: `entry-status:${id}:${workflow.workflowRevisionId}:${fromStatus}:${toStatus}`,
-                  correlationId: ctx.correlationId,
-                  variables: {
-                    recipientName: recipient.recipientName,
-                    eventName: recipient.eventName,
-                    orgaCode: recipient.orgaCode,
-                    statusKey: workflow.notification.statusKey,
-                    statusLabelDe: workflow.notification.statusLabelDe,
-                    statusLabelEn: workflow.notification.statusLabelEn,
-                    driverNote: driverNote?.body ?? '',
-                  },
-                },
-                tx,
-              );
-            }
+          // Category semantics remain stable when clubs rename their workflow statuses.
+          if (transition === 'acceptance' && !redirectedToWaitlist) {
+            const category = row.acceptanceCategory;
+            const templateKey = participantStatusEvent(
+              previous?.category as EntryWorkflowCategory | null,
+              category as EntryWorkflowCategory | null,
+            );
+            if (templateKey && previous?.category !== category)
+              await queueEntryNotification(tx, ctx.organizationId, id, {
+                templateKey,
+                // The audit UUID distinguishes a genuine repeated transition from a retry.
+                idempotencyKey: `entry-status:${audit!.id}`,
+              });
           }
           // Return the same read model as entry detail, including the audit just written.
           const projected = await projectEntryRows(tx, ctx, [row]);

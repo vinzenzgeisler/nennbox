@@ -66,7 +66,7 @@ export function registerMessageRoutes(context: ApiRoutesContext): void {
       : c.json({ error: 'Not found' }, 404);
   });
   app.post('/admin/events/:eventId/messages/templates', async (c) => {
-    const access = await requireMember(c.req.raw, 'event:write');
+    const access = await requireMember(c.req.raw, 'role:admin');
     if (!access.ok) return c.json({ error: access.error }, access.status);
     const member = access.context;
     const eventId = z.string().uuid().safeParse(c.req.param('eventId'));

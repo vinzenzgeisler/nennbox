@@ -1,3 +1,4 @@
+import { queueInvoiceNotification } from './participant-notification-mail.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PaymentRefundRepository } from '@nennbox/core';
 import { paymentRefundReservations } from './schema/provider-payments.js';
@@ -229,6 +230,16 @@ export function createPaymentRefundRepository(
             input.reservationKey,
             input.providerRefundId,
           );
+        await queueInvoiceNotification(
+          tx,
+          ctx.organizationId,
+          input.invoiceId,
+          {
+            templateKey: 'refund',
+            idempotencyKey: `refund:${payment!.id}`,
+            amountCents: input.amountCents,
+          },
+        );
         return 'recorded';
       }),
   };

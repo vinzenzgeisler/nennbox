@@ -10,6 +10,7 @@ import { installModules } from './modules.js';
 import { registerEntriesRoutes } from './routes/entries.js';
 import { registerEventsRoutes } from './routes/events.js';
 import { registerMessageRoutes } from './routes/messages.js';
+import { registerParticipantNotificationSettingsRoutes } from './routes/participant-notification-settings.js';
 import { registerOrganizationRoutes } from './routes/organization.js';
 import {
   registerPassengerAdminRoutes,
@@ -97,6 +98,7 @@ export function createApp(deps: ApiDeps) {
   registerRuntimeBootstrapRoute(routes);
   app.get('/auth/config', (c) => c.json({ oidc: deps.oidcClient ?? null }));
   registerOrganizationRoutes(routes);
+  registerParticipantNotificationSettingsRoutes(routes);
   registerTeamRoutes(routes);
   registerParticipantMemoryAdminRoutes(routes);
   registerEventsRoutes(routes);
