@@ -1,4 +1,4 @@
-import { LiveOnboarding } from '../onboarding/LiveOnboarding.js';
+import { useEventOnboarding } from './useEventOnboarding.js';
 import { AccountSettings } from '../team/AccountSettings.js';
 import { SessionPermissions } from './SessionPermissions.js';
 import {
@@ -34,10 +34,6 @@ export function AdminApplication() {
   const previewViewport = useWorkspacePreview();
   const identity = useAdminIdentity();
   const [eventsLoaded, setEventsLoaded] = useState(false);
-  const [onboarding, setOnboarding] = useState<{ templateId: string } | null>(
-    null,
-  );
-  const [created, setCreated] = useState(false);
   const [events, setEvents] = useState<ShellEvent[]>([]);
   const [entryCount, setEntryCount] = useState(0);
   const [entriesTarget, setEntriesTarget] = useState<{
@@ -160,33 +156,21 @@ export function AdminApplication() {
       }
     />
   ) : undefined;
-  const eventCreated = (
-    event: import('../event-setup/eventSetupApi.js').SetupEvent,
-  ) => {
-    upsertEvent(event);
-    changeEvent(event.id);
-    setCreated(true);
-    setOnboarding(null);
-  };
-  if (
-    identity?.permissions?.includes('role:admin') &&
-    (onboarding || (eventsLoaded && events.length === 0))
-  ) {
-    return (
-      <LiveOnboarding
-        templateId={onboarding?.templateId ?? ''}
-        onCreated={eventCreated}
-        {...(events.length ? { onCancel: () => setOnboarding(null) } : {})}
-      />
-    );
-  }
+  const onboarding = useEventOnboarding({
+    admin: identity?.permissions?.includes('role:admin') ?? false,
+    eventsLoaded,
+    events,
+    selectedEvent,
+    upsertEvent,
+    changeEvent,
+  });
+  if (onboarding.wizard) return onboarding.wizard;
   return (
     <SessionPermissions.Provider value={identity?.permissions ?? []}>
       <AppShell
-        initialView={created ? 'setup' : 'entries'}
-        onNewEvent={() =>
-          setOnboarding({ templateId: selectedEvent || events[0]?.id || '' })
-        }
+        initialView={onboarding.created ? 'setup' : 'entries'}
+        onNewEvent={onboarding.start}
+
         permissions={identity?.permissions ?? []}
         canManageModules={identity?.canManageModules ?? false}
         events={events}
@@ -286,8 +270,8 @@ export function AdminApplication() {
               key={view}
               initialView={view === 'workflow' ? 'workflow' : 'event'}
               eventId={selectedEvent}
-              onNewEvent={() => setOnboarding({ templateId: selectedEvent })}
-              onCreated={eventCreated}
+              onNewEvent={onboarding.start}
+              onCreated={onboarding.eventCreated}
             />
           ) : view === 'modules' && identity?.canManageModules ? (
             <AdminModules />
