@@ -91,3 +91,11 @@
     margin-top: 0;
   }
 }
+@media (width <= 760px) {
+  .nb-reg-actions > .nb-reg-btn.is-primary {
+    min-width: 0;
+    height: auto;
+    padding-block: 10px;
+    white-space: normal;
+  }
+}
