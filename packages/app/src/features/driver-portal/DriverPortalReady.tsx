@@ -13,7 +13,7 @@ const labels: Record<string, string> = {
 };
 const statusLabels: Record<string, string> = {
   pending: 'In Prüfung',
-  accepted: 'Angenommen',
+  accepted: 'Zugelassen',
   rejected: 'Abgelehnt',
   waitlisted: 'Warteliste',
   withdrawn: 'Zurückgezogen',
@@ -198,6 +198,12 @@ export function DriverPortalReady({
           {view.payment && (
             <DriverPortalPayment
               payment={view.payment}
+              waitlisted={
+                view.entries.length > 0 &&
+                view.entries.every(
+                  (entry) => entry.statusCategory === 'waitlisted',
+                )
+              }
               working={working}
               pay={pay}
               checkoutOpen={checkoutOpen}
