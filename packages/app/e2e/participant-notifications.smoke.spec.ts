@@ -237,6 +237,13 @@ test('status mail links to the real portal; driver notes and class waitlist posi
   expect(statusMail.Text).toContain('Fiona');
   expect(statusMail.Text).not.toContain(privateNote);
   expect(statusMail.Text).not.toMatch(/{{[^}]+}}/);
+  expect(statusMail.Text).toMatch(
+    /Zu deiner Nennung: https?:\/\/\S+\/my-entry/,
+  );
+  expect(statusMail.Text).not.toMatch(/Zugangslink|auf Anfrage/);
+  expect(statusMail.HTML).toMatch(
+    /<a href="[^"]+\/my-entry"[^>]*>Zu deiner Nennung<\/a>/,
+  );
   const portalPath = `/events/${slug}/my-entry`;
   const portalLink = absoluteLink(statusMail, portalPath);
   expect(new URL(portalLink).hash).toBe(''); // Public request page, never a reusable bearer token.
@@ -315,6 +322,17 @@ test('status mail links to the real portal; driver notes and class waitlist posi
       'Warteliste (Historische Fahrzeuge):',
     );
     await expect(waitingEntry).toContainText('Platz 1');
+    // No claim while waiting: no "Bezahlt 0,00 €", no payment reference.
+    const payment = driver.locator('section', {
+      has: driver.getByRole('heading', { name: 'Keine Zahlung fällig' }),
+    });
+    await expect(payment).toContainText(
+      'Keine Zahlung fällig, solange du auf der Warteliste stehst',
+    );
+    await expect(driver.getByText('Verwendungszweck')).toHaveCount(0);
+    await expect(driver.getByRole('heading', { name: 'Bezahlt' })).toHaveCount(
+      0,
+    );
     await expect(
       waitingEntry.getByText(waitingNote, { exact: true }),
     ).toBeVisible();
