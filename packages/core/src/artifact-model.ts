@@ -33,6 +33,8 @@ export interface EntryExportFilters {
   readonly missingDocuments?: true;
   readonly waiverReceived?: boolean;
   readonly entryId?: string;
+  readonly entryIds?: readonly string[];
+  readonly acceptedOnly?: boolean;
 }
 
 export interface EntryExportRepository {

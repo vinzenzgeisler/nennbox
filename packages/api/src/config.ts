@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { resolveStripeSecretFiles } from '@nennbox/adapter-stripe';
 import { mailConfigSchema, validateMailConfig } from '@nennbox/contracts';
 import { compileTrustedProxyList } from './rate-limit.js';
-import { parseDeploymentMode } from '@nennbox/core';
+import { isSecureStaffOrigin, parseDeploymentMode } from '@nennbox/core';
 import { healthResponseSchema } from '@nennbox/contracts';
 
 export function health(version: string) {
@@ -16,6 +16,16 @@ export function deploymentModeFromConfig(configured: string) {
 const configSchema = z.object({
   DEPLOYMENT_MODE: z.literal('community'),
   DATABASE_URL: z.string().url(),
+  STAFF_EMAIL_CODE_ENABLED: z.enum(['true', 'false']).default('false'),
+  /** First-administrator proof; 32–200 URL-safe characters, matching SetupPage. Generated at start when unset. */
+  SETUP_TOKEN: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{32,200}$/)
+    .optional(),
+  STAFF_EMAIL_CODE_KEY: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/i)
+    .optional(),
   COMMUNITY_ORGANIZATION_SLUG: z.string().min(1),
   COMMUNITY_ORGANIZATION_NAME: z.string().min(1),
   COMMUNITY_ORGANIZATION_TIMEZONE: z.string().refine((value) => {
@@ -123,6 +133,15 @@ export function loadConfig(rawEnv: NodeJS.ProcessEnv) {
     throw new Error(`Invalid configuration variables: ${names.join(', ')}`);
   }
   const mailConfig = validateMailConfig(env);
+  if (
+    parsed.data.STAFF_EMAIL_CODE_ENABLED === 'true' &&
+    (!parsed.data.STAFF_EMAIL_CODE_KEY ||
+      parsed.data.MAIL_PROVIDER !== 'smtp' ||
+      !isSecureStaffOrigin(parsed.data.CANONICAL_BASE_URL ?? ''))
+  )
+    throw new Error(
+      'Staff email-code requires SMTP, HTTPS canonical origin and STAFF_EMAIL_CODE_KEY',
+    );
   if (parsed.data.OIDC_PROVIDER === 'oidc') {
     const d = parsed.data;
     if (

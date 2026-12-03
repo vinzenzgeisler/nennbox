@@ -70,14 +70,21 @@ test('bulk filters, all entries, single PDFs, settings, receipt and download', a
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible({
     timeout: 30_000,
   });
-  const bulk = page
+  const bulkTrigger = page
     .getByRole('region', { name: 'Ausdrucke', exact: true })
     .first();
+  await bulkTrigger
+    .getByRole('button', { name: 'Drucken', exact: true })
+    .click();
+  const bulk = page.getByRole('dialog', { name: 'Drucken', exact: true });
   const single = page
     .getByRole('region', { name: 'Ausdrucke', exact: true })
     .nth(1);
   await bulk
-    .getByRole('button', { name: 'PDF erstellen', exact: true })
+    .getByRole('combobox', { name: 'Druckumfang' })
+    .selectOption('filtered');
+  await bulk
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();
   await expect(
     bulk.getByRole('button', { name: 'Haftverzicht herunterladen' }),
@@ -91,25 +98,30 @@ test('bulk filters, all entries, single PDFs, settings, receipt and download', a
     .getByRole('button', { name: 'Haftverzicht herunterladen' })
     .click();
   expect((await download).suggestedFilename()).toContain('haftverzicht');
-  await bulk.getByRole('combobox', { name: 'Druckumfang' }).selectOption('all');
+  await bulk
+    .getByRole('combobox', { name: 'Druckumfang' })
+    .selectOption('accepted');
   await bulk
     .getByRole('combobox', { name: 'Dokument', exact: true })
     .selectOption('stamp_card_pdf');
   await bulk
-    .getByRole('button', { name: 'PDF erstellen', exact: true })
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();
   await expect(
     bulk.getByRole('button', { name: 'Stempelkarten herunterladen' }),
   ).toBeVisible();
-  expect(requests[1]).toEqual({ kind: 'stamp_card_pdf', filters: {} });
-  await single
-    .getByRole('button', { name: 'PDF erstellen', exact: true })
+  expect(requests[1]).toEqual({ kind: 'stamp_card_pdf', acceptedOnly: true });
+  await bulk.getByRole('button', { name: 'Schließen', exact: true }).click();
+  await single.getByRole('button', { name: 'Drucken', exact: true }).click();
+  await bulk
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();
   await expect(
-    single.getByRole('button', { name: 'Haftverzicht herunterladen' }),
+    bulk.getByRole('button', { name: 'Haftverzicht herunterladen' }),
   ).toBeVisible();
   expect(requests[2]).toEqual({ kind: 'waiver_pdf', entryId });
-  await bulk
+  await bulk.getByRole('button', { name: 'Schließen', exact: true }).click();
+  await bulkTrigger
     .getByRole('button', { name: 'Druckeinstellungen', exact: true })
     .click();
   const dialog = page.getByRole('dialog', { name: 'Druckeinstellungen' });
@@ -135,17 +147,28 @@ test('bulk filters, all entries, single PDFs, settings, receipt and download', a
   await page
     .getByRole('combobox', { name: 'Haftverzicht', exact: true })
     .selectOption('false');
+  await bulkTrigger
+    .getByRole('button', { name: 'Drucken', exact: true })
+    .click();
   await bulk
     .getByRole('combobox', { name: 'Druckumfang' })
     .selectOption('filtered');
   await bulk
-    .getByRole('button', { name: 'PDF erstellen', exact: true })
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();
   await expect.poll(() => requests.length).toBe(4);
   expect(requests[3]?.filters).toEqual({
     search: 'Thomas Berger',
     waiverReceived: false,
   });
+  await bulk
+    .getByRole('combobox', { name: 'Druckumfang' })
+    .selectOption('selection');
+  await bulk
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
+    .click();
+  await expect.poll(() => requests.length).toBe(5);
+  expect(requests[4]).toEqual({ kind: 'stamp_card_pdf', entryIds: [entryId] });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(bulk).toBeVisible();
@@ -168,9 +191,7 @@ test('read-only users see receipt status without print or editing actions', asyn
   await expect(
     page.getByText('Haftverzicht: Ausstehend', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'PDF erstellen' })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole('button', { name: 'Erzeugen' })).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Druckeinstellungen' }),
   ).toHaveCount(0);
@@ -198,17 +219,21 @@ test('uncertain queue retries reuse the key and polling failures stay recoverabl
     return route.fulfill({ status: 404 });
   });
   await page.goto(fixture);
-  const bulk = page
+  const bulkTrigger = page
     .getByRole('region', { name: 'Ausdrucke', exact: true })
     .first();
+  await bulkTrigger
+    .getByRole('button', { name: 'Drucken', exact: true })
+    .click();
+  const bulk = page.getByRole('dialog', { name: 'Drucken', exact: true });
   await bulk
-    .getByRole('button', { name: 'PDF erstellen', exact: true })
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();
   await expect(bulk.getByRole('alert')).toContainText(
     'PDF konnte nicht gestartet werden',
   );
   await bulk
-    .getByRole('button', { name: 'PDF erstellen', exact: true })
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();
   expect(keys[1]).toBe(keys[0]);
   await expect(

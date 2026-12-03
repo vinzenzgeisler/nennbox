@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { Button } from '@nennbox/ui';
 import {
   getAdminIdentity,
+  getEmailCodeAuth,
   restoreInvitationSession,
   redeemInvitation,
   signIn,
   signOut,
 } from '../../auth.js';
+import { SessionInvitation } from './SessionInvitation.js';
 import {
   clearInvitation,
   markInvitationLogin,
@@ -16,6 +18,7 @@ import {
 /** Temporary acceptance flow, intentionally outside the administration shell. */
 export function InvitationAcceptance() {
   const [token] = useState(readInvitationToken);
+  const builtIn = getEmailCodeAuth() !== null;
   const [session, setSession] = useState<
     'loading' | 'ready' | 'signed-out' | 'disabled' | 'error'
   >('loading');
@@ -23,11 +26,11 @@ export function InvitationAcceptance() {
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (!token) return;
+    if (!token || builtIn) return;
     let active = true;
     void restoreInvitationSession()
       .then((result) => {
-        if (active) setSession(result);
+        if (active) setSession(result === 'no-access' ? 'ready' : result);
       })
       .catch(() => {
         if (active) setSession('error');
@@ -35,7 +38,7 @@ export function InvitationAcceptance() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, builtIn]);
   async function accept() {
     if (!token || busy) return;
     setBusy(true);
@@ -54,6 +57,7 @@ export function InvitationAcceptance() {
       setBusy(false);
     }
   }
+  if (builtIn) return <SessionInvitation token={token} />;
   return (
     <main className="shell">
       <p className="eyebrow">NENNBOX · Vorläufige Einladungsseite</p>

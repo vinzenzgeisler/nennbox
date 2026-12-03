@@ -1176,6 +1176,46 @@
           "name": "caches unchanged reads; recomputes only affected events; isolates reads, writes and shared identities"
         }
       ]
+    },
+    {
+      "id": "staff-account",
+      "kind": "table",
+      "tenantKey": "deployment-global authentication identity; no tenant role or business data",
+      "isolation": "Prepared, not migrated/activated. Trusted verified-email creation never upserts disabled identities; account lock serializes disable with every session write. Membership authorization remains organization-scoped.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/staff-auth.integration.test.ts",
+          "name": "does not upsert a disabled account through verified email creation"
+        }
+      ]
+    },
+    {
+      "id": "staff-session",
+      "kind": "table",
+      "tenantKey": "deployment-global account_id; not an organization grant",
+      "isolation": "Prepared, not migrated/activated. Hash-only tokens; active account and session locked in account-first order; revocation and disable serialize; device mutations qualify account ownership. Authentication grants no permissions.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/staff-auth.integration.test.ts",
+          "name": "qualifies rotation/revocation by account, including foreign session IDs"
+        }
+      ]
+    },
+    {
+      "id": "staff-email-code-mail-intent",
+      "kind": "job-payload",
+      "tenantKey": "deployment-global email ownership proof; not an organization grant",
+      "isolation": "Prepared port only, no active mail job. Atomic challenge/budget/account/outbox contract; sealed code is bound to normalized email and challenge ID, no plaintext proof in persistence. Future deployment-global outbox must not invent an organization context.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/staff-email-code-crypto.test.ts",
+          "name": "binds ciphertext to email, challenge and deployment key and rejects tampering or malformed envelopes"
+        },
+        {
+          "file": "packages/core/src/auth-email-code.test.ts",
+          "name": "rolls back challenge, budgets, outbox and audit when mail enqueue fails"
+        }
+      ]
     }
   ]
 }

@@ -120,3 +120,24 @@ export { deriveTeamInvitationToken } from './team-token.js';
 
 export { createPrintDocumentRepository } from './print-documents.js';
 export * from './schema/print-documents.js';
+export {
+  createParticipantNotificationSettingsRepository,
+  loadParticipantNotificationTemplate,
+} from './participant-notification-settings.js';
+export * from './staff-auth-schema.js';
+export { createStaffAccountRepository } from './staff-accounts.js';
+export { createStaffSessionRepository } from './staff-sessions.js';
+
+export { createStaffEmailCodeCrypto } from './staff-email-code-crypto.js';
+export * from './staff-email-code-schema.js';
+export {
+  createStaffEmailCodeStore,
+  cleanupStaffEmailCodes,
+} from './staff-email-codes.js';
+
+export { createStaffEmailDeliveryRepository } from './staff-email-delivery.js';
+export type {
+  StaffEmailDelivery,
+  StaffEmailDeliveryRepository,
+  StaffEmailDeliveryTransaction,
+} from './staff-email-delivery.js';

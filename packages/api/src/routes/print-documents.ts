@@ -121,11 +121,22 @@ export function registerPrintStorageRoutes({
       .object({
         kind: z.enum(['waiver_pdf', 'stamp_card_pdf']),
         entryId: uuid.optional(),
+        entryIds: z.array(uuid).min(1).max(1000).optional(),
+        acceptedOnly: z.boolean().optional(),
         filters: filtersSchema.optional(),
       })
       .strict()
       .safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'Invalid print request' }, 400);
+    if (
+      [
+        parsed.data.entryId,
+        parsed.data.entryIds,
+        parsed.data.acceptedOnly || undefined,
+        parsed.data.filters,
+      ].filter((value) => value !== undefined).length > 1
+    )
+      return c.json({ error: 'Conflicting print scope' }, 400);
     if (
       deps.canonicalOrigin &&
       !(await resolveCanonicalOrigin(deps.canonicalOrigin, guard.context))
@@ -150,6 +161,10 @@ export function registerPrintStorageRoutes({
         ? { waiverReceived: raw.waiverReceived }
         : {}),
       ...(parsed.data.entryId ? { entryId: parsed.data.entryId } : {}),
+      ...(parsed.data.entryIds
+        ? { entryIds: [...new Set(parsed.data.entryIds)].sort() }
+        : {}),
+      ...(parsed.data.acceptedOnly ? { acceptedOnly: true } : {}),
     };
     if (
       !(await deps.printDocuments.listEntries(guard.context, eventId, filters))

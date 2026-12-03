@@ -15,7 +15,7 @@ const input: PrintDocumentsInput = {
   eventStartsOn: '2027-05-02',
   waiverText:
     'Ich erkläre mit meiner Unterschrift den Verzicht auf Ansprüche.\nDie Haftung bei Vorsatz und grober Fahrlässigkeit bleibt unberührt.\nIch habe die Erklärung gelesen und verstanden.',
-  stations: ['PA', 'TA', 'ZN', 'RG'],
+  stations: ['paperwork', 'technical', 'Zeitnahme', 'Rückgabe'],
   fields: ['driver', 'class', 'startNumber', 'vehicle', 'orgaCode'],
   entries: [
     {
@@ -113,7 +113,14 @@ describe('print documents', () => {
       expect((await PDFDocument.load(bytes)).getPageCount()).toBe(2);
       const value = await extract(bytes);
       for (let i = 0; i < 11; i++) expect(value).toContain('PERSON ' + i);
-      for (const station of input.stations) expect(value).toContain(station);
+      for (const station of [
+        'Papierabnahme',
+        'Technische',
+        'Abnahme',
+        'Zeitnahme',
+        'Rückgabe',
+      ])
+        expect(value).toContain(station);
       expect(value).toContain('Opel Kadett C');
       expect(value).toContain('BP27-4417');
       expect(qr).toHaveBeenCalledTimes(11);
@@ -149,7 +156,7 @@ describe('print documents', () => {
       ...defaultPrintDocumentSettings(),
       kind: 'stamp_card_pdf',
     });
-    expect(await extract(cards)).toContain('TR');
+    expect(await extract(cards)).toContain('Transponder');
   }, 30000);
 
   it('does not silently truncate oversized legal text', async () => {
@@ -181,8 +188,8 @@ describe('print documents', () => {
       createPrintDocumentsPdf({
         ...input,
         kind: 'stamp_card_pdf',
-        stations: ['LONG'],
+        stations: ['Station '.repeat(30)],
       }),
-    ).rejects.toThrow('abbreviations');
+    ).rejects.toThrow('labels');
   });
 });

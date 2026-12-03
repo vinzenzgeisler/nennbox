@@ -9,9 +9,10 @@ const input = {
   organizationName: 'MSC Hohenstein e. V.',
   eventName: 'Historischer Bergpreis 2027',
   eventStartsOn: '2027-05-02',
+  eventTimezone: 'Europe/Berlin',
   waiverText:
     'Ich erkläre mit meiner Unterschrift den Verzicht auf Ansprüche jeder Art für Schäden, die im Zusammenhang mit der Veranstaltung entstehen, und zwar gegen den Veranstalter, die Sportwarte, die Helfer, die Straßenbaulastträger, die Erfüllungsgehilfen der Genannten sowie gegen die Behörden und alle anderen Personen, die mit der Organisation der Veranstaltung in Verbindung stehen.\n\nDer Haftungsausschluss wird mit Abgabe dieser Erklärung allen Beteiligten gegenüber wirksam. Er gilt für Ansprüche aus jeglichem Rechtsgrund, insbesondere für Schadensersatzansprüche aus vertraglicher und außervertraglicher Haftung und für Ansprüche aus unerlaubter Handlung. Die Haftung für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit sowie für sonstige Schäden, die auf einer vorsätzlichen oder grob fahrlässigen Pflichtverletzung beruhen, bleibt unberührt.\n\nIch habe die Erklärung gelesen und verstanden.',
-  stations: ['PA', 'TA', 'ZN', 'RG'],
+  stations: ['paperwork', 'technical', 'Zeitnahme', 'Rückgabe'],
   fields: ['driver', 'class', 'startNumber', 'vehicle', 'orgaCode'],
   entries: [
     {
@@ -50,5 +51,22 @@ await writeFile(
       driverName: i ? 'Anna Beispiel ' + i : 'Tom Müller',
       startNumber: String(47 + i),
     })),
+  }),
+);
+
+// Standalone minor's page makes the additional guardian signature easy to inspect.
+await writeFile(
+  new URL('waiver-minor.pdf', output),
+  await createPrintDocumentsPdf({
+    ...input,
+    kind: 'waiver_pdf',
+    entries: [
+      {
+        ...input.entries[0],
+        driverName: 'Lena Muster',
+        driverBirthDate: '2010-06-15',
+        codriverName: null,
+      },
+    ],
   }),
 );

@@ -39,7 +39,7 @@ Teilnahmebedingungen oder personenbezogenen Daten.
 
 | Funktion | Aktueller Weg |
 | --- | --- |
-| Anmeldung als Community-Admin | Browser mit lokalem Keycloak |
+| Anmeldung als Community-Admin | Browser: Ersteinrichtung per Link, danach E-Mail-Code (Mailpit) |
 | Veranstaltung/Klassen/Startgeld/Einwilligung anlegen, Nennung öffnen | Admin-App unter **Einrichten** |
 | Öffentliche Nennung und E-Mail-Bestätigung | Browser und Mailpit |
 | PNG/JPEG/WebP als eigenes Formularfeld hochladen | Teilnehmerformular, nach Feldkonfiguration über die API |
@@ -62,25 +62,28 @@ verbleibende UI-Lücken ausdrücklich als `fixme` markiert.
   `docker compose version` und `docker info` prüfen. Unter Windows in WSL2 mit
   aktivierter Docker-Integration starten.
 - **Port belegt:** Die im README gelisteten Ports freimachen. Nur den Vite-Port zu
-  ändern reicht nicht, weil OIDC feste lokale Redirect-URIs verwendet.
+  ändern reicht nicht, weil die Anmelde-Herkunft (`CANONICAL_BASE_URL`) fest auf den Vite-Port zeigt.
 - **Keine Veranstaltung:** `/app` öffnen und die Veranstaltung dort einrichten;
   `npm run db:seed` legt nicht die passende Community-Konfiguration an.
 - **Keine Bestätigungsmail:** Im Startterminal auf API-/Worker-Fehler achten und
   Mailpit prüfen. App, API und Worker müssen gleichzeitig laufen.
-- **Passwort vergessen:** Im Repository
-  `node scripts/community-config.mjs --password` aufrufen. Das ist das ursprünglich
-  generierte Passwort; ein nachträglich in Keycloak geändertes Passwort ersetzt es.
+- **Code kommt nicht an:** In Mailpit nachsehen (Absender `noreply@nennbox.local`).
+  Der Worker muss laufen; ein neuer Code macht den vorherigen ungültig. Es gibt kein
+  Passwort, das man vergessen könnte.
+- **Ersteinrichtung nicht mehr möglich:** Sobald der erste Administrator existiert,
+  lehnt `/setup` jede Anfrage ab. Weitere Personen lädt dieser unter
+  **Einstellungen › Team** ein.
 
 ## Daten und Betrieb
 
 Ctrl+C im Startterminal stoppt die Dienste. Der nächste Aufruf von
 `bash scripts/community-up.sh` verwendet die vorhandene Installation weiter.
-`.community-local/` enthält lokale Zugangsdaten, Import-Konfiguration und Uploads;
-Docker-Volumes enthalten PostgreSQL- und Keycloak-Daten. Diese gehören zusammen
+`.community-local/` enthält lokale Schlüssel, das Einrichtungs-Token und Uploads;
+das Docker-Volume enthält die PostgreSQL-Daten. Diese gehören zusammen
 und dürfen für eine weiterzuverwendende Installation nicht verworfen werden.
 
 Die Dienste sind an die Loopback-Adresse gebunden. Das Skript verwendet
 Entwicklungsserver, lokales HTTP und Mailpit. Für LAN-/Internetbetrieb fehlen
-unter anderem ein passender HTTPS-/OIDC-Betrieb, echte Mailzustellung und ein
+unter anderem ein passender HTTPS-Betrieb, echte Mailzustellung und ein
 getesteter Backup- und Wiederherstellungsweg. Der Schnellstart ist für lokales
 Ausprobieren geeignet, nicht für produktives Hosting.

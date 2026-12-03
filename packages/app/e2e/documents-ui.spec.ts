@@ -1,17 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { signInAsAdmin } from './support/admin-session.js';
 
 async function signIn(page: import('@playwright/test').Page) {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page
-    .locator('#username')
-    .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-  const password = process.env.COMMUNITY_ADMIN_PASSWORD;
-  if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
-  await page.locator('#password').fill(password);
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible({ timeout: 30_000 });

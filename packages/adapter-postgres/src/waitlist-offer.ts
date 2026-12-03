@@ -7,10 +7,10 @@ import {
   type RequestContext,
 } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
-import { entries, people, registrationGroups } from './schema/entries.js';
-import { eventClasses, events, organizations } from './schema/organization.js';
+import { entries } from './schema/entries.js';
+import { eventClasses } from './schema/organization.js';
 import { eventWaitlistSettings } from './schema/start-numbers.js';
-import { enqueueMailOutbox } from './mail-outbox.js';
+import { queueEntryNotification } from './participant-notification-mail.js';
 
 export async function offerWaitlistSeat(args: {
   tx: TransactionDatabase;
@@ -94,70 +94,10 @@ export async function offerWaitlistSeat(args: {
         eq(entries.id, next.id),
       ),
     );
-  const [recipient] = await tx
-    .select({
-      email: sql<
-        string | null
-      >`coalesce(${registrationGroups.contactEmail}, ${people.email})`,
-      name: sql<string>`concat_ws(' ', ${people.firstName}, ${people.lastName})`,
-      eventName: events.name,
-      locale: organizations.locale,
-    })
-    .from(entries)
-    .innerJoin(
-      events,
-      and(
-        eq(events.organizationId, entries.organizationId),
-        eq(events.id, entries.eventId),
-      ),
-    )
-    .innerJoin(organizations, eq(organizations.id, entries.organizationId))
-    .innerJoin(
-      people,
-      and(
-        eq(people.organizationId, entries.organizationId),
-        eq(people.id, entries.driverPersonId),
-      ),
-    )
-    .innerJoin(
-      registrationGroups,
-      and(
-        eq(registrationGroups.organizationId, entries.organizationId),
-        eq(registrationGroups.id, entries.registrationGroupId),
-      ),
-    )
-    .where(
-      and(
-        eq(entries.organizationId, ctx.organizationId),
-        eq(entries.id, next.id),
-      ),
-    )
-    .limit(1);
-  if (recipient?.email)
-    await enqueueMailOutbox(
-      tx as never,
-      ctx.organizationId,
-      {
-        eventId,
-        registrationGroupId: next.registrationGroupId,
-        templateKey: 'status-change',
-        templateVersion: 1,
-        locale: recipient.locale === 'en' ? 'en' : 'de',
-        recipient: recipient.email,
-        idempotencyKey: `waitlist-offer:${next.id}:${deadline.toISOString()}`,
-        correlationId: ctx.correlationId,
-        variables: {
-          recipientName: recipient.name,
-          eventName: recipient.eventName,
-          orgaCode: next.orgaCode,
-          statusKey: 'waitlist-offer',
-          statusLabelDe: 'Ein Startplatz ist frei geworden',
-          statusLabelEn: 'A place has become available',
-          driverNote: `Bitte melden Sie sich bis ${deadline.toLocaleString('de-DE')} zur Bestätigung. Wartelistenposition: ${next.waitlistPosition ?? '—'}.`,
-        },
-      },
-      tx as never,
-    );
+  await queueEntryNotification(tx, ctx.organizationId, next.id, {
+    templateKey: 'waitlist-promoted',
+    idempotencyKey: `waitlist-offer:${next.id}:${deadline.toISOString()}`,
+  });
   return { entryId: next.id, position: next.waitlistPosition ?? 0, deadline };
 }
 

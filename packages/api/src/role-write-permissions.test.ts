@@ -345,6 +345,11 @@ const cases: RouteCase[] = [
   route('PUT', '/admin/organization/registration-form-config', 'admin'),
   route('PUT', '/admin/events/:eventId/registration-form-config', 'admin'),
   route('PATCH', '/admin/organization/registration-settings', 'admin'),
+  route(
+    'PATCH',
+    '/admin/organization/participant-notification-settings',
+    'admin',
+  ),
   route('POST', '/admin/organization/registration-assets', 'admin'),
   route('PUT', '/admin/organization/public-registration-rate-limits', 'admin'),
   route(

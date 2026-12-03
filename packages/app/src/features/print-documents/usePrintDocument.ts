@@ -60,7 +60,13 @@ export function usePrintDocument(eventId: string) {
     }, 2000);
     return () => window.clearTimeout(timer);
   }, [job, running]);
-  async function create(kind: PrintKind, query?: EntryQuery, entryId?: string) {
+  async function create(
+    kind: PrintKind,
+    query?: EntryQuery,
+    entryId?: string,
+    selection?: readonly string[],
+    acceptedOnly = false,
+  ) {
     if (lock.current || running || !scope.current) return;
     lock.current = true;
     setBusy(true);
@@ -68,7 +74,13 @@ export function usePrintDocument(eventId: string) {
     const signal = scope.current.signal;
     const body = JSON.stringify({
       kind,
-      ...(entryId ? { entryId } : { filters: printFilters(query) }),
+      ...(entryId
+        ? { entryId }
+        : selection
+          ? { entryIds: [...selection].sort() }
+          : acceptedOnly
+            ? { acceptedOnly: true }
+            : { filters: printFilters(query) }),
     });
     if (attempt.current?.body !== body)
       attempt.current = { body, key: crypto.randomUUID() };

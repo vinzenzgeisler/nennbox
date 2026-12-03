@@ -28,6 +28,9 @@ export const organizations = pgTable(
     timezone: text('timezone').notNull(),
     locale: text('locale').notNull(),
     currency: text('currency').notNull().default('EUR'),
+    participantNotificationSettings: jsonb(
+      'participant_notification_settings',
+    ).$type<import('@nennbox/core').ParticipantNotificationSettings | null>(),
     registrationSettings: jsonb('registration_settings')
       .$type<{
         sharedContactEmail: 'allowed' | 'disallowed';
@@ -220,6 +223,11 @@ export const organizationMemberships = pgTable(
       .notNull()
       .references(() => userIdentities.id, { onDelete: 'cascade' }),
     role: text('role').notNull(),
+    scopeKind: text('scope_kind')
+      .$type<'organization' | 'event' | 'class'>()
+      .notNull()
+      .default('organization'),
+    scopeId: uuid('scope_id'),
     status: text('status').notNull().default('active'),
     lastSignedInAt: timestamp('last_signed_in_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -230,6 +238,10 @@ export const organizationMemberships = pgTable(
       .defaultNow(),
   },
   (t) => [
+    check(
+      'organization_membership_scope_check',
+      sql`(${t.scopeKind} = 'organization' and ${t.scopeId} is null) or (${t.scopeKind} in ('event','class') and ${t.scopeId} is not null)`,
+    ),
     unique('organization_membership_org_identity_unique').on(
       t.organizationId,
       t.userIdentityId,

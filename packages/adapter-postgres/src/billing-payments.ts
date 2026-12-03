@@ -1,3 +1,4 @@
+import { queueInvoiceNotification } from './participant-notification-mail.js';
 import { recordManualRefund } from './billing-manual-refunds.js';
 import type { Database } from './database.js';
 
@@ -84,6 +85,11 @@ export function createInvoicePaymentRepository(
               eq(invoices.id, invoiceId),
             ),
           );
+        await queueInvoiceNotification(tx, ctx.organizationId, invoiceId, {
+          templateKey: 'payment-received',
+          idempotencyKey: `payment-received:${payment!.id}`,
+          amountCents,
+        });
         return payment;
       }),
     correct: async (ctx, paymentId, actor, reason) =>

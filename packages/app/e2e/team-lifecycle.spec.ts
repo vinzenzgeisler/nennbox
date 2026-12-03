@@ -4,38 +4,8 @@ import {
   type APIRequestContext,
   type Page,
 } from '@playwright/test';
-import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { signInAsAdmin, signInThroughUi } from './support/admin-session.js';
 
-// Reuse the Community stack's generated administrator and local-operator fixtures.
-// COMMUNITY_STATE_DIR can point to a running checkout when testing a worktree.
-const stateDir =
-  process.env.COMMUNITY_STATE_DIR ??
-  resolve(import.meta.dirname, '../../../.community-local');
-function credentials() {
-  const fromEnv = {
-    email: process.env.COMMUNITY_ADMIN_EMAIL,
-    password: process.env.COMMUNITY_ADMIN_PASSWORD,
-    operatorPassword: process.env.KC_BOOTSTRAP_ADMIN_PASSWORD,
-  };
-  if (fromEnv.email && fromEnv.password && fromEnv.operatorPassword)
-    return fromEnv as Record<keyof typeof fromEnv, string>;
-  const config = JSON.parse(
-    readFileSync(resolve(stateDir, 'config.json'), 'utf8'),
-  ) as Record<keyof typeof fromEnv, string>;
-  return {
-    email: fromEnv.email ?? config.email,
-    password: fromEnv.password ?? config.password,
-    operatorPassword: fromEnv.operatorPassword ?? config.operatorPassword,
-  };
-}
-async function login(page: Page, email: string, password: string) {
-  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-  await page.locator('#username').fill(email);
-  await page.locator('#password').fill(password);
-  await page.locator('#kc-login').click();
-}
 async function teamSettings(page: Page) {
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
@@ -90,48 +60,11 @@ test('team invitation requires explicit acceptance; role changes and deactivatio
   request,
 }) => {
   test.setTimeout(180_000);
-  const fixture = credentials();
   const email = `team-e2e-${Date.now()}@example.test`;
-  const password = randomBytes(24).toString('base64url');
-  const config = await request.get('/auth/config');
-  const { oidc } = (await config.json()) as { oidc: { issuerUrl: string } };
-  const issuer = new URL(oidc.issuerUrl);
-  const realm = issuer.pathname.split('/realms/')[1]!;
-  const operator = await request.post(
-    `${issuer.origin}/realms/master/protocol/openid-connect/token`,
-    {
-      form: {
-        grant_type: 'password',
-        client_id: 'admin-cli',
-        username: 'local-operator',
-        password: fixture.operatorPassword,
-      },
-    },
-  );
-  expect(operator.ok()).toBe(true);
-  const operatorToken = ((await operator.json()) as { access_token: string })
-    .access_token;
-  const users = `${issuer.origin}/admin/realms/${realm}/users`;
-  const headers = { Authorization: `Bearer ${operatorToken}` };
-  const created = await request.post(users, {
-    headers,
-    data: {
-      username: email,
-      email,
-      emailVerified: true,
-      enabled: true,
-      firstName: 'Team',
-      lastName: 'Browserprüfung',
-      credentials: [{ type: 'password', value: password, temporary: false }],
-    },
-  });
-  expect(created.status()).toBe(201);
-  const userUrl = created.headers().location!;
-  const invitee = await browser.newContext();
+  const invitee = await browser.newContext({ locale: 'de-DE' });
   const invited = await invitee.newPage();
   try {
-    await page.goto('/app');
-    await login(page, fixture.email, fixture.password);
+    await signInAsAdmin(page);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Nennungen' }),
     ).toBeVisible({ timeout: 60_000 });
@@ -161,11 +94,12 @@ test('team invitation requires explicit acceptance; role changes and deactivatio
     });
     await invited.goto(new URL(link, page.url()).href);
     await expect(
-      invited.getByText('NENNBOX · Vorläufige Einladungsseite'),
+      invited.getByRole('heading', { name: 'Du bist eingeladen' }),
     ).toBeVisible();
     expect(new URL(invited.url()).hash).toBe('');
     expect(effects).toEqual([]);
-    await login(invited, email, password);
+    // No account exists yet: the first valid code creates it, no operator step.
+    await signInThroughUi(invited, email, '/invitation');
     await expect(
       invited.getByRole('button', { name: 'Einladung annehmen', exact: true }),
     ).toBeVisible({ timeout: 60_000 });
@@ -174,10 +108,10 @@ test('team invitation requires explicit acceptance; role changes and deactivatio
       .getByRole('button', { name: 'Einladung annehmen', exact: true })
       .click();
     await expect(
-      invited.getByText('Die Einladung wurde angenommen.', { exact: true }),
+      invited.getByRole('heading', { name: 'Du bist jetzt Teil des Teams.' }),
     ).toBeVisible();
     expect(effects).toEqual(['/auth/invitations/redeem', '/auth/session']);
-    await invited.getByRole('link', { name: 'Zur Anwendung' }).click();
+    await invited.getByRole('button', { name: 'Zur Verwaltung' }).click();
     await expect(
       invited.getByRole('heading', { level: 1, name: 'Nennungen' }),
     ).toBeVisible();
@@ -208,7 +142,5 @@ test('team invitation requires explicit acceptance; role changes and deactivatio
     expect([401, 403]).toContain((await response).status());
   } finally {
     await invitee.close();
-    const deleted = await request.delete(userUrl, { headers });
-    expect(deleted.ok()).toBe(true);
   }
 });

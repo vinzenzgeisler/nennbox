@@ -418,8 +418,36 @@
     {
       "idx": 59,
       "version": "7",
+      "when": 1796235635625,
+      "tag": "0059_builtin_staff_auth",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796235882968,
+      "tag": "0060_reserved_membership_scopes",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796291450224,
+      "tag": "0061_staff_session_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
       "when": 1796300000000,
-      "tag": "0059_print_documents",
+      "tag": "0062_participant_notification_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796300000001,
+      "tag": "0063_print_documents",
       "breakpoints": true
     }
   ]

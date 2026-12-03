@@ -4,7 +4,6 @@
 .nb-menu summary,
 .nb-menu [role='menu'],
 .nb-toast,
-.nb-selection,
 .nb-table th,
 .nb-table td,
 .nb-nameplate,
@@ -26,8 +25,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.nb-toast,
-.nb-selection {
+.nb-toast {
   position: fixed;
   right: 24px;
   bottom: 24px;
@@ -40,8 +38,7 @@
   border: 1px solid var(--color-line);
   background: var(--color-white);
 }
-.nb-toast button,
-.nb-selection button {
+.nb-toast button {
   min-height: 44px;
   border: 0;
   background: transparent;

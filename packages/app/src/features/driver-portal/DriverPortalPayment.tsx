@@ -29,12 +29,15 @@ async function startCheckout(): Promise<string> {
 /** Payment state of the driver: pay now or later, resume or cancel an open online payment, bank details. */
 export function DriverPortalPayment({
   payment,
+  waitlisted,
   working,
   pay,
   checkoutOpen,
   cancelPayment,
 }: {
   payment: Payment;
+  /** Every entry of the driver is on the waitlist. */
+  waitlisted: boolean;
   working: boolean;
   pay: () => Promise<void>;
   /** The embedded checkout is open inside this panel. */
@@ -42,6 +45,18 @@ export function DriverPortalPayment({
   cancelPayment: () => Promise<void>;
 }) {
   const open = payment.totalCents - payment.paidCents;
+  // Nothing is owed and nothing was paid: there is no claim, so neither
+  // "Bezahlt" nor a payment reference or bank details make sense.
+  if (payment.totalCents === 0 && payment.paidCents === 0)
+    return (
+      <section className="driver-portal-panel">
+        <p className="driver-portal-eyebrow">ZAHLUNG</p>
+        <h2>Keine Zahlung fällig</h2>
+        {waitlisted && (
+          <p>Keine Zahlung fällig, solange du auf der Warteliste stehst.</p>
+        )}
+      </section>
+    );
   return (
     <section className="driver-portal-panel">
       <p className="driver-portal-eyebrow">ZAHLUNG</p>

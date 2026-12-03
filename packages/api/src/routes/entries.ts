@@ -1,4 +1,4 @@
-import { parseEntryListQuery } from './entry-list-query.js';
+import { registerEntryListRoutes } from './entry-list-routes.js';
 import { expireCheckouts } from './entry-checkout-balance.js';
 import { entryActionPermissions } from './entry-action-permissions.js';
 import type { ApiRoutesContext } from './context.js';
@@ -14,11 +14,7 @@ import {
   EntryDriverUpdateRequest,
   EntryVehicleUpdateRequest,
 } from '@nennbox/contracts';
-import {
-  transitionEntry,
-  type EntryListQuery,
-  type EntryStatusHintKey,
-} from '@nennbox/core';
+import { transitionEntry, type EntryStatusHintKey } from '@nennbox/core';
 export function registerEntriesRoutes(context: ApiRoutesContext): void {
   const { app, deps, requireMember } = context;
   registerEntryDocumentRoutes(context);
@@ -26,59 +22,7 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
   registerPrintSettingsRoutes(context);
   registerOverviewRoutes(context);
   registerEntryAdminActionRoutes(context);
-  app.get('/admin/entries', async (c) => {
-    const guard = await requireMember(c.req.raw, 'entry:read');
-    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
-    const context = guard.context;
-    const parsed = parseEntryListQuery(c.req.url);
-    if (!parsed.success) return c.json({ error: 'Invalid query' }, 400);
-    const {
-      eventId,
-      classId,
-      acceptanceStatus,
-      verificationStatus,
-      paymentStatus,
-      missingDocuments,
-      waiverReceived,
-      search,
-    } = parsed.data;
-    const query: EntryListQuery = {
-      page: parsed.data.page,
-      pageSize: parsed.data.pageSize,
-      sort: parsed.data.sort,
-      direction: parsed.data.direction,
-      ...(eventId ? { eventId } : {}),
-      ...(classId ? { classId } : {}),
-      ...(acceptanceStatus ? { acceptanceStatus } : {}),
-      ...(verificationStatus ? { verificationStatus } : {}),
-      ...(paymentStatus ? { paymentStatus } : {}),
-      ...(missingDocuments ? { missingDocuments: true as const } : {}),
-      ...(search ? { search } : {}),
-      ...(waiverReceived !== undefined
-        ? { waiverReceived: waiverReceived === 'true' }
-        : {}),
-    };
-    const result = await deps.entries.listAdmin(context, query);
-    return c.json({
-      items: result.items,
-      page: parsed.data.page,
-      pageSize: parsed.data.pageSize,
-      total: result.total,
-      totalPages: Math.ceil(result.total / parsed.data.pageSize),
-    });
-  });
-  app.get('/admin/events/:eventId/entry-counts', async (c) => {
-    const guard = await requireMember(c.req.raw, 'entry:read');
-    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
-    const member = guard.context;
-    const eventId = z.string().uuid().safeParse(c.req.param('eventId'));
-    if (!eventId.success) return c.json({ error: 'Invalid event' }, 400);
-    const counts = await deps.entries.countByStatus(member, eventId.data);
-    return c.json({
-      total: Object.values(counts).reduce((a, b) => a + b, 0),
-      statuses: counts,
-    });
-  });
+  registerEntryListRoutes(context);
   app.post('/admin/entries/:entryId/transitions', async (c) => {
     const guard = await requireMember(
       c.req.raw,

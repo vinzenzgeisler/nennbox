@@ -104,6 +104,39 @@ describe('core paper printing routes', () => {
     ).toBe(202);
     expect(enqueue.mock.calls[1]?.[1]).toMatchObject({ filters: { entryId } });
   });
+  it('queues normalized selection and accepted-only scopes and rejects mixed scopes', async () => {
+    const { app, enqueue } = build();
+    const url = `/admin/events/${eventId}/print-documents`;
+    expect(
+      (
+        await app.request(
+          url,
+          json({ kind: 'waiver_pdf', entryIds: [entryId, entryId] }),
+        )
+      ).status,
+    ).toBe(202);
+    expect(enqueue.mock.calls[0]?.[1].filters).toEqual({ entryIds: [entryId] });
+    expect(
+      (
+        await app.request(
+          url,
+          json({ kind: 'stamp_card_pdf', acceptedOnly: true }),
+        )
+      ).status,
+    ).toBe(202);
+    expect(enqueue.mock.calls[1]?.[1].filters).toEqual({ acceptedOnly: true });
+    for (const body of [
+      { entryIds: [] },
+      { entryIds: ['invalid'] },
+      { entryIds: [entryId], filters: {} },
+      { acceptedOnly: true, entryId },
+    ]) {
+      expect(
+        (await app.request(url, json({ kind: 'waiver_pdf', ...body }))).status,
+      ).toBe(400);
+    }
+    expect(enqueue).toHaveBeenCalledTimes(2);
+  });
   it('rejects invalid fixed lists and foreign events without a write', async () => {
     const { app, save, enqueue } = build();
     expect(

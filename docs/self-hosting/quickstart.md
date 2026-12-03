@@ -1,8 +1,7 @@
 # NENNBOX Community: Selbstbetrieb-Kurzanleitung
 
 Diese Anleitung startet den lokalen Community-Stack aus einem frischen Checkout.
-Sie ist eine Entwicklungs-/Evaluierungsinstallation (HTTP, lokaler Keycloak und
-Mailpit), keine gehärtete öffentliche Produktionsumgebung. Benötigt werden Git,
+Sie ist eine Entwicklungs-/Evaluierungsinstallation (HTTP und Mailpit), keine gehärtete öffentliche Produktionsumgebung. Benötigt werden Git,
 Node.js 24, npm 11, Docker mit Compose v2 und Bash.
 
 ## Start
@@ -15,24 +14,25 @@ git pull --ff-only
 bash scripts/community-up.sh
 ```
 
-Beim ersten Start erzeugt das Skript lokale OIDC-Zugangsdaten, bereitet Keycloak
-und PostgreSQL vor, migriert die Datenbank automatisch, baut die Pakete und startet
-API, Worker, App und Mailpit. Es legt die Community-Organisation sowie den ersten
-Admin anhand des OIDC-Bootstrap-Selectors an; es ist kein Datenbankzugriff nötig.
-Lass das Terminal geöffnet.
+Beim ersten Start erzeugt das Skript lokale Schlüssel und ein Einrichtungs-Token,
+bereitet PostgreSQL vor, migriert die Datenbank automatisch, baut die Pakete und
+startet API, Worker, App und Mailpit. Es legt die Community-Organisation an; für den
+ersten Administrator ist kein Datenbankzugriff nötig. Lass das Terminal geöffnet.
 
 | Dienst | Adresse |
 | --- | --- |
 | Admin-App | <http://127.0.0.1:5173/app> |
 | Mailpit (Test-E-Mails) | <http://127.0.0.1:8025> |
 | API Health | <http://127.0.0.1:3000/health> |
-| Keycloak | <http://127.0.0.1:8080> |
 
-Melde dich in der App mit der im Terminal gezeigten E-Mail-Adresse (Standard
-`admin@nennbox.local`) und dem automatisch erzeugten Passwort an. Falls benötigt,
-kann es in einem zweiten Terminal aus `.community-local/config.json` mit
-`node scripts/community-config.mjs --password` angezeigt werden. Die Datei enthält
-Zugangsdaten und darf nicht weitergegeben werden.
+Öffne zuerst den am Ende der Startausgabe gezeigten **Ersteinrichtungs-Link**
+(`/setup#token=…`), gib deine E-Mail-Adresse ein und danach den sechsstelligen Code
+aus Mailpit. Damit entsteht der erste Administrator; der Link wirkt nur, solange
+noch niemand Mitglied ist. Danach meldest du dich in der App immer mit Adresse und
+E-Mail-Code an. Das Token steht in `.community-local/config.json`
+(`node scripts/community-config.mjs --setup-token`); die Datei enthält Schlüssel und
+darf nicht weitergegeben werden. Weitere Personen lädst du unter
+**Einstellungen › Team** ein; sie brauchen keinen Zugang vom Betreiber.
 
 ## Veranstaltung und erste Nennung
 
@@ -45,24 +45,22 @@ eine Klasse und Startgeld festlegen und Teilnahmebedingungen ergänzen.
    und Zulassung sowie Zahlung erfassen. Der Verlauf dokumentiert die Änderungen.
 
 Alle Daten sind lokal; verwende keine echten personenbezogenen Daten in dieser
-Testinstallation. Dienste lauschen auf Loopback. Die OIDC-URLs erwarten
+Testinstallation. Dienste lauschen auf Loopback. Die Anmelde-Herkunft erwartet
 `127.0.0.1`, nicht `localhost`.
 
 ## Stoppen und fortsetzen
 
-Im Terminal mit dem laufenden Stack `Ctrl+C` drücken. PostgreSQL- und
-Keycloak-Volumes sowie `.community-local/` bleiben erhalten. Für den nächsten Start
+Im Terminal mit dem laufenden Stack `Ctrl+C` drücken. Das PostgreSQL-Volume sowie `.community-local/` bleiben erhalten. Für den nächsten Start
 im Checkout erneut `bash scripts/community-up.sh` ausführen.
 
 ## Backup und vollständige Wiederherstellung
 
 Das Backup besteht aus einem PostgreSQL-Custom-Dump und `.community-local`. Letzteres
-enthält die Zugangsdaten, den importierbaren Keycloak-Realm sowie den lokalen
-Upload-Speicher. Die Realm-Datei wird von `community-config.mjs` erzeugt; sie ist
-Teil des Backups, damit Benutzer/Passwort, Client und Redirect-URLs exakt erhalten
-bleiben. Das Backup enthält vertrauliche Daten und muss verschlüsselt sowie
+enthält die Schlüssel (u. a. für Anmeldecodes und Einladungen) sowie den lokalen
+Upload-Speicher. Sie sind Teil des Backups, damit Einladungen und ausstehende Codes
+nach der Wiederherstellung gültig bleiben. Das Backup enthält vertrauliche Daten und muss verschlüsselt sowie
 zugriffsbeschränkt aufbewahrt werden. Vor dem Backup App und Worker mit `Ctrl+C`
-beenden (PostgreSQL und Keycloak dürfen laufen):
+beenden (PostgreSQL darf laufen):
 
 ```bash
 bash scripts/community-backup.sh backups/community-2026-11-18
@@ -70,8 +68,8 @@ bash scripts/community-backup.sh backups/community-2026-11-18
 
 Für einen vollständigen Restore im selben Checkout/Projekt (Standardprojekt
 `nennbox-community`) werden zunächst Container **und beide Compose-Volumes**
-entfernt, die lokalen Dateien aus dem Archiv wiederhergestellt, danach PostgreSQL,
-Keycloak und der Realm neu angelegt und der Dump eingespielt:
+entfernt, die lokalen Dateien aus dem Archiv wiederhergestellt, danach PostgreSQL
+neu angelegt und der Dump eingespielt:
 
 ```bash
 bash scripts/community-restore.sh backups/community-2026-11-18
@@ -82,10 +80,10 @@ bash scripts/community-up.sh
 eine bestehende Datenbank. Der Restore löscht die Volumes des angegebenen Compose-
 Projekts. Für Isolation kann `COMPOSE_PROJECT_NAME` auf denselben eindeutigen Wert
 für Backup, Restore und Start gesetzt werden. Für alternative Host-Ports können
-`COMMUNITY_POSTGRES_PORT`, `COMMUNITY_KEYCLOAK_PORT`, `COMMUNITY_SMTP_PORT`,
+`COMMUNITY_POSTGRES_PORT`, `COMMUNITY_SMTP_PORT`,
 `COMMUNITY_MAILPIT_PORT`, `COMMUNITY_API_PORT` und `COMMUNITY_APP_PORT` gesetzt
-werden; bei abweichenden Ports müssen dieselben Werte und die passenden
-`COMMUNITY_KEYCLOAK_URL`/`COMMUNITY_APP_URL` für Backup, Restore und Start gelten.
+werden; bei abweichenden Ports müssen dieselben Werte und die passende
+`COMMUNITY_APP_URL` für Backup, Restore und Start gelten.
 Verwende niemals den Namen eines anderen laufenden Compose-Projekts. Danach in der
 App anmelden, die gespeicherte Veranstaltung/Nennung öffnen und den Upload aus den
 Unterlagen herunterladen.

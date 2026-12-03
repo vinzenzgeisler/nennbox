@@ -8,12 +8,8 @@ test('office prints real waiver, stamp card and confirmation artifacts', async (
   test.setTimeout(180000);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page
-    .locator('#username')
-    .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-  await page.locator('#password').fill(process.env.COMMUNITY_ADMIN_PASSWORD!);
-  await page.locator('#kc-login').click();
+  const { signInAsAdmin } = await import('./support/admin-session.js');
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible({ timeout: 30000 });
@@ -28,11 +24,14 @@ test('office prints real waiver, stamp card and confirmation artifacts', async (
     .filter({ hasText: 'Thomas Berger' })
     .first();
   await expect(row).toBeVisible();
-  const bulk = page
+  await page
     .getByRole('region', { name: 'Ausdrucke', exact: true })
-    .first();
+    .first()
+    .getByRole('button', { name: 'Drucken', exact: true })
+    .click();
+  const bulk = page.getByRole('dialog', { name: 'Drucken', exact: true });
   await bulk
-    .getByRole('button', { name: 'PDF erstellen', exact: true })
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();
   await expect(
     bulk.getByRole('button', { name: 'Haftverzicht herunterladen' }),
@@ -52,7 +51,7 @@ test('office prints real waiver, stamp card and confirmation artifacts', async (
     .getByRole('combobox', { name: 'Dokument', exact: true })
     .selectOption('stamp_card_pdf');
   await bulk
-    .getByRole('button', { name: 'PDF erstellen', exact: true })
+    .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();
   await expect(
     bulk.getByRole('button', { name: 'Stempelkarten herunterladen' }),
@@ -72,6 +71,7 @@ test('office prints real waiver, stamp card and confirmation artifacts', async (
     path: evidence + '/office-1440.png',
     fullPage: true,
   });
+  await bulk.getByRole('button', { name: 'Schließen', exact: true }).click();
   await row.locator('[data-entry-action]').click();
   const preview = page.getByRole('complementary', { name: 'Nennungsvorschau' });
   await preview.getByRole('button', { name: 'Nennung öffnen' }).click();

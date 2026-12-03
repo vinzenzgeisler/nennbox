@@ -1,3 +1,9 @@
+import {
+  calendarDate,
+  isMinor,
+  germanCalendarDate,
+  generatedTimestamp,
+} from './print-dates.js';
 import { stampPages } from './print-stamp-cards.js';
 import { type PDFFont, type PDFPage } from 'pdf-lib';
 import {
@@ -28,35 +34,13 @@ export interface PrintDocumentsInput {
   readonly organizationName: string;
   readonly eventName: string;
   readonly eventStartsOn: string;
+  /** IANA event timezone; legacy callers default to Europe/Berlin. */
+  readonly eventTimezone?: string;
   /** Organizer-supplied paper contract, reproduced verbatim without legal rewriting. */
   readonly waiverText: string;
   readonly stations: readonly string[];
   readonly fields: readonly string[];
   readonly entries: readonly PrintDocumentEntry[];
-}
-
-function calendarDate(value: string) {
-  const day = value.slice(0, 10);
-  const date = new Date(day + 'T00:00:00Z');
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
-    !Number.isFinite(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== day
-  )
-    throw new Error('Invalid print document calendar date');
-  return day;
-}
-
-function isMinor(birth: string | null | undefined, event: string) {
-  if (!birth) return false;
-  const birthday = calendarDate(birth);
-  if (birthday > event)
-    throw new Error('Participant birth date is after the event');
-  const age =
-    Number(event.slice(0, 4)) -
-    Number(birthday.slice(0, 4)) -
-    (event.slice(5) < birthday.slice(5) ? 1 : 0);
-  return age < 18;
 }
 
 function section(page: PDFPage, bold: PDFFont, title: string, y: number) {
@@ -153,7 +137,14 @@ async function waiverPages(
         compact ? mm(148) : mm(178),
         11,
       );
-      text(page, regular, input.eventStartsOn, mm(16), compact ? 773 : 740, 9);
+      text(
+        page,
+        regular,
+        germanCalendarDate(input.eventStartsOn, true),
+        mm(16),
+        compact ? 773 : 740,
+        9,
+      );
       rule(page, mm(16), compact ? 762 : 725, mm(178), 2);
       text(
         page,
@@ -175,7 +166,12 @@ async function waiverPages(
       if (!compact) section(page, bold, 'Person', 644);
       const rows = [
         ['Name', person.name],
-        ['Geburtsdatum', person.birth ? calendarDate(person.birth) : '–'],
+        [
+          'Geburtsdatum',
+          person.birth
+            ? germanCalendarDate(calendarDate(person.birth), true)
+            : '–',
+        ],
         ['Funktion', person.role],
         ['Startnummer', entry.startNumber ?? '–'],
         ['Nennnummer', entry.orgaCode],
@@ -282,8 +278,10 @@ export async function createPrintDocumentsPdf(
       input.eventName,
   );
   kit.document.setAuthor(input.organizationName);
-  const created =
-    new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const created = generatedTimestamp(
+    new Date(),
+    input.eventTimezone ?? 'Europe/Berlin',
+  );
   if (input.kind === 'waiver_pdf')
     await waiverPages(
       {

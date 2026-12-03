@@ -1,0 +1,160 @@
+import { useRef, useState, type FormEvent } from 'react';
+import { Button, Disclosure, TextInput } from '@nennbox/ui';
+import type { AuthLocale, EmailCodeAuth } from '../../auth.js';
+import type { SignInCopy } from './signin-copy.js';
+
+type Step = 'email' | 'code';
+
+/** Email address, then the six-digit code. Answers never depend on whether an account exists. */
+export function EmailCodeSignIn({
+  auth,
+  copy,
+  locale,
+  title,
+  subtitle,
+  emailHint,
+  onAuthenticated,
+}: {
+  auth: EmailCodeAuth;
+  copy: SignInCopy;
+  locale: AuthLocale;
+  title?: string;
+  subtitle?: string;
+  emailHint?: string;
+  onAuthenticated: () => void;
+}) {
+  const [step, setStep] = useState<Step>('email');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const submitting = useRef(false);
+
+  async function guarded(task: () => Promise<void>) {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await task();
+    } catch {
+      setError(copy.unavailable);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  const sendCode = (resend: boolean) =>
+    guarded(async () => {
+      await auth.requestEmailCode(email.trim(), locale);
+      setCode('');
+      setStep('code');
+      if (resend) setNotice(copy.resent);
+    });
+
+  const submitEmail = (event: FormEvent) => {
+    event.preventDefault();
+    if (email.trim()) void sendCode(false);
+  };
+  const submitCode = (event: FormEvent) => {
+    event.preventDefault();
+    if (!/^\d{6}$/.test(code)) return setError(copy.codeInvalid);
+    void guarded(async () => {
+      const result = await auth.verifyEmailCode(email.trim(), code);
+      if (result === 'authenticated') return onAuthenticated();
+      setError(copy.codeInvalid);
+    });
+  };
+
+  if (step === 'email')
+    return (
+      <form onSubmit={submitEmail} noValidate className="nb-signin-form">
+        <h1>{title ?? copy.title}</h1>
+        <p className="nb-signin-lead">{subtitle ?? copy.subtitle}</p>
+        <TextInput
+          label={copy.emailLabel}
+          hint={emailHint ?? copy.emailHint}
+          error={error ?? undefined}
+          type="email"
+          name="email"
+          autoComplete="username"
+          autoFocus
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <Button type="submit" size={48} disabled={busy || !email.trim()}>
+          {busy ? copy.sending : copy.next}
+        </Button>
+      </form>
+    );
+
+  return (
+    <form onSubmit={submitCode} noValidate className="nb-signin-form">
+      <Button
+        variant="text"
+        size={32}
+        className="nb-signin-back"
+        onClick={() => {
+          setStep('email');
+          setError(null);
+          setNotice(null);
+        }}
+      >
+        ‹ {copy.back}
+      </Button>
+      <h1>{copy.codeTitle}</h1>
+      <p className="nb-signin-lead">{copy.codeSent(email.trim())}</p>
+      <TextInput
+        label={copy.codeLabel}
+        className="nb-signin-code"
+        error={error ?? undefined}
+        name="code"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]*"
+        maxLength={6}
+        autoFocus
+        value={code}
+        onChange={(event) =>
+          setCode(event.target.value.replace(/\D/g, '').slice(0, 6))
+        }
+      />
+      {notice && <p role="status">{notice}</p>}
+      <Button type="submit" size={48} disabled={busy || code.length !== 6}>
+        {busy ? copy.verifying : copy.verify}
+      </Button>
+      <div className="nb-signin-links">
+        <Button
+          variant="text"
+          size={32}
+          disabled={busy}
+          onClick={() => void sendCode(true)}
+        >
+          {copy.resend}
+        </Button>
+        <Button
+          variant="text"
+          size={32}
+          onClick={() => {
+            setStep('email');
+            setError(null);
+            setNotice(null);
+          }}
+        >
+          {copy.otherAddress}
+        </Button>
+      </div>
+      <Disclosure label={copy.missingTitle} className="nb-signin-help">
+        <ol>
+          {copy.missingSteps.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ol>
+      </Disclosure>
+    </form>
+  );
+}

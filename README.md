@@ -19,6 +19,8 @@ The following documents form the baseline:
 - [ADR 0002: product repository, clean start, and package boundaries](docs/adr/0002-product-repository-clean-start-and-package-boundaries.md)
 - [ADR 0003: HTTP framework, background jobs, and database tooling](docs/adr/0003-http-jobs-and-database-tooling.md)
 - [ADR 0004: Event modules and capabilities](docs/adr/0004-event-modules-and-capabilities.md)
+- [ADR 0006: built-in authentication (proposed)](docs/adr/0006-builtin-authentication.md)
+  ([incremental foundation and remaining work](docs/architecture/builtin-authentication.md))
 - [Repository and module map](docs/architecture/repository-module-map.md)
 - [Current coupling inventory](docs/architecture/current-couplings.md)
 - [Required CI coverage and ownership](docs/architecture/ci-coverage.md)
@@ -93,7 +95,7 @@ bash scripts/community-up.sh
 ```
 
 Der erste Start dauert einige Minuten. Das Skript installiert die Abhängigkeiten,
-baut die Pakete, startet PostgreSQL, Keycloak und Mailpit in Docker sowie API,
+baut die Pakete, startet PostgreSQL und Mailpit in Docker sowie API,
 Worker und Web-App auf dem Host. Es migriert die Datenbank und legt genau eine
 Community-Organisation an. Separate `npm ci`-, Migrations- oder Seed-Aufrufe sind
 für diesen Startweg **nicht nötig**. Insbesondere ist `db:seed` kein Seed für
@@ -104,16 +106,19 @@ diesen Stack: Es verwendet einen anderen Organisations-Slug.
 | Admin-App               | <http://127.0.0.1:5173/app>    |
 | Test-E-Mails in Mailpit | <http://127.0.0.1:8025>        |
 | API-Gesundheitsprüfung  | <http://127.0.0.1:3000/health> |
-| Keycloak / Anmeldung    | <http://127.0.0.1:8080>        |
 | PostgreSQL              | `127.0.0.1:5433`               |
 | Mailpit SMTP            | `127.0.0.1:1025`               |
 
 Diese Ports müssen frei sein. Verwende im Browser **`127.0.0.1` wie angegeben**,
-nicht `localhost` oder die LAN-IP; die OIDC-Weiterleitungen sind darauf eingestellt.
+nicht `localhost` oder die LAN-IP; die Anmelde-Herkunft (`CANONICAL_BASE_URL`) ist darauf eingestellt.
 
-1. Öffne die Admin-App und klicke **Anmelden**.
-2. Nutze die im Terminal ausgegebene E-Mail-Adresse (standardmäßig
-   `admin@nennbox.local`) und das automatisch generierte Passwort.
+1. Öffne den am Ende der Startausgabe genannten **Ersteinrichtungs-Link**
+   (`http://127.0.0.1:5173/setup#token=…`). Er gilt nur, solange es noch keinen
+   Administrator gibt.
+2. Gib deine E-Mail-Adresse ein (das Skript nennt `admin@nennbox.local` als
+   Vorgabe, jede Adresse funktioniert) und den sechsstelligen Code, den du in
+   **Mailpit** findest. Danach meldest du dich immer so an: Adresse, Code aus der
+   E-Mail, fertig. Ein Passwort gibt es nicht.
 3. Eine frische Installation enthält noch keine Veranstaltung. Öffne in der Admin-App
    **Veranstaltung einrichten**, trage Name, Zeitraum, mindestens eine Klasse und
    Startgeld ein, ergänze bei Bedarf Teilnahmebedingungen und wähle **Speichern und
@@ -134,11 +139,10 @@ COMMUNITY_ADMIN_EMAIL=du@example.org bash scripts/community-up.sh
 **Stoppen und fortsetzen:** Ctrl+C im Startterminal beendet App/API/Worker und die
 Compose-Dienste. Erneut `bash scripts/community-up.sh` startet mit den vorhandenen
 Daten. Zugangsdaten, Realm-Konfiguration und Uploads liegen im ignorierten
-Verzeichnis `.community-local/`; Datenbank und Keycloak-Zustand in Docker-Volumes.
-Beides bleibt beim normalen Stoppen erhalten. Ein erneutes Setzen von
-`COMMUNITY_ADMIN_EMAIL` ändert einen bereits importierten Benutzer nicht.
-Das gespeicherte lokale Passwort kannst du bei Bedarf mit
-`node scripts/community-config.mjs --password` erneut anzeigen.
+Verzeichnis `.community-local/`; die Datenbank in einem Docker-Volume.
+Beides bleibt beim normalen Stoppen erhalten. Den Ersteinrichtungs-Link zeigt
+`node scripts/community-config.mjs --setup-token` (nur das Token) bei Bedarf erneut;
+er wird wirkungslos, sobald der erste Administrator angelegt ist.
 
 **Stand der Alpha:** Der Stack ist eine lokale Entwicklungsvorschau, kein
 abgesichertes öffentliches Hosting. Nennung, E-Mail-Bestätigung, Bild-Upload und
@@ -164,4 +168,4 @@ headers are ignored. See the [public registration security notes](docs/architect
 
 To enable Community online payment (embedded Stripe Checkout), set `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` and `STRIPE_WEBHOOK_SECRET` (all three, plus `CANONICAL_BASE_URL`) in the environment of API and worker, or point `<NAME>_FILE` at root-readable secret files (Docker/systemd secrets). None of them is stored in the database; a partial or empty setup is a configuration error. Create a webhook endpoint at `/webhooks/stripe` with API version `2026-08-26.dahlia` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`; the adapter verifies Stripe signatures before applying payment events. The worker retries unfinished automatic refunds after `PAYMENT_REFUND_RETRY_AFTER_MS` (default 600000, at least 60000). Step by step (keys, webhook events, test mode, payment methods, content security policy): [docs/self-hosting/stripe-payments.md](docs/self-hosting/stripe-payments.md). Cloud account selection/Connect remains an adapter behind the same Core port and is not part of this Community implementation; the port contract, the checkout lifecycle, the refund rule and the Connect interface are described in [docs/architecture/payments.md](docs/architecture/payments.md).
 
-To enable Community OIDC, set `OIDC_PROVIDER=oidc`, `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID`, and `OIDC_REDIRECT_URI`. Configure exactly one initial-admin selector: `OIDC_BOOTSTRAP_SUBJECT` (matched together with the configured issuer) or `OIDC_BOOTSTRAP_EMAIL` (matched only to a verified email from that issuer). `/auth/config` exposes only the public web-client settings. The API verifies bearer tokens against issuer discovery/JWKS and grants admin permissions only from an active database membership; provider role/group claims are ignored. Leave `OIDC_PROVIDER` unset to keep authentication disabled.
+Community signs in with built-in email codes (ADR 0006): set `STAFF_EMAIL_CODE_ENABLED=true`, `STAFF_EMAIL_CODE_KEY` (64 hex characters, shared by API and worker with `STAFF_EMAIL_CODE_WORKER_ENABLED=true`), SMTP and a `CANONICAL_BASE_URL` that is HTTPS or plain HTTP on a loopback host. The first administrator opens `/setup` with the one-time `SETUP_TOKEN` (printed in the API log when unset); it stops working as soon as any membership exists. External OIDC remains an optional, legacy path: set `OIDC_PROVIDER=oidc`, `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID`, and `OIDC_REDIRECT_URI`. Configure exactly one initial-admin selector: `OIDC_BOOTSTRAP_SUBJECT` (matched together with the configured issuer) or `OIDC_BOOTSTRAP_EMAIL` (matched only to a verified email from that issuer). `/auth/config` exposes only the public web-client settings. The API verifies bearer tokens against issuer discovery/JWKS and grants admin permissions only from an active database membership; provider role/group claims are ignored. Leave `OIDC_PROVIDER` unset to keep authentication disabled.

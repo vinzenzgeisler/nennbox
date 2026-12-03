@@ -1,6 +1,10 @@
 import nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
-import type { MailMessage, MailProvider } from '@nennbox/core';
+import type {
+  DeploymentMailMessage,
+  DeploymentMailProvider,
+  MailProvider,
+} from '@nennbox/core';
 import { ProviderError } from '@nennbox/core';
 export interface SmtpConfig {
   readonly host: string;
@@ -11,6 +15,13 @@ export interface SmtpConfig {
   readonly from: string;
 }
 export function createSmtpMailProvider(config: SmtpConfig): MailProvider {
+  return createSmtpDeploymentMailProvider(config);
+}
+
+/** Same SMTP transport, without inventing a tenant for deployment identities. */
+export function createSmtpDeploymentMailProvider(
+  config: SmtpConfig,
+): DeploymentMailProvider {
   if (
     !config.host.trim() ||
     !config.from.trim() ||
@@ -37,13 +48,14 @@ export function createSmtpMailProvider(config: SmtpConfig): MailProvider {
     ...(auth ? { auth } : {}),
   });
   return {
-    send: (message: MailMessage) => send(transport, config.from, message),
+    send: (message: DeploymentMailMessage) =>
+      send(transport, config.from, message),
   };
 }
 async function send(
   transport: Transporter,
   from: string,
-  message: MailMessage,
+  message: DeploymentMailMessage,
 ): Promise<void> {
   try {
     await transport.sendMail({

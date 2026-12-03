@@ -70,6 +70,10 @@ export function testDeps(wired: WiredForTest): ApiDeps {
     payments: unwired('payments', wired.payments),
     paymentRecipients: unwired('paymentRecipients', wired.paymentRecipients),
     messages: unwired('messages', wired.messages),
+    participantNotificationSettings: unwired(
+      'participantNotificationSettings',
+      wired.participantNotificationSettings,
+    ),
     registrationSettings: unwired(
       'registrationSettings',
       wired.registrationSettings,

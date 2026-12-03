@@ -1,3 +1,4 @@
+import { loadParticipantNotificationMailTemplate } from './participant-notification-settings.js';
 import type { Database } from './database.js';
 
 import { organizations } from './schema/organization.js';
@@ -74,4 +75,37 @@ export async function saveMailTemplateVersion(
     .returning({ id: emailTemplateVersions.id });
   if (!row) throw new Error('Mail template version could not be stored');
   return row.id;
+}
+
+export async function loadOutboxMailTemplate(
+  db: Database,
+  organization: string,
+  key: string,
+  version: number,
+  locale: string,
+) {
+  const notification = await loadParticipantNotificationMailTemplate(
+    db,
+    organization,
+    key,
+    locale,
+  );
+  if (notification) return notification;
+  const [row] = await db
+    .select({
+      subject: emailTemplateVersions.subject,
+      text: emailTemplateVersions.textBody,
+      html: emailTemplateVersions.htmlBody,
+    })
+    .from(emailTemplateVersions)
+    .where(
+      and(
+        eq(emailTemplateVersions.organizationId, organization),
+        eq(emailTemplateVersions.templateKey, key),
+        eq(emailTemplateVersions.version, version),
+        eq(emailTemplateVersions.locale, locale),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
 }

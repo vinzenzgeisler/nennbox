@@ -6,6 +6,8 @@ export * from './event-setup.js';
 export * from './event-opening.js';
 export * from './organization.js';
 export * from './providers.js';
+export * from './auth.js';
+export type { MembershipScope } from './membership-scope.js';
 export * from './workflow-model.js';
 export * from './status-config.js';
 export * from './status-projection.js';
@@ -63,3 +65,11 @@ export * from './participant-memory.js';
 
 export * from './print-documents.js';
 export { defaultWaiverText } from './print-waiver-text.js';
+export * from './participant-notifications.js';
+
+export { participantStatusEvent } from './participant-notification-event.js';
+export * from './auth-storage.js';
+
+export * from './auth-email-code-storage.js';
+export * from './auth-email-code-policy.js';
+export { createStaffEmailCodeService } from './auth-email-code.js';

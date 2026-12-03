@@ -1,3 +1,4 @@
+import { germanCalendarDate } from './print-dates.js';
 import {
   black,
   entryQr,
@@ -5,6 +6,7 @@ import {
   mm,
   printDocument,
   text,
+  wrapText,
 } from './print-layout.js';
 import type {
   PrintDocumentsInput,
@@ -42,22 +44,21 @@ export async function stampPages(
   const { document, regular, bold } = kit;
   if (input.stations.length < 1 || input.stations.length > 4)
     throw new Error('Stamp cards require one to four stations');
-  const abbreviations: Record<string, string> = {
-    paperwork: 'PA',
-    technical: 'TA',
-    transponder: 'TR',
+  const labels: Record<string, string> = {
+    paperwork: 'Papierabnahme',
+    technical: 'Technische Abnahme',
+    transponder: 'Transponder',
+    PA: 'Papierabnahme',
+    TA: 'Technische Abnahme',
+    TR: 'Transponder',
   };
-  const stations = input.stations.map(
-    (station) => abbreviations[station] ?? station,
-  );
-  if (
-    stations.some(
-      (station) => !station.trim() || Array.from(station).length > 3,
-    )
-  )
-    throw new Error(
-      'Stamp station abbreviations must contain one to three characters',
-    );
+  const stations = input.stations.map((station) => labels[station] ?? station);
+  const stationLines = stations.map((station) => {
+    const lines = wrapText(station.trim(), regular, 6, mm(17));
+    if (!station.trim() || lines.length > 3)
+      throw new Error('Stamp station labels must fit three lines');
+    return lines;
+  });
   // Ten 85 × 55 mm cards per A4 sheet, one card per entry, with cutting rules.
   for (let index = 0; index < input.entries.length; index += 10) {
     const page = document.addPage([mm(210), mm(297)]);
@@ -123,7 +124,7 @@ export async function stampPages(
       fittedText(
         page,
         regular,
-        input.eventName + ' · ' + input.eventStartsOn,
+        input.eventName + ' · ' + germanCalendarDate(input.eventStartsOn, true),
         x + mm(3),
         y + mm(32),
         mm(57),
@@ -139,17 +140,26 @@ export async function stampPages(
         width: mm(22),
         height: mm(22),
       });
-      stations.forEach((station, stationIndex) => {
+      stationLines.forEach((lines, stationIndex) => {
         const boxX = x + mm(3 + stationIndex * 20);
         page.drawRectangle({
           x: boxX,
           y: y + mm(7),
-          width: mm(17),
+          width: mm(19),
           height: mm(11),
           borderWidth: 0.75,
           borderColor: black,
         });
-        text(page, regular, station, boxX + mm(1), y + mm(15), 6);
+        lines.forEach((line, lineIndex) =>
+          text(
+            page,
+            regular,
+            line,
+            boxX + mm(1),
+            y + mm(15) - lineIndex * 7,
+            6,
+          ),
+        );
       });
       fittedText(
         page,

@@ -96,7 +96,7 @@ export const surfaceCopy: Partial<
       'You are admitted. Your entry fee is now due.',
     ),
     body: text(
-      'Der MSC Hohenstein hat deine Nennung angenommen. Bitte überweise bis zum 19. April, sonst geht dein Platz an die Warteliste.',
+      'Der MSC Hohenstein hat deine Nennung zugelassen. Bitte überweise bis zum 19. April, sonst geht dein Platz an die Warteliste.',
       'MSC Hohenstein has accepted your entry. Transfer the fee by 19 April or your place goes to the waiting list.',
     ),
   },

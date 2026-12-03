@@ -104,6 +104,7 @@ export function createArtifactTask(deps: {
           organizationName: organization.name,
           eventName: event.name,
           eventStartsOn: event.startsOn,
+          eventTimezone: organization.timezone,
           ...settings,
           waiverText: settings.waiverText
             .replaceAll('{verein}', organization.name)

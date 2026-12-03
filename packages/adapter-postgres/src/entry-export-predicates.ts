@@ -1,4 +1,4 @@
-import { eq, ilike, sql } from 'drizzle-orm';
+import { eq, ilike, inArray, sql } from 'drizzle-orm';
 import {
   normalizeOrgaCode,
   type EntryExportFilters,
@@ -18,6 +18,16 @@ export function entryExportPredicates(
     eq(entries.eventId, eventId),
     sql`${entries.deletedAt} is null`,
   ];
+  if (filters.entryIds)
+    predicates.push(
+      filters.entryIds.length
+        ? inArray(entries.id, [...filters.entryIds])
+        : sql`false`,
+    );
+  if (filters.acceptedOnly)
+    predicates.push(
+      sql`exists (select 1 from entry_workflow_revision r cross join lateral jsonb_array_elements(r.workflow->'statuses') s(value) where r.id = ${entries.workflowRevisionId} and r.organization_id = ${entries.organizationId} and coalesce(s.value->>'id', s.value->>'key') = ${entries.acceptanceStatus} and s.value->>'category' = 'accepted')`,
+    );
   if (filters.entryId) predicates.push(eq(entries.id, filters.entryId));
   if (filters.waiverReceived !== undefined)
     predicates.push(eq(entries.waiverReceived, filters.waiverReceived));

@@ -48,7 +48,11 @@ function Harness() {
           changeSort={() => {}}
           classes={[]}
         />
-        <PrintDocuments eventId={entry.eventId} filters={filters} />
+        <PrintDocuments
+          eventId={entry.eventId}
+          filters={filters}
+          selectedIds={[entry.id]}
+        />
         <h2>Thomas Berger · Unterlagen</h2>
         <EntryWaiver entry={entry} onUpdated={setEntry} />
         <PrintDocuments eventId={entry.eventId} entryId={entry.id} />

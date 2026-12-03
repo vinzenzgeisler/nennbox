@@ -1,6 +1,6 @@
-import { AppThumb } from '../app-primitives/AppPrimitives.js';
+import { AppCheckbox, AppThumb } from '../app-primitives/AppPrimitives.js';
 import type { ReactNode } from 'react';
-import { Checkbox } from '../choice/Choice.js';
+
 export function EntryListRow({
   name,
   vehicle,
@@ -64,7 +64,7 @@ export function EntryListRow({
           className="nb-entry-list-select"
           onClick={(event) => event.stopPropagation()}
         >
-          <Checkbox
+          <AppCheckbox
             visuallyHiddenLabel
             label={selectLabel}
             checked={checked}

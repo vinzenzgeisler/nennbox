@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { signInAsAdmin } from './support/admin-session.js';
 
 test.use({ timezoneId: 'Europe/Berlin' });
 
@@ -7,15 +8,8 @@ test('admin creates a class, terms and opens its public registration in the UI',
   page,
 }) => {
   test.setTimeout(60_000);
-  const email = process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local';
-  const password = process.env.COMMUNITY_ADMIN_PASSWORD;
-  if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
 
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page.locator('#username').fill(email);
-  await page.locator('#password').fill(password);
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible();

@@ -17,7 +17,7 @@ const defaultSubjects: Record<string, Record<'de' | 'en', string>> = {
     en: 'Payment received: {{eventName}}',
   },
   accepted: {
-    de: 'Nennung angenommen: {{eventName}}',
+    de: 'Deine Nennung ist zugelassen: {{eventName}}',
     en: 'Entry accepted: {{eventName}}',
   },
   rejected: {

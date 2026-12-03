@@ -1,4 +1,6 @@
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { entryStatusCategory } from './entry-status-category.js';
+import { entryNotes } from './schema/entry-admin.js';
 import { projectStartNumber } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
 import { eventDriverPortalFields } from './schema/driver-portal.js';
@@ -44,6 +46,11 @@ export function createDriverPortalView(
           driverLastName: people.lastName,
           className: eventClasses.name,
           status: entries.acceptanceStatus,
+          statusCategory: entryStatusCategory(),
+          statusLabelDe: sql<
+            string | null
+          >`(select s.value->'labels'->>'de' from entry_workflow_revision r cross join lateral jsonb_array_elements(r.workflow->'statuses') s(value) where r.organization_id = ${entries.organizationId} and r.id = ${entries.workflowRevisionId} and coalesce(s.value->>'id', s.value->>'key') = ${entries.acceptanceStatus})`,
+          waitlistPosition: entries.waitlistPosition,
           startNumber: entries.assignedStartNumber,
           assignedStartNumber: entries.assignedStartNumber,
           requestedStartNumber: entries.requestedStartNumber,
@@ -114,6 +121,27 @@ export function createDriverPortalView(
               ),
             )
             .orderBy(sql`${entryDocuments.uploadedAt} desc`)
+        : [];
+      const notes = rows.length
+        ? await db
+            .select({
+              id: entryNotes.id,
+              entryId: entryNotes.entryId,
+              body: entryNotes.body,
+              createdAt: entryNotes.createdAt,
+            })
+            .from(entryNotes)
+            .where(
+              and(
+                eq(entryNotes.organizationId, ctx.organizationId),
+                eq(entryNotes.visibility, 'driver'),
+                inArray(
+                  entryNotes.entryId,
+                  rows.map((row) => row.id),
+                ),
+              ),
+            )
+            .orderBy(sql`${entryNotes.createdAt} desc`, entryNotes.id)
         : [];
       const messages = await db
         .select({
@@ -198,6 +226,17 @@ export function createDriverPortalView(
           driverName: `${row.driverFirstName} ${row.driverLastName}`,
           className: row.className,
           status: row.status,
+          statusCategory: row.statusCategory,
+          statusLabelDe: row.statusLabelDe,
+          waitlistPosition:
+            row.statusCategory === 'waitlisted' ? row.waitlistPosition : null,
+          notes: notes
+            .filter((note) => note.entryId === row.id)
+            .map((note) => ({
+              id: note.id,
+              body: note.body,
+              createdAt: note.createdAt.toISOString(),
+            })),
           startNumber: row.startNumber,
           requestedStartNumber: row.requestedStartNumber,
           ...projectStartNumber(row),

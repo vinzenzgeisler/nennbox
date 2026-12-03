@@ -1,3 +1,4 @@
+import { queueInvoiceNotification } from './participant-notification-mail.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { deriveInvoiceStatus, type RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';
@@ -145,6 +146,11 @@ export async function recordManualRefund(
           eq(invoices.id, invoice.id),
         ),
       );
+    await queueInvoiceNotification(tx, ctx.organizationId, invoice.id, {
+      templateKey: 'refund',
+      idempotencyKey: `refund:${refund.id}`,
+      amountCents: input.amountCents,
+    });
     return refund;
   });
 }

@@ -91,6 +91,21 @@ describe.skipIf(!url)('print documents PostgreSQL integration', () => {
         orgaCode: a.entry.orgaCode,
       };
       expect(await repo.listEntries(a.ctx, a.event.id, {})).toEqual([expected]);
+      expect(
+        await repo.listEntries(a.ctx, a.event.id, {
+          entryIds: [a.entry.id, b.entry.id],
+        }),
+      ).toEqual([expected]);
+      expect(
+        await repo.listEntries(a.ctx, a.event.id, { entryIds: [] }),
+      ).toEqual([]);
+      expect(
+        await repo.listEntries(a.ctx, a.event.id, { entryIds: [b.entry.id] }),
+      ).toEqual([]);
+      expect(
+        await repo.listEntries(a.ctx, a.event.id, { acceptedOnly: true }),
+      ).toEqual([]);
+
       expect((await repo.listEntries(b.ctx, b.event.id, {}))[0]).toMatchObject({
         codriverName: null,
         codriverBirthDate: null,
@@ -178,6 +193,50 @@ describe.skipIf(!url)('print documents PostgreSQL integration', () => {
       expect((await read.getById(a.ctx, a.entry.id))?.waiverReceived).toBe(
         false,
       );
+      const revision = (
+        await pool.query(
+          "INSERT INTO entry_workflow_revision(organization_id,event_id,version,workflow,actor,reason) VALUES($1,$2,42,$3,'test','print category') RETURNING id",
+          [
+            a.org.id,
+            a.event.id,
+            JSON.stringify({
+              version: 1,
+              statuses: [
+                {
+                  id: 'admitted-custom',
+                  key: 'admitted-custom',
+                  category: 'accepted',
+                  labels: { de: 'Zugelassen', en: 'Accepted' },
+                },
+                {
+                  id: 'accepted',
+                  key: 'accepted',
+                  category: 'pending',
+                  labels: { de: 'Offen', en: 'Pending' },
+                },
+              ],
+              transitions: [],
+            }),
+          ],
+        )
+      ).rows[0].id;
+      await db
+        .update(entries)
+        .set({
+          workflowRevisionId: revision,
+          acceptanceStatus: 'admitted-custom',
+        })
+        .where(eq(entries.id, a.entry.id));
+      expect(
+        await repo.listEntries(a.ctx, a.event.id, { acceptedOnly: true }),
+      ).toEqual([expected]);
+      await db
+        .update(entries)
+        .set({ acceptanceStatus: 'accepted' })
+        .where(eq(entries.id, a.entry.id));
+      expect(
+        await repo.listEntries(a.ctx, a.event.id, { acceptedOnly: true }),
+      ).toEqual([]);
       await db
         .update(entries)
         .set({ deletedAt: new Date(), deletionReason: 'test' })

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useEntryWarnings } from './warnings/useEntryWarnings.js';
 import { warningsForEntry } from './warnings/entryWarnings.js';
 import { EntryWarningsStatus } from './warnings/EntryWarnings.js';
-import { EntryWarningFilter } from './warnings/EntryWarningFilter.js';
 import type { OnEntryQuickAction } from './entryQuickActions.js';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
@@ -107,11 +106,6 @@ export function AdminEntryList(props: Props) {
   const countAll = Object.values(counts).reduce((sum, value) => sum + value, 0);
   const content = (
     <>
-      <PrintDocuments
-        key={eventId}
-        eventId={eventId}
-        filters={props.printFilters ?? draft}
-      />
       <AdminEntryListStatus
         apiState={apiState}
         total={total}
@@ -122,12 +116,6 @@ export function AdminEntryList(props: Props) {
       <EntryWarningsStatus
         status={warningState.status}
         retry={warningState.retry}
-      />
-      <EntryWarningFilter
-        value={warningFilter}
-        onChange={setWarningFilter}
-        disabled={warningState.status !== 'ready'}
-        count={items.filter((entry) => warnedIds.has(entry.id)).length}
       />
       <DataTable
         headerCellClassNames={[
@@ -210,6 +198,12 @@ export function AdminEntryList(props: Props) {
           setDraft={setDraft}
           changeSort={changeSort}
           classes={classes}
+          warningFilter={{
+            value: warningFilter,
+            onChange: setWarningFilter,
+            disabled: warningState.status !== 'ready',
+            count: items.filter((entry) => warnedIds.has(entry.id)).length,
+          }}
           tabs={
             <TabList
               tabs={tabs}
@@ -226,6 +220,14 @@ export function AdminEntryList(props: Props) {
         />
       }
     >
+      <div className="nb-entry-print-actions">
+        <PrintDocuments
+          key={eventId}
+          eventId={eventId}
+          filters={props.printFilters ?? draft}
+          selectedIds={[...selectedIds]}
+        />
+      </div>
       <TabPanel
         id={tabs.some((tab) => tab.id === selectedTab) ? selectedTab : 'all'}
       >
