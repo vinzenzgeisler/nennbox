@@ -1,6 +1,7 @@
 import type { Hono } from 'hono';
 import {
   createArtifactJobRepository,
+  createPrintDocumentRepository,
   createEntryAdminActionsRepository,
   createEntryConfirmationRepository,
   createEntryDetailRepository,
@@ -182,6 +183,8 @@ export function createProductApi(options: ProductApiOptions): Hono {
     overview: createOverviewRepository(db),
     entryConfirmations: createEntryConfirmationRepository(db),
     artifactJobs: createArtifactJobRepository(db),
+    printDocuments: createPrintDocumentRepository(db),
+    ...(canonicalOrigin ? { canonicalOrigin } : {}),
     ...(objectStorage ? { objectStorage } : {}),
     classes: createEventClassRepository(db),
     registrationSettings: createRegistrationSettingsRepository(db),

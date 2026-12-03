@@ -1,3 +1,4 @@
+import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useState } from 'react';
 import { useEntryWarnings } from './warnings/useEntryWarnings.js';
@@ -26,6 +27,7 @@ import { AdminEntryListStatus } from './AdminEntryListStatus.js';
 
 type Selection = { eventId: string; ids: Set<string> };
 type Props = {
+  printFilters?: EntryQuery;
   onQuickAction?: OnEntryQuickAction | undefined;
   canMessage?: boolean | undefined;
   preview?: ReactNode;
@@ -105,6 +107,11 @@ export function AdminEntryList(props: Props) {
   const countAll = Object.values(counts).reduce((sum, value) => sum + value, 0);
   const content = (
     <>
+      <PrintDocuments
+        key={eventId}
+        eventId={eventId}
+        filters={props.printFilters ?? draft}
+      />
       <AdminEntryListStatus
         apiState={apiState}
         total={total}

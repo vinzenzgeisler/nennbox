@@ -79,7 +79,7 @@ it('orders allocated number, wish and vehicle before a single compact hint', () 
   );
   const metadata = document.querySelector('.nb-entry-list-meta')!;
   expect(metadata.textContent).toBe(
-    'Nr. 77 · Wunsch: 42 · Honda RS 250Doppelstarter (auch Nr. 69)',
+    'Nr. 77 · Wunsch: 42 · Honda RS 250Doppelstarter (auch Nr. 69)Haftverzicht: Ausstehend',
   );
   expect(metadata.querySelectorAll('.nb-hint')).toHaveLength(1);
 });

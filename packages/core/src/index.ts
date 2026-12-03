@@ -60,3 +60,6 @@ export * from './team.js';
 export * from './team-email.js';
 
 export * from './participant-memory.js';
+
+export * from './print-documents.js';
+export { defaultWaiverText } from './print-waiver-text.js';

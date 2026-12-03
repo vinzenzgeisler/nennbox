@@ -1,6 +1,10 @@
 import { JobEnvelope } from '@nennbox/contracts';
 import {
   entryExportFields,
+  resolveCanonicalOrigin,
+  type PrintDocumentRepository,
+  type EventRepository,
+  type CanonicalOrigin,
   renderEntryCsv,
   validatePaymentRecipient,
   type ArtifactJobRepository,
@@ -12,7 +16,10 @@ import {
   type OrganizationRepository,
   type PaymentRecipientRepository,
 } from '@nennbox/core';
-import { createEntryConfirmationPdf } from '@nennbox/artifacts/pdf';
+import {
+  createEntryConfirmationPdf,
+  createPrintDocumentsPdf,
+} from '@nennbox/artifacts/pdf';
 import { createJobContext } from './index.js';
 
 export function createArtifactTask(deps: {
@@ -24,6 +31,9 @@ export function createArtifactTask(deps: {
   confirmations: EntryConfirmationRepository;
   exports: EntryExportRepository;
   storage: ObjectStorageProvider;
+  printDocuments?: PrintDocumentRepository;
+  events?: EventRepository;
+  canonicalOrigin?: CanonicalOrigin;
   paymentRecipients?: PaymentRecipientRepository;
   branding?: { primaryColor?: string; version?: string };
 }) {
@@ -66,7 +76,45 @@ export function createArtifactTask(deps: {
     try {
       let bytes: Uint8Array;
       let contentType: string;
-      if (job.kind === 'confirmation_pdf') {
+      if (job.kind === 'waiver_pdf' || job.kind === 'stamp_card_pdf') {
+        if (!deps.printDocuments || !deps.events || !deps.canonicalOrigin)
+          throw new Error('Print dependencies unavailable');
+        const [settings, entries, event, organization, origin] =
+          await Promise.all([
+            deps.printDocuments.getSettings(requestCtx, job.eventId),
+            deps.printDocuments.listEntries(
+              requestCtx,
+              job.eventId,
+              job.filters,
+            ),
+            deps.events.getById(requestCtx, job.eventId),
+            deps.organizations.getById(requestCtx),
+            resolveCanonicalOrigin(deps.canonicalOrigin, ctx),
+          ]);
+        if (
+          !settings ||
+          !event ||
+          !organization ||
+          !origin ||
+          entries.length === 0
+        )
+          throw new Error('Print data unavailable');
+        bytes = await createPrintDocumentsPdf({
+          kind: job.kind,
+          organizationName: organization.name,
+          eventName: event.name,
+          eventStartsOn: event.startsOn,
+          ...settings,
+          waiverText: settings.waiverText
+            .replaceAll('{verein}', organization.name)
+            .replaceAll('{veranstaltung}', event.name),
+          entries: entries.map((entry) => ({
+            ...entry,
+            adminUrl: `${origin}/app?eventId=${job.eventId}&entryId=${entry.entryId}`,
+          })),
+        });
+        contentType = 'application/pdf';
+      } else if (job.kind === 'confirmation_pdf') {
         if (!job.registrationGroupId)
           throw new Error('Confirmation group unavailable');
         const [data, organization] = await Promise.all([

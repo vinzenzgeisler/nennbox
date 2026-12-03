@@ -39,6 +39,9 @@ export function createEntryReadMethods(
         eq(entries.organizationId, ctx.organizationId),
         sql`${entries.deletedAt} is null`,
       ];
+      if (query.entryId) predicates.push(eq(entries.id, query.entryId));
+      if (query.waiverReceived !== undefined)
+        predicates.push(eq(entries.waiverReceived, query.waiverReceived));
       if (query.eventId) predicates.push(eq(entries.eventId, query.eventId));
       if (query.classId) predicates.push(eq(entries.classId, query.classId));
       if (query.acceptanceStatus)

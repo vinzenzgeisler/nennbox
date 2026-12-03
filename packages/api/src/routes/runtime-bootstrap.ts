@@ -41,6 +41,8 @@ export function registerRuntimeBootstrapRoute({
         ...context.capabilities,
         ...(await organizationCapabilities(context)),
       ]);
+      if (deps.objectStorage && deps.canonicalOrigin)
+        capabilities.add('documents.print');
       if (bankTransferAvailable) capabilities.add('payment.bank_transfer');
       else capabilities.delete('payment.bank_transfer');
       if (deps.modules) {

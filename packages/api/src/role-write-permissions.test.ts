@@ -139,6 +139,8 @@ async function build(role: MembershipRole, withEvent = false) {
       },
     },
     entryConfirmations: { getByGroup: async () => null },
+    printDocuments: { markWaiver: async () => false },
+    canonicalOrigin: async () => 'https://entries.example.test',
     paymentRecipients: {
       get: async () => null,
       delete: async () => {
@@ -351,13 +353,18 @@ const cases: RouteCase[] = [
     'admin',
   ),
   route('PUT', '/admin/events/:eventId/driver-portal-fields', 'admin'),
-  // Existing read-authorized POSTs enqueue artifacts; pin that behavior explicitly.
+  route('PUT', '/admin/events/:eventId/print-settings', 'admin'),
+  route('POST', '/admin/events/:eventId/print-documents', 'office'),
+  route('PATCH', '/admin/events/:eventId/entries/:entryId/waiver', 'office', {
+    received: true,
+  }),
+  // CSV remains read-authorized; printed documents require the office print permission.
   route('GET', '/admin/events/:eventId/entries.csv', 'read'),
   route('POST', '/admin/events/:eventId/entries.csv', 'read'),
   route(
     'POST',
     '/admin/events/:eventId/registration-groups/:groupId/confirmation',
-    'read',
+    'office',
   ),
   route('PATCH', '/admin/organization/modules/:moduleId', 'admin', {
     enabled: true,

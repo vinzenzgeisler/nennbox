@@ -1,3 +1,4 @@
+import { waiverReceived } from '../print-documents/EntryWaiver.js';
 import { EntryWarnings } from './warnings/EntryWarnings.js';
 import type { EntryWarning } from './warnings/entryWarnings.js';
 import { useEffect, useRef, useState } from 'react';
@@ -89,6 +90,9 @@ export function AdminEntryRow({
       hints={
         <>
           <EntryDataHints entry={entry} compact />
+          <span>
+            Haftverzicht: {waiverReceived(entry) ? 'Eingegangen' : 'Ausstehend'}
+          </span>
           <EntryWarnings warnings={warnings} compact />
         </>
       }

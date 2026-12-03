@@ -1,6 +1,8 @@
+import { parseEntryListQuery } from './entry-list-query.js';
 import { expireCheckouts } from './entry-checkout-balance.js';
 import { entryActionPermissions } from './entry-action-permissions.js';
 import type { ApiRoutesContext } from './context.js';
+import { registerPrintSettingsRoutes } from './print-documents.js';
 import { registerEntryExportRoutes } from './entry-exports.js';
 import { registerOverviewRoutes } from './overview.js';
 import { z } from 'zod';
@@ -17,53 +19,18 @@ import {
   type EntryListQuery,
   type EntryStatusHintKey,
 } from '@nennbox/core';
-
 export function registerEntriesRoutes(context: ApiRoutesContext): void {
   const { app, deps, requireMember } = context;
   registerEntryDocumentRoutes(context);
   registerEntryExportRoutes(context);
+  registerPrintSettingsRoutes(context);
   registerOverviewRoutes(context);
   registerEntryAdminActionRoutes(context);
-
   app.get('/admin/entries', async (c) => {
     const guard = await requireMember(c.req.raw, 'entry:read');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     const context = guard.context;
-    const parsed = z
-      .object({
-        page: z.coerce.number().int().min(1).default(1),
-        pageSize: z.coerce.number().int().min(1).max(100).default(25),
-        eventId: z.string().uuid().optional(),
-        classId: z.string().uuid().optional(),
-        acceptanceStatus: z
-          .string()
-          .regex(/^[a-z][a-z0-9_-]{0,63}$/)
-          .optional(),
-        verificationStatus: z.enum(['unverified', 'verified']).optional(),
-        paymentStatus: z
-          .enum([
-            'open',
-            'partially_paid',
-            'paid',
-            'not_required',
-            'not_relevant',
-            'outstanding',
-          ])
-          .optional(),
-        missingDocuments: z.literal('true').optional(),
-        search: z.string().trim().max(120).optional(),
-        sort: z
-          .enum([
-            'createdAt',
-            'requestedStartNumber',
-            'acceptanceStatus',
-            'verificationStatus',
-          ])
-          .default('createdAt'),
-        direction: z.enum(['asc', 'desc']).default('desc'),
-      })
-      .strict()
-      .safeParse(Object.fromEntries(new URL(c.req.url).searchParams));
+    const parsed = parseEntryListQuery(c.req.url);
     if (!parsed.success) return c.json({ error: 'Invalid query' }, 400);
     const {
       eventId,
@@ -72,6 +39,7 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
       verificationStatus,
       paymentStatus,
       missingDocuments,
+      waiverReceived,
       search,
     } = parsed.data;
     const query: EntryListQuery = {
@@ -86,6 +54,9 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
       ...(paymentStatus ? { paymentStatus } : {}),
       ...(missingDocuments ? { missingDocuments: true as const } : {}),
       ...(search ? { search } : {}),
+      ...(waiverReceived !== undefined
+        ? { waiverReceived: waiverReceived === 'true' }
+        : {}),
     };
     const result = await deps.entries.listAdmin(context, query);
     return c.json({

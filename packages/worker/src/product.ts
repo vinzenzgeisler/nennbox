@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import {
   createArtifactJobRepository,
+  createPrintDocumentRepository,
+  createEventRepository,
   createEntryConfirmationRepository,
   createEntryExportRepository,
   createMailOutboxRepository,
@@ -46,6 +48,7 @@ export interface ProductWorkerOptions {
   readonly edition: ProductWorkerEdition;
   /** Artifact (PDF, CSV) and message-attachment storage; without it those jobs are not registered. */
   readonly storage?: ObjectStorageProvider;
+  readonly canonicalOrigin?: CanonicalOrigin;
   /** Retention for expired, unattached registration uploads (default: seven days). */
   readonly registrationUploadRetentionDays?: number;
   readonly participantMemoryRetention?: import('@nennbox/core').ParticipantMemoryRetention;
@@ -110,6 +113,14 @@ export function createProductWorker(
         artifact_generate: createArtifactTask({
           ...tenant,
           jobs: createArtifactJobRepository(db),
+          printDocuments: createPrintDocumentRepository(db),
+          events: createEventRepository(db),
+          ...((options.canonicalOrigin ?? mail?.canonicalOrigin)
+            ? {
+                canonicalOrigin:
+                  options.canonicalOrigin ?? mail!.canonicalOrigin,
+              }
+            : {}),
           organizations: createOrganizationRepository(db),
           confirmations: createEntryConfirmationRepository(db),
           exports: createEntryExportRepository(db),

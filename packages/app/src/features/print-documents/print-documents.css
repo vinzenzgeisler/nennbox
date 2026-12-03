@@ -1,0 +1,11 @@
+.nb-print-documents {
+  display: grid;
+  justify-items: start;
+  gap: var(--nb-space-3, 12px);
+  margin-block: var(--nb-space-4, 16px);
+}
+
+.nb-print-documents .nb-app-actions {
+  flex-wrap: wrap;
+  align-items: end;
+}

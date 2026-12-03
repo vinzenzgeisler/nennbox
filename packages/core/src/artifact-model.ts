@@ -23,8 +23,16 @@ export interface EntryExportFilters {
   readonly acceptanceStatus?: EntryAcceptanceStatus;
   readonly verificationStatus?: EntryVerificationStatus;
   readonly paymentStatus?:
-    'open' | 'partially_paid' | 'paid' | 'not_required' | 'not_relevant';
+    | 'open'
+    | 'partially_paid'
+    | 'paid'
+    | 'not_required'
+    | 'not_relevant'
+    | 'outstanding';
   readonly search?: string;
+  readonly missingDocuments?: true;
+  readonly waiverReceived?: boolean;
+  readonly entryId?: string;
 }
 
 export interface EntryExportRepository {
@@ -35,7 +43,8 @@ export interface EntryExportRepository {
   ): Promise<readonly EntryExportRow[]>;
 }
 
-export type ArtifactKind = 'confirmation_pdf' | 'entries_csv';
+export type ArtifactKind =
+  'confirmation_pdf' | 'entries_csv' | 'waiver_pdf' | 'stamp_card_pdf';
 
 export type ArtifactStatus = 'queued' | 'processing' | 'ready' | 'failed';
 

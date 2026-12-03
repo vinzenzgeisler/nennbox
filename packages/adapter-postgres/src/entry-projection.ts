@@ -40,6 +40,7 @@ export function mapEntry(
     waitlistConfirmationDeadline:
       row.waitlistConfirmationDeadline?.toISOString() ?? null,
     orgaCode: row.orgaCode,
+    waiverReceived: row.waiverReceived,
     priceSnapshotVersion: row.priceSnapshotVersion,
     formSnapshotVersion: row.formSnapshotVersion,
     priceSnapshot: row.priceSnapshot,

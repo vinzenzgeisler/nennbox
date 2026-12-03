@@ -100,6 +100,9 @@ async function readEdition(): Promise<ProductWorkerEdition> {
 const { taskList } = createProductWorker({
   db,
   edition: await readEdition(),
+  ...(canonicalBaseUrl
+    ? { canonicalOrigin: staticCanonicalOrigin(canonicalBaseUrl) }
+    : {}),
   ...(storage ? { storage } : {}),
   ...(paymentProvider
     ? { payments: { provider: paymentProvider, refundRetryAfterMs } }

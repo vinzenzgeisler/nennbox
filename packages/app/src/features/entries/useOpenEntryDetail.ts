@@ -8,6 +8,16 @@ export function useOpenEntryDetail(
   openDetail: () => void,
 ) {
   const pendingId = useRef<string | null>(null);
+  const deepLink = useRef(
+    new URLSearchParams(window.location.search).get('entryId'),
+  );
+  useEffect(() => {
+    const id = deepLink.current;
+    if (!id) return;
+    deepLink.current = null;
+    pendingId.current = id;
+    void openEntry(id);
+  }, [openEntry]);
   useEffect(() => {
     if (pendingId.current && selected?.id === pendingId.current) {
       pendingId.current = null;

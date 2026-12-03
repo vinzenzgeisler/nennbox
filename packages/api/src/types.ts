@@ -11,6 +11,7 @@ import type {
   TenantRef,
   AdminEntryRepository,
   ArtifactJobRepository,
+  PrintDocumentRepository,
   EntryAdminActionsRepository,
   EntryConfirmationRepository,
   EntryDetailRepository,
@@ -83,6 +84,7 @@ export interface CoreApiDeps {
   entryConfirmations: EntryConfirmationRepository;
   entryDocuments: EntryDocumentsRepository;
   artifactJobs: ArtifactJobRepository;
+  printDocuments: PrintDocumentRepository;
   overview: OverviewRepository;
   payments: InvoicePaymentRepository;
   checkoutRepository?: CheckoutRepository;
@@ -126,6 +128,7 @@ export interface RuntimeBootstrapConfig {
  * need one of them are registered only when it is present.
  */
 export interface EditionApiDeps {
+  canonicalOrigin?: CanonicalOrigin;
   team?: import('@nennbox/core').TeamRepository;
   workbasket?: import('@nennbox/core').WorkbasketRepository;
   startNumbers?: import('@nennbox/core').StartNumberService;
