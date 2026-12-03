@@ -37,6 +37,36 @@ describe('deployment authentication SMTP port (mocked transport, no network)', (
       text: '012345',
     });
   });
+  it('delivers club logos as inline CID resources alongside the text alternative', async () => {
+    await createSmtpDeploymentMailProvider(config).send({
+      to: 'driver@example.test',
+      subject: 'Title',
+      text: 'Readable copy',
+      html: '<img src="cid:club-logo@nennbox" alt="Club">',
+      idempotencyKey: 'logo',
+      attachments: [
+        {
+          filename: 'club-logo',
+          contentId: 'club-logo@nennbox',
+          contentType: 'image/png',
+          content: new Uint8Array([1, 2, 3]),
+        },
+      ],
+    });
+    expect(sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Readable copy',
+        attachments: [
+          expect.objectContaining({
+            cid: 'club-logo@nennbox',
+            contentDisposition: 'inline',
+            contentType: 'image/png',
+            content: Buffer.from([1, 2, 3]),
+          }),
+        ],
+      }),
+    );
+  });
   it('exposes only the existing safe error message (worker discards transport causes)', async () => {
     sendMail.mockRejectedValue(new Error('private SMTP body'));
     await expect(

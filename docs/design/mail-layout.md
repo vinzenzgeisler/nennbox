@@ -47,8 +47,9 @@ No bogus zero payment amount is added to non-payment notification facts.
 - Structure and text-alternative tests cover every existing template in DE/EN,
   plus the deployment code. Tests cover escaping, links, branding isolation,
   facts, custom content and CID transport.
-- The previous exact HTML-fragment expectation in worker mail tests now asserts
-  the escaped fragment inside the intentionally new common HTML document.
+- Previous exact HTML-fragment expectations in worker mail/status tests now assert
+  the escaped fragment inside the intentionally new common HTML document; the
+  primary-button label assertion targets its new MSO-compatible inner span.
   Existing plain-text copy expectations are unchanged.
 - `system-mail-layout.spec.ts` creates real registration/status/access mail and
   inspects Mailpit's delivered iframe and text at 600px and 390px.

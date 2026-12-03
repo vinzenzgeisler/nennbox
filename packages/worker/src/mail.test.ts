@@ -717,3 +717,46 @@ describe('mail layout branding boundary', () => {
     );
   });
 });
+
+it('delivers essential participant copy when the optional club logo cannot be read', async () => {
+  const tenant = '11111111-1111-4111-8111-111111111111';
+  const h = setup(tenant);
+  h.repository.branding = async () => ({
+    name: 'Club',
+    logoObjectId: 'missing-logo',
+  });
+  const storage: ObjectStorageProvider = {
+    get: async () => {
+      throw new Error('Storage checksum failure');
+    },
+    put: async () => {
+      throw new Error('unused');
+    },
+    head: async () => null,
+    delete: async () => {},
+  };
+  await createMailOutboxTask({
+    deploymentMode: 'cloud',
+    getOrganization: async () => ({ status: 'active' }),
+    repository: h.repository,
+    mail: h.mail,
+    storage,
+    canonicalOrigin: staticCanonicalOrigin('https://example.test'),
+  })(
+    {
+      type: 'mail.outbox',
+      schemaVersion: 1,
+      organizationId: tenant,
+      correlationId: 'corr',
+      payload: { outboxId: 'mail-1' },
+    },
+    { job: { id: 'job' } },
+  );
+  expect(h.mail.send).toHaveBeenCalledWith(
+    expect.objectContaining({
+      html: expect.stringContaining('Club'),
+      text: expect.stringContaining('https://example.test/verify'),
+    }),
+  );
+  expect(h.state().status).toBe('sent');
+});

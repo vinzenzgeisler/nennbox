@@ -92,6 +92,24 @@ describe('shared system mail layout', () => {
     expect(mail.html).toContain('mso-padding-alt:14px 22px');
     expect(mail.text).toContain('https://club.example.test');
   });
+  it('preserves styled paragraph content and puts facts after table-based introductions', () => {
+    const mail = renderMailLayout({
+      subject: 'Title',
+      text: 'Copy',
+      html: '<P style="color:red">Styled introduction</P><table role="presentation"><tr><td>Table introduction</td></tr></table><p><a href="https://club.example.test">Continue</a></p>',
+      facts: [['Event', 'Real event']],
+    });
+    expect(mail.html).toContain(
+      '<div style="margin:0 0 16px;color:red">Styled introduction</div>',
+    );
+    expect(mail.html.indexOf('Table introduction')).toBeLessThan(
+      mail.html.indexOf('Real event'),
+    );
+    expect(mail.html.indexOf('Real event')).toBeLessThan(
+      mail.html.indexOf('>Continue<'),
+    );
+    expect(mail.html).not.toContain('nennbox-primary-action');
+  });
   it('provides readable copy even for a missing HTML or plain-text fragment', () => {
     expect(
       renderMailLayout({ subject: 'Title', text: 'Copy <safe>', html: '' })

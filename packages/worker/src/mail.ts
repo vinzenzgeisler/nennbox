@@ -551,26 +551,31 @@ export function createMailOutboxTask(deps: {
         ? await deps.repository.branding(ctx, row.eventId)
         : undefined;
     if (branding?.logoObjectId && deps.storage) {
-      const logo = await deps.storage.get(
-        ctx.organizationId,
-        branding.logoObjectId,
-      );
-      if (
-        logo &&
-        ['image/png', 'image/jpeg', 'image/webp'].includes(
-          logo.ref.contentType,
-        ) &&
-        logo.body.byteLength <= 1024 * 1024
-      ) {
-        attachments.push({
-          filename: 'club-logo',
-          contentType: logo.ref.contentType,
-          content: logo.body,
-          contentId: 'club-logo@nennbox',
-        });
-        branding.logoUrl = 'cid:club-logo@nennbox';
+      try {
+        const logo = await deps.storage.get(
+          ctx.organizationId,
+          branding.logoObjectId,
+        );
+        if (
+          logo &&
+          ['image/png', 'image/jpeg', 'image/webp'].includes(
+            logo.ref.contentType,
+          ) &&
+          logo.body.byteLength <= 1024 * 1024
+        ) {
+          attachments.push({
+            filename: 'club-logo',
+            contentType: logo.ref.contentType,
+            content: logo.body,
+            contentId: 'club-logo@nennbox',
+          });
+          branding.logoUrl = 'cid:club-logo@nennbox';
+        }
+      } catch {
+        // A decorative image must never prevent verification or access delivery.
       }
     }
+
     await processMailOutboxJob({
       ctx,
       outboxId: row.id,
