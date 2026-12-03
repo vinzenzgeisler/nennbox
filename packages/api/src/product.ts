@@ -1,5 +1,8 @@
 import type { Hono } from 'hono';
 import {
+  createStaffEmailCodeCrypto,
+  createStaffEmailCodeStore,
+  createStaffSessionRepository,
   createArtifactJobRepository,
   createEntryAdminActionsRepository,
   createEntryConfirmationRepository,
@@ -41,6 +44,7 @@ import {
   type Database,
 } from '@nennbox/adapter-postgres';
 import {
+  createStaffEmailCodeService,
   consoleLogger,
   createModuleRegistry,
   resolveCanonicalOrigin,
@@ -80,6 +84,11 @@ export type ProductEdition = CommunityEdition | CloudEdition;
 
 export interface ProductApiOptions {
   readonly db: Database;
+  readonly staffEmailCode?: {
+    key: string;
+    canonicalOrigin: string;
+    setupToken?: string;
+  };
   readonly invitationTokenKey?: string;
   readonly invitationLifetime?: import('@nennbox/core').InvitationLifetime;
   readonly participantMemoryRetention?: import('@nennbox/core').ParticipantMemoryRetention;
@@ -174,6 +183,31 @@ export function createProductApi(options: ProductApiOptions): Hono {
       : undefined;
   return createApp({
     ...edit,
+    ...(options.staffEmailCode
+      ? {
+          staffEmailCode: (() => {
+            const crypto = createStaffEmailCodeCrypto(
+              options.staffEmailCode.key,
+            );
+            const now = () => new Date();
+            return {
+              canonicalOrigin: options.staffEmailCode.canonicalOrigin,
+              service: createStaffEmailCodeService({
+                store: createStaffEmailCodeStore(db),
+                crypto,
+                now,
+              }),
+              sessions: createStaffSessionRepository(db),
+              admission: createPostgresRegistrationRateLimiter(db),
+              ...(options.staffEmailCode.setupToken
+                ? { setupToken: options.staffEmailCode.setupToken }
+                : {}),
+              clientKey: crypto.clientKey,
+              now,
+            };
+          })(),
+        }
+      : {}),
     config: { ...edit.config, ...options.rateLimits },
     logger: options.logger ?? consoleLogger,
     organizations: createOrganizationRepository(db),

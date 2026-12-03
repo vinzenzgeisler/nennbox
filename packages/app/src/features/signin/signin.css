@@ -1,0 +1,83 @@
+.nb-signin {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nb-space-5);
+  min-height: 100dvh;
+  padding: var(--nb-space-10) var(--nb-space-4);
+  background: var(--nb-bg-subtle);
+  color: var(--nb-fg);
+  font-family: var(--nb-font);
+}
+
+.nb-signin-brand {
+  font-size: var(--nb-text-xl);
+}
+
+.nb-signin-card,
+.nb-signin-hint {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 26rem;
+  background: var(--nb-bg);
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius-lg);
+}
+
+.nb-signin-card {
+  padding: var(--nb-space-6);
+  box-shadow: var(--nb-shadow-raised);
+}
+
+.nb-signin-hint {
+  margin: 0;
+  padding: var(--nb-space-3) var(--nb-space-4);
+  font-size: var(--nb-text-sm);
+  color: var(--nb-fg-muted);
+}
+
+.nb-signin-form {
+  display: grid;
+  gap: var(--nb-space-4);
+}
+
+.nb-signin-form h1 {
+  margin: 0;
+  font-size: var(--nb-text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-signin-lead {
+  margin: 0;
+  color: var(--nb-fg-muted);
+  overflow-wrap: anywhere;
+}
+
+.nb-signin-code {
+  font-family: var(--nb-font-mono);
+  font-size: var(--nb-text-2xl);
+  letter-spacing: var(--nb-space-2);
+}
+
+.nb-signin-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--nb-space-2);
+}
+
+.nb-signin-help ol {
+  margin: 0;
+  padding-inline-start: var(--nb-space-5);
+  color: var(--nb-fg-muted);
+}
+
+.nb-signin-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--nb-space-1);
+  font-size: var(--nb-text-sm);
+  color: var(--nb-fg-faint);
+}

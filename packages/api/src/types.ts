@@ -128,6 +128,8 @@ export interface RuntimeBootstrapConfig {
  * need one of them are registered only when it is present.
  */
 export interface EditionApiDeps {
+  /** Explicit Community-only opt-in; omitted by default. */
+  staffEmailCode?: import('./staff-auth.js').StaffEmailCodeHttp;
   team?: import('@nennbox/core').TeamRepository;
   workbasket?: import('@nennbox/core').WorkbasketRepository;
   startNumbers?: import('@nennbox/core').StartNumberService;

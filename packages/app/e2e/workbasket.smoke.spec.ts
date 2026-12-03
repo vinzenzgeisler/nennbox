@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { signInAsAdmin } from './support/admin-session.js';
 
 test.use({
   launchOptions: {
@@ -26,15 +27,7 @@ for (const width of [1440, 1024, 390]) {
         );
     });
     try {
-      await page.goto(`${process.env.NENNBOX_APP_URL}/app`);
-      await page.getByRole('button', { name: 'Anmelden' }).click();
-      await page
-        .locator('#username')
-        .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-      await page
-        .locator('#password')
-        .fill(process.env.COMMUNITY_ADMIN_PASSWORD!);
-      await page.locator('#kc-login').click();
+      await signInAsAdmin(page);
       await expect(
         page.getByRole('heading', { level: 1, name: 'Nennungen' }),
       ).toBeVisible({ timeout: 60_000 });

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { signInAsAdmin } from './support/admin-session.js';
 
 // Destructive: really deletes the newest entry of the shared demo event. The Playwright project
 // "destructive" runs this file only after every other spec has finished, because those specs read
@@ -22,11 +23,7 @@ test('deleting an entry confirms and reports back at 390px', async ({
     if (response.status() >= 400)
       errors.push(`${response.status()} ${response.url()}`);
   });
-  await page.goto(process.env.NENNBOX_APP_URL! + '/app');
-  await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-  await page.locator('#username').fill(process.env.COMMUNITY_ADMIN_EMAIL!);
-  await page.locator('#password').fill(process.env.COMMUNITY_ADMIN_PASSWORD!);
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible({ timeout: 15_000 });

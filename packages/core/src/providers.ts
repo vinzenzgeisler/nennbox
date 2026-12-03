@@ -1,3 +1,4 @@
+import type { MembershipScope } from './membership-scope.js';
 import { teamRoles } from '@nennbox/contracts';
 import { organizationId } from './context.js';
 import { OrganizationId } from './context.js';
@@ -56,6 +57,8 @@ export interface MembershipBootstrap {
 }
 
 export interface MembershipRepository {
+  /** True while the organization has no membership at all, active or not (first-start state). */
+  hasNoMembers?(organizationId: OrganizationId): Promise<boolean>;
   /** Called only by the successful login completion boundary, never request resolution. */
   recordSignIn?(
     identity: Pick<ExternalIdentity, 'issuer' | 'subject'>,
@@ -65,6 +68,7 @@ export interface MembershipRepository {
     identity: ExternalIdentity,
     organizationId: OrganizationId,
     bootstrap?: MembershipBootstrap,
+    scope?: MembershipScope,
   ): Promise<ReadonlySet<string>>;
 }
 
@@ -108,6 +112,12 @@ export interface MailMessage {
   readonly from?: string;
   readonly replyTo?: string;
   readonly attachments?: readonly MailAttachment[];
+}
+
+/** Deployment authentication mail has no tenant or authorization context. */
+export type DeploymentMailMessage = Omit<MailMessage, 'organizationId'>;
+export interface DeploymentMailProvider {
+  send(message: DeploymentMailMessage): Promise<void>;
 }
 
 export interface MailProvider {

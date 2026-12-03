@@ -6,6 +6,10 @@ const apiTarget = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 const apiRoutes = [
   '/runtime',
   '/auth/config',
+  '/auth/email-code',
+  '/auth/identity',
+  '/auth/logout',
+  '/auth/setup',
   '/auth/session',
   '/auth/invitations/redeem',
   '/admin',

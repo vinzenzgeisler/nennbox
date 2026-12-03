@@ -6,6 +6,7 @@ import {
 } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
@@ -69,24 +70,10 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   browser,
 }) => {
   test.setTimeout(240_000);
-  const password = process.env.COMMUNITY_ADMIN_PASSWORD;
-  if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page
-    .locator('#username')
-    .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-  await page.locator('#password').fill(password);
-  let bearer = '';
-  page.on('request', (req) => {
-    const auth = req.headers().authorization;
-    if (auth?.startsWith('Bearer ')) bearer = auth.slice(7);
-  });
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible();
-  await expect.poll(() => bearer).not.toBe('');
   const call = async (
     path: string,
     method: string,
@@ -96,7 +83,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
     const response = await request.fetch(`${api}${path}`, {
       method,
       headers: {
-        authorization: `Bearer ${bearer}`,
+        ...(await adminApiHeaders(page.context())),
         'content-type': 'application/json',
       },
       ...(data === undefined ? {} : { data }),

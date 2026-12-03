@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+const { sendMail, createTransport } = vi.hoisted(() => {
+  const sendMail = vi.fn(async () => {});
+  return { sendMail, createTransport: vi.fn(() => ({ sendMail })) };
+});
+vi.mock('nodemailer', () => ({ default: { createTransport } }));
+import { createSmtpDeploymentMailProvider } from './index.js';
+const config = {
+  host: 'smtp.example.test',
+  port: 587,
+  secure: false,
+  from: 'noreply@example.test',
+};
+describe('deployment authentication SMTP port (mocked transport, no network)', () => {
+  beforeEach(() => {
+    sendMail.mockReset();
+    createTransport.mockClear();
+  });
+  it('reuses bounded SMTP transport and deployment sender without an organization', async () => {
+    const provider = createSmtpDeploymentMailProvider(config);
+    await provider.send({
+      to: 'staff@example.test',
+      subject: 'Your sign-in code',
+      text: '012345',
+      idempotencyKey: 'opaque',
+    });
+    expect(createTransport).toHaveBeenCalledWith(
+      expect.objectContaining({
+        connectionTimeout: 30_000,
+        socketTimeout: 30_000,
+      }),
+    );
+    expect(sendMail).toHaveBeenCalledWith({
+      from: config.from,
+      to: 'staff@example.test',
+      subject: 'Your sign-in code',
+      text: '012345',
+    });
+  });
+  it('exposes only the existing safe error message (worker discards transport causes)', async () => {
+    sendMail.mockRejectedValue(new Error('private SMTP body'));
+    await expect(
+      createSmtpDeploymentMailProvider(config).send({
+        to: 'staff@example.test',
+        subject: 'test',
+        text: '012345',
+        idempotencyKey: 'opaque',
+      }),
+    ).rejects.toMatchObject({
+      code: 'unavailable',
+      message: 'Mail delivery failed',
+    });
+  });
+  it('requires explicit complete configuration', () => {
+    expect(() =>
+      createSmtpDeploymentMailProvider({ ...config, user: 'user' }),
+    ).toThrow();
+    expect(() =>
+      createSmtpDeploymentMailProvider({ ...config, from: '' }),
+    ).toThrow();
+  });
+});

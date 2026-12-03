@@ -83,7 +83,11 @@ export function createContextResolvers(deps: ApiDeps): ResolvedContexts {
       if (!identity) return null;
       const permissions =
         (await deps.memberships
-          ?.resolvePermissions(identity, organization, deps.bootstrap)
+          ?.resolvePermissions(
+            identity,
+            organization,
+            identity.issuer === 'nennbox' ? undefined : deps.bootstrap,
+          )
           .catch(() => new Set<string>())) ?? new Set<string>();
       const capabilities = new Set(deps.runtimeBootstrap?.capabilities ?? []);
       capabilities.delete('payment.bank_transfer');

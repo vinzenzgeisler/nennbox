@@ -1,0 +1,97 @@
+# ADR 0006: Built-in authentication and scoped role grants
+
+- Status: Proposed (Lead, 2026-11-30; owner decision 2026-11-29: replace Keycloak)
+- Scope: How staff sign in to NENNBOX in Community and Cloud, sessions, invitations,
+  first administrator, external identity providers, role grants with scope
+- Related: ADR 0001 (editions), ADR 0004 (modules), ADR 0005 (product composition),
+  issues #4, #35, #240; skills oidc-admin-bootstrap / community-oidc-browser-login (superseded)
+
+## Context
+
+Community currently requires a separate Keycloak per installation. The full-stack
+audit of 2026-11-29 shows the cost: invited team members cannot join without the
+operator creating a Keycloak account first, the sign-in page is English and does not
+look like NENNBOX, and the Docker distribution needs a heavy extra service.
+The owner decided to replace it with sign-in built into NENNBOX, identical for
+Community and Cloud, with external providers remaining optional.
+
+What already exists and stays: the `IdentityProvider` port (verifies a credential,
+grants nothing), `ExternalIdentity {issuer, subject, email, emailVerified}`,
+memberships per organization resolving to permissions (`permissionsForRole`), the
+team/invitation domain (#240), the browser `AuthClient` abstraction, and the
+participant portal's own magic-link cookie session (out of scope here).
+
+## Decision
+
+### 1. NENNBOX is its own identity issuer
+A staff **account** is a deployment-wide record (UUID, verified email, display name,
+locale). It surfaces to the rest of the system as `ExternalIdentity` with
+`issuer = "nennbox"` and `subject = account id`. Memberships, permissions,
+workflow role restrictions and audit stay unchanged: they already key on
+issuer + subject. One account may hold memberships in several organizations (Cloud).
+
+### 2. Sign-in methods (all server-side, in a new `auth` domain + adapters)
+- **Email code** (default, always available): 6 digits, 10 minutes, single use,
+  stored as hash, max 5 attempts per code. Uniform responses: the API never reveals
+  whether an address has an account.
+- **Passkey** (WebAuthn, recommended after first sign-in): use a maintained library
+  (`@simplewebauthn/server` + `/browser`), not hand-written WebAuthn. Several passkeys
+  per account, named, revocable. RP ID = the canonical admin host.
+- **Password** (optional, off by default, deployment setting): argon2id, breached/
+  weak-password check by length + common-list, never the only factor for an admin
+  if a policy demands more (later).
+- **External OIDC** (optional, deployment setting): authorization-code flow with PKCE
+  run by the server, linking to an account only by (issuer, subject); first link
+  requires a verified email matching an invitation or an existing account confirmed
+  by email code. Keeps Keycloak, Google, Microsoft usable for those who want it.
+  The current bearer-token verification path is retired.
+
+### 3. Sessions
+Opaque random session token in a `__Host-` cookie (HttpOnly, Secure, SameSite=Lax,
+Path=/); only its hash is stored. Idle timeout 12 h, absolute 30 days, rotated on
+sign-in and privilege change, revocable per device ("Angemeldete Geräte"), all
+revoked on account disable. Mutating requests require a same-origin `Origin` check
+(CSRF). `adminFetch` stops sending bearer tokens; a new `sessionAuthClient`
+replaces `oidcAuthClient` behind the existing `AuthClient` interface.
+
+### 4. Invitations and first administrator
+- Invitation link → invited email gets a code → account is created on first
+  successful code, then the existing explicit "join" consent redeems the invitation.
+  No operator step. If the person signs in with a different address, redemption
+  is refused with a clear message.
+- First administrator: the first-start wizard (#35) uses a one-time setup token
+  printed to the server log / set via env; it creates the first account and
+  organization admin membership. Replaces `OIDC_BOOTSTRAP_SUBJECT/EMAIL`.
+
+### 5. Roles as scoped grants
+Roles stay the canonical set (`admin`, `office`, `cashier`, `scrutineer` = "Abnahme
+vor Ort", `viewer`); code checks **permissions**, never role names. A membership
+grant gains a **scope**: `organization` (only one implemented in 1.0), with
+`event:<id>` and `class:<id>` reserved in the schema and the permission resolver
+signature, so class-responsible persons (planned 1.x) need no data migration.
+Modules (ADR 0004) contribute permissions through their manifest as today.
+
+### 6. Abuse protection and audit
+Rate limits per IP and per email address on code request and verification, per
+account on passkey/password attempts; exponential back-off, no lockout of the real
+owner (codes keep working after password lockout). Audit events: sign-in (method,
+success/failure, coarse IP/UA), new passkey, session revoked, invitation redeemed.
+Personal data minimal; retention follows the general audit retention.
+
+### 7. Editions
+Identical in Community and Cloud. Cloud adds only configuration (e.g. Google as
+external provider) and its tenant host routing. Mail delivery is a prerequisite;
+without working SMTP the first-start wizard does not complete.
+
+## Migration
+No production installations exist. Dev/demo seeds and e2e move to built-in auth.
+Keycloak leaves `docker-compose`, the smoke stack and CI. Existing memberships with
+`issuer = <keycloak>` are not migrated automatically; an optional OIDC link keeps
+them reachable if a deployment still configures that provider. Migrations follow
+the generator + journal convention and must stay forward-compatible for Cloud.
+
+## Consequences
++ Docker distribution without Keycloak, invitations work end to end, German/
+  English sign-in in NENNBOX design (design brief 1), same code in both editions.
+− NENNBOX now owns credential security: sign-in code needs dedicated tests
+  (unit, integration, browser incl. virtual WebAuthn authenticator) and review.

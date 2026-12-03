@@ -1,3 +1,5 @@
+import { lockStaffAccount, revokeStaffSessions } from './staff-auth-locks.js';
+import { auditStaffAuth } from './staff-session-audit.js';
 import type { Database } from './database.js';
 
 import type {
@@ -17,8 +19,18 @@ import { eq, and } from 'drizzle-orm';
 
 import { permissionsForRole, isMembershipRole } from '@nennbox/core';
 
-export function createMembershipRepository(db: Database): MembershipRepository {
+export function createMembershipRepository(
+  db: Pick<Database, 'select' | 'update' | 'transaction'>,
+): MembershipRepository {
   return {
+    hasNoMembers: async (orgId) => {
+      const [row] = await db
+        .select({ id: organizationMemberships.userIdentityId })
+        .from(organizationMemberships)
+        .where(eq(organizationMemberships.organizationId, orgId))
+        .limit(1);
+      return !row;
+    },
     recordSignIn: async (identity, orgId) => {
       const [user] = await db
         .select({ id: userIdentities.id })
@@ -38,6 +50,7 @@ export function createMembershipRepository(db: Database): MembershipRepository {
             eq(organizationMemberships.organizationId, orgId),
             eq(organizationMemberships.userIdentityId, user.id),
             eq(organizationMemberships.status, 'active'),
+            eq(organizationMemberships.scopeKind, 'organization'),
           ),
         )
         .returning({ id: organizationMemberships.userIdentityId });
@@ -47,8 +60,11 @@ export function createMembershipRepository(db: Database): MembershipRepository {
       identity: ExternalIdentity,
       orgId,
       bootstrap?: MembershipBootstrap,
-    ) =>
-      db.transaction(async (tx) => {
+      scope = { kind: 'organization' },
+    ) => {
+      // Reserved scopes must never fall back to organization-wide authority.
+      if (scope.kind !== 'organization') return new Set<string>();
+      return db.transaction(async (tx) => {
         const isBootstrapCandidate =
           bootstrap?.issuer === identity.issuer &&
           (bootstrap.subject === identity.subject ||
@@ -95,6 +111,21 @@ export function createMembershipRepository(db: Database): MembershipRepository {
             .where(eq(organizationMemberships.organizationId, orgId))
             .limit(1);
           if (!existingMembership) {
+            // Serialize the privilege boundary with authentication and every device
+            // mutation. No pre-claim credential may inherit the new authority.
+            if (identity.issuer === 'nennbox') {
+              const account = await lockStaffAccount(tx, identity.subject);
+              if (!account || account.status !== 'active')
+                return new Set<string>();
+              const now = new Date();
+              await revokeStaffSessions(tx, account.id, now);
+              await auditStaffAuth(tx, {
+                action: 'setup-claimed',
+                accountId: account.id,
+                organizationId: orgId,
+                now,
+              });
+            }
             await tx
               .insert(organizationMemberships)
               .values({
@@ -114,12 +145,14 @@ export function createMembershipRepository(db: Database): MembershipRepository {
               eq(organizationMemberships.organizationId, orgId),
               eq(organizationMemberships.userIdentityId, stored.id),
               eq(organizationMemberships.status, 'active'),
+              eq(organizationMemberships.scopeKind, 'organization'),
             ),
           );
         if (!membership) return new Set<string>();
         if (!isMembershipRole(membership.role) && membership.role !== 'member')
           return new Set<string>();
         return permissionsForRole(membership.role);
-      }),
+      });
+    },
   };
 }
