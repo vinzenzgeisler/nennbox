@@ -11,6 +11,10 @@
     overscroll-behavior: contain;
   }
 }
+/* Preserve each row’s natural height when a rail or sheet must scroll. */
+.nb-reg-summary > * {
+  flex-shrink: 0;
+}
 .nb-reg-summary-foot .nb-reg-btn {
   max-width: 100%;
   height: auto;
