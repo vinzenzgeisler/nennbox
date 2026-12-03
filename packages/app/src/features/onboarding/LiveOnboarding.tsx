@@ -107,7 +107,9 @@ export function LiveOnboarding({
     <OnboardingShell
       brand={
         <span className="nb-app-brand">
-          <Signet />
+          <span className="nb-app-brand-icon">
+            <Signet />
+          </span>
           <strong>NENNBOX</strong>
         </span>
       }
