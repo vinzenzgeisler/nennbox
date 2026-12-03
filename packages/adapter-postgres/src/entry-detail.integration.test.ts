@@ -277,6 +277,8 @@ describe.skipIf(!url)('entry detail maintenance', () => {
         await db.delete(emailOutbox).where(eq(emailOutbox.id, id));
       }
       for (const id of orgIds) {
+        // Payments and transitions now queue participant mails of their own.
+        await db.delete(emailOutbox).where(eq(emailOutbox.organizationId, id));
         await db.delete(events).where(eq(events.organizationId, id));
         await db.delete(organizations).where(eq(organizations.id, id));
       }

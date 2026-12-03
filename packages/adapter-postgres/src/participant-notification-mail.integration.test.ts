@@ -30,7 +30,7 @@ describe.skipIf(!url)(
           [a.group.id],
         );
         await pool.query(
-          "INSERT INTO consent_evidence(organization_id,event_id,registration_group_id,text_key,text_version,language,text_hash,accepted_at) VALUES($1,$2,$3,'participation','1','en','hash',now())",
+          "INSERT INTO consent_evidence(organization_id,event_id,registration_group_id,text_key,text_version,language,text_hash,accepted_at) VALUES($1,$2,$3,'participation','1','en',repeat('a',64),now())",
           [a.org.id, a.event.id, a.group.id],
         );
         const first = await a.addEntry('pending');

@@ -3,6 +3,7 @@ import { entryAuditEvents } from './schema/entry-audit.js';
 import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { queueEntryNotification } from './participant-notification-mail.js';
+import { queueWorkflowStatusMail } from './entry-status-change-mail.js';
 import { projectEntryRows } from './entry-projection.js';
 import type { Database } from './database.js';
 import type { EntryRepository } from '@nennbox/core';
@@ -153,8 +154,25 @@ export function createEntryTransitionMethod(
           }
           if (transition === 'acceptance')
             await invalidateReactivatedRefunds(tx, ctx.organizationId, id);
+          // The target's notification would announce a status the entry no longer has.
+          if (
+            transition === 'acceptance' &&
+            workflow?.notification &&
+            !redirectedToWaitlist
+          )
+            await queueWorkflowStatusMail(
+              db,
+              tx,
+              ctx,
+              id,
+              row,
+              { ...workflow, notification: workflow.notification },
+              fromStatus,
+              toStatus,
+            );
           // Category semantics remain stable when clubs rename their workflow statuses.
-          if (transition === 'acceptance' && !redirectedToWaitlist) {
+          // An explicitly configured status notification replaces the category default.
+          else if (transition === 'acceptance' && !redirectedToWaitlist) {
             const category = row.acceptanceCategory;
             const templateKey = participantStatusEvent(
               previous?.category as EntryWorkflowCategory | null,
