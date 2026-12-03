@@ -80,13 +80,13 @@ test('office prints real waiver, stamp card and confirmation artifacts', async (
     exact: true,
   });
   await expect(detail).toBeVisible();
+  await detail.getByRole('tab', { name: /Unterlagen/ }).click();
   const receipt = detail.getByRole('checkbox', {
     name: 'Unterschriebener Haftverzicht eingegangen',
   });
-  if (await receipt.count()) {
-    await receipt.check();
-    await expect(receipt).toBeChecked();
-  }
+  await expect(receipt).toBeVisible();
+  await receipt.check();
+  await expect(receipt).toBeChecked();
   await page.screenshot({
     path: evidence + '/detail-1440.png',
     fullPage: true,

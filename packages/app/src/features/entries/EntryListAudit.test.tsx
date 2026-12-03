@@ -79,9 +79,11 @@ it('orders allocated number, wish and vehicle before a single compact hint', () 
   );
   const metadata = document.querySelector('.nb-entry-list-meta')!;
   expect(metadata.textContent).toBe(
-    'Nr. 77 · Wunsch: 42 · Honda RS 250Doppelstarter (auch Nr. 69)Haftverzicht: Ausstehend',
+    'Nr. 77 · Wunsch: 42 · Honda RS 250Doppelstarter (auch Nr. 69)',
   );
   expect(metadata.querySelectorAll('.nb-hint')).toHaveLength(1);
+  expect(metadata.textContent).not.toContain('Haftverzicht:');
+  expect(document.querySelector('.nb-completion')?.textContent).toBe('3 von 4');
 });
 
 it('uses passenger only without a present double starter and omits other compact hints', () => {
