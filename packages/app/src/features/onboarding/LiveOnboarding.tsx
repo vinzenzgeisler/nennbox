@@ -200,6 +200,7 @@ export function LiveOnboarding({
                   draft={draft}
                   setDraft={setDraft}
                   busy={busy}
+                  allowRecipientRemoval={false}
                   onClearRecipient={() =>
                     setDraft((current) => ({
                       ...current,

@@ -231,7 +231,12 @@ export function EventSetup({
             </div>
             {view === 'workflow' && setup.draft.id && (
               <section id="event-setup-workflow">
-                <AdminWorkflow eventId={setup.draft.id} events={setup.events} />
+                <AppSection title="Nennungsablauf">
+                  <AdminWorkflow
+                    eventId={setup.draft.id}
+                    events={setup.events}
+                  />
+                </AppSection>
               </section>
             )}
             {view === 'portal' && (

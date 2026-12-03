@@ -8,17 +8,14 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   test.setTimeout(120_000);
   // Simulate the empty installation's event index; all writes and subsequent reads
   // use the real API and throwaway database.
-  await page.route(
-    '**/admin/events',
-    async (route) => {
-      await route.fulfill({ json: [] });
-    },
-    { times: 1 },
-  );
+  await page.route('**/admin/events', async (route) => {
+    await route.fulfill({ json: [] });
+  });
   await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { name: 'Wie heißt eure Veranstaltung?' }),
   ).toBeVisible();
+  await page.unroute('**/admin/events');
   const suffix = randomUUID().slice(0, 8);
   const title = `Onboarding ${suffix}`;
   await page.getByLabel('Name der Veranstaltung').fill(title);
@@ -110,8 +107,10 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   const overview = (await page.evaluate(
     async (id) => (await fetch(`/admin/events/${id}/overview`)).json(),
     created.id,
-  )) as { statuses: { count: number }[] };
-  expect(overview.statuses.reduce((sum, item) => sum + item.count, 0)).toBe(0);
+  )) as { statuses: Record<string, number> };
+  expect(
+    Object.values(overview.statuses).reduce((sum, count) => sum + count, 0),
+  ).toBe(0);
   await expect(
     page
       .getByRole('navigation', { name: 'Hauptnavigation' })

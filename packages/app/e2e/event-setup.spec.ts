@@ -184,8 +184,8 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await numberSettings
     .getByLabel('Gilt für')
     .selectOption({ label: 'Motorrad' });
-  await numberSettings.getByLabel('Von').fill('10');
-  await numberSettings.getByLabel('Bis').fill('20');
+  await numberSettings.getByLabel('Von', { exact: true }).fill('10');
+  await numberSettings.getByLabel('Bis', { exact: true }).fill('20');
   await numberSettings.getByLabel('Reserviert (Komma-getrennt)').fill('10');
   await numberSettings.getByLabel('Vergabe').selectOption('driver_choice');
   await numberSettings
