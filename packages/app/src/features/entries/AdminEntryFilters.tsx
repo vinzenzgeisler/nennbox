@@ -1,13 +1,7 @@
 import { useId, useState } from 'react';
 import './filters.css';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import {
-  AppButton,
-  Icon,
-  FilterBar,
-  SelectField,
-  TextInput,
-} from '@nennbox/ui';
+import { AppButton, FilterBar, SelectField, TextInput } from '@nennbox/ui';
 import type { EntryQuery } from './AdminEntriesModel.js';
 import {
   EntryWarningFilter,
@@ -92,7 +86,6 @@ export function AdminEntryFilters({
       }
     >
       <div className="nb-entry-search">
-        <Icon name="search" />
         <TextInput
           label="Suche"
           type="search"
