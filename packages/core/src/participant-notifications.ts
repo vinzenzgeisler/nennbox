@@ -75,7 +75,7 @@ export function participantNotificationHtml(text: string): string {
       /(?:(Zu deiner Nennung|Go to your entry):[ \t]*)?{{\s*portalUrl\s*}}/g,
       (_match, label: string | undefined) =>
         label
-          ? `<a href="{{portalUrl}}" style="display:inline-block;padding:10px 18px;background:#15803d;color:#ffffff;text-decoration:none;border-radius:4px">${label}</a>`
+          ? `<a href="{{portalUrl}}" style="display:inline-block;margin-top:12px;padding:10px 18px;background:#15803d;color:#ffffff;text-decoration:none;border-radius:4px">${label}</a>`
           : '<a href="{{portalUrl}}">{{portalUrl}}</a>',
     );
   return `<p>${html}</p>`;
