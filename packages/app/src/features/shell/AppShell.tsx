@@ -38,6 +38,8 @@ type EventOption = {
 };
 export function AppShell({
   children,
+  initialView = 'entries',
+  onNewEvent,
   permissions = [],
   canManageModules = false,
   previewOpen = true,
@@ -54,6 +56,8 @@ export function AppShell({
   onEntrySearch,
   onEntrySelect,
 }: {
+  initialView?: View;
+  onNewEvent?: () => void;
   children: ReactNode | ((view: View) => ReactNode);
   canManageModules?: boolean;
   permissions?: readonly string[];
@@ -76,7 +80,7 @@ export function AppShell({
   const [commandOpen, setCommandOpen] = useState(false);
   useCommandShortcut(() => setCommandOpen((open) => !open));
   const [selection, setSelection] = useState<{ view: View; revision: number }>({
-    view: 'entries',
+    view: initialView,
     revision: 0,
   });
   const view =
@@ -116,9 +120,16 @@ export function AppShell({
         labelHidden
         id="nb-header-event"
         value={activeEvent}
-        onChange={(event) => onEventChange?.(event.target.value)}
+        onChange={(event) =>
+          event.target.value === '__new'
+            ? onNewEvent?.()
+            : onEventChange?.(event.target.value)
+        }
       >
         <option value="">Veranstaltung wählen</option>
+        {canAdmin && onNewEvent && (
+          <option value="__new">Neue Veranstaltung</option>
+        )}
         {events.map((event) => (
           <option key={event.id} value={event.id}>
             {event.name}

@@ -1,3 +1,4 @@
+import { LiveOnboarding } from '../onboarding/LiveOnboarding.js';
 import { AccountSettings } from '../team/AccountSettings.js';
 import { SessionPermissions } from './SessionPermissions.js';
 import {
@@ -26,7 +27,6 @@ import type { MessageSeed } from '../messages/messageSeed.js';
 import { EntryPreview } from './EntryPreview.js';
 import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
 import { EventDocumentSettings } from '../event-documents/EventDocumentSettings.js';
-import { AdminWorkflow } from '../workflow/AdminWorkflow.js';
 import { EventSetup } from '../event-setup/EventSetup.js';
 import { adminFetch } from '../../auth.js';
 import { useAdminIdentity } from './useAdminIdentity.js';
@@ -34,6 +34,11 @@ import { useAdminIdentity } from './useAdminIdentity.js';
 export function AdminApplication() {
   const previewViewport = useWorkspacePreview();
   const identity = useAdminIdentity();
+  const [eventsLoaded, setEventsLoaded] = useState(false);
+  const [onboarding, setOnboarding] = useState<{ templateId: string } | null>(
+    null,
+  );
+  const [created, setCreated] = useState(false);
   const [events, setEvents] = useState<ShellEvent[]>([]);
   const [entryCount, setEntryCount] = useState(0);
   const [entriesTarget, setEntriesTarget] = useState<{
@@ -96,11 +101,15 @@ export function AdminApplication() {
       credentials: 'same-origin',
       cache: 'no-store',
     })
-      .then((response) => (response.ok ? response.json() : []))
+      .then((response) => {
+        if (!response.ok) throw new Error('Events unavailable');
+        return response.json();
+      })
       .then((rows: unknown) => {
         if (!active || !Array.isArray(rows)) return;
         const parsed = parseShellEvents(rows);
         setEvents(parsed);
+        setEventsLoaded(true);
         const first = parsed[0]?.id ?? '';
         setSelectedEvent((current) => {
           const next = parsed.some((event) => event.id === current)
@@ -175,9 +184,36 @@ export function AdminApplication() {
       }
     />
   ) : undefined;
+  const eventCreated = (
+    event: import('../event-setup/eventSetupApi.js').SetupEvent,
+  ) => {
+    setEvents((current) => [
+      ...current.filter((item) => item.id !== event.id),
+      ...parseShellEvents([event]),
+    ]);
+    changeEvent(event.id);
+    setCreated(true);
+    setOnboarding(null);
+  };
+  if (
+    identity?.permissions?.includes('role:admin') &&
+    (onboarding || (eventsLoaded && events.length === 0))
+  ) {
+    return (
+      <LiveOnboarding
+        templateId={onboarding?.templateId ?? ''}
+        onCreated={eventCreated}
+        {...(events.length ? { onCancel: () => setOnboarding(null) } : {})}
+      />
+    );
+  }
   return (
     <SessionPermissions.Provider value={identity?.permissions ?? []}>
       <AppShell
+        initialView={created ? 'setup' : 'entries'}
+        onNewEvent={() =>
+          setOnboarding({ templateId: selectedEvent || events[0]?.id || '' })
+        }
         permissions={identity?.permissions ?? []}
         canManageModules={identity?.canManageModules ?? false}
         events={events}
@@ -272,18 +308,11 @@ export function AdminApplication() {
               eventId={selectedEvent}
               seed={messageSeed ?? undefined}
             />
-          ) : view === 'workflow' ? (
-            <AdminWorkflow eventId={selectedEvent} events={events} />
           ) : view === 'setup' ? (
             <EventSetup
               eventId={selectedEvent}
-              onCreated={(event) => {
-                setEvents((current) => [
-                  ...current.filter((item) => item.id !== event.id),
-                  ...parseShellEvents([event]),
-                ]);
-                changeEvent(event.id);
-              }}
+              onNewEvent={() => setOnboarding({ templateId: selectedEvent })}
+              onCreated={eventCreated}
             />
           ) : view === 'modules' && identity?.canManageModules ? (
             <AdminModules />

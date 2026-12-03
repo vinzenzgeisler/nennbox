@@ -32,12 +32,6 @@ export const APP_NAVIGATION_REGISTRY: Array<{
       },
       { id: 'entries', label: 'Nennungen', icon: 'list' },
       {
-        id: 'workflow',
-        label: 'Nennungsablauf',
-        icon: 'check',
-        mobile: false,
-      },
-      {
         id: 'setup',
         label: 'Einrichten',
         icon: 'calendar',
