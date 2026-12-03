@@ -2,8 +2,10 @@
 
 NENNBOX is an event registration and management application.
 This public repository contains the shared product core, contracts, API, worker, UI,
-and adapters, plus a runnable **Community Alpha local preview**. It is not yet a
-production-ready Community distribution or Cloud platform. Cloud infrastructure,
+and adapters, plus a runnable **Community local stack**. **Community 1.0** (the first
+productive version, [#250](https://github.com/vinzenzgeisler/nennbox/issues/250)) is
+in progress: see [Was ist in Community 1.0](#was-ist-in-community-10). The repository
+is not yet a Cloud platform. Cloud infrastructure,
 control plane, and the separately deployed product website live in a private repository.
 Internal package names use `@nennbox/*`; the public GitHub repository is `vinzenzgeisler/nennbox`.
 
@@ -19,13 +21,50 @@ The following documents form the baseline:
 - [ADR 0002: product repository, clean start, and package boundaries](docs/adr/0002-product-repository-clean-start-and-package-boundaries.md)
 - [ADR 0003: HTTP framework, background jobs, and database tooling](docs/adr/0003-http-jobs-and-database-tooling.md)
 - [ADR 0004: Event modules and capabilities](docs/adr/0004-event-modules-and-capabilities.md)
-- [ADR 0006: built-in authentication (proposed)](docs/adr/0006-builtin-authentication.md)
-  ([incremental foundation and remaining work](docs/architecture/builtin-authentication.md))
+- [ADR 0006: built-in authentication](docs/adr/0006-builtin-authentication.md)
+  ([implementation status and remaining work](docs/architecture/builtin-authentication.md))
+- [Changelog](CHANGELOG.md) and [how to contribute](CONTRIBUTING.md)
+- [Konfigurationsreferenz: alle Umgebungsvariablen](docs/self-hosting/configuration.md)
 - [Repository and module map](docs/architecture/repository-module-map.md)
 - [Current coupling inventory](docs/architecture/current-couplings.md)
 - [Required CI coverage and ownership](docs/architecture/ci-coverage.md)
 - [Tenant resource inventory and isolation-test contract](docs/security/tenant-resource-inventory.md)
 - [Machine-readable tenant resource inventory v1](docs/security/tenant-resource-inventory.v1.json)
+
+## Was ist in Community 1.0
+
+Community 1.0 ist die erste produktive Version für einen Verein pro Installation
+(ein Verein, eine Datenbank). Die Änderungen stehen im [Changelog](CHANGELOG.md).
+
+**Enthalten:**
+
+- **Anmeldung und Team:** Anmeldung per E-Mail-Code ohne Passwort und ohne Keycloak,
+  Ersteinrichtung über `/setup`, Einladungen, Rollen (u. a. Admin, Kasse).
+- **Veranstaltung:** Geführtes Onboarding, Klassen, Startgeld, Nennzeitraum,
+  Schließen, Wiederöffnen und Abschließen, Formularfelder, Teilnahmebedingungen.
+- **Nennung:** Öffentliches Nennformular mit E-Mail-Bestätigung, Entwürfen,
+  Bild- und Dokument-Upload, Warteliste mit Nachrücken, Fahrerportal.
+- **Verwaltung:** Dashboard „Heute zu tun“, Nennungsliste mit Filtern und
+  Sammelaktionen, Detailansicht mit Status und Verlauf, Prüfung von Unterlagen,
+  PDF-Bestätigung, deutscher CSV-Export.
+- **Zahlung:** Eingebetteter Stripe Checkout (ohne Lastschrift), Überweisung mit
+  EPC-QR-Code, manuelle Zahlungserfassung, Rückzahlung per Stripe oder Überweisung.
+- **Mail:** Bestätigungen und Status-Mails (Zulassung, Ablehnung, Zahlung,
+  Rückzahlung, abgelehnte Unterlage, Nachrücken) über einen externen SMTP-Anbieter,
+  Rundmail.
+- **Betrieb:** Lokaler Docker-Stack, Backup und Restore, Upgrade-Weg,
+  [Konfigurationsreferenz](docs/self-hosting/configuration.md).
+
+**Nicht Teil von Community 1.0:** Cloud/Mandantenbetrieb, ein eigener Mailserver,
+Lastschrift, weitere Sprachen außer Deutsch und Englisch
+([#109](https://github.com/vinzenzgeisler/nennbox/issues/109)), Vereinsseite mit
+Themes ([#202](https://github.com/vinzenzgeisler/nennbox/issues/202)),
+Teilnehmer-Gedächtnis in der Oberfläche
+([#195](https://github.com/vinzenzgeisler/nennbox/issues/195)) und die
+Domänen-Module für Zeitnahme, Lizenzen oder Helfer. Der offene Funktionsabgleich
+steht in [#146](https://github.com/vinzenzgeisler/nennbox/issues/146). Ein fertiger
+Betriebsweg mit HTTPS und Reverse-Proxy ist noch nicht beschrieben
+([#44](https://github.com/vinzenzgeisler/nennbox/issues/44)).
 
 ## Status language
 
@@ -73,18 +112,45 @@ npm registry or make a license/publication decision. The private Cloud consumer 
 pin and verify the full source commit before rebuilding this pack set. See the
 [artifact contract](docs/release/artifact-contract.md).
 
-Local development PostgreSQL is available through `docker compose -f compose.dev.yaml up -d` (Docker is optional; tests can use any PostgreSQL 16 instance). Configure `DATABASE_URL`, `DEPLOYMENT_MODE=community`, `COMMUNITY_ORGANIZATION_SLUG`, `COMMUNITY_ORGANIZATION_NAME`, `COMMUNITY_ORGANIZATION_TIMEZONE`, and `COMMUNITY_ORGANIZATION_LOCALE`; `PORT` defaults to 3000. Mail delivery is disabled by default. Enable it with `MAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, optional paired `SMTP_USER`/`SMTP_PASSWORD`, and `CANONICAL_BASE_URL` (HTTPS outside localhost). Configure each organization’s validated `mail_from` and optional `mail_reply_to` before delivery. The worker uses a 30-second SMTP timeout and a configurable `MAIL_OUTBOX_LEASE_MS` (default 300000; must exceed 90000). Delivery is at-least-once: if a worker crashes after the SMTP server accepts a message but before the database records success, the expired lease can cause a duplicate send; providers should honor the stable idempotency key where supported. The development Compose stack exposes Mailpit SMTP on `127.0.0.1:1025` and its UI on `http://127.0.0.1:8025`. Run `npm run db:migrate` and `npm run db:seed`. Integration tests use `NENNBOX_TEST_DATABASE_URL`.
+Local development PostgreSQL is available through `docker compose -f compose.dev.yaml up -d` (Docker is optional; tests can use any PostgreSQL 16 instance). Run `npm run db:migrate` and `npm run db:seed`. Integration tests use `NENNBOX_TEST_DATABASE_URL`.
 
-### NENNBOX jetzt lokal nutzen (Community Alpha)
+## Konfiguration
 
-Eine eigenständige Anleitung für Selbstbetrieb, Backup/Restore und Upgrade steht im [Self-Hosting-Quickstart](docs/self-hosting/quickstart.md).
+Alle Einstellungen sind Umgebungsvariablen von API und Worker. Die vollständige
+Liste mit Standardwerten, Pflichtangaben und Abhängigkeiten steht in der
+[Konfigurationsreferenz](docs/self-hosting/configuration.md); sie deckt jede Variable
+aus `packages/api/src/config.ts` und dem Worker ab. Mindestens nötig sind
+`DEPLOYMENT_MODE=community`, `DATABASE_URL`, `COMMUNITY_ORGANIZATION_SLUG`,
+`COMMUNITY_ORGANIZATION_NAME`, `COMMUNITY_ORGANIZATION_TIMEZONE` und
+`COMMUNITY_ORGANIZATION_LOCALE`; `PORT` ist standardmäßig 3000.
+Der lokale Stack setzt alles selbst.
+
+### Mail
+
+Ohne `MAIL_PROVIDER=smtp` ist der Mailversand aus. **Produktiv** nutzt man einen
+externen SMTP-Anbieter, zum Beispiel das vorhandene Vereinspostfach oder Brevo:
+`MAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`,
+bei Bedarf `SMTP_USER` und `SMTP_PASSWORD` (nur zusammen) sowie
+`CANONICAL_BASE_URL` (HTTPS, außerhalb von localhost Pflicht). **Mailpit** ist nur
+für die Entwicklung gedacht: Der Compose-Stack stellt es auf `127.0.0.1:1025`
+(SMTP) und `http://127.0.0.1:8025` (Oberfläche) bereit und verschickt nichts. Ein
+eigener Mailserver ist nicht vorgesehen. Absender und Antwortadresse je Verein
+(`mail_from`, optional `mail_reply_to`) werden in den Organisationseinstellungen
+validiert und gesetzt. Der Worker nutzt 30 Sekunden SMTP-Timeout und
+`MAIL_OUTBOX_LEASE_MS` (Standard 300000, muss über 90000 liegen). Die Zustellung ist
+„mindestens einmal“: Stürzt der Worker ab, nachdem der Server die Mail angenommen
+hat, aber bevor der Erfolg gespeichert ist, kann sie doppelt versendet werden.
+
+### NENNBOX jetzt lokal nutzen (Community, lokaler Stack)
+
+Eine eigenständige Anleitung für Selbstbetrieb, Backup/Restore und Upgrade steht im [Self-Hosting-Quickstart](docs/self-hosting/quickstart.md), alle Umgebungsvariablen in der [Konfigurationsreferenz](docs/self-hosting/configuration.md).
 
 **Voraussetzungen:** Git, **Node.js 24**, **npm 11** (siehe `packageManager`),
 **Docker mit Compose v2** und eine Bash-Umgebung (Linux, macOS oder WSL2).
 Docker muss laufen und für deinen Benutzer erreichbar sein. Internetzugang wird
 beim ersten Start zum Laden der npm-Pakete und Container-Images benötigt.
 Ein Cloud-Konto, kostenpflichtiger Dienst oder externer Mailserver ist für diesen
-lokalen Test nicht erforderlich.
+lokalen Test nicht erforderlich (Mails landen in Mailpit).
 
 ```bash
 git clone https://github.com/vinzenzgeisler/nennbox.git
@@ -138,19 +204,18 @@ COMMUNITY_ADMIN_EMAIL=du@example.org bash scripts/community-up.sh
 
 **Stoppen und fortsetzen:** Ctrl+C im Startterminal beendet App/API/Worker und die
 Compose-Dienste. Erneut `bash scripts/community-up.sh` startet mit den vorhandenen
-Daten. Zugangsdaten, Realm-Konfiguration und Uploads liegen im ignorierten
+Daten. Schlüssel, Einrichtungs-Token und Uploads liegen im ignorierten
 Verzeichnis `.community-local/`; die Datenbank in einem Docker-Volume.
 Beides bleibt beim normalen Stoppen erhalten. Den Ersteinrichtungs-Link zeigt
 `node scripts/community-config.mjs --setup-token` (nur das Token) bei Bedarf erneut;
 er wird wirkungslos, sobald der erste Administrator angelegt ist.
 
-**Stand der Alpha:** Der Stack ist eine lokale Entwicklungsvorschau, kein
-abgesichertes öffentliches Hosting. Nennung, E-Mail-Bestätigung, Bild-Upload und
-Admin-Bearbeitung sind vorhanden. Veranstaltungen, Klassen, Startgeld, Teilnahmebedingungen und das Öffnen der Nennung
-werden über die Admin-Oberfläche eingerichtet. Zahlungserfassung und CSV-Export
-benötigen teilweise noch die API. Nennungsunterlagen und ihre Prüfung sind in der Admin-Oberfläche verfügbar. Details und ausdrücklich noch
-nicht verfügbare UI-Aktionen stehen im [lokalen Leitfaden](docs/getting-started/community-local.md)
-und im [Community-Alpha-Issue](https://github.com/vinzenzgeisler/nennbox/issues/120).
+**Stand:** Der Stack ist eine lokale Entwicklungs- und Evaluierungsumgebung (HTTP,
+Mailpit), kein abgesichertes öffentliches Hosting. Nennung, E-Mail-Bestätigung,
+Bild-Upload, Nennungsunterlagen samt Prüfung, Zahlungserfassung, Rückzahlung und
+CSV-Export sind in der Admin-Oberfläche verfügbar. Details und noch nicht verfügbare
+Aktionen stehen im [lokalen Leitfaden](docs/getting-started/community-local.md)
+und im [Community-Issue #250](https://github.com/vinzenzgeisler/nennbox/issues/250).
 
 Public registration is rate-limited through PostgreSQL so multiple API processes
 share the same budgets. Defaults are 60 requests/minute per client and organization
@@ -168,4 +233,8 @@ headers are ignored. See the [public registration security notes](docs/architect
 
 To enable Community online payment (embedded Stripe Checkout), set `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` and `STRIPE_WEBHOOK_SECRET` (all three, plus `CANONICAL_BASE_URL`) in the environment of API and worker, or point `<NAME>_FILE` at root-readable secret files (Docker/systemd secrets). None of them is stored in the database; a partial or empty setup is a configuration error. Create a webhook endpoint at `/webhooks/stripe` with API version `2026-08-26.dahlia` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` and `checkout.session.expired`; the adapter verifies Stripe signatures before applying payment events. The worker retries unfinished automatic refunds after `PAYMENT_REFUND_RETRY_AFTER_MS` (default 600000, at least 60000). Step by step (keys, webhook events, test mode, payment methods, content security policy): [docs/self-hosting/stripe-payments.md](docs/self-hosting/stripe-payments.md). Cloud account selection/Connect remains an adapter behind the same Core port and is not part of this Community implementation; the port contract, the checkout lifecycle, the refund rule and the Connect interface are described in [docs/architecture/payments.md](docs/architecture/payments.md).
 
-Community signs in with built-in email codes (ADR 0006): set `STAFF_EMAIL_CODE_ENABLED=true`, `STAFF_EMAIL_CODE_KEY` (64 hex characters, shared by API and worker with `STAFF_EMAIL_CODE_WORKER_ENABLED=true`), SMTP and a `CANONICAL_BASE_URL` that is HTTPS or plain HTTP on a loopback host. The first administrator opens `/setup` with the one-time `SETUP_TOKEN` (printed in the API log when unset); it stops working as soon as any membership exists. External OIDC remains an optional, legacy path: set `OIDC_PROVIDER=oidc`, `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID`, and `OIDC_REDIRECT_URI`. Configure exactly one initial-admin selector: `OIDC_BOOTSTRAP_SUBJECT` (matched together with the configured issuer) or `OIDC_BOOTSTRAP_EMAIL` (matched only to a verified email from that issuer). `/auth/config` exposes only the public web-client settings. The API verifies bearer tokens against issuer discovery/JWKS and grants admin permissions only from an active database membership; provider role/group claims are ignored. Leave `OIDC_PROVIDER` unset to keep authentication disabled.
+### Anmeldung
+
+Community meldet mit eingebauten E-Mail-Codes an (ADR 0006); ein Passwort und einen externen Identity-Dienst braucht es nicht. Dafür setzt man `STAFF_EMAIL_CODE_ENABLED=true`, `STAFF_EMAIL_CODE_KEY` (64 Hex-Zeichen, für API und Worker gleich, im Worker zusätzlich `STAFF_EMAIL_CODE_WORKER_ENABLED=true`), SMTP und eine `CANONICAL_BASE_URL`, die HTTPS ist (HTTP nur auf einem Loopback-Host). Der erste Administrator öffnet `/setup` mit dem einmaligen `SETUP_TOKEN` (die API schreibt es beim Start ins Log, wenn es nicht gesetzt ist) und bestätigt seine Adresse mit einem Mail-Code; `/setup` wirkt nur, solange es noch keine Mitgliedschaft gibt. Weitere Personen lädt der Administrator unter **Einstellungen › Team** ein (dafür `TEAM_INVITATION_TOKEN_KEY`).
+
+**Optional/Legacy:** Ein externer OIDC-Anbieter bleibt als Altweg möglich: `OIDC_PROVIDER=oidc`, `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URI` und genau ein Admin-Selektor, `OIDC_BOOTSTRAP_SUBJECT` oder `OIDC_BOOTSTRAP_EMAIL`. Die API prüft Bearer-Tokens gegen Discovery/JWKS und vergibt Rechte nur aus der Mitgliedschaft in der Datenbank; Rollen- und Gruppen-Claims des Anbieters werden ignoriert. Keycloak wird nicht mehr mitgeliefert. Ohne `OIDC_PROVIDER` bleibt OIDC aus (`/auth/config` gibt nur die öffentlichen Web-Client-Einstellungen aus).

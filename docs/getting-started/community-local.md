@@ -1,13 +1,15 @@
 # Erste lokale Testveranstaltung
 
-Der [README-Schnellstart](../../README.md#nennbox-jetzt-lokal-nutzen-community-alpha)
+Der [README-Schnellstart](../../README.md#nennbox-jetzt-lokal-nutzen-community-lokaler-stack)
 startet die vollständige lokale Community-Alpha-Umgebung. Lasse dieses Terminal
 geöffnet. Die folgende Einrichtung ist nur für diesen lokalen Teststack gedacht.
 
 ## 1. Veranstaltung in der Admin-App anlegen
 
-Öffne <http://127.0.0.1:5173/app> und melde dich mit den ausgegebenen Zugangsdaten
-an. Auf einer frischen Installation führt dich die App direkt zur Einrichtung.
+Öffne zuerst den Ersteinrichtungs-Link aus der Startausgabe (`/setup#token=…`) und
+richte den ersten Administrator mit E-Mail-Adresse und Code aus Mailpit ein.
+Danach öffnest du <http://127.0.0.1:5173/app>. Auf einer frischen Installation führt
+dich die App direkt zur geführten Einrichtung (Onboarding).
 
 1. Trage Name, Link-Kürzel und Veranstaltungszeitraum ein.
 2. Lege mindestens eine Klasse mit Kürzel und Startgeld an. Weitere Klassen kannst
@@ -21,8 +23,9 @@ du ergänzen.
 
 Die Konfiguration lässt sich in der Admin-App unter **Einrichten** fortsetzen.
 Weitere Formularfelder und die Darstellung des Teilnehmerformulars bearbeitest du
-unter **Einstellungen**. Das hinterlegte Startgeld wird als Preisdatensatz geführt;
-es löst keine Online-Zahlung aus. Verwende für den lokalen Test keine echten
+unter **Einstellungen**. Das hinterlegte Startgeld wird als Preisdatensatz geführt. Eine Online-Zahlung
+braucht zusätzlich die [Stripe-Einrichtung](../self-hosting/stripe-payments.md);
+ohne sie zahlen Teilnehmende per Überweisung. Verwende für den lokalen Test keine echten
 Teilnahmebedingungen oder personenbezogenen Daten.
 
 ## 2. Eine Nennung durchspielen
@@ -45,10 +48,12 @@ Teilnahmebedingungen oder personenbezogenen Daten.
 | PNG/JPEG/WebP als eigenes Formularfeld hochladen | Teilnehmerformular, nach Feldkonfiguration über die API |
 | Hochgeladenes Bild herunterladen | Nennungsdetail im Admin-Browser |
 | Nennungen suchen, ansehen und Status ändern | Admin-App |
-| Zahlung manuell erfassen | Admin-API, noch kein vollständiges UI |
-| CSV-Export | Admin-API und Worker, noch kein Export-Steuerelement in der Nennungsliste |
-| PDF-Unterlagen hochladen | Noch nicht implementiert |
-| Einzelne hochgeladene Dokumente prüfen/freigeben | Noch nicht implementiert |
+| Zahlung manuell erfassen, Rückzahlung per Überweisung | Nennungsdetail, **Zahlung erfassen** (Admin, Kasse) |
+| Online-Zahlung (eingebetteter Stripe Checkout) | Nach [Stripe-Einrichtung](../self-hosting/stripe-payments.md), sonst aus |
+| Status-Mails an Teilnehmende | Automatisch; Vorlagen unter **Einstellungen** (Mailpit lokal) |
+| CSV-Export | Admin-App, Bereich Exporte; deutsche Spalten, Excel-tauglich |
+| Dokumente der Nennung hochladen, prüfen, ablehnen | Teilnehmerformular, Fahrerportal und Nennungsdetail |
+| Team einladen, Rollen vergeben | **Einstellungen › Team** |
 
 Das Bildfeld ist in der Einrichtung nicht konfiguriert; die API dafür steht in der
 [Formularkonfiguration](../architecture/public-registration.md). Der
