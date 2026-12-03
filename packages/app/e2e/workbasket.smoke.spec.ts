@@ -145,11 +145,15 @@ for (const width of [1440, 1024, 390]) {
       await expect(
         page.getByRole('region', { name: 'Nennung im Detail', exact: true }),
       ).not.toBeVisible();
+      await page.getByRole('button', { name: 'Filter', exact: true }).click();
       const warnings = page.getByRole('combobox', {
         name: 'Warnungen auf dieser Seite',
       });
       await expect(warnings).toBeEnabled();
       await warnings.selectOption('with');
+      await expect(
+        page.getByRole('button', { name: 'Warnungsfilter entfernen' }),
+      ).toContainText('Mit Warnungen');
       await expect(page.locator('.nb-entry-list-row').first()).toBeVisible();
       if (evidence)
         await page.screenshot({ path: `${evidence}/list-${width}.png` });

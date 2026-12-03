@@ -12,14 +12,6 @@
   max-width: 300px;
 }
 
-.nb-entry-search > svg {
-  position: absolute;
-  left: var(--nb-item-px);
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 1;
-}
-
 .nb-entry-filters svg:not(.nb-icon) {
   width: 15px;
   height: 15px;
@@ -41,7 +33,6 @@
 
 .nb-entry-filters .nb-entry-search input {
   width: 100%;
-  padding-left: 32px;
 }
 
 .nb-entry-sort {
@@ -53,12 +44,6 @@
   flex: 1 0 100%;
   gap: var(--nb-space-3);
   flex-wrap: wrap;
-}
-
-.nb-entry-search > .nb-icon {
-  width: 16px;
-  height: 16px;
-  stroke-width: 1.6;
 }
 
 /* Phone: search owns the first line; filter and sort share the second. */
