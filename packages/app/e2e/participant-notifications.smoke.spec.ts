@@ -7,6 +7,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 
 const api =
   process.env.NENNBOX_API_URL ??
@@ -86,26 +87,12 @@ test('status mail links to the real portal; driver notes and class waitlist posi
   browser,
 }) => {
   test.setTimeout(240_000);
-  const password = process.env.COMMUNITY_ADMIN_PASSWORD;
-  if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page
-    .locator('#username')
-    .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-  await page.locator('#password').fill(password);
-  let bearer = '';
-  page.on('request', (req) => {
-    const auth = req.headers().authorization;
-    if (auth?.startsWith('Bearer ')) bearer = auth.slice(7);
-  });
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible();
-  await expect.poll(() => bearer).not.toBe('');
   const headers = {
-    authorization: `Bearer ${bearer}`,
+    ...(await adminApiHeaders(page.context())),
     'content-type': 'application/json',
   };
   const call = async (
