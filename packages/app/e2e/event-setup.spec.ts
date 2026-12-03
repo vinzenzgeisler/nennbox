@@ -19,12 +19,14 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page
     .getByRole('button', { name: 'Neue Veranstaltung einrichten' })
     .click();
-  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('');
+  await expect(
+    page.getByLabel('Name der Veranstaltung', { exact: true }),
+  ).toHaveValue('');
 
   const suffix = randomUUID().slice(0, 8);
   const name = `UI Setup ${suffix}`;
   const terms = `Teilnahmebedingungen ${suffix}`;
-  await page.getByLabel('Name', { exact: true }).fill(name);
+  await page.getByLabel('Name der Veranstaltung', { exact: true }).fill(name);
   await page.getByLabel('Beginn', { exact: true }).fill('2027-06-01');
   await page.getByLabel('Ende', { exact: true }).fill('2027-06-02');
   await page
@@ -33,10 +35,30 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page
     .getByLabel('Nennschluss', { exact: true })
     .fill('2027-05-31T18:45:30');
-  await page.getByLabel('Klassenname').fill('Motorrad');
-  await page.getByLabel('Kürzel', { exact: true }).fill('MOTO');
-  await page.getByLabel('Fahrzeugtyp').selectOption('motorcycle');
-  await page.getByLabel('Startgeld in Euro').fill('25,50');
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  // Previous event provides actual classes, never invented race categories.
+  await page.getByLabel('Klassenname').first().fill('Motorrad');
+  await page.getByLabel('Kürzel', { exact: true }).first().fill('MOTO');
+  await page.getByLabel('Fahrzeugtyp').first().selectOption('motorcycle');
+  await page.getByLabel('Startgeld in Euro').first().fill('25,50');
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  const creation = page.waitForResponse(
+    (response) =>
+      response.url().endsWith('/admin/events/setup') &&
+      response.request().method() === 'POST',
+  );
+  await page
+    .getByRole('button', { name: 'Entwurf anlegen', exact: true })
+    .click();
+  const created = await creation;
+  expect(created.status(), await created.text()).toBe(201);
+  await expect(created.json()).resolves.toMatchObject({
+    status: 'draft',
+    registrationOpensAt: '2026-01-15T08:30:15.000Z',
+    registrationClosesAt: '2027-05-31T16:45:30.000Z',
+  });
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
   await page.getByLabel('Text der Bedingungen').fill(terms);
   await page.getByLabel('Veranstaltername').fill(`MSC ${suffix}`);
   await page
@@ -71,18 +93,17 @@ test('admin creates a class, terms and opens its public registration in the UI',
     await page.setViewportSize({ width: 1280, height: 720 });
   }
 
-  const creation = page.waitForResponse(
+  const opening = page.waitForResponse(
     (response) =>
-      response.url().endsWith('/admin/events/setup') &&
+      response.url().endsWith('/transitions') &&
       response.request().method() === 'POST',
   );
   await page
     .getByRole('button', { name: 'Speichern und Nennung öffnen' })
     .click();
-  const created = await creation;
-  expect(created.status(), await created.text()).toBe(201);
-  // Berlin uses UTC+1 in January and UTC+2 in May; verify actual persistence.
-  await expect(created.json()).resolves.toMatchObject({
+  const opened = await opening;
+  expect(opened.status(), await opened.text()).toBe(200);
+  await expect(opened.json()).resolves.toMatchObject({
     registrationOpensAt: '2026-01-15T08:30:15.000Z',
     registrationClosesAt: '2027-05-31T16:45:30.000Z',
   });

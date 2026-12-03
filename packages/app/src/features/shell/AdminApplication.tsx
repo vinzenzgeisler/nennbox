@@ -12,7 +12,7 @@ import {
 import { usePreviewStatusChange } from './usePreviewStatusChange.js';
 import { EntryStatusToast } from '../entries/EntryStatusToast.js';
 import { useWorkspacePreview } from '@nennbox/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { fetchAdminEntry } from './fetchAdminEntry.js';
 import type { WorkflowView } from '../entries/AdminEntriesModel.js';
@@ -28,7 +28,7 @@ import { EntryPreview } from './EntryPreview.js';
 import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
 import { EventDocumentSettings } from '../event-documents/EventDocumentSettings.js';
 import { EventSetup } from '../event-setup/EventSetup.js';
-import { adminFetch } from '../../auth.js';
+import { useLoadShellEvents } from './useLoadShellEvents.js';
 import { useAdminIdentity } from './useAdminIdentity.js';
 
 export function AdminApplication() {
@@ -95,35 +95,7 @@ export function AdminApplication() {
     },
     [setPreviewOpen],
   );
-  useEffect(() => {
-    let active = true;
-    void adminFetch('/admin/events', {
-      credentials: 'same-origin',
-      cache: 'no-store',
-    })
-      .then((response) => {
-        if (!response.ok) throw new Error('Events unavailable');
-        return response.json();
-      })
-      .then((rows: unknown) => {
-        if (!active || !Array.isArray(rows)) return;
-        const parsed = parseShellEvents(rows);
-        setEvents(parsed);
-        setEventsLoaded(true);
-        const first = parsed[0]?.id ?? '';
-        setSelectedEvent((current) => {
-          const next = parsed.some((event) => event.id === current)
-            ? current
-            : first;
-          activeEvent.current = next;
-          return next;
-        });
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
+  useLoadShellEvents(setEvents, setSelectedEvent, activeEvent, setEventsLoaded);
   const [entriesRevision, setEntriesRevision] = useState(0);
   const [previewAdvance, setPreviewAdvance] = useState<{
     eventId: string;
