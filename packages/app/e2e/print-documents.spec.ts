@@ -101,6 +101,9 @@ test('bulk filters, all entries, single PDFs, settings, receipt and download', a
   await bulk
     .getByRole('combobox', { name: 'Druckumfang' })
     .selectOption('accepted');
+  await expect(
+    bulk.getByRole('button', { name: 'Haftverzicht herunterladen' }),
+  ).toHaveCount(0);
   await bulk
     .getByRole('combobox', { name: 'Dokument', exact: true })
     .selectOption('stamp_card_pdf');
@@ -153,6 +156,9 @@ test('bulk filters, all entries, single PDFs, settings, receipt and download', a
   await bulk
     .getByRole('combobox', { name: 'Druckumfang' })
     .selectOption('filtered');
+  await expect(
+    bulk.getByRole('button', { name: 'Stempelkarten herunterladen' }),
+  ).toHaveCount(0);
   await bulk
     .getByRole('button', { name: /^(Erzeugen|Erneut erzeugen)$/ })
     .click();

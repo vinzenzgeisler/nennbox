@@ -35,7 +35,7 @@ function Harness() {
   });
   const permissions = new URLSearchParams(location.search).has('readOnly')
     ? []
-    : ['entry:print', 'entry:write', 'event:write'];
+    : ['entry:print', 'entry:write', 'entry:inspect', 'event:write'];
   return (
     <RuntimeCapabilities.Provider value={['documents.print']}>
       <SessionPermissions.Provider value={permissions}>
