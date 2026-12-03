@@ -1,3 +1,4 @@
+import { AdminWorkflow } from '../workflow/AdminWorkflow.js';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import './event-setup.css';
@@ -22,7 +23,7 @@ import { NumberAndWaitlistSettings } from './NumberAndWaitlistSettings.js';
 import { validateDraft } from './validateDraft.js';
 import { RecipientRemovalDialog } from './RecipientRemovalDialog.js';
 
-type SetupView = 'event' | 'fields' | 'portal' | 'numbers';
+type SetupView = 'event' | 'fields' | 'portal' | 'numbers' | 'workflow';
 
 const sections: Array<{ id: string; label: string; view: SetupView }> = [
   { id: 'event-setup-event', label: 'Veranstaltung', view: 'event' },
@@ -45,24 +46,31 @@ const sections: Array<{ id: string; label: string; view: SetupView }> = [
     label: 'Startnummern & Warteliste',
     view: 'numbers',
   },
+  { id: 'event-setup-workflow', label: 'Nennungsablauf', view: 'workflow' },
   { id: 'event-setup-actions', label: 'Nennung öffnen', view: 'event' },
 ];
 
 export function EventSetup({
   onCreated,
   eventId = '',
+  onNewEvent,
+  initialView = 'event',
 }: {
   onCreated: (event: SetupEvent) => void;
   eventId?: string;
+  onNewEvent?: () => void;
+  initialView?: SetupView;
 }) {
   const setup = useEventSetup(onCreated);
   const [pendingSave, setPendingSave] = useState<{
     form: HTMLFormElement;
     open: boolean;
   } | null>(null);
-  const [view, setView] = useState<SetupView>('event');
+  const [view, setView] = useState<SetupView>(initialView);
   const target = useRef('');
-  const [activeId, setActiveId] = useState(sections[0]!.id);
+  const [activeId, setActiveId] = useState(
+    sections.find((section) => section.view === initialView)!.id,
+  );
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (target.current)
@@ -181,7 +189,7 @@ export function EventSetup({
                   type="button"
                   tone="secondary"
                   disabled={setup.busy}
-                  onClick={setup.reset}
+                  onClick={onNewEvent ?? setup.reset}
                 >
                   Neue Veranstaltung einrichten
                 </AppButton>
@@ -202,7 +210,7 @@ export function EventSetup({
                     );
                   })
                 }
-                onReset={setup.reset}
+                onReset={onNewEvent ?? setup.reset}
                 onEventChanged={onCreated}
                 onClearRecipient={setup.clearRecipient}
                 onSubmit={submit}
@@ -221,6 +229,16 @@ export function EventSetup({
                 </p>
               )}
             </div>
+            {view === 'workflow' && setup.draft.id && (
+              <section id="event-setup-workflow">
+                <AppSection title="Nennungsablauf">
+                  <AdminWorkflow
+                    eventId={setup.draft.id}
+                    events={setup.events}
+                  />
+                </AppSection>
+              </section>
+            )}
             {view === 'portal' && (
               <section id="event-setup-driver-portal">
                 {setup.draft.id ? (
