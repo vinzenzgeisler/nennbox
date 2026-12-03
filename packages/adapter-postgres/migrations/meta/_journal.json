@@ -442,6 +442,13 @@
       "when": 1796300000000,
       "tag": "0062_participant_notification_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796310000000,
+      "tag": "0063_organization_legal_links",
+      "breakpoints": true
     }
   ]
 }

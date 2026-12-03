@@ -2,7 +2,7 @@ import { loadParticipantNotificationTemplate } from './participant-notification-
 import { and, eq, sql, type SQLWrapper } from 'drizzle-orm';
 import type { MailOutboxExecutor } from './mail-outbox.js';
 import { entries, people, registrationGroups } from './schema/entries.js';
-import { events } from './schema/organization.js';
+import { eventClasses, events } from './schema/organization.js';
 import { invoices } from './schema/billing.js';
 import { enqueueMailOutbox } from './mail-outbox.js';
 
@@ -24,6 +24,8 @@ type Notification = {
   idempotencyKey: string;
   reason?: string;
   amountCents?: number;
+  className?: string;
+  startNumber?: string;
 };
 
 async function queueGroupNotification(
@@ -100,6 +102,8 @@ async function queueGroupNotification(
         portalUrl: `/events/${encodeURIComponent(recipient.eventSlug)}/my-entry`,
         reason: input.reason ?? '',
         paymentReference,
+        className: input.className ?? '',
+        startNumber: input.startNumber ?? '',
         amount: new Intl.NumberFormat(locale === 'en' ? 'en-GB' : 'de-DE', {
           style: 'currency',
           currency: currency.toUpperCase(),
@@ -117,8 +121,20 @@ export async function queueEntryNotification(
   input: Notification,
 ) {
   const [entry] = await tx
-    .select({ groupId: entries.registrationGroupId })
+    .select({
+      groupId: entries.registrationGroupId,
+      className: eventClasses.name,
+      startNumber: entries.assignedStartNumber,
+    })
     .from(entries)
+    .innerJoin(
+      eventClasses,
+      and(
+        eq(eventClasses.organizationId, entries.organizationId),
+        eq(eventClasses.eventId, entries.eventId),
+        eq(eventClasses.id, entries.classId),
+      ),
+    )
     .where(
       and(
         eq(entries.organizationId, organizationId),
@@ -128,7 +144,11 @@ export async function queueEntryNotification(
     )
     .limit(1);
   if (entry)
-    await queueGroupNotification(tx, organizationId, entry.groupId, input);
+    await queueGroupNotification(tx, organizationId, entry.groupId, {
+      ...input,
+      className: entry.className,
+      startNumber: entry.startNumber ?? '',
+    });
 }
 
 export async function queueInvoiceNotification(

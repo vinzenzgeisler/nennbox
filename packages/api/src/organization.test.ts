@@ -22,6 +22,8 @@ const org = {
   status: 'active' as const,
   contactEmail: null,
   websiteUrl: null,
+  imprintUrl: null,
+  privacyUrl: null,
   timezone: 'UTC',
   locale: 'en',
   currency: 'EUR',

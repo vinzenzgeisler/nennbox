@@ -69,6 +69,12 @@ async function send(
         ? {
             attachments: message.attachments.map((attachment) => ({
               filename: attachment.filename,
+              ...(attachment.contentId
+                ? {
+                    cid: attachment.contentId,
+                    contentDisposition: 'inline' as const,
+                  }
+                : {}),
               content: Buffer.from(attachment.content),
               contentType: attachment.contentType,
             })),

@@ -1,3 +1,4 @@
+import { renderMailLayout } from './mail-layout.js';
 import {
   cleanupStaffEmailCodes,
   type Database,
@@ -8,17 +9,28 @@ import { mailRetryAt } from './mail-retry.js';
 
 export function renderStaffEmailCode(code: string, locale: 'de' | 'en') {
   if (!/^[0-9]{6}$/.test(code)) throw new Error('Invalid staff email delivery');
-  return locale === 'de'
-    ? {
-        subject: 'Dein Anmeldecode',
-        text: `Dein Anmeldecode: ${code}. Er ist 10 Minuten gültig und nur einmal nutzbar. Hast du ihn nicht angefordert, ignoriere diese E-Mail.`,
-        html: `<p>Dein Anmeldecode: <strong>${code}</strong></p><p>Er ist 10 Minuten gültig und nur einmal nutzbar. Hast du ihn nicht angefordert, ignoriere diese E-Mail.</p>`,
-      }
-    : {
-        subject: 'Your sign-in code',
-        text: `Your sign-in code: ${code}. It is valid for 10 minutes and works once. If you did not request it, ignore this email.`,
-        html: `<p>Your sign-in code: <strong>${code}</strong></p><p>It is valid for 10 minutes and works once. If you did not request it, ignore this email.</p>`,
-      };
+  const content =
+    locale === 'de'
+      ? {
+          subject: 'Dein Anmeldecode',
+          text: `Dein Anmeldecode: ${code}. Er ist 10 Minuten gültig und nur einmal nutzbar. Hast du ihn nicht angefordert, ignoriere diese E-Mail.`,
+          html: `<p>Dein Anmeldecode: <strong>${code}</strong></p><p>Er ist 10 Minuten gültig und nur einmal nutzbar. Hast du ihn nicht angefordert, ignoriere diese E-Mail.</p>`,
+        }
+      : {
+          subject: 'Your sign-in code',
+          text: `Your sign-in code: ${code}. It is valid for 10 minutes and works once. If you did not request it, ignore this email.`,
+          html: `<p>Your sign-in code: <strong>${code}</strong></p><p>It is valid for 10 minutes and works once. If you did not request it, ignore this email.</p>`,
+        };
+  const notice =
+    locale === 'de'
+      ? 'Hast du ihn nicht angefordert, ignoriere diese E-Mail.'
+      : 'If you did not request it, ignore this email.';
+  return renderMailLayout({
+    ...content,
+    html: content.html.replace(' ' + notice, ''),
+    locale,
+    notice,
+  });
 }
 
 export function createStaffEmailCodeTask(deps: {
