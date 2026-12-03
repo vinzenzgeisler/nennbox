@@ -101,7 +101,7 @@ export function renderMailLayout(input: {
     })
     .replace(/<\/p\s*>/gi, '</div>');
   const factHtml = facts.length
-    ? `<table ${table} width="100%" bgcolor="#f4f5f2" style="width:100%;color:#17251c;background-color:#f4f5f2;margin:20px 0;border-radius:4px">${facts.map(([label, value]) => `<tr><td style="padding:10px 12px;color:#65736b;font-size:13px;border-bottom:1px solid #e8ebe6">${escapeMailHtml(label)}</td><td align="right" style="padding:10px 12px;font-size:14px;font-weight:bold;border-bottom:1px solid #e8ebe6">${escapeMailHtml(value)}</td></tr>`).join('')}</table>`
+    ? `<table ${table} width="100%" bgcolor="#f4f5f2" style="width:100%;color:#17251c;background-color:#f4f5f2;table-layout:fixed;margin:20px 0;border-radius:4px">${facts.map(([label, value]) => `<tr><td width="35%" style="width:35%;padding:10px 12px;color:#65736b;font-size:13px;word-break:normal;border-bottom:1px solid #e8ebe6">${escapeMailHtml(label)}</td><td width="65%" align="right" style="width:65%;padding:10px 12px;font-size:14px;font-weight:bold;border-bottom:1px solid #e8ebe6">${escapeMailHtml(value)}</td></tr>`).join('')}</table>`
     : '';
   const notice = input.notice
     ? `<table ${table} width="100%" bgcolor="#fbf3e5" style="margin:18px 0;background-color:#fbf3e5"><tr><td style="padding:14px;color:#82551c;font-size:14px">${escapeMailHtml(input.notice)}</td></tr></table>`

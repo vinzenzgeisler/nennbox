@@ -61,3 +61,14 @@ No bogus zero payment amount is added to non-payment notification facts.
 Chromium/Mailpit checks do not replace native Gmail, Word-renderer Outlook and
 Apple Mail certification; compatibility here is based on conservative email
 markup. Do not claim those native clients were exercised unless they were.
+
+## Intentional differences from the illustrative reference
+
+Existing subjects and message copy remain intact (including the event in long
+headings); the reference's shorter example copy is not a new business template.
+Only available facts are shown, never invented start numbers, amounts or due
+dates. No unsubscribe, summary cadence, PDF-download or secondary action is
+shown without an existing implemented destination. Missing club logos use the
+name; missing club legal data leaves those links absent until configured.
+The existing organization editor has no new legal-link controls in this change;
+these additive fields are available through the organization API.
