@@ -100,7 +100,7 @@ describe.each(Object.keys(teamRoles) as TeamRole[])('%s visibility', (role) => {
     );
     expect(html.includes('aria-label="Einstellungen"')).toBe(role === 'admin');
     expect(html.includes('aria-label="Nennungsablauf"')).toBe(false);
-    expect(html.includes('aria-label="Einrichten"')).toBe(role === 'admin');
+    expect(html.includes('aria-label="Einrichten"')).toBe(false);
     expect(html.includes('Nachricht schreiben')).toBe(write);
   });
   it('uses entry-specific admission capabilities in the list and preview', () => {

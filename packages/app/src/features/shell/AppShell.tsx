@@ -59,7 +59,8 @@ export function AppShell({
 }: {
   initialView?: View;
   onNewEvent?: () => void;
-  children: ReactNode | ((view: View) => ReactNode);
+  children:
+    ReactNode | ((view: View, navigate: (id: string) => void) => ReactNode);
   canManageModules?: boolean;
   permissions?: readonly string[];
   previewOpen?: boolean;
@@ -95,7 +96,7 @@ export function AppShell({
   const allowed = (id: View) =>
     ['account', 'setup', 'workflow'].includes(id)
       ? canAdmin
-      : id === 'messages'
+      : id === 'messages' || id === 'payments'
         ? canWrite
         : id === 'modules'
           ? canManageModules
@@ -105,6 +106,9 @@ export function AppShell({
     ...group,
     items: group.items.filter((item) => allowed(item.id)),
   })).filter((group) => group.items.length);
+  const settingsView = ['account', 'setup', 'workflow', 'modules'].includes(
+    currentView,
+  );
   const selectedEvent = events.find((event) => event.id === activeEvent);
   usePreviewEscape(onClosePreview, previewOpen);
   const [now] = useState(() => Date.now());
@@ -138,7 +142,7 @@ export function AppShell({
         ))}
       </SelectField>
       <span aria-hidden="true">/</span>
-      <span>{VIEW_TITLES[currentView]}</span>
+      <span>{settingsView ? 'Einstellungen' : VIEW_TITLES[currentView]}</span>
     </span>
   );
   const navigationItems = navigationGroups
@@ -226,7 +230,7 @@ export function AppShell({
                 ...(item.id === 'entries' ? { count: entryCount } : {}),
               })),
             }))}
-            current={currentView}
+            current={settingsView ? 'account' : currentView}
             onNavigate={navigate}
             user={
               identity ? (
@@ -253,7 +257,7 @@ export function AppShell({
             <div className="nb-app-detail-breadcrumb">{eventBreadcrumb}</div>
           ) : (
             <PageHeader
-              title={VIEW_TITLES[currentView]}
+              title={settingsView ? 'Einstellungen' : VIEW_TITLES[currentView]}
               actions={
                 currentView === 'entries' && canWrite ? (
                   <AppButton
@@ -278,7 +282,9 @@ export function AppShell({
         inset={currentView !== 'entries'}
         overlay={palette}
       >
-        {typeof children === 'function' ? children(currentView) : children}
+        {typeof children === 'function'
+          ? children(currentView, navigate)
+          : children}
       </AdminWorkspace>
     </EntrySelectionProvider>
   );

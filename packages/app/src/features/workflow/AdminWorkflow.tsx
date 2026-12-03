@@ -9,6 +9,8 @@ export type Status = {
   labels: { de: string; en: string };
   color: string;
   category: string;
+  meaning?: string;
+  notificationTemplate?: 'accepted' | 'rejected';
 };
 export type Transition = {
   from: string;
@@ -17,6 +19,7 @@ export type Transition = {
   permission?: string;
   roles?: Array<'admin' | 'member'> | undefined;
   notify?: boolean;
+  reopen?: boolean;
 };
 export type Workflow = {
   version: number;
@@ -201,7 +204,7 @@ export const defaultWorkflow: Workflow = {
     },
     {
       key: 'accepted',
-      labels: { de: 'Angenommen', en: 'Accepted' },
+      labels: { de: 'Zugelassen', en: 'Accepted' },
       color: '#15803d',
       category: 'accepted',
     },

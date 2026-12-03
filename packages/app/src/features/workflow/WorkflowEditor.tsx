@@ -10,6 +10,8 @@ import {
 } from '@nennbox/ui';
 import { WorkflowStatusesEditor } from './WorkflowStatusesEditor.js';
 import { WorkflowTransitionsEditor } from './WorkflowTransitionsEditor.js';
+import { WorkflowTemplates } from './WorkflowTemplates.js';
+import { WorkflowTrial } from './WorkflowTrial.js';
 import type { WorkflowEditorProps } from './WorkflowEditorProps.js';
 
 export function WorkflowEditor({
@@ -61,6 +63,7 @@ export function WorkflowEditor({
         {revision?.version ?? 'nicht verfügbar'}
       </AppValueRow>
 
+      <WorkflowTemplates onSelect={updateWorkflow} />
       <WorkflowStatusesEditor
         workflow={workflow}
         updateStatus={updateStatus}
@@ -71,6 +74,8 @@ export function WorkflowEditor({
         updateTransition={updateTransition}
         updateWorkflow={updateWorkflow}
       />
+
+      <WorkflowTrial key={JSON.stringify(workflow)} workflow={workflow} />
 
       <AppSection title="Ablauf aktivieren">
         <AppTextInput

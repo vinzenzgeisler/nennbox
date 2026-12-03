@@ -4,6 +4,7 @@ export type View = keyof typeof VIEW_TITLES;
 export const VIEW_TITLES = {
   overview: 'Übersicht',
   exports: 'Exporte',
+  payments: 'Zahlungen',
   entries: 'Nennungen',
   workflow: 'Nennungsablauf',
   setup: 'Veranstaltung einrichten',
@@ -25,33 +26,16 @@ export const APP_NAVIGATION_REGISTRY: Array<{
   {
     label: 'Veranstaltung',
     items: [
-      {
-        id: 'overview',
-        label: 'Übersicht',
-        icon: 'overview',
-      },
+      { id: 'overview', label: 'Übersicht', icon: 'overview' },
       { id: 'entries', label: 'Nennungen', icon: 'list' },
-      {
-        id: 'setup',
-        label: 'Einrichten',
-        icon: 'calendar',
-      },
-    ],
-  },
-  {
-    label: 'Kommunikation',
-    items: [
-      {
-        id: 'messages',
-        label: 'Nachrichten',
-        icon: 'mail',
-      },
+      { id: 'payments', label: 'Zahlungen', icon: 'payment' },
+      { id: 'messages', label: 'Nachrichten', icon: 'mail' },
+      { id: 'exports', label: 'Exporte', icon: 'export', mobile: false },
     ],
   },
   {
     label: 'Konto',
     items: [
-      { id: 'exports', label: 'Exporte', icon: 'export', mobile: false },
       {
         id: 'account',
         label: 'Einstellungen',
@@ -62,7 +46,13 @@ export const APP_NAVIGATION_REGISTRY: Array<{
   },
 ];
 
-/** Deep links into event settings, deliberately absent from permanent main navigation. */
+/** Existing editors reachable only through settings and command search. */
 export const APP_SETTINGS_TARGETS: NavItem[] = [
+  {
+    id: 'setup',
+    label: 'Veranstaltung einrichten',
+    icon: 'calendar',
+    mobile: false,
+  },
   { id: 'workflow', label: 'Nennungsablauf', icon: 'check', mobile: false },
 ];

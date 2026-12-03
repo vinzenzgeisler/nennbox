@@ -522,7 +522,14 @@ describe('AdminApplication event switch and detail access', () => {
     expect(
       mobile.querySelector('.nb-admin-mobile-more-panel')?.textContent,
     ).not.toContain('Nennungsablauf');
-    await click((button) => button.getAttribute('aria-label') === 'Einrichten');
+    await click(
+      (button) => button.getAttribute('aria-label') === 'Einstellungen',
+    );
+    await click(
+      (button) =>
+        button.textContent?.startsWith('Eckdaten, Klassen und Gebühren') ??
+        false,
+    );
     expect(
       container.querySelector('a[href="#event-setup-workflow"]')?.textContent,
     ).toBe('Nennungsablauf');

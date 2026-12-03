@@ -137,3 +137,41 @@
 .nb-app-settings.has-aside > .nb-app-stack {
   max-width: calc(var(--nb-space-10) * 18);
 }
+
+.nb-app-settings-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nb-space-3);
+  min-width: 0;
+  padding: var(--nb-space-3) var(--nb-space-4);
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius-lg);
+  background: var(--nb-bg);
+  color: var(--nb-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--nb-duration-fast),
+    box-shadow var(--nb-duration-fast);
+}
+.nb-app-settings-card:hover {
+  background: var(--nb-bg-hover-nav);
+  box-shadow: var(--nb-shadow-raised);
+}
+.nb-app-settings-card-text {
+  display: grid;
+  gap: var(--nb-space-1);
+  min-width: 0;
+}
+.nb-app-settings-card-text strong {
+  font-weight: 600;
+}
+.nb-app-settings-card-text small {
+  font-size: var(--nb-text-sm);
+  color: var(--nb-fg-muted);
+}
+.nb-app-settings-card-arrow {
+  color: var(--nb-fg-muted);
+}

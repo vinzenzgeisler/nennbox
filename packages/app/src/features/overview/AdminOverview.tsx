@@ -1,6 +1,12 @@
 import { WorkbasketOverview } from '../workbasket/WorkbasketOverview.js';
 import { useCallback, useEffect } from 'react';
-import { AppEmptyState, AppView, AppGrid } from '@nennbox/ui';
+import {
+  AppEmptyState,
+  AppView,
+  AppGrid,
+  AppSection,
+  AppButton,
+} from '@nennbox/ui';
 import {
   LoadingNotice,
   NoEventSelected,
@@ -16,6 +22,8 @@ import { totalEntries, type EntryFilters } from './overviewModel.js';
 
 type Props = {
   eventId: string;
+  unpublished?: boolean;
+  onOpenSettings?: (() => void) | undefined;
   onOpenEntries: (filters: EntryFilters) => void;
   onTotalChange: (total: number) => void;
   onOpenEntry?: (id: string) => void;
@@ -27,11 +35,15 @@ export function AdminOverview({
   onOpenEntries,
   onTotalChange,
   onOpenEntry,
+  unpublished,
+  onOpenSettings,
 }: Props) {
   return eventId ? (
     <OverviewForEvent
       key={eventId}
       eventId={eventId}
+      unpublished={unpublished ?? false}
+      onOpenSettings={onOpenSettings}
       onOpenEntries={onOpenEntries}
       onTotalChange={onTotalChange}
       {...(onOpenEntry ? { onOpenEntry } : {})}
@@ -46,6 +58,8 @@ function OverviewForEvent({
   onOpenEntries,
   onTotalChange,
   onOpenEntry,
+  unpublished,
+  onOpenSettings,
 }: Props) {
   const load = useCallback(
     (signal: AbortSignal) => overviewApi.load(eventId, signal),
@@ -72,6 +86,21 @@ function OverviewForEvent({
   const hasContent = totalEntries(overview.statuses) > 0;
   return (
     <AppView>
+      {unpublished && onOpenSettings && (
+        <AppSection
+          title="Vor der Veröffentlichung"
+          description="Richte deine Veranstaltung in den Einstellungen fertig ein."
+        >
+          <ul>
+            <li>Eckdaten, Klassen und Gebühren prüfen</li>
+            <li>Nennformular, Unterlagen und Nennungsablauf prüfen</li>
+            <li>Zahlungsarten und E-Mail-Vorlagen prüfen</li>
+          </ul>
+          <AppButton onClick={onOpenSettings}>
+            Veranstaltung in den Einstellungen vorbereiten
+          </AppButton>
+        </AppSection>
+      )}
       {onOpenEntry && (
         <WorkbasketOverview
           eventId={eventId}

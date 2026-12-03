@@ -125,3 +125,13 @@ export async function adminApiHeaders(
     origin: appOrigin(),
   };
 }
+
+/** Event setup lives in settings since the menu rework: Einstellungen, then "Eckdaten, Klassen und Gebühren". */
+export async function openEventSetup(page: Page): Promise<void> {
+  await page
+    .getByRole('button', { name: 'Einstellungen', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Eckdaten, Klassen und Gebühren' })
+    .click();
+}

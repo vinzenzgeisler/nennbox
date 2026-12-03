@@ -24,7 +24,7 @@ vi.mock('./AppShell.js', () => ({
       </AppButton>
       <output>{props.entriesNavigationRevision}</output>
       {typeof props.children === 'function'
-        ? props.children('setup')
+        ? props.children('setup', vi.fn())
         : props.children}
     </>
   ),

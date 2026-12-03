@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { signInAsAdmin } from './support/admin-session.js';
+import { openEventSetup, signInAsAdmin } from './support/admin-session.js';
 
 test('first-admin onboarding persists a draft, retries lost responses and templates the next event', async ({
   page,
@@ -67,7 +67,7 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(title);
   expect(creates).toBe(1);
   await page.reload();
-  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
+  await openEventSetup(page);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(title);
   await expect(page.getByLabel('Startgeld in Euro')).toHaveValue('37,50');
   await page

@@ -29,6 +29,7 @@ describe('shellCommands', () => {
       ['Einstellungen', 'Nennformular bearbeiten'],
       ['Springen zu', 'Übersicht'],
       ['Springen zu', 'Nennungen'],
+      ['Springen zu', 'Zahlungen'],
       ['Springen zu', 'Nachrichten'],
       ['Springen zu', 'Exporte'],
       ['Springen zu', 'Veranstaltung wechseln'],

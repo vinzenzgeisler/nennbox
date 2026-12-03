@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { signInAsAdmin } from './support/admin-session.js';
+import { openEventSetup, signInAsAdmin } from './support/admin-session.js';
 
 test.use({ timezoneId: 'Europe/Berlin' });
 
@@ -13,7 +13,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Einrichten' }).click();
+  await openEventSetup(page);
   // Einrichten preselects the active event; creating a new one is explicit.
   await page.waitForLoadState('networkidle');
   await page
@@ -240,7 +240,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   if (!url) throw new Error('public registration link was not provided');
 
   await page.reload();
-  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
+  await openEventSetup(page);
   await page
     .getByRole('combobox', {
       name: 'Gespeicherte Veranstaltung bearbeiten',
@@ -426,7 +426,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
 
   // Complete only this test's event, after proving its public registration works.
   await page.goto('/app');
-  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
+  await openEventSetup(page);
   await page
     .getByRole('combobox', {
       name: 'Gespeicherte Veranstaltung bearbeiten',
@@ -456,7 +456,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
 
   // Reload proves cancellation kept the persisted event closed.
   await page.reload();
-  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
+  await openEventSetup(page);
   await page
     .getByRole('combobox', {
       name: 'Gespeicherte Veranstaltung bearbeiten',
@@ -473,7 +473,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
     'Veranstaltung abgeschlossen',
   );
   await page.reload();
-  await page.getByRole('button', { name: 'Einrichten', exact: true }).click();
+  await openEventSetup(page);
   await page
     .getByRole('combobox', {
       name: 'Gespeicherte Veranstaltung bearbeiten',

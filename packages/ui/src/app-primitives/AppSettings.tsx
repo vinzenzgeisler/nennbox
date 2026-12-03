@@ -58,3 +58,26 @@ export function AppSettingsNav({
 export function AppPreviewCard({ children }: { children: ReactNode }) {
   return <div className="nb-app-preview-card">{children}</div>;
 }
+
+/** Entry card of the settings hub: where something lives, in one line, with a way in. */
+export function AppSettingsCard({
+  title,
+  description,
+  onClick,
+}: {
+  title: string;
+  description: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="nb-app-settings-card" onClick={onClick}>
+      <span className="nb-app-settings-card-text">
+        <strong>{title}</strong>
+        <small>{description}</small>
+      </span>
+      <span className="nb-app-settings-card-arrow" aria-hidden="true">
+        ›
+      </span>
+    </button>
+  );
+}
