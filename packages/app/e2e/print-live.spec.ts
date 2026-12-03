@@ -18,7 +18,17 @@ test('office prints real waiver, stamp card and confirmation artifacts', async (
     .selectOption({ label: 'Historischer Bergpreis 2027' });
   const evidence = process.env.PRINT_EVIDENCE_DIR ?? '/tmp/print-live-evidence';
   mkdirSync(evidence, { recursive: true });
+  // The download must match the applied (debounced) scope, not the old list.
+  const filtered = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return (
+      url.pathname === '/admin/entries' &&
+      url.searchParams.get('search') === 'Thomas Berger' &&
+      response.ok()
+    );
+  });
   await page.getByRole('searchbox', { name: 'Suche' }).fill('Thomas Berger');
+  await filtered;
   const row = page
     .getByRole('row')
     .filter({ hasText: 'Thomas Berger' })
