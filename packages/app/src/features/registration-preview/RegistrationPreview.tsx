@@ -186,40 +186,44 @@ export default function RegistrationPreview() {
       }
       surface={Boolean(surface)}
       footer={
-        <PrototypeFooter
-          locale={locale}
-          club={club}
-          sponsors={theme.sponsors}
-        />
+        <>
+          <PrototypeControls
+            locale={locale}
+            draft={draft}
+            onDraft={update}
+            config={config}
+            onConfig={setConfig}
+            theme={themeId}
+            onTheme={(id) => {
+              setTheme(id);
+              setAccent(
+                registrationThemes.find((theme) => theme.id === id)!.accent,
+              );
+              setClubId(themeClubs[id] ?? 'msc');
+            }}
+            club={clubId}
+            onClub={(id) => {
+              setClubId(id);
+              setAccent(
+                registrationClubs.find((item) => item.id === id)!.accent,
+              );
+            }}
+            accent={accent}
+            onAccent={setAccent}
+            logo={logo}
+            onLogo={setLogo}
+            go={go}
+            surface={surface}
+            onSurface={setSurface}
+          />
+          <PrototypeFooter
+            locale={locale}
+            club={club}
+            sponsors={theme.sponsors}
+          />
+        </>
       }
     >
-      <PrototypeControls
-        locale={locale}
-        draft={draft}
-        onDraft={update}
-        config={config}
-        onConfig={setConfig}
-        theme={themeId}
-        onTheme={(id) => {
-          setTheme(id);
-          setAccent(
-            registrationThemes.find((theme) => theme.id === id)!.accent,
-          );
-          setClubId(themeClubs[id] ?? 'msc');
-        }}
-        club={clubId}
-        onClub={(id) => {
-          setClubId(id);
-          setAccent(registrationClubs.find((item) => item.id === id)!.accent);
-        }}
-        accent={accent}
-        onAccent={setAccent}
-        logo={logo}
-        onLogo={setLogo}
-        go={go}
-        surface={surface}
-        onSurface={setSurface}
-      />
       <AccentHint notice={accentNotice} locale={locale} />
       {surface ? (
         <SideSurfaces

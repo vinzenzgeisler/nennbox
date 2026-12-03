@@ -222,6 +222,23 @@ Abstände, der Fokusring wird nie entfernt.
 
 Unit-/Routentests prüfen Verzweigungen, Validierung/Fokus, Einzelzustimmungen,
 Preise sowie Ableitungs-Notbremsen/Kontrastgrenzen und unveränderliche Farben.
-Kein lokaler Browser-, Datenbank- oder e2e-Stack wird für diesen Auftrag gestartet.
-Die visuelle Abnahme bei 1440/1024/390 px erfolgt anschließend durch den Lead;
-sie ist nicht durch grüne Unit-Tests ersetzt.
+Der gemeinsame Rahmen hält links 228 px und rechts 324 px frei; die Formular-
+und Aktionsspalte bleibt bei höchstens 760 px einschließlich 40 px Innenabstand
+(680 px Inhalt) und sitzt mittig im verfügbaren Bereich. Die Aktionen folgen den
+Feldern, nicht dem Ende der längsten Randspalte. Beide Randspalten bleiben am
+Viewport, sind bei geringer Höhe scrollbar und halten Speicherstatus und
+Fortsetzungslink erreichbar. Die Übersicht übernimmt keine zusätzlichen
+Feldabstände aus dem Prototyp.
+
+Bis 1100 px wird die Übersicht zur aufklappbaren, scrollbar begrenzten Fläche;
+bis 760 px entfallen die feste Schrittleiste und mehrspaltige Feldgruppen. Auf
+Tablets und Telefonen bleibt die Übersicht über der unteren Aktionsleiste
+aufrufbar. Die 44-px-Trefferflächen und der funktionale Zurückweg bleiben erhalten.
+
+Für die visuelle Prüfung genügt ein Vite-Build mit
+`VITE_REGISTRATION_PREVIEW=true` und ein lokaler Vite-Preview-Server; Backend und
+Datenbank sind dafür nicht nötig. Alle Schritte bei 1440/1280/1024 px und bei
+390 px mit `isMobile: true`, `hasTouch: true` prüfen (tatsächliches `innerWidth`
+höchstens 390 px), einschließlich aufgeklappter Übersicht und langer Formulare.
+HTML-Quelle und Implementierung als Bilder vergleichen; grüne Unit-Tests
+ersetzen diese Prüfung nicht.
