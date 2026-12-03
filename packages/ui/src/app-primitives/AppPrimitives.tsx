@@ -137,13 +137,22 @@ export function AppSegmented({
 }
 export function AppCheckbox({
   label,
+  visuallyHiddenLabel = false,
   ...props
-}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
+  label: string;
+  /** Keeps the label for assistive technology but draws only the box (list rows). */
+  visuallyHiddenLabel?: boolean;
+}) {
   return (
     <label className="nb-app-checkbox">
-      <input {...props} type="checkbox" />
+      <input
+        {...props}
+        type="checkbox"
+        {...(visuallyHiddenLabel ? { 'aria-label': label } : {})}
+      />
       <span aria-hidden="true" />
-      {label}
+      {visuallyHiddenLabel ? null : label}
     </label>
   );
 }

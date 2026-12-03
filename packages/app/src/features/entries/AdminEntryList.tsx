@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useEntryWarnings } from './warnings/useEntryWarnings.js';
 import { warningsForEntry } from './warnings/entryWarnings.js';
 import { EntryWarningsStatus } from './warnings/EntryWarnings.js';
-import { EntryWarningFilter } from './warnings/EntryWarningFilter.js';
 import type { OnEntryQuickAction } from './entryQuickActions.js';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
@@ -116,12 +115,6 @@ export function AdminEntryList(props: Props) {
         status={warningState.status}
         retry={warningState.retry}
       />
-      <EntryWarningFilter
-        value={warningFilter}
-        onChange={setWarningFilter}
-        disabled={warningState.status !== 'ready'}
-        count={items.filter((entry) => warnedIds.has(entry.id)).length}
-      />
       <DataTable
         headerCellClassNames={[
           'nb-entry-column-label',
@@ -203,6 +196,12 @@ export function AdminEntryList(props: Props) {
           setDraft={setDraft}
           changeSort={changeSort}
           classes={classes}
+          warningFilter={{
+            value: warningFilter,
+            onChange: setWarningFilter,
+            disabled: warningState.status !== 'ready',
+            count: items.filter((entry) => warnedIds.has(entry.id)).length,
+          }}
           tabs={
             <TabList
               tabs={tabs}

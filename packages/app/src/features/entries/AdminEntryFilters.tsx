@@ -1,14 +1,13 @@
 import { useId, useState } from 'react';
 import './filters.css';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import {
-  AppButton,
-  Icon,
-  FilterBar,
-  SelectField,
-  TextInput,
-} from '@nennbox/ui';
+import { AppButton, FilterBar, SelectField, TextInput } from '@nennbox/ui';
 import type { EntryQuery } from './AdminEntriesModel.js';
+import {
+  EntryWarningFilter,
+  warningFilterChip,
+  type EntryWarningFilterState,
+} from './warnings/EntryWarningFilter.js';
 
 const paymentLabels: Record<string, string> = {
   outstanding: 'Offen oder teilweise bezahlt',
@@ -25,12 +24,14 @@ export function AdminEntryFilters({
   changeSort,
   classes,
   tabs,
+  warningFilter,
 }: {
   draft: EntryQuery;
   setDraft: Dispatch<SetStateAction<EntryQuery>>;
   changeSort: (sort: string, direction?: string) => void;
   classes: Array<{ id: string; name: string }>;
   tabs?: ReactNode;
+  warningFilter?: EntryWarningFilterState;
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
@@ -70,6 +71,7 @@ export function AdminEntryFilters({
           },
         ]
       : []),
+    ...warningFilterChip(warningFilter),
   ];
   return (
     <FilterBar
@@ -77,10 +79,13 @@ export function AdminEntryFilters({
       className="nb-entry-filters"
       tabs={tabs}
       activeFilters={activeFilters}
-      onRemoveFilter={(id) => setDraft((value) => ({ ...value, [id]: '' }))}
+      onRemoveFilter={(id) =>
+        id === 'warnings'
+          ? warningFilter?.onChange('all')
+          : setDraft((value) => ({ ...value, [id]: '' }))
+      }
     >
       <div className="nb-entry-search">
-        <Icon name="search" />
         <TextInput
           label="Suche"
           type="search"
@@ -151,6 +156,7 @@ export function AdminEntryFilters({
             </option>
           ))}
         </SelectField>
+        {warningFilter && <EntryWarningFilter {...warningFilter} />}
       </div>
       <div id={sortId} className="nb-entry-filter-options" hidden={!sortOpen}>
         <SelectField
