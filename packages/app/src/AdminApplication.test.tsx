@@ -505,14 +505,14 @@ describe('AdminApplication event switch and detail access', () => {
     expect(container.querySelector('input[maxlength="16"]')).not.toBeNull();
   });
 
-  it('keeps workflow navigation in the event group and behind "Mehr" on mobile', async () => {
+  it('keeps workflow inside event settings instead of permanent desktop or mobile navigation', async () => {
     narrow = true;
     await mount();
 
     expect(
       container.querySelector('.nb-admin-nav-group[aria-label="Veranstaltung"]')
         ?.textContent,
-    ).toContain('Nennungsablauf');
+    ).not.toContain('Nennungsablauf');
     const mobile = container.querySelector('.nb-admin-mobile-nav')!;
     const primary = [...mobile.children]
       .filter((child) => child.tagName === 'BUTTON')
@@ -521,7 +521,11 @@ describe('AdminApplication event switch and detail access', () => {
     expect(primary.join()).not.toContain('Nennungsablauf');
     expect(
       mobile.querySelector('.nb-admin-mobile-more-panel')?.textContent,
-    ).toContain('Nennungsablauf');
+    ).not.toContain('Nennungsablauf');
+    await click((button) => button.getAttribute('aria-label') === 'Einrichten');
+    expect(
+      container.querySelector('a[href="#event-setup-workflow"]')?.textContent,
+    ).toBe('Nennungsablauf');
   });
 
   it('uses the actual next transition label and omits the acceptance hint for other actions', async () => {

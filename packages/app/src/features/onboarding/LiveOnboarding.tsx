@@ -15,6 +15,7 @@ import { LiveClasses } from './LiveClasses.js';
 import { RegistrationWindowFields } from '../event-setup/RegistrationWindowFields.js';
 import { EventOrganizerFields } from '../event-setup/EventOrganizerFields.js';
 import { RegistrationPaymentSettings } from '../registration/RegistrationPaymentSettings.js';
+import { LiveEmerging } from './LiveEmerging.js';
 import { LiveBasics } from './LiveBasics.js';
 import { loadLiveDraft } from './liveDraft.js';
 import { saveLiveDraft } from './saveLiveDraft.js';
@@ -124,6 +125,18 @@ export function LiveOnboarding({
           </AppButton>
         )
       }
+      emerging={
+        step < 3 ? (
+          <LiveEmerging draft={draft} payments={payments} />
+        ) : undefined
+      }
+      emergingBar={{
+        title: 'Das entsteht',
+        summary: draft.name || 'Neue Veranstaltung',
+        open: 'Anzeigen',
+        close: 'Schließen',
+      }}
+      wide={step === 3}
       sections={
         <OnboardingSections
           label="Einrichtungsschritte"
