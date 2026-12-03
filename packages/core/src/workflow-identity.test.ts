@@ -34,7 +34,7 @@ it('migrates legacy IDs deterministically without changing pinned entry or trans
   expect(projection.dimensions[0]).toMatchObject({
     value: 'accepted',
     meaning: 'done',
-    label: { de: 'Angenommen' },
+    label: { de: 'Zugelassen' },
   });
 });
 it('validates ID uniqueness and resolves transition endpoints by ID, never by editable key', () => {

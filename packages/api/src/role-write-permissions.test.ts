@@ -276,6 +276,11 @@ const cases: RouteCase[] = [
   route('PUT', '/admin/events/:eventId/consents', 'admin'),
   route('PUT', '/admin/organization/registration-workflow', 'admin'),
   route('PUT', '/admin/events/:eventId/registration-workflow', 'admin'),
+  route(
+    'POST',
+    '/admin/events/:eventId/registration-workflow/preview',
+    'admin',
+  ),
   route('PUT', '/admin/events/:eventId/status-dimensions', 'admin'),
   route('PUT', '/admin/events/:eventId/start-numbers', 'admin'),
   route('POST', '/admin/events/:eventId/start-numbers/assign-all', 'office'),

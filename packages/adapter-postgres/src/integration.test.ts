@@ -264,11 +264,14 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
           capabilities: new Set(),
           correlationId: suffix,
         });
-      const workflowRevision = await createEntryWorkflowRepository(
-        db,
-      ).getOrganization(ctx(orgId));
-      if (!workflowRevision)
-        throw new Error('Organization workflow was not initialized');
+      // Transitions must carry the revision the entry is actually pinned to.
+      const pinnedRevision = async (entryId: string) =>
+        (
+          await pool.query(
+            'SELECT workflow_revision_id AS id FROM entry WHERE id=$1',
+            [entryId],
+          )
+        ).rows[0]?.id as string | undefined;
       await createEntryRepository(db).transition(
         ctx(orgId),
         entryA!.id,
@@ -277,7 +280,10 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         'accepted',
         'admin',
         'Reviewed',
-        { statusCategory: 'accepted', workflowRevisionId: workflowRevision.id },
+        {
+          statusCategory: 'accepted',
+          workflowRevisionId: (await pinnedRevision(entryA!.id))!,
+        },
       );
       const [invoice] = await db
         .insert(invoices)

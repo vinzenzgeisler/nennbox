@@ -80,7 +80,7 @@ export function createEntryTransitionMethod(
                 eq(entries.organizationId, ctx.organizationId),
                 eq(entries.id, id),
                 eq(statusColumn, fromStatus),
-                ...(readiness && workflow
+                ...(workflow
                   ? [
                       eq(
                         entries.workflowRevisionId,
