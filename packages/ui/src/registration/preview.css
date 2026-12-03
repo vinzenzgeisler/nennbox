@@ -91,14 +91,6 @@
   font-size: 12.5px;
   color: #6e7570;
 }
-.nb-preview .nb-reg-summary dt {
-  color: #6e7570;
-  font-size: 12.5px;
-  margin-top: 14px;
-}
-.nb-preview .nb-reg-summary dd {
-  margin: 4px 0;
-}
 .nb-preview-saved {
   color: #156339;
   padding-top: 28px;
