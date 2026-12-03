@@ -43,7 +43,8 @@ export function createParticipantNotificationSettingsRepository(
         : defaultParticipantNotificationSettings();
     },
     async update(ctx, settings: ParticipantNotificationSettings) {
-      if (!ctx.permissions.has('organization:update')) throw new Error('Forbidden');
+      if (!ctx.permissions.has('organization:update'))
+        throw new Error('Forbidden');
       const parsed = ParticipantNotificationSettingsSchema.parse(settings);
       const [row] = await db
         .update(organizations)
