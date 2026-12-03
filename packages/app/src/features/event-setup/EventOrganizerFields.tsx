@@ -8,6 +8,7 @@ export function EventOrganizerFields({
   busy,
   onClearRecipient,
   paymentSettings,
+  allowRecipientRemoval = true,
 }: {
   draft: SetupDraft;
   setDraft: (draft: SetupDraft | ((current: SetupDraft) => SetupDraft)) => void;
@@ -15,6 +16,7 @@ export function EventOrganizerFields({
   onClearRecipient: () => void;
   /** Payment methods and refund rule of this event. */
   paymentSettings: ReactNode;
+  allowRecipientRemoval?: boolean;
 }) {
   return (
     <>
@@ -91,23 +93,25 @@ export function EventOrganizerFields({
               setDraft((current) => ({ ...current, bic: event.target.value }))
             }
           />
-          <AppButton
-            type="button"
-            tone="secondary"
-            disabled={busy || (!draft.iban && !draft.accountName)}
-            onClick={() =>
-              draft.recipientRemoval
-                ? setDraft((current) => ({
-                    ...current,
-                    recipientRemoval: false,
-                  }))
-                : onClearRecipient()
-            }
-          >
-            {draft.recipientRemoval
-              ? 'Entfernen rückgängig machen'
-              : 'Bankverbindung entfernen'}
-          </AppButton>
+          {allowRecipientRemoval && (
+            <AppButton
+              type="button"
+              tone="secondary"
+              disabled={busy || (!draft.iban && !draft.accountName)}
+              onClick={() =>
+                draft.recipientRemoval
+                  ? setDraft((current) => ({
+                      ...current,
+                      recipientRemoval: false,
+                    }))
+                  : onClearRecipient()
+              }
+            >
+              {draft.recipientRemoval
+                ? 'Entfernen rückgängig machen'
+                : 'Bankverbindung entfernen'}
+            </AppButton>
+          )}
         </AppSection>
         {paymentSettings}
       </section>

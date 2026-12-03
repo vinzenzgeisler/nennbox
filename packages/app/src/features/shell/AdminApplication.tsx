@@ -1,3 +1,4 @@
+import { useEventOnboarding } from './useEventOnboarding.js';
 import { AccountSettings } from '../team/AccountSettings.js';
 import { SessionPermissions } from './SessionPermissions.js';
 import {
@@ -5,13 +6,12 @@ import {
   usePreviewPreference,
   useEntryEventHistory,
   readEntryEvent,
-  parseShellEvents,
   type ShellEvent,
 } from './entryWorkspacePreferences.js';
 import { usePreviewStatusChange } from './usePreviewStatusChange.js';
 import { EntryStatusToast } from '../entries/EntryStatusToast.js';
 import { useWorkspacePreview } from '@nennbox/ui';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { fetchAdminEntry } from './fetchAdminEntry.js';
 import type { WorkflowView } from '../entries/AdminEntriesModel.js';
@@ -26,14 +26,14 @@ import type { MessageSeed } from '../messages/messageSeed.js';
 import { EntryPreview } from './EntryPreview.js';
 import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
 import { EventDocumentSettings } from '../event-documents/EventDocumentSettings.js';
-import { AdminWorkflow } from '../workflow/AdminWorkflow.js';
 import { EventSetup } from '../event-setup/EventSetup.js';
-import { adminFetch } from '../../auth.js';
+import { useLoadShellEvents } from './useLoadShellEvents.js';
 import { useAdminIdentity } from './useAdminIdentity.js';
 
 export function AdminApplication() {
   const previewViewport = useWorkspacePreview();
   const identity = useAdminIdentity();
+  const [eventsLoaded, setEventsLoaded] = useState(false);
   const [events, setEvents] = useState<ShellEvent[]>([]);
   const [entryCount, setEntryCount] = useState(0);
   const [entriesTarget, setEntriesTarget] = useState<{
@@ -90,31 +90,12 @@ export function AdminApplication() {
     },
     [setPreviewOpen],
   );
-  useEffect(() => {
-    let active = true;
-    void adminFetch('/admin/events', {
-      credentials: 'same-origin',
-      cache: 'no-store',
-    })
-      .then((response) => (response.ok ? response.json() : []))
-      .then((rows: unknown) => {
-        if (!active || !Array.isArray(rows)) return;
-        const parsed = parseShellEvents(rows);
-        setEvents(parsed);
-        const first = parsed[0]?.id ?? '';
-        setSelectedEvent((current) => {
-          const next = parsed.some((event) => event.id === current)
-            ? current
-            : first;
-          activeEvent.current = next;
-          return next;
-        });
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
+  const upsertEvent = useLoadShellEvents(
+    setEvents,
+    setSelectedEvent,
+    activeEvent,
+    setEventsLoaded,
+  );
   const [entriesRevision, setEntriesRevision] = useState(0);
   const [previewAdvance, setPreviewAdvance] = useState<{
     eventId: string;
@@ -175,9 +156,21 @@ export function AdminApplication() {
       }
     />
   ) : undefined;
+  const onboarding = useEventOnboarding({
+    admin: identity?.permissions?.includes('role:admin') ?? false,
+    eventsLoaded,
+    events,
+    selectedEvent,
+    upsertEvent,
+    changeEvent,
+  });
+  if (onboarding.wizard) return onboarding.wizard;
   return (
     <SessionPermissions.Provider value={identity?.permissions ?? []}>
       <AppShell
+        initialView={onboarding.created ? 'setup' : 'entries'}
+        onNewEvent={onboarding.start}
+
         permissions={identity?.permissions ?? []}
         canManageModules={identity?.canManageModules ?? false}
         events={events}
@@ -272,18 +265,13 @@ export function AdminApplication() {
               eventId={selectedEvent}
               seed={messageSeed ?? undefined}
             />
-          ) : view === 'workflow' ? (
-            <AdminWorkflow eventId={selectedEvent} events={events} />
-          ) : view === 'setup' ? (
+          ) : view === 'setup' || view === 'workflow' ? (
             <EventSetup
+              key={view}
+              initialView={view === 'workflow' ? 'workflow' : 'event'}
               eventId={selectedEvent}
-              onCreated={(event) => {
-                setEvents((current) => [
-                  ...current.filter((item) => item.id !== event.id),
-                  ...parseShellEvents([event]),
-                ]);
-                changeEvent(event.id);
-              }}
+              onNewEvent={onboarding.start}
+              onCreated={onboarding.eventCreated}
             />
           ) : view === 'modules' && identity?.canManageModules ? (
             <AdminModules />
