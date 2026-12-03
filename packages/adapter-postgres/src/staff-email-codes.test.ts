@@ -452,9 +452,10 @@ describe('staff email-code PostgreSQL contract (scripted pg, no database)', () =
       const config = getTableConfig(table);
       expect(config.foreignKeys).toEqual([]);
       expect(config.checks.length).toBeGreaterThan(0);
-      expect(config.columns.map((column) => column.name)).not.toContain(
-        'organization_id',
-      );
+      if (table !== staffEmailAudit)
+        expect(config.columns.map((column) => column.name)).not.toContain(
+          'organization_id',
+        );
     }
     const checks = getTableConfig(staffEmailOutbox).checks;
     const envelope = checks.find((check) =>
@@ -463,6 +464,14 @@ describe('staff email-code PostgreSQL contract (scripted pg, no database)', () =
     expect(dialect.sqlToQuery(envelope.value).sql).toContain('^v1\\.');
     expect(
       getTableConfig(staffEmailAudit).columns.map((column) => column.name),
-    ).toEqual(['id', 'action', 'outcome', 'occurred_at']);
+    ).toEqual([
+      'id',
+      'action',
+      'outcome',
+      'occurred_at',
+      'account_id',
+      'session_id',
+      'organization_id',
+    ]);
   });
 });

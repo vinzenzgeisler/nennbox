@@ -52,10 +52,18 @@ describe('built-in staff identity boundary', () => {
     expect(digestToken).toHaveBeenCalledWith(token);
     expect(authenticate).toHaveBeenCalledExactlyOnceWith({
       tokenHash: 'digest',
-      now,
+      now: expect.any(Function),
       ...staffSessionPolicy,
     });
     expect(JSON.stringify(authenticate.mock.calls)).not.toContain(token);
+  });
+
+  it('passes a lazy clock so persistence decides expiry after lock acquisition', async () => {
+    const { provider, authenticate } = fixture();
+    await provider.verify(token);
+    expect(authenticate.mock.calls[0]).toEqual([
+      expect.objectContaining({ now: expect.any(Function) }),
+    ]);
   });
 
   it.each(['', 'abc', 'a'.repeat(42), 'a'.repeat(44), '/'.repeat(43)])(

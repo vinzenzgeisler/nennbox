@@ -111,7 +111,7 @@ describe.skipIf(!url)(
       });
       await sessions.revokeToken(first, now);
       const policy = {
-        now,
+        now: () => now,
         idleTimeoutMs: 43_200_000,
         absoluteTimeoutMs: 2_592_000_000,
       };

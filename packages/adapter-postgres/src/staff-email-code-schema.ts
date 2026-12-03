@@ -121,22 +121,33 @@ export const staffEmailOutbox = pgTable(
   ],
 );
 
-/** No email, IP, challenge, account, proof or delivery payload in audit records. */
+/** UUID correlations only; no email, IP, challenge, proof or delivery payload. */
 export const staffEmailAudit = pgTable(
   'staff_email_audit',
   {
     id: uuid('id').defaultRandom().primaryKey(),
-    action: text('action').$type<'request' | 'redeem'>().notNull(),
+    action: text('action')
+      .$type<
+        | 'request'
+        | 'redeem'
+        | 'session-issued'
+        | 'session-revoked'
+        | 'setup-claimed'
+      >()
+      .notNull(),
     outcome: text('outcome')
       .$type<'accepted' | 'rejected' | 'limited'>()
       .notNull(),
     occurredAt: timestamp('occurred_at', { withTimezone: true }).notNull(),
+    accountId: uuid('account_id'),
+    sessionId: uuid('session_id'),
+    organizationId: uuid('organization_id'),
   },
   (t) => [
     index('staff_email_audit_time_idx').on(t.occurredAt),
     check(
       'staff_email_audit_action_check',
-      sql`${t.action} in ('request','redeem')`,
+      sql`${t.action} in ('request','redeem','session-issued','session-revoked','setup-claimed')`,
     ),
     check(
       'staff_email_audit_outcome_check',

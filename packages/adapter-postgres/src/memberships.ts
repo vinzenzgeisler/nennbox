@@ -1,3 +1,5 @@
+import { lockStaffAccount, revokeStaffSessions } from './staff-auth-locks.js';
+import { auditStaffAuth } from './staff-session-audit.js';
 import type { Database } from './database.js';
 
 import type {
@@ -17,7 +19,9 @@ import { eq, and } from 'drizzle-orm';
 
 import { permissionsForRole, isMembershipRole } from '@nennbox/core';
 
-export function createMembershipRepository(db: Database): MembershipRepository {
+export function createMembershipRepository(
+  db: Pick<Database, 'select' | 'update' | 'transaction'>,
+): MembershipRepository {
   return {
     hasNoMembers: async (orgId) => {
       const [row] = await db
@@ -107,6 +111,21 @@ export function createMembershipRepository(db: Database): MembershipRepository {
             .where(eq(organizationMemberships.organizationId, orgId))
             .limit(1);
           if (!existingMembership) {
+            // Serialize the privilege boundary with authentication and every device
+            // mutation. No pre-claim credential may inherit the new authority.
+            if (identity.issuer === 'nennbox') {
+              const account = await lockStaffAccount(tx, identity.subject);
+              if (!account || account.status !== 'active')
+                return new Set<string>();
+              const now = new Date();
+              await revokeStaffSessions(tx, account.id, now);
+              await auditStaffAuth(tx, {
+                action: 'setup-claimed',
+                accountId: account.id,
+                organizationId: orgId,
+                now,
+              });
+            }
             await tx
               .insert(organizationMemberships)
               .values({

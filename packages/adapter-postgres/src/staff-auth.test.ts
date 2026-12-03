@@ -27,7 +27,7 @@ const session = [
   created.toISOString(),
   null,
 ];
-const credentials = { tokenHash: hash, now, ...staffSessionPolicy };
+const credentials = { tokenHash: hash, now: () => now, ...staffSessionPolicy };
 
 type Step = {
   sql: string | RegExp;
@@ -165,12 +165,23 @@ describe('staff PostgreSQL query/transaction contract (no live database)', () =>
     },
   );
 
+  it('rejects an invalid clock after locking without touching the session', async () => {
+    const f = fixture([begin, owner, lockAccount, lockSession, commit]);
+    expect(
+      await f.sessions.authenticate({
+        ...credentials,
+        now: () => new Date(NaN),
+      }),
+    ).toBeNull();
+    f.done();
+  });
+
   it('rejects missing credentials, invalid hashes/time and weakened expiry policy without SQL', async () => {
     const f = fixture([]);
     for (const patch of [
       { tokenHash: 'raw-secret' },
       { tokenHash: 'A'.repeat(64) },
-      { now: new Date(NaN) },
+
       { idleTimeoutMs: staffSessionPolicy.idleTimeoutMs + 1 },
       { absoluteTimeoutMs: Infinity },
     ])
@@ -194,6 +205,17 @@ describe('staff PostgreSQL query/transaction contract (no live database)', () =>
         sql: /^insert into "staff_session"/,
         params: [id, hash, now.toISOString(), now.toISOString()],
         rows: [[device, id, hash, now.toISOString(), now.toISOString(), null]],
+      },
+      {
+        sql: /^insert into "staff_email_audit"/,
+        params: [
+          'session-issued',
+          'accepted',
+          now.toISOString(),
+          id,
+          device,
+          null,
+        ],
       },
       commit,
     ]);

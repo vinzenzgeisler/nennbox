@@ -1,6 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { StaffAccount } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
+import { auditStaffAuth } from './staff-session-audit.js';
 import { staffAccounts, staffSessions } from './staff-auth-schema.js';
 
 /**
@@ -42,7 +43,7 @@ export async function revokeStaffSessions(
   now: Date,
   sessionId?: string,
 ) {
-  await tx
+  const revoked = await tx
     .update(staffSessions)
     .set({ revokedAt: now })
     .where(
@@ -51,7 +52,15 @@ export async function revokeStaffSessions(
         isNull(staffSessions.revokedAt),
         sessionId === undefined ? undefined : eq(staffSessions.id, sessionId),
       ),
-    );
+    )
+    .returning({ id: staffSessions.id });
+  for (const session of revoked)
+    await auditStaffAuth(tx, {
+      action: 'session-revoked',
+      accountId,
+      sessionId: session.id,
+      now,
+    });
 }
 
 export function asStaffAccount(

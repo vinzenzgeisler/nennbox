@@ -6,6 +6,7 @@ import {
   type StaffSessionStore,
 } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
+import { auditStaffAuth } from './staff-session-audit.js';
 import { staffSessions } from './staff-auth-schema.js';
 import {
   asStaffAccount,
@@ -31,6 +32,12 @@ async function insertSession(
       lastSeenAt: now,
     })
     .returning();
+  await auditStaffAuth(tx, {
+    action: 'session-issued',
+    accountId,
+    sessionId: session!.id,
+    now,
+  });
   return session!;
 }
 
@@ -42,7 +49,6 @@ export function createStaffSessionRepository(
       // The public port accepts timeouts, but persistence must never weaken policy.
       if (
         !validStaffHash(input.tokenHash) ||
-        !validStaffTime(input.now) ||
         input.idleTimeoutMs !== staffSessionPolicy.idleTimeoutMs ||
         input.absoluteTimeoutMs !== staffSessionPolicy.absoluteTimeoutMs
       )
@@ -61,15 +67,16 @@ export function createStaffSessionRepository(
           const account = await lockStaffAccount(tx, owner.accountId);
           if (!account || account.status !== 'active') return null;
           const session = await lockStaffSession(tx, owner.accountId, owner.id);
+          const now = input.now();
           if (
             !session ||
             session.tokenHash !== input.tokenHash ||
-            !isStaffSessionActive(session, input.now)
+            !isStaffSessionActive(session, now)
           )
             return null;
           await tx
             .update(staffSessions)
-            .set({ lastSeenAt: input.now })
+            .set({ lastSeenAt: now })
             .where(eq(staffSessions.id, session.id));
           return asStaffAccount(account);
         },

@@ -428,6 +428,13 @@
       "when": 1796235882968,
       "tag": "0060_reserved_membership_scopes",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796291450224,
+      "tag": "0061_staff_session_audit",
+      "breakpoints": true
     }
   ]
 }

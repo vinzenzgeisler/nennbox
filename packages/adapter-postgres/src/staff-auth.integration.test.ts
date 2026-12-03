@@ -15,8 +15,8 @@ const hash = () => randomUUID().replaceAll('-', '').repeat(2);
 
 /**
  * Isolated SQL fixture only: no production migration/journal or shared table writes.
- * Tests DB row-lock semantics now; generated migration/upgrade tests remain a gate
- * after the Stripe/lifecycle schema is integrated. Never run on a production DB.
+ * Tests DB row-lock semantics; generated-schema integration is covered separately
+ * by staff-email-live.integration.test.ts. Never run on a production DB.
  */
 describe.skipIf(!url)(
   'staff auth PostgreSQL persistence and serialized races',
@@ -51,6 +51,11 @@ describe.skipIf(!url)(
         check (isfinite(created_at) and isfinite(last_seen_at) and created_at <= last_seen_at)
       );
       create index on staff_session(account_id);
+      create table staff_email_audit (
+        id uuid primary key default gen_random_uuid(), action text not null,
+        outcome text not null, occurred_at timestamptz not null,
+        account_id uuid, session_id uuid, organization_id uuid
+      );
     `);
     });
     afterAll(async () => {
@@ -79,7 +84,7 @@ describe.skipIf(!url)(
     };
     const authenticate = (tokenHash: string, time = now) => ({
       tokenHash,
-      now: time,
+      now: () => time,
       ...staffSessionPolicy,
     });
 
@@ -229,6 +234,53 @@ describe.skipIf(!url)(
       }
       throw new Error('Expected PostgreSQL row-lock waiter');
     }
+
+    it.each(['idle', 'absolute'] as const)(
+      'rejects %s expiry reached while waiting for the account lock',
+      async (kind) => {
+        const f = await seed();
+        const guard = await pool.connect(),
+          reader = await pool.connect();
+        let time = now;
+        let read: Promise<unknown> | undefined;
+        try {
+          if (kind === 'absolute')
+            await pool.query(
+              'update staff_session set created_at=$1 where id=$2',
+              [
+                new Date(
+                  now.getTime() - staffSessionPolicy.absoluteTimeoutMs + 1000,
+                ),
+                f.session.id,
+              ],
+            );
+          await guard.query('begin');
+          await guard.query(
+            'select id from staff_account where id=$1 for update',
+            [f.account.id],
+          );
+          const pid = (await reader.query('select pg_backend_pid() as pid'))
+            .rows[0].pid;
+          read = createStaffSessionRepository(drizzle(reader)).authenticate({
+            ...authenticate(f.tokenHash),
+            now: () => time,
+          });
+          void read.catch(() => {});
+          await waitBlocked(pid);
+          time = new Date(
+            now.getTime() +
+              (kind === 'idle' ? staffSessionPolicy.idleTimeoutMs : 1000),
+          );
+          await guard.query('commit');
+          expect(await read).toBeNull();
+        } finally {
+          await guard.query('rollback');
+          await Promise.allSettled([read]);
+          guard.release();
+          reader.release();
+        }
+      },
+    );
 
     it.each(['revoke', 'disable', 'rotate', 'revokeAll'] as const)(
       '%s winning the account lock prevents a queued authentication from accepting the old token',

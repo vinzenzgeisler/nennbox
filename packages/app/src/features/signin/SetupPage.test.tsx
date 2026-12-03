@@ -74,6 +74,47 @@ describe('first-start setup page', () => {
     expect(verify).toHaveBeenCalledWith('a@example.test', '123456', token);
   });
 
+  it.each([32, 200])(
+    'accepts a %i-character URL-safe token entered manually',
+    async (length) => {
+      vi.stubGlobal('fetch', config({ setup: true }));
+      await act(async () => root.render(<SetupPage />));
+      const value = 'aZ09_-'.repeat(34).slice(0, length);
+      await act(async () =>
+        setValue(container.querySelector('input[name=setup-token]')!, value),
+      );
+      await act(async () =>
+        container
+          .querySelector('button[type=submit]')!
+          .dispatchEvent(new MouseEvent('click', { bubbles: true })),
+      );
+      expect(container.querySelector('input[name=email]')).toBeTruthy();
+    },
+  );
+
+  it.each([
+    'S'.repeat(31),
+    'S'.repeat(201),
+    'S'.repeat(32) + '+/=',
+    'S'.repeat(32) + ' ',
+    'S'.repeat(32) + '\n',
+    'S'.repeat(32) + 'ä',
+  ])(
+    'rejects a fragment token outside the configured contract (%#)',
+    async (value) => {
+      vi.stubGlobal('fetch', config({ setup: true }));
+      window.history.replaceState(
+        null,
+        '',
+        `/setup#token=${encodeURIComponent(value)}`,
+      );
+      await act(async () => root.render(<SetupPage />));
+      expect(window.location.hash).toBe('');
+      expect(container.querySelector('input[name=setup-token]')).toBeTruthy();
+      expect(container.querySelector('input[name=email]')).toBeNull();
+    },
+  );
+
   it('asks for the code when there is no fragment and hides setup once closed', async () => {
     vi.stubGlobal('fetch', config({ setup: true }));
     await act(async () => root.render(<SetupPage />));

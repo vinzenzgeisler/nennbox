@@ -17,8 +17,11 @@ const configSchema = z.object({
   DEPLOYMENT_MODE: z.literal('community'),
   DATABASE_URL: z.string().url(),
   STAFF_EMAIL_CODE_ENABLED: z.enum(['true', 'false']).default('false'),
-  /** First-administrator proof; 32+ characters. Generated and logged at start when unset. */
-  SETUP_TOKEN: z.string().min(32).optional(),
+  /** First-administrator proof; 32–200 URL-safe characters, matching SetupPage. Generated at start when unset. */
+  SETUP_TOKEN: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{32,200}$/)
+    .optional(),
   STAFF_EMAIL_CODE_KEY: z
     .string()
     .regex(/^[a-f0-9]{64}$/i)

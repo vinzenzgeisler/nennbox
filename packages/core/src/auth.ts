@@ -29,12 +29,13 @@ export interface StaffSessionRepository {
   /**
    * Atomically validate session + active account and touch lastSeenAt.
    * Reject revoked sessions, idle >= 12h, age >= 30d and future timestamps.
+   * Read the supplied clock only after acquiring account and session locks.
    * Serialize with revocation/account disable so a touch cannot resurrect them.
    * Persist only token hashes; account disable must revoke every session.
    */
   authenticate(input: {
     readonly tokenHash: string;
-    readonly now: Date;
+    readonly now: () => Date;
     readonly idleTimeoutMs: number;
     readonly absoluteTimeoutMs: number;
   }): Promise<StaffAccount | null>;
@@ -74,7 +75,7 @@ export function createStaffSessionIdentityProvider(input: {
       const tokenHash = await input.digestToken(credential);
       const account = await input.sessions.authenticate({
         tokenHash,
-        now: input.now(),
+        now: input.now,
         ...staffSessionPolicy,
       });
       if (!account || account.status !== 'active') throw unauthorized();

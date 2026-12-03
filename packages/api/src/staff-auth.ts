@@ -53,15 +53,7 @@ export function createStaffCookieAuthenticator(
         return (await bearer?.authenticate(request)) ?? null;
       const token = staffCookieToken(request);
       if (!token) return null;
-      // Parallel requests of one browser queue on the session lock; one that took
-      // its clock reading earlier can find lastSeenAt already advanced by a later one.
-      // The adapter rightly refuses that, so retry with a fresh reading. A really
-      // invalid session fails identically every time.
-      for (let attempt = 0; attempt < 3; attempt += 1) {
-        const identity = await provider.verify(token).catch(() => null);
-        if (identity) return identity;
-      }
-      return null;
+      return provider.verify(token).catch(() => null);
     },
   };
 }

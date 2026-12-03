@@ -101,9 +101,9 @@ export function registerStaffSetupRoute(
         { issuer: 'nennbox', subject: account.id },
       );
       if (!permissions.has('role:admin')) return rejected();
-      delete staff.setupToken;
       const session = await issueStaffSession(staff, account.id);
       if (!session) return rejected();
+      delete staff.setupToken;
       setCookie(c, staffSessionCookie.name, session, {
         ...staffSessionCookie,
         maxAge: staffSessionPolicy.absoluteTimeoutMs / 1000,

@@ -42,8 +42,13 @@ The session token is 32 cryptographically random bytes; persistence receives onl
 SHA-256 hex. The `__Host-nennbox-session` cookie is Secure, HttpOnly,
 SameSite=Lax, Path=/ and has no Domain. Sessions have 12-hour idle and 30-day
 absolute expiry. Authentication serializes with account disable and revocation.
-A new sign-in revokes a previously presented cookie. Privilege-change rotation
-is still an integration obligation, not provided by the HTTP slice.
+A new sign-in revokes a previously presented cookie. The first admin claim revokes
+all pre-grant sessions under the account lock in the membership transaction, then
+issues a fresh cookie. Rotation for subsequent role changes remains an integration
+obligation. Authentication reads its clock only after acquiring account and session
+locks; rejected credentials are not retried. Session issuance, newly revoked sessions
+and the first admin claim write correlated UUID-only audit events in the mutation
+transaction, using the existing 30-day audit retention.
 
 Code endpoints and logout require an exact canonical Origin. Other mutating
 cookie-authenticated requests require the same check. An Authorization header
@@ -57,12 +62,16 @@ Storage/provider errors are replaced with a constant 503 response.
 Built-in identity never triggers OIDC first-admin bootstrap. Memberships and
 permissions remain the sole authority. Existing invitation redemption verifies
 the authenticated email and requires explicit join consent; sign-in alone never
-joins an organization. The browser invitation/sign-in UI is not connected yet.
+joins an organization. The browser invitation page requests explicit acceptance
+after sign-in before redeeming the invitation.
 
 ## First administrator
 
-`SETUP_TOKEN` (32+ characters) or, when unset, a random token generated at API start
-and printed once as a `/setup#token=…` link, is held in memory only. `POST /auth/setup`
+`SETUP_TOKEN` must contain 32–200 URL-safe characters (`A–Z`, `a–z`, `0–9`, `_`,
+`-`), matching the browser's fragment and manual-entry validation. Invalid configured
+tokens fail API startup without logging the secret. When unset, a random token is
+generated at API start and printed once as a `/setup#token=…` link. The token is held
+in memory only. `POST /auth/setup`
 takes `{token, email, code}`: the token is compared as fixed-length digests, the
 usual email proof consumes the code, and the existing serialized bootstrap claim in
 the membership repository creates the single admin membership (it refuses once any

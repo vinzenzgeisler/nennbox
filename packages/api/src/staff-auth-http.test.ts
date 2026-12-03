@@ -137,24 +137,20 @@ describe('staff email-code HTTP boundary', () => {
       undefined,
     );
   });
-  it('retries a lock-queue loser with a fresh clock reading but never for a bad session', async () => {
+  it('does not retry rejected sessions or persistence failures', async () => {
     const f = fixture();
     const cookie = '__Host-nennbox-session=' + token;
-    vi.mocked(f.staff.sessions.authenticate)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(await f.staff.sessions.authenticate({} as never));
-    f.memberships.resolvePermissions.mockResolvedValue(
-      new Set(['role:viewer']),
-    );
-    const ok = await f.app.request('/admin/session', { headers: { cookie } });
-    expect(ok.status).toBe(200);
-    vi.mocked(f.staff.sessions.authenticate).mockReset();
-    vi.mocked(f.staff.sessions.authenticate).mockResolvedValue(null);
-    const rejected = await f.app.request('/admin/session', {
-      headers: { cookie },
-    });
-    expect(rejected.status).toBe(401);
-    expect(f.staff.sessions.authenticate).toHaveBeenCalledTimes(3);
+    for (const result of [null, new Error('database unavailable')]) {
+      vi.mocked(f.staff.sessions.authenticate).mockClear();
+      if (result instanceof Error)
+        vi.mocked(f.staff.sessions.authenticate).mockRejectedValueOnce(result);
+      else
+        vi.mocked(f.staff.sessions.authenticate).mockResolvedValueOnce(result);
+      expect(
+        (await f.app.request('/admin/session', { headers: { cookie } })).status,
+      ).toBe(401);
+      expect(f.staff.sessions.authenticate).toHaveBeenCalledTimes(1);
+    }
   });
   it('revokes the presented credential on logout and prevents anonymous foreign logout', async () => {
     const f = fixture();
