@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { signInAsAdmin } from './support/admin-session.js';
 
 // Read-only on the shared demo data: dialogs are only opened and cancelled. Confirming a
 // deletion lives in entry-delete-feedback.destructive.spec.ts, which runs after all other specs.
@@ -22,11 +23,7 @@ for (const width of [1440, 1024, 390]) {
       if (response.status() >= 400)
         errors.push(`${response.status()} ${response.url()}`);
     });
-    await page.goto(process.env.NENNBOX_APP_URL! + '/app');
-    await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-    await page.locator('#username').fill(process.env.COMMUNITY_ADMIN_EMAIL!);
-    await page.locator('#password').fill(process.env.COMMUNITY_ADMIN_PASSWORD!);
-    await page.locator('#kc-login').click();
+    await signInAsAdmin(page);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
     ).toBeVisible({ timeout: 15_000 });

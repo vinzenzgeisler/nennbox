@@ -6,6 +6,7 @@ import {
 } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 
 const shotDir = process.env.PASSENGER_SCREENSHOT_DIR;
 /** Visual-review mode: full-page screenshots at the three design widths, then the viewport is restored. */
@@ -82,24 +83,10 @@ test('A co-driver completes data and consents through the personal link; the off
   browser,
 }) => {
   test.setTimeout(240_000);
-  const password = process.env.COMMUNITY_ADMIN_PASSWORD;
-  if (!password) throw new Error('COMMUNITY_ADMIN_PASSWORD is required');
-  await page.goto('/app');
-  await page.getByRole('button', { name: 'Anmelden' }).click();
-  await page
-    .locator('#username')
-    .fill(process.env.COMMUNITY_ADMIN_EMAIL ?? 'admin@nennbox.local');
-  await page.locator('#password').fill(password);
-  let token = '';
-  page.on('request', (req) => {
-    const auth = req.headers().authorization;
-    if (auth?.startsWith('Bearer ')) token = auth.slice(7);
-  });
-  await page.locator('#kc-login').click();
+  await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible();
-  await expect.poll(() => token).not.toBe('');
 
   // Labelled test setup through the admin API.
   const call = async (
@@ -111,7 +98,7 @@ test('A co-driver completes data and consents through the personal link; the off
     const response = await request.fetch(`${apiBaseUrl}${path}`, {
       method,
       headers: {
-        authorization: ['Bearer', token].join(' '),
+        ...(await adminApiHeaders(page.context())),
         'content-type': 'application/json',
       },
       data,

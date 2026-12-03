@@ -1,5 +1,6 @@
 import { InvitationAcceptance } from './features/invitation/InvitationAcceptance.js';
 import { isInvitationRoute } from './features/invitation/invitation-session.js';
+import { SetupPage } from './features/signin/SetupPage.js';
 import { DriverPortal } from './features/driver-portal/DriverPortal.js';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
@@ -56,10 +57,12 @@ export function App({ renderContribution }: AppProps = {}) {
     (window.location.pathname.startsWith('/admin') ||
       window.location.pathname.startsWith('/app') ||
       window.location.pathname === '/auth/callback');
+  const isSetup = window.location.pathname === '/setup';
   const isComponentGallery = window.location.pathname === '/components';
   useEffect(() => {
     if (
       isInvitation ||
+      isSetup ||
       isAdmin ||
       isComponentGallery ||
       isOnboardingPreview ||
@@ -87,6 +90,7 @@ export function App({ renderContribution }: AppProps = {}) {
     };
   }, [
     isInvitation,
+    isSetup,
     isAdmin,
     isComponentGallery,
     isOnboardingPreview,
@@ -94,6 +98,8 @@ export function App({ renderContribution }: AppProps = {}) {
   ]);
 
   if (isInvitation) return <InvitationAcceptance />;
+
+  if (isSetup) return <SetupPage />;
 
   if (isComponentGallery) return <ComponentGallery />;
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Database } from '@nennbox/adapter-postgres';
-import type { PaymentProvider } from '@nennbox/core';
+import type { DeploymentMailProvider, PaymentProvider } from '@nennbox/core';
 import { composeWorkerTasks, createProductWorker } from './index.js';
 
 describe('worker task composition', () => {
@@ -27,6 +27,34 @@ describe('worker task composition', () => {
     expect(() => composeWorkerTasks({ 'Capitalized.Task': task })).toThrow(
       /Invalid worker task name/,
     );
+  });
+
+  it('keeps global authentication tasks opt-in and validates their key without DB calls', () => {
+    const base = {
+      db: {} as Database,
+      edition: {
+        deploymentMode: 'community' as const,
+        organizationId: 'org-1',
+      },
+    };
+    expect(Object.keys(createProductWorker(base).taskList)).not.toContain(
+      'staff_email_code',
+    );
+    const staffEmailCode = {
+      provider: {} as DeploymentMailProvider,
+      key: 'b'.repeat(64),
+    };
+    expect(
+      Object.keys(createProductWorker({ ...base, staffEmailCode }).taskList),
+    ).toEqual(
+      expect.arrayContaining(['staff_email_code', 'staff_email_code_cleanup']),
+    );
+    expect(() =>
+      createProductWorker({
+        ...base,
+        staffEmailCode: { ...staffEmailCode, key: '' },
+      }),
+    ).toThrow();
   });
 
   it('registers the refund retry job only when a payment provider is configured', () => {

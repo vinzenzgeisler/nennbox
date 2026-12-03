@@ -12,7 +12,7 @@ same script in a transient user systemd worker with `MemoryMax=1600M` and
 `NODE_OPTIONS=--max-old-space-size=192`; only one isolated stack is started.
 The script removes its containers and processes on completion.
 
-The browser test signs in through Keycloak, uses the seeded Historischer
+The browser run signs in once through the built-in email-code screen (global setup), uses the seeded Historischer
 Bergpreis 2027 (63 entries), and exercises real workbasket, warning, recipient
 preview, campaign and entry APIs. It checks live rule filtering, exact entry
 navigation, warning filtering, Escape, keyboard activation, reminder recipient

@@ -1,13 +1,22 @@
 import { Button } from '@nennbox/ui';
 import { useEffect, useState } from 'react';
-import { restoreAdminSession, signIn } from '../../auth.js';
+import {
+  getEmailCodeAuth,
+  restoreAdminSession,
+  signIn,
+  signOut,
+} from '../../auth.js';
+import { EmailCodeSignIn } from '../signin/EmailCodeSignIn.js';
+import { SignInFrame, useAuthLocale } from '../signin/SignInFrame.js';
 import { AdminApplication } from './AdminApplication.js';
 
 /** Restores the admin session and shows sign-in or availability states before the app. */
 export function AuthenticatedAdmin() {
   const [session, setSession] = useState<
-    'loading' | 'ready' | 'signed-out' | 'disabled' | 'error'
+    'loading' | 'ready' | 'signed-out' | 'disabled' | 'no-access' | 'error'
   >('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [locale, copy, toggleLocale] = useAuthLocale();
   useEffect(() => {
     let active = true;
     void restoreAdminSession()
@@ -20,7 +29,7 @@ export function AuthenticatedAdmin() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
   if (session === 'loading')
     return (
       <main className="shell" aria-busy="true">
@@ -28,6 +37,45 @@ export function AuthenticatedAdmin() {
       </main>
     );
   if (session === 'ready') return <AdminApplication />;
+  const codeAuth = getEmailCodeAuth();
+  if (codeAuth) {
+    return (
+      <SignInFrame
+        copy={copy}
+        locale={locale}
+        onToggleLocale={toggleLocale}
+        participantHint={session === 'signed-out'}
+      >
+        {session === 'signed-out' ? (
+          <EmailCodeSignIn
+            auth={codeAuth}
+            copy={copy}
+            locale={locale}
+            onAuthenticated={() => {
+              setSession('loading');
+              setAttempt((value) => value + 1);
+            }}
+          />
+        ) : session === 'no-access' ? (
+          <div className="nb-signin-form">
+            <h1>{copy.noAccessTitle}</h1>
+            <p className="nb-signin-lead">{copy.noAccessBody}</p>
+            <Button
+              variant="secondary"
+              size={48}
+              onClick={() => void signOut()}
+            >
+              {copy.signOut}
+            </Button>
+          </div>
+        ) : (
+          <p role="alert">
+            {session === 'disabled' ? copy.notConfigured : copy.unavailablePage}
+          </p>
+        )}
+      </SignInFrame>
+    );
+  }
   return (
     <main className="shell">
       <h1>NENNBOX</h1>

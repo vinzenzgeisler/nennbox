@@ -1,8 +1,12 @@
+import { registerStaffAuthRoutes } from './routes/staff-auth.js';
+import { isStaffSetupOpen } from './routes/staff-setup.js';
+import { createStaffCookieAuthenticator } from './staff-auth.js';
 import { registerTeamRoutes } from './routes/team.js';
 import { registerParticipantMemoryRoutes } from './routes/participant-memory.js';
 import { registerParticipantMemoryAdminRoutes } from './routes/participant-memory-admin.js';
 import { registerDriverPortalRoutes } from './routes/driver-portal.js';
 import { Hono } from 'hono';
+import { isSecureStaffOrigin } from '@nennbox/core';
 import { requestBodyLimit } from './request-body-limit.js';
 import { createContextResolvers } from './context-resolvers.js';
 import { createPublicRegistrationRouteDeps } from './registration-budget.js';
@@ -38,6 +42,17 @@ import type { ApiDeps } from './types.js';
 
 /** Fails at startup for edition inputs that cannot work together. */
 function assertEditionWiring(deps: ApiDeps): void {
+  if (deps.staffEmailCode) {
+    if (
+      deps.config.deploymentMode !== 'community' ||
+      deps.contextResolvers ||
+      !deps.memberships ||
+      !isSecureStaffOrigin(deps.staffEmailCode.canonicalOrigin)
+    )
+      throw new Error(
+        'Staff email-code HTTP requires Community membership and a canonical HTTPS (or loopback HTTP) origin',
+      );
+  }
   if (deps.team && !deps.memberships)
     throw new Error('Team requires per-request membership resolution');
   if (deps.config.deploymentMode === 'community' && !deps.config.organizationId)
@@ -59,6 +74,14 @@ function assertEditionWiring(deps: ApiDeps): void {
  */
 export function createApp(deps: ApiDeps) {
   assertEditionWiring(deps);
+  if (deps.staffEmailCode)
+    deps = {
+      ...deps,
+      authenticator: createStaffCookieAuthenticator(
+        deps.staffEmailCode,
+        deps.authenticator,
+      ),
+    };
   const app = new Hono();
   app.use('*', requestBodyLimit);
   app.use('*', async (c, next) => {
@@ -94,8 +117,15 @@ export function createApp(deps: ApiDeps) {
         deps.publicRegistration.rateLimiter,
       )
     : undefined;
+  registerStaffAuthRoutes(routes);
   registerRuntimeBootstrapRoute(routes);
-  app.get('/auth/config', (c) => c.json({ oidc: deps.oidcClient ?? null }));
+  app.get('/auth/config', async (c) =>
+    c.json({
+      oidc: deps.oidcClient ?? null,
+      ...(deps.staffEmailCode ? { session: true } : {}),
+      ...((await isStaffSetupOpen(deps)) ? { setup: true } : {}),
+    }),
+  );
   registerOrganizationRoutes(routes);
   registerTeamRoutes(routes);
   registerParticipantMemoryAdminRoutes(routes);

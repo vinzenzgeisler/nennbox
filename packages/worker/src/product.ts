@@ -1,6 +1,8 @@
 import { eq } from 'drizzle-orm';
 import {
   createArtifactJobRepository,
+  createStaffEmailCodeCrypto,
+  createStaffEmailDeliveryRepository,
   createEntryConfirmationRepository,
   createEntryExportRepository,
   createMailOutboxRepository,
@@ -14,6 +16,7 @@ import {
   createModuleRegistry,
   type CanonicalOrigin,
   type MailProvider,
+  type DeploymentMailProvider,
   type PaymentProvider,
   type ModuleEntitlements,
   type ObjectStorageProvider,
@@ -21,6 +24,10 @@ import {
 import { createArtifactTask } from './artifacts.js';
 import { composeWorkerTasks, type WorkerTaskHandler } from './index.js';
 import { createMailOutboxTask } from './mail.js';
+import {
+  createStaffEmailCodeTask,
+  createStaffEmailCodeCleanupTask,
+} from './staff-email-code.js';
 import { createModuleTasks } from './modules.js';
 import { createRegistrationUploadCleanupTask } from './registration-upload-cleanup.js';
 import { createParticipantMemoryCleanupTask } from './participant-memory-cleanup.js';
@@ -42,6 +49,11 @@ export interface CloudWorkerEdition {
 export type ProductWorkerEdition = CommunityWorkerEdition | CloudWorkerEdition;
 
 export interface ProductWorkerOptions {
+  /** Prepared opt-in only after coordinated auth migrations. Never enabled by default. */
+  readonly staffEmailCode?: {
+    readonly provider: DeploymentMailProvider;
+    readonly key: string;
+  };
   readonly db: Database;
   readonly edition: ProductWorkerEdition;
   /** Artifact (PDF, CSV) and message-attachment storage; without it those jobs are not registered. */
@@ -74,8 +86,9 @@ export interface ProductWorker {
 
 /**
  * Builds the complete product job set from the database and the edition's ports.
- * Every task rebuilds the tenant context from the job envelope and rejects
- * organizations that are unknown, disabled, or (in Community) not the configured one.
+ * Tenant tasks rebuild context from the envelope and reject unknown, disabled
+ * or (in Community) foreign organizations. Explicitly configured deployment
+ * authentication tasks have no tenant context and use a separate delivery port.
  */
 export function createProductWorker(
   options: ProductWorkerOptions,
@@ -188,6 +201,17 @@ export function createProductWorker(
         }),
       }
     : {};
+  const staffEmailTasks = options.staffEmailCode
+    ? {
+        staff_email_code: createStaffEmailCodeTask({
+          repository: createStaffEmailDeliveryRepository(db),
+          mail: options.staffEmailCode.provider,
+          openDelivery: createStaffEmailCodeCrypto(options.staffEmailCode.key)
+            .openDelivery,
+        }),
+        staff_email_code_cleanup: createStaffEmailCodeCleanupTask({ db }),
+      }
+    : {};
   return {
     taskList: composeWorkerTasks(
       moduleTasks,
@@ -197,6 +221,7 @@ export function createProductWorker(
       waitlistTasks,
       paymentTasks,
       mailTasks,
+      staffEmailTasks,
     ),
   };
 }

@@ -1,0 +1,23 @@
+import type { TransactionDatabase } from './database.js';
+import { staffEmailAudit } from './staff-email-code-schema.js';
+
+/** Record only successful state transitions, inside their mutation transaction. */
+export async function auditStaffAuth(
+  tx: TransactionDatabase,
+  input: {
+    action: 'session-issued' | 'session-revoked' | 'setup-claimed';
+    accountId?: string;
+    sessionId?: string;
+    organizationId?: string;
+    now: Date;
+  },
+): Promise<void> {
+  await tx.insert(staffEmailAudit).values({
+    action: input.action,
+    outcome: 'accepted',
+    occurredAt: input.now,
+    accountId: input.accountId ?? null,
+    sessionId: input.sessionId ?? null,
+    organizationId: input.organizationId ?? null,
+  });
+}
