@@ -24,6 +24,7 @@ import {
   type ObjectStorageProvider,
 } from '@nennbox/core';
 import { createArtifactTask } from './artifacts.js';
+import { createArtifactCleanupTask } from './artifact-cleanup.js';
 import { composeWorkerTasks, type WorkerTaskHandler } from './index.js';
 import { createMailOutboxTask } from './mail.js';
 import {
@@ -123,6 +124,13 @@ export function createProductWorker(
   });
   const artifactTasks = storage
     ? {
+        artifact_cleanup: createArtifactCleanupTask({
+          db,
+          storage,
+          ...(edition.deploymentMode === 'community'
+            ? { communityOrganizationId: edition.organizationId }
+            : {}),
+        }),
         artifact_generate: createArtifactTask({
           ...tenant,
           jobs: createArtifactJobRepository(db),

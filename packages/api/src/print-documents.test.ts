@@ -19,7 +19,9 @@ const settings = {
   stations: ['paperwork'],
   fields: ['driver'],
 };
-function build(permissions = ['entry:print', 'event:write', 'entry:write']) {
+function build(
+  permissions = ['entry:print', 'event:write', 'entry:write', 'entry:inspect'],
+) {
   const app = new Hono();
   const enqueue = vi.fn(
     async (_ctx: RequestContext, input: ArtifactJobEnqueueInput) => ({
@@ -79,6 +81,36 @@ const json = (body: unknown, method = 'POST', key = 'test-key') => ({
   body: JSON.stringify(body),
 });
 describe('core paper printing routes', () => {
+  it('rejects duplicate stations and fields as bad requests, before saving', async () => {
+    const { app, save } = build();
+    for (const duplicate of [
+      { stations: ['paperwork', 'paperwork'] },
+      { fields: ['driver', 'driver'] },
+    ]) {
+      const response = await app.request(
+        `/admin/events/${eventId}/print-settings`,
+        json({ ...settings, ...duplicate }, 'PUT'),
+      );
+      expect(response.status).toBe(400);
+    }
+    expect(save).not.toHaveBeenCalled();
+  });
+  it('allows scrutineer receipt via entry:inspect, but not entry:write alone', async () => {
+    for (const [permissions, status] of [
+      [['entry:inspect'], 200],
+      [['entry:write'], 403],
+    ] as const) {
+      const { app } = build([...permissions]);
+      expect(
+        (
+          await app.request(
+            `/admin/events/${eventId}/entries/${entryId}/waiver`,
+            json({ received: true }, 'PATCH'),
+          )
+        ).status,
+      ).toBe(status);
+    }
+  });
   it('queues exact batch filters or one entry using the audited artifact repository', async () => {
     const { app, enqueue } = build();
     const response = await app.request(

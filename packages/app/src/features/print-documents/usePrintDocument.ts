@@ -4,21 +4,27 @@ import { ExportQueuedSchema } from '@nennbox/contracts';
 import { request, type EntryQuery } from '../entries/AdminEntriesModel.js';
 import { exportsApi } from '../exports/exportsApi.js';
 import { safeDownloadPath } from '../exports/exportModel.js';
-import { printFilters, printPath, type PrintKind } from './printApi.js';
+import { printRequest, printPath, type PrintKind } from './printApi.js';
 
 const StatusSchema = z.object({
   status: z.string(),
   error: z.string().nullable().optional(),
   downloadUrl: z.string().nullable().optional(),
 });
-type Job = { id: string; kind: PrintKind; state: string; path: string | null };
+type Job = {
+  id: string;
+  kind: PrintKind;
+  state: string;
+  path: string | null;
+  requestKey: string;
+};
 export function usePrintDocument(eventId: string) {
   const [job, setJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const scope = useRef<AbortController | null>(null);
   const lock = useRef(false);
-  const attempt = useRef<{ body: string; key: string } | null>(null);
+  const attempt = useRef<{ requestKey: string; key: string } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     scope.current = controller;
@@ -72,18 +78,16 @@ export function usePrintDocument(eventId: string) {
     setBusy(true);
     setError('');
     const signal = scope.current.signal;
-    const body = JSON.stringify({
+    const { body, key: requestKey } = printRequest(
+      eventId,
       kind,
-      ...(entryId
-        ? { entryId }
-        : selection
-          ? { entryIds: [...selection].sort() }
-          : acceptedOnly
-            ? { acceptedOnly: true }
-            : { filters: printFilters(query) }),
-    });
-    if (attempt.current?.body !== body)
-      attempt.current = { body, key: crypto.randomUUID() };
+      query,
+      entryId,
+      selection,
+      acceptedOnly,
+    );
+    if (attempt.current?.requestKey !== requestKey)
+      attempt.current = { requestKey, key: crypto.randomUUID() };
     try {
       const response = await request(`${printPath(eventId)}/print-documents`, {
         method: 'POST',
@@ -95,7 +99,13 @@ export function usePrintDocument(eventId: string) {
       const result = ExportQueuedSchema.parse(await response.json());
       if (!signal.aborted) {
         attempt.current = null;
-        setJob({ id: result.jobId, kind, state: result.status, path: null });
+        setJob({
+          id: result.jobId,
+          kind,
+          state: result.status,
+          path: null,
+          requestKey,
+        });
       }
     } catch {
       if (!signal.aborted)
@@ -105,8 +115,9 @@ export function usePrintDocument(eventId: string) {
       if (!signal.aborted) setBusy(false);
     }
   }
-  async function download() {
-    if (!job?.path || busy || !scope.current) return;
+  async function download(requestKey: string) {
+    if (!job?.path || job.requestKey !== requestKey || busy || !scope.current)
+      return;
     const signal = scope.current.signal;
     setBusy(true);
     setError('');

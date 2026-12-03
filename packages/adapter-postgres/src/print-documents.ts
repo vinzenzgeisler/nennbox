@@ -10,6 +10,7 @@ import { entries, people, vehicles } from './schema/entries.js';
 import { eventClasses, events } from './schema/organization.js';
 import { entryPassengers } from './schema/passengers.js';
 import { eventPrintSettings } from './schema/print-documents.js';
+import { markWaiverReceipt } from './waiver-receipt.js';
 import { entryExportPredicates } from './entry-export-predicates.js';
 
 export function createPrintDocumentRepository(
@@ -47,6 +48,9 @@ export function createPrintDocumentRepository(
     saveSettings: async (ctx, eventId, settings) => {
       if (!(await ownsEvent(ctx.organizationId, eventId))) return false;
       if (
+        !settings.waiverText.trim() ||
+        !settings.stations.length ||
+        !settings.fields.length ||
         settings.stations.some(
           (key) => !(printStationKeys as readonly string[]).includes(key),
         ) ||
@@ -127,23 +131,7 @@ export function createPrintDocumentRepository(
         .orderBy(asc(entries.assignedStartNumber), asc(entries.id));
       return rows;
     },
-    markWaiver: async (ctx, eventId, entryId, received) => {
-      const updated = await db
-        .update(entries)
-        .set({
-          waiverReceived: received,
-          revision: sql`${entries.revision} + 1`,
-        })
-        .where(
-          and(
-            eq(entries.organizationId, ctx.organizationId),
-            eq(entries.eventId, eventId),
-            eq(entries.id, entryId),
-            sql`${entries.deletedAt} is null`,
-          ),
-        )
-        .returning({ id: entries.id });
-      return updated.length > 0;
-    },
+    markWaiver: (ctx, eventId, entryId, received) =>
+      markWaiverReceipt(db, ctx, eventId, entryId, received),
   };
 }

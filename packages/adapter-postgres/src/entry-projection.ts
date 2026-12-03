@@ -40,7 +40,7 @@ export function mapEntry(
     waitlistConfirmationDeadline:
       row.waitlistConfirmationDeadline?.toISOString() ?? null,
     orgaCode: row.orgaCode,
-    waiverReceived: row.waiverReceived,
+    waiverReceived: false,
     priceSnapshotVersion: row.priceSnapshotVersion,
     formSnapshotVersion: row.formSnapshotVersion,
     priceSnapshot: row.priceSnapshot,
@@ -281,6 +281,9 @@ export async function projectEntryRows(
     );
     return {
       ...mapEntry(row),
+      waiverReceived: ['f_signed', 'bf_signed'].includes(
+        stateMap.get(`${row.id}:waiver`) ?? '',
+      ),
       statusProjection: {
         ...statusProjection,
         documents: {

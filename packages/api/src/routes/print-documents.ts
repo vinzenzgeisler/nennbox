@@ -12,11 +12,13 @@ const settingsSchema = z
     stations: z
       .array(z.enum(['paperwork', 'technical', 'transponder']))
       .min(1)
-      .max(3),
+      .max(3)
+      .refine((values) => new Set(values).size === values.length),
     fields: z
       .array(z.enum(['startNumber', 'class', 'vehicle', 'driver', 'orgaCode']))
       .min(1)
-      .max(5),
+      .max(5)
+      .refine((values) => new Set(values).size === values.length),
   })
   .strict();
 const uuid = z.string().uuid();
@@ -80,7 +82,7 @@ export function registerPrintSettingsRoutes({
     return c.json(parsed.data);
   });
   app.patch('/admin/events/:eventId/entries/:entryId/waiver', async (c) => {
-    const guard = await requireMember(c.req.raw, 'entry:write');
+    const guard = await requireMember(c.req.raw, 'entry:inspect');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     const eventId = c.req.param('eventId'),
       entryId = c.req.param('entryId');

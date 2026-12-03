@@ -17,7 +17,7 @@ export function EntryWaiver({
   entry: Entry;
   onUpdated: (entry: Entry) => void;
 }) {
-  const canWrite = useSessionPermission('entry:write');
+  const canWrite = useSessionPermission('entry:inspect');
   const [busy, setBusy] = useState(false);
   const [pendingReceived, setPendingReceived] = useState(false);
   const [error, setError] = useState('');

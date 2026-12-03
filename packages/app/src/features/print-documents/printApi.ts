@@ -68,3 +68,25 @@ export async function savePrintSettings(
   if (!response.ok)
     throw new Error('Druckeinstellungen konnten nicht gespeichert werden.');
 }
+
+/** The same normalized snapshot identifies both the queued job and its UI scope. */
+export function printRequest(
+  eventId: string,
+  kind: PrintKind,
+  query?: EntryQuery,
+  entryId?: string,
+  selection?: readonly string[],
+  acceptedOnly = false,
+) {
+  const body = JSON.stringify({
+    kind,
+    ...(entryId
+      ? { entryId }
+      : selection
+        ? { entryIds: [...new Set(selection)].sort() }
+        : acceptedOnly
+          ? { acceptedOnly: true }
+          : { filters: printFilters(query) }),
+  });
+  return { body, key: JSON.stringify([eventId, body]) };
+}

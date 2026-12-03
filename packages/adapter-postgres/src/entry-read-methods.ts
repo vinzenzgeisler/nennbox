@@ -1,3 +1,4 @@
+import { waiverReceivedPredicate } from './waiver-receipt.js';
 import { people, vehicles, entries } from './schema/entries.js';
 import { eq, and, desc, asc, ilike, count } from 'drizzle-orm';
 import { anyOf, missingRequiredDocuments } from './sql-helpers.js';
@@ -41,7 +42,7 @@ export function createEntryReadMethods(
       ];
       if (query.entryId) predicates.push(eq(entries.id, query.entryId));
       if (query.waiverReceived !== undefined)
-        predicates.push(eq(entries.waiverReceived, query.waiverReceived));
+        predicates.push(waiverReceivedPredicate(query.waiverReceived));
       if (query.eventId) predicates.push(eq(entries.eventId, query.eventId));
       if (query.classId) predicates.push(eq(entries.classId, query.classId));
       if (query.acceptanceStatus)

@@ -1,6 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { defaultPrintDocumentSettings } from '@nennbox/core';
+import {
+  permissionsForRole,
+  defaultPrintDocumentSettings,
+} from '@nennbox/core';
 import { createDatabase, migrate } from './database-service.js';
 import { createPrintDocumentRepository } from './print-documents.js';
 import { createEntryRepository } from './entry-repository.js';
@@ -20,7 +23,9 @@ describe.skipIf(!url)('print documents PostgreSQL integration', () => {
     const seed = workbasketSeed(db);
     try {
       const a = await seed('print-a');
+      a.ctx = { ...a.ctx, permissions: permissionsForRole('office') };
       const b = await seed('print-b');
+      b.ctx = { ...b.ctx, permissions: permissionsForRole('office') };
       const repo = createPrintDocumentRepository(db);
 
       for (const kind of ['waiver_pdf', 'stamp_card_pdf'] as const) {

@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { useRuntimeCapability } from '../shell/RuntimeCapabilities.js';
 import { AppActions, AppButton, FormDialog, SelectField } from '@nennbox/ui';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import type { EntryQuery } from '../entries/AdminEntriesModel.js';
-import { PRINT_LABELS, type PrintKind } from './printApi.js';
+import { PRINT_LABELS, printRequest, type PrintKind } from './printApi.js';
 import { PrintSettingsDialog } from './PrintSettingsDialog.js';
 import { usePrintDocument } from './usePrintDocument.js';
 import './print-documents.css';
@@ -18,7 +19,9 @@ export function PrintDocuments({
   entryId?: string;
   selectedIds?: readonly string[];
 }) {
-  const canPrint = useSessionPermission('entry:print');
+  const hasPrintPermission = useSessionPermission('entry:print');
+  const printAvailable = useRuntimeCapability('documents.print');
+  const canPrint = hasPrintPermission && printAvailable;
   const canConfigure = useSessionPermission('event:write');
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -30,8 +33,23 @@ export function PrintDocuments({
     scope === 'filtered' &&
     (filters?.missingDocuments === 'true' ||
       filters?.paymentStatus === 'outstanding');
-  if (!eventId || (!canPrint && (!canConfigure || entryId))) return null;
-  const ready = print.job?.state === 'finished' && print.job.kind === kind;
+  if (!eventId || (!hasPrintPermission && (!canConfigure || entryId)))
+    return null;
+  const query = scope === 'filtered' ? filters : undefined;
+  const selection = scope === 'selection' ? selectedIds : undefined;
+  const acceptedOnly = scope === 'accepted';
+  const currentRequest = printRequest(
+    eventId,
+    kind,
+    query,
+    entryId,
+    selection,
+    acceptedOnly,
+  );
+  const ready =
+    !unsupportedFilter &&
+    print.job?.state === 'finished' &&
+    print.job.requestKey === currentRequest.key;
   return (
     <section className="nb-print-documents" aria-label="Ausdrucke">
       <AppActions>
@@ -52,6 +70,12 @@ export function PrintDocuments({
           </AppButton>
         )}
       </AppActions>
+      {hasPrintPermission && !printAvailable && (
+        <p role="status">
+          Drucken ist derzeit nicht verfügbar. Die PDF-Erstellung ist für diese
+          Installation nicht eingerichtet.
+        </p>
+      )}
       {canPrint && open && (
         <FormDialog
           open
@@ -67,13 +91,7 @@ export function PrintDocuments({
           error={print.error}
           onClose={() => setOpen(false)}
           onConfirm={() =>
-            void print.create(
-              kind,
-              scope === 'filtered' ? filters : undefined,
-              entryId,
-              scope === 'selection' ? selectedIds : undefined,
-              scope === 'accepted',
-            )
+            void print.create(kind, query, entryId, selection, acceptedOnly)
           }
         >
           <SelectField
@@ -112,7 +130,7 @@ export function PrintDocuments({
             <AppButton
               tone="secondary"
               disabled={print.busy}
-              onClick={() => void print.download()}
+              onClick={() => void print.download(currentRequest.key)}
             >
               {PRINT_LABELS[print.job!.kind]} herunterladen
             </AppButton>

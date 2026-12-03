@@ -115,3 +115,17 @@ export interface ArtifactJobRepository {
     error: string,
   ): Promise<void>;
 }
+
+/** Retention keeps the job/audit trail but removes expired storage references. */
+export interface ArtifactCleanupRepository {
+  listExpired(
+    ctx: Pick<JobContext, 'organizationId'>,
+    cutoff: Date,
+    limit: number,
+  ): Promise<readonly { readonly id: string; readonly objectId: string }[]>;
+  clearObject(
+    ctx: Pick<JobContext, 'organizationId'>,
+    id: string,
+    objectId: string,
+  ): Promise<void>;
+}

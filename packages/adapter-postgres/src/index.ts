@@ -53,6 +53,7 @@ export * from './schema/modules.js';
 export { createModuleActivationRepository } from './module-activation.js';
 
 export { createArtifactJobRepository } from './artifact-jobs.js';
+export { createArtifactCleanupRepository } from './artifact-cleanup.js';
 export { artifactJobs, artifactJobAudit } from './artifact-job-schema.js';
 
 export type { Database } from './database.js';

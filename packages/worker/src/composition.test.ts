@@ -1,9 +1,32 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Database } from '@nennbox/adapter-postgres';
-import type { DeploymentMailProvider, PaymentProvider } from '@nennbox/core';
+import type {
+  DeploymentMailProvider,
+  PaymentProvider,
+  ObjectStorageProvider,
+} from '@nennbox/core';
 import { composeWorkerTasks, createProductWorker } from './index.js';
 
 describe('worker task composition', () => {
+  it('registers artifact retention when object storage is configured', () => {
+    const options = {
+      db: {} as Database,
+      edition: {
+        deploymentMode: 'community' as const,
+        organizationId: 'org-1',
+      },
+    };
+    expect(createProductWorker(options).taskList).not.toHaveProperty(
+      'artifact_cleanup',
+    );
+    expect(
+      createProductWorker({
+        ...options,
+        storage: {} as ObjectStorageProvider,
+      }).taskList,
+    ).toHaveProperty('artifact_cleanup');
+  });
+
   it('composes shared and assembly-owned handlers and runs the selected task', async () => {
     const shared = vi.fn(async () => {});
     const assembly = vi.fn(async () => {});

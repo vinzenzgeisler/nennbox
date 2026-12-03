@@ -1,3 +1,4 @@
+import { waiverReceivedPredicate } from './waiver-receipt.js';
 import { eq, ilike, inArray, sql } from 'drizzle-orm';
 import {
   normalizeOrgaCode,
@@ -30,7 +31,7 @@ export function entryExportPredicates(
     );
   if (filters.entryId) predicates.push(eq(entries.id, filters.entryId));
   if (filters.waiverReceived !== undefined)
-    predicates.push(eq(entries.waiverReceived, filters.waiverReceived));
+    predicates.push(waiverReceivedPredicate(filters.waiverReceived));
   if (filters.missingDocuments) predicates.push(missingRequiredDocuments());
   if (filters.classId) predicates.push(eq(entries.classId, filters.classId));
   if (filters.acceptanceStatus)

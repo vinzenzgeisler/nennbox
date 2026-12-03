@@ -167,7 +167,6 @@ export const entries = pgTable(
     waitlistOfferSentAt: timestamp('waitlist_offer_sent_at', {
       withTimezone: true,
     }),
-    waiverReceived: boolean('waiver_received').notNull().default(false),
     orgaCode: text('orga_code').notNull(),
     priceSnapshotVersion: text('price_snapshot_version'),
     priceSnapshot: jsonb('price_snapshot').$type<
