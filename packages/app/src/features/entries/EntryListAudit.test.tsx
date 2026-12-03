@@ -13,6 +13,7 @@ afterEach(() => document.body.replaceChildren());
 const entry = {
   id: 'one',
   acceptanceStatus: 'submitted',
+  waiverReceived: false,
   requestedStartNumber: '42',
   assignedStartNumber: '77',
   startNumberStatus: 'assigned',
