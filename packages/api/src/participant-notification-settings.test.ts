@@ -46,8 +46,8 @@ describe('participant notification settings routes', () => {
       organizationId: 'tenant-a',
     });
   });
-  it('only lets administrators write and validates before persisting', async () => {
-    const h = setup(['organization:read', 'organization:update']);
+  it('only lets members with the organization update permission write and validates before persisting', async () => {
+    const h = setup(['organization:read', 'entry:write', 'payment:write']);
     const request = (body: unknown) => ({
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
@@ -55,7 +55,7 @@ describe('participant notification settings routes', () => {
     });
     expect((await h.app.request(path, request(h.settings))).status).toBe(403);
     expect(h.repo.update).not.toHaveBeenCalled();
-    const admin = setup(['role:admin']);
+    const admin = setup(['organization:update']);
     expect(
       (await admin.app.request(path, request({ ...admin.settings, other: {} })))
         .status,

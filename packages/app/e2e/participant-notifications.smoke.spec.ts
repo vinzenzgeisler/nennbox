@@ -231,7 +231,7 @@ test('status mail links to the real portal; driver notes and class waitlist posi
   const statusMail = await delivered(
     request,
     acceptedAddress,
-    `Nennung angenommen: ${eventName}`,
+    `Deine Nennung ist zugelassen: ${eventName}`,
   );
   expect(statusMail.Text).toContain(eventName);
   expect(statusMail.Text).toContain('Fiona');

@@ -19,8 +19,8 @@ const messages: Record<
   [string, string, string, string]
 > = {
   accepted: [
-    'Nennung angenommen',
-    'deine Nennung wurde angenommen.',
+    'Deine Nennung ist zugelassen',
+    'deine Nennung ist zugelassen.',
     'Entry accepted',
     'your entry has been accepted.',
   ],
@@ -55,6 +55,31 @@ const messages: Record<
     'a place is available for your entry. Please check your offer and payment deadline in the portal.',
   ],
 };
+const htmlEscapes: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+/**
+ * HTML body of a participant notification, derived from its plain text: the text is escaped
+ * (placeholders are escaped again when filled), line breaks are kept, and the entry link
+ * becomes a button. A link placeholder without a label stays a plain link.
+ */
+export function participantNotificationHtml(text: string): string {
+  const html = text
+    .replace(/[&<>"']/g, (c) => htmlEscapes[c]!)
+    .replace(/\r?\n/g, '<br>')
+    .replace(
+      /(?:(Zu deiner Nennung|Go to your entry):[ \t]*)?{{\s*portalUrl\s*}}/g,
+      (_match, label: string | undefined) =>
+        label
+          ? `<a href="{{portalUrl}}" style="display:inline-block;padding:10px 18px;background:#15803d;color:#ffffff;text-decoration:none;border-radius:4px">${label}</a>`
+          : '<a href="{{portalUrl}}">{{portalUrl}}</a>',
+    );
+  return `<p>${html}</p>`;
+}
 export function defaultParticipantNotificationSettings(): ParticipantNotificationSettings {
   return Object.fromEntries(
     Object.entries(messages).map(
@@ -64,12 +89,12 @@ export function defaultParticipantNotificationSettings(): ParticipantNotificatio
           de: {
             enabled: true,
             subject: `${deSubject}: {{eventName}}`,
-            text: `Hallo {{recipientName}},\n\n${deText}\n\nVeranstaltung: {{eventName}}\nDeine Nennung ansehen (den persönlichen Zugangslink schicken wir dir auf Anfrage per E-Mail): {{portalUrl}}`,
+            text: `Hallo {{recipientName}},\n\n${deText}\n\nVeranstaltung: {{eventName}}\nZu deiner Nennung: {{portalUrl}}`,
           },
           en: {
             enabled: true,
             subject: `${enSubject}: {{eventName}}`,
-            text: `Hello {{recipientName}},\n\n${enText}\n\nEvent: {{eventName}}\nView your entry (we email you a personal access link on request): {{portalUrl}}`,
+            text: `Hello {{recipientName}},\n\n${enText}\n\nEvent: {{eventName}}\nGo to your entry: {{portalUrl}}`,
           },
         },
       ],

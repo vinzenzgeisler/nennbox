@@ -15,7 +15,7 @@ export function registerParticipantNotificationSettingsRoutes({
     );
   });
   app.patch(path, async (c) => {
-    const guard = await requireMember(c.req.raw, 'role:admin');
+    const guard = await requireMember(c.req.raw, 'organization:update');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     const parsed = ParticipantNotificationSettingsSchema.safeParse(
       await c.req.json().catch(() => null),

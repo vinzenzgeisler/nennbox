@@ -817,6 +817,7 @@
     "participantMemoryDriverFields",
     "participantMemoryPassengerFields",
     "participantMemoryVehicleFields",
+    "participantNotificationHtml",
     "participantNotificationKeys",
     "participantNotificationVariables",
     "participantStatusEvent",

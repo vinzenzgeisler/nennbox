@@ -19,7 +19,7 @@ import { adminFetch } from '../../auth.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 const path = '/admin/organization/participant-notification-settings';
 const labels: Record<ParticipantNotificationKey, string> = {
-  accepted: 'Nennung angenommen',
+  accepted: 'Nennung zugelassen',
   rejected: 'Nennung abgelehnt',
   'payment-received': 'Zahlung eingegangen',
   refund: 'Rückerstattung',
@@ -27,7 +27,7 @@ const labels: Record<ParticipantNotificationKey, string> = {
   'waitlist-promoted': 'Wartelistenangebot',
 };
 export function ParticipantNotificationSettings() {
-  const canEdit = useSessionPermission('role:admin');
+  const canEdit = useSessionPermission('organization:update');
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);

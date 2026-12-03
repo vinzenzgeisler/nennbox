@@ -2,6 +2,7 @@ import { deriveTeamInvitationToken } from '@nennbox/adapter-postgres';
 import {
   defaultParticipantNotificationSettings,
   participantNotificationKeys,
+  participantNotificationHtml,
   participantNotificationVariables,
   organizationId,
   resolveCanonicalOrigin,
@@ -130,9 +131,9 @@ const defaultCopy = {
   },
   accepted: {
     de: {
-      subject: 'Nennung angenommen: {{eventName}}',
-      text: 'Hallo {{recipientName}}, deine Nennung für {{eventName}} wurde angenommen.',
-      html: '<p>Hallo {{recipientName}}, deine Nennung für {{eventName}} wurde angenommen.</p>',
+      subject: 'Deine Nennung ist zugelassen: {{eventName}}',
+      text: 'Hallo {{recipientName}}, deine Nennung für {{eventName}} ist zugelassen.',
+      html: '<p>Hallo {{recipientName}}, deine Nennung für {{eventName}} ist zugelassen.</p>',
     },
     en: {
       subject: 'Entry accepted: {{eventName}}',
@@ -246,22 +247,16 @@ export function renderMailTemplate(
         : value;
     });
   return {
-    subject: replace(template.subject, false),
+    // A line break in a participant-controlled value would add a mail header.
+    subject: replace(template.subject, false)
+      .replace(/[\r\n\u2028\u2029]+/g, ' ')
+      .trim(),
     text: replace(template.text, false),
     html:
       key === 'message-campaign'
         ? replace(template.html, true).replace(/\r?\n/g, '<br>')
         : replace(template.html, true),
   };
-}
-function escapeTemplateText(value: string) {
-  return value.replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
-        c
-      ]!,
-  );
 }
 export function defaultMailTemplate(
   key: MailTemplateKey,
@@ -278,7 +273,7 @@ export function defaultMailTemplate(
     return {
       subject: settings.subject,
       text: settings.text,
-      html: `<p>${escapeTemplateText(settings.text).replace(/\r?\n/g, '<br>')}</p>`,
+      html: participantNotificationHtml(settings.text),
     };
   }
   return defaultCopy[key as keyof typeof defaultCopy][locale];

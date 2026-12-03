@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import {
   defaultParticipantNotificationSettings,
+  participantNotificationHtml,
   participantNotificationKeys,
   ParticipantNotificationSettingsSchema,
 } from '@nennbox/core';
@@ -42,7 +43,7 @@ export function createParticipantNotificationSettingsRepository(
         : defaultParticipantNotificationSettings();
     },
     async update(ctx, settings: ParticipantNotificationSettings) {
-      if (!ctx.permissions.has('role:admin')) throw new Error('Forbidden');
+      if (!ctx.permissions.has('organization:update')) throw new Error('Forbidden');
       const parsed = ParticipantNotificationSettingsSchema.parse(settings);
       const [row] = await db
         .update(organizations)
@@ -68,27 +69,15 @@ export async function loadParticipantNotificationMailTemplate(
       key as ParticipantNotificationKey,
       locale === 'en' ? 'en' : 'de',
     );
+    const label = locale === 'en' ? 'Go to your entry' : 'Zu deiner Nennung';
     const text = /{{\s*portalUrl\s*}}/.test(settings.text)
       ? settings.text
-      : settings.text + '\n\n{{portalUrl}}';
-    const html = text
-      .replace(
-        /[&<>"']/g,
-        (c) =>
-          ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#39;',
-          })[c]!,
-      )
-      .replace(/\r?\n/g, '<br>');
+      : `${settings.text}\n\n${label}: {{portalUrl}}`;
     return {
       enabled: settings.enabled,
       subject: settings.subject,
       text,
-      html: `<p>${html}</p>`,
+      html: participantNotificationHtml(text),
     };
   }
   return null;

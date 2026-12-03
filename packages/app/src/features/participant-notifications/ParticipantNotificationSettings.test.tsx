@@ -70,7 +70,7 @@ it('allows administrators to save and preserves multiline content', async () => 
   vi.stubGlobal('fetch', fetch);
   await act(async () =>
     root.render(
-      <SessionPermissions.Provider value={['role:admin']}>
+      <SessionPermissions.Provider value={['organization:update']}>
         <ParticipantNotificationSettings />
       </SessionPermissions.Provider>,
     ),
