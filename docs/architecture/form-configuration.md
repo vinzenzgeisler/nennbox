@@ -40,7 +40,12 @@ version; without it the server strips health values before persistence.
 Participants can delete health data independently of field rights,
 including after withdrawal. The deletion clears the registration group's values,
 redacts their audit values and stored request values, and withdraws pending
-health requests for all starts in that registration group.
+health requests for all starts in that registration group. Final withdrawal
+reduces existing, unrevoked sessions to erasure-only until their original expiry;
+reactivation cannot restore ordinary portal rights to those sessions. Explicitly
+revoked or expired credentials cannot erase data. Entry locks use NO KEY UPDATE
+in the shared office/change paths so sibling audit foreign-key checks can finish
+while erasure holds the group lock, without an entry/group deadlock.
 
 ## Migration and evidence
 

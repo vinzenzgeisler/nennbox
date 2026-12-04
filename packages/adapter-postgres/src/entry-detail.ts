@@ -32,7 +32,7 @@ async function loadEntry(tx: Tx, ctx: RequestContext, entryId: string) {
         sql`${entries.deletedAt} is null`,
       ),
     )
-    .for('update')
+    .for('no key update')
     .limit(1);
   return row ?? null;
 }

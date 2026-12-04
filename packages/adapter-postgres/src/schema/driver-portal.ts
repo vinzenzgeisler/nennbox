@@ -1,4 +1,5 @@
 import {
+  boolean,
   pgTable,
   uuid,
   text,
@@ -38,7 +39,10 @@ export const driverPortalLinks = pgTable(
 );
 export const driverPortalSessions = pgTable(
   'driver_portal_session',
-  accessColumns(),
+  {
+    ...accessColumns(),
+    healthErasureOnly: boolean('health_erasure_only').notNull().default(false),
+  },
   (t) => [
     foreignKey({
       columns: [t.organizationId, t.eventId, t.registrationGroupId],

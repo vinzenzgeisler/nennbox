@@ -109,7 +109,7 @@ export async function loadChangeSource(
       ),
     )
     .limit(1);
-  const [row] = await (lock ? query.for('update') : query);
+  const [row] = await (lock ? query.for('no key update') : query);
   return row ?? null;
 }
 
@@ -124,6 +124,9 @@ export const changeStateKeys = {
   emergencyContact: 'emergencyContact',
   licenseNumber: 'licenseNumber',
   bloodGroup: 'bloodGroup',
+  make: 'make',
+  model: 'model',
+  year: 'year',
   displacement: 'displacement',
   cylinders: 'cylinders',
   transponderNumber: 'transponderNumber',
@@ -152,7 +155,7 @@ export async function hasHealthConsent(
   return Boolean(row);
 }
 
-/** Lock entry then group before request rows, matching the office edit lock order. */
+/** Lock entry then group; non-key locks permit sibling audit FKs during group erasure. */
 export async function lockChangeSource(
   db: Reader,
   organizationId: string,
@@ -168,7 +171,7 @@ export async function lockChangeSource(
         sql`${entries.deletedAt} is null`,
       ),
     )
-    .for('update')
+    .for('no key update')
     .limit(1);
   if (!entry) return null;
   await db

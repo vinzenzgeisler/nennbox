@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Banner, Button, Dialog, Field, Wordmark } from '@nennbox/ui';
+import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
 import { DriverPortalReady } from './DriverPortalReady.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
@@ -26,6 +27,7 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
   const [working, setWorking] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
+  const [erasureEntryId, setErasureEntryId] = useState<string | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (!params.has('payment')) return;
@@ -117,7 +119,8 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
         await refresh();
       } catch {
         setView(null);
-        setPhase('error');
+        setErasureEntryId(withdrawId);
+        setPhase('invalid');
       }
       setNotice('Die Nennung wurde zurückgezogen.');
     } catch {
@@ -175,7 +178,8 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
             </Button>
           </Banner>
         )}
-        {phase === 'invalid' && (
+        {erasureEntryId && <WithdrawnHealthErasure entryId={erasureEntryId} />}
+        {phase === 'invalid' && !erasureEntryId && (
           <Banner tone="warning" title="Link nicht mehr gültig">
             Fordere bitte einen neuen Link an.
             <Button variant="text" onClick={() => setPhase('request')}>

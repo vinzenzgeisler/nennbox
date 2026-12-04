@@ -202,10 +202,10 @@ describe.skipIf(!url)('driver portal follows the pinned category', () => {
       expect(
         (
           await pool.query(
-            'SELECT revoked_at FROM driver_portal_session WHERE registration_group_id=$1',
+            'SELECT health_erasure_only FROM driver_portal_session WHERE registration_group_id=$1',
             [s.group.id],
           )
-        ).rows[0].revoked_at,
-      ).not.toBeNull();
+        ).rows[0].health_erasure_only,
+      ).toBe(true);
     }));
 });

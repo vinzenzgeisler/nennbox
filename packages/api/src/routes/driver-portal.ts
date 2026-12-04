@@ -215,15 +215,12 @@ export function registerDriverPortalRoutes(
     async (c) => {
       noStore(c);
       if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
-      const current = await access(c.req.raw);
+      const context = await resolvePublicContext(c.req.raw);
+      const token = cookieToken(c.req.raw);
       const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
-      if (!current || !entryId.success)
+      if (!context || !token || !entryId.success)
         return c.json({ error: 'Not found' }, 404);
-      return (await portal.deleteHealthData(
-        current.context,
-        current.token,
-        entryId.data,
-      ))
+      return (await portal.deleteHealthData(context, token, entryId.data))
         ? c.json({ deleted: true })
         : c.json({ error: 'Not found' }, 404);
     },

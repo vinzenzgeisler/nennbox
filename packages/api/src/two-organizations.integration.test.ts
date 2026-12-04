@@ -1480,6 +1480,52 @@ describe.skipIf(!databaseUrl)(
         (await request(a, 'GET', '/public/driver-portal', undefined, cookie))
           .status,
       ).toBe(404);
+      // Final withdrawal keeps only the expiring right to erase the owned group's health data.
+      await db
+        .update(registrationGroups)
+        .set({ bloodGroup: 'A+', emergencyContactName: 'Private' })
+        .where(eq(registrationGroups.id, seed.groupId));
+      const healthPath = `/public/driver-portal/entries/${seed.entryId}/health-data`;
+      expect(
+        (await request(b, 'DELETE', healthPath, undefined, cookie)).status,
+      ).toBe(404);
+      expect(
+        (
+          await request(
+            a,
+            'DELETE',
+            `/public/driver-portal/entries/${foreignId}/health-data`,
+            undefined,
+            cookie,
+          )
+        ).status,
+      ).toBe(404);
+      expect(
+        (
+          await request(
+            a,
+            'PATCH',
+            `/public/driver-portal/entries/${seed.entryId}`,
+            { changes: { phone: '999' } },
+            cookie,
+          )
+        ).status,
+      ).toBe(404);
+      expect(
+        (await request(a, 'DELETE', healthPath, undefined, cookie)).status,
+      ).toBe(200);
+      const [erased] = await db
+        .select()
+        .from(registrationGroups)
+        .where(eq(registrationGroups.id, seed.groupId));
+      expect(erased).toMatchObject({
+        bloodGroup: null,
+        emergencyContactName: null,
+        emergencyContactPhone: null,
+      });
+      expect(
+        (await request(a, 'DELETE', healthPath, undefined, cookie)).status,
+      ).toBe(200);
       const portalMailCount = async () =>
         (
           await db

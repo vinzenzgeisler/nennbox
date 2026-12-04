@@ -15,7 +15,7 @@ export function createDriverPortalRepository(
     ...createDriverPortalView(db, access.session),
     ...createDriverPortalMutations(db, access.ownsEntry),
     ...createDriverPortalChanges(db, access.ownsEntry),
-    ...createDriverPortalHealth(db, access.ownsEntry),
+    ...createDriverPortalHealth(db, access.ownsHealthEntry),
   };
 }
 export type DriverPortalRepository = ReturnType<

@@ -86,9 +86,10 @@ export function createDriverPortalMutations(
           )
           .limit(1);
         if (!active) {
+          // A later office reactivation must not restore this credential's rights.
           await tx
             .update(driverPortalSessions)
-            .set({ revokedAt: now })
+            .set({ healthErasureOnly: true })
             .where(
               and(
                 eq(driverPortalSessions.organizationId, ctx.organizationId),

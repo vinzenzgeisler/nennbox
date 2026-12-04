@@ -90,3 +90,7 @@ BEGIN
     UPDATE event SET consent_terms = next_terms WHERE organization_id = source.organization_id AND id = source.event_id;
   END LOOP;
 END $$;
+
+--> statement-breakpoint
+-- Retain an expiring erasure-only credential after final withdrawal, never full portal access.
+ALTER TABLE driver_portal_session ADD COLUMN health_erasure_only boolean DEFAULT false NOT NULL;

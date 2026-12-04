@@ -7276,6 +7276,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "health_erasure_only": {
+          "name": "health_erasure_only",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
