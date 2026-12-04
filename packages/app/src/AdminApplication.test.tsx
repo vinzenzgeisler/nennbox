@@ -510,8 +510,9 @@ describe('AdminApplication event switch and detail access', () => {
     await mount();
 
     expect(
-      container.querySelector('.nb-admin-nav-group[aria-label="Tägliche Arbeit"]')
-        ?.textContent,
+      container.querySelector(
+        '.nb-admin-nav-group[aria-label="Tägliche Arbeit"]',
+      )?.textContent,
     ).not.toContain('Nennungsablauf');
     const mobile = container.querySelector('.nb-admin-mobile-nav')!;
     const primary = [...mobile.children]
