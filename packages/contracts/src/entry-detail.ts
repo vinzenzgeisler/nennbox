@@ -9,7 +9,7 @@ const optionalText = (max: number) =>
     .max(max)
     .transform((value) => (value === '' ? null : value))
     .nullable();
-export const EntryDriverUpdateRequest = z
+export const entryDriverFields = z
   .object({
     firstName: z.string().trim().min(1).max(100),
     lastName: z.string().trim().min(1).max(100),
@@ -28,10 +28,11 @@ export const EntryDriverUpdateRequest = z
     emergencyContactPhone: optionalText(40),
     publicationPreference: PublicationPreferenceSchema.nullable(),
   })
+  .strict();
+export const EntryDriverUpdateRequest = entryDriverFields
   .partial()
-  .strict()
   .refine((value) => Object.keys(value).length > 0);
-export const EntryVehicleUpdateRequest = z
+export const entryVehicleFields = z
   .object({
     make: z.string().trim().min(1).max(100),
     model: z.string().trim().min(1).max(100),
@@ -44,8 +45,9 @@ export const EntryVehicleUpdateRequest = z
     ownerName: optionalText(200),
     history: optionalText(4000),
   })
+  .strict();
+export const EntryVehicleUpdateRequest = entryVehicleFields
   .partial()
-  .strict()
   .refine((value) => Object.keys(value).length > 0);
 export type EntryDriverUpdateRequest = z.infer<typeof EntryDriverUpdateRequest>;
 export type EntryVehicleUpdateRequest = z.infer<

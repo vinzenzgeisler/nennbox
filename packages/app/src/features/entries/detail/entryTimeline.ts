@@ -15,6 +15,9 @@ const FIELD_NAMES: Record<string, string> = {
   street: 'Straße',
   postalCode: 'PLZ',
   city: 'Ort',
+  emergencyContact: 'Notfallkontakt',
+  displacement: 'Hubraum',
+  owner: 'Besitzer',
   emergencyContactName: 'Notfallkontakt',
   emergencyContactPhone: 'Notfalltelefon',
   publicationPreference: 'Veröffentlichung',
@@ -119,6 +122,23 @@ function describe(
       tone: 'accent',
       ...(detail ? { detail } : {}),
     };
+  const change = /^change_(requested|accepted|rejected|withdrawn): (\w+)$/.exec(
+    event.label,
+  );
+  if (change) {
+    const field = FIELD_NAMES[change[2]!] ?? change[2]!;
+    const titles = {
+      requested: `Änderung beantragt: ${field}`,
+      accepted: `Änderung übernommen: ${field}`,
+      rejected: `Änderung abgelehnt: ${field}`,
+      withdrawn: `Änderung zurückgenommen: ${field}`,
+    };
+    return {
+      title: titles[change[1] as keyof typeof titles],
+      tone: change[1] === 'requested' ? 'accent' : 'dark',
+      ...(detail ? { detail } : {}),
+    };
+  }
   if (event.label === 'class_changed')
     return {
       title: 'Klasse geändert',

@@ -59,7 +59,37 @@ test('admin creates a class, terms and opens its public registration in the UI',
     registrationClosesAt: '2027-05-31T16:45:30.000Z',
   });
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
-  await page.getByLabel('Text der Bedingungen').fill(terms);
+  // Existing-event terms have one editor in Nennformular, not in Einrichten.
+  await page
+    .getByRole('button', { name: 'Alle Einstellungen', exact: true })
+    .click();
+  await page.getByRole('link', { name: 'Nennformular', exact: true }).click();
+  // The event starts with participation terms in both languages; edit the German one.
+  await page
+    .getByLabel('Text der Einwilligung', { exact: true })
+    .first()
+    .fill(terms);
+  // Blood group and emergency contact need their own health consent.
+  await page.getByRole('button', { name: 'Einwilligung hinzufügen' }).click();
+  await page.getByLabel('Schlüssel', { exact: true }).last().fill('health');
+  await page
+    .getByLabel('Text der Einwilligung', { exact: true })
+    .last()
+    .fill(
+      'Ich willige freiwillig in die Speicherung meiner Gesundheitsangaben ein.',
+    );
+  await page
+    .getByRole('button', { name: 'Einwilligungen speichern', exact: true })
+    .click();
+  await expect(
+    page.getByText('Einwilligungen gespeichert.', { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('link', { name: 'Alle Einstellungen', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: /^Eckdaten, Klassen und Gebühren/ })
+    .click();
   await page.getByLabel('Veranstaltername').fill(`MSC ${suffix}`);
   await page
     .getByLabel('Veranstalteranschrift')
@@ -166,11 +196,12 @@ test('admin creates a class, terms and opens its public registration in the UI',
     }
     await page.setViewportSize({ width: 1280, height: 720 });
   }
-  await setupNav.getByRole('link', { name: /Formularfelder/ }).click();
-  await expect(page.locator('#event-setup-form-fields')).not.toContainText(
-    'Zahlungsarten',
-  );
-  await expect(organizerSettings).not.toBeVisible();
+  await expect(
+    setupNav.getByRole('link', { name: /Formularfelder/ }),
+  ).toHaveCount(0);
+  await expect(
+    setupNav.getByRole('link', { name: /Teilnahmebedingungen/ }),
+  ).toHaveCount(0);
   await setupNav
     .getByRole('link', { name: /Startnummern & Warteliste/ })
     .click();
@@ -284,15 +315,11 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await expect(page.getByLabel('Anreisehinweise')).toHaveValue(
     `Anreise Tor ${suffix}`,
   );
-  // Configure the standard field in Einrichten. The live preview uses the
-  // same participant field component and updates before the change is saved.
+  // The central editor shares the live participant preview.
   await page
-    .getByRole('navigation', { name: 'Abschnittsnavigation' })
-    .getByRole('link', { name: 'Formularfelder' })
+    .getByRole('button', { name: 'Alle Einstellungen', exact: true })
     .click();
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'Formularfelder' }),
-  ).toBeVisible();
+  await page.getByRole('link', { name: 'Nennformular', exact: true }).click();
   await page
     .getByRole('radiogroup', { name: 'Blutgruppe' })
     .getByRole('radio', { name: 'Pflicht' })
@@ -304,11 +331,8 @@ test('admin creates a class, terms and opens its public registration in the UI',
   ).toHaveAttribute('required', '');
   await page.getByRole('button', { name: 'Änderungen speichern' }).click();
   await expect(
-    page
-      .getByRole('region', { name: 'Veranstaltung einrichten' })
-      .getByRole('status')
-      .filter({ hasText: 'Einstellungen gespeichert.' }),
-  ).toContainText('Einstellungen gespeichert.');
+    page.getByText('Einstellungen gespeichert.', { exact: true }),
+  ).toBeVisible();
   if (verificationDir) {
     for (const [width, height] of [
       [1920, 1080],
@@ -370,8 +394,8 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page.getByRole('button', { name: 'Weiter zur Prüfung' }).click();
   await expect(page.getByText(terms)).toBeVisible();
   const consent = page.getByRole('checkbox');
-  await expect(consent).toBeVisible();
-  await consent.check();
+  await expect(consent).toHaveCount(2);
+  for (const item of await consent.all()) await item.check();
   await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
   await page.getByLabel('Später bezahlen').check();
   const submission = page.waitForResponse((response) =>

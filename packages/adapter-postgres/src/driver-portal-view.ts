@@ -3,13 +3,8 @@ import { entryStatusCategory } from './entry-status-category.js';
 import { entryNotes } from './schema/entry-admin.js';
 import { projectStartNumber } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
-import { eventDriverPortalFields } from './schema/driver-portal.js';
-import {
-  registrationGroups,
-  entries,
-  people,
-  vehicles,
-} from './schema/entries.js';
+import { loadPortalChangeView } from './driver-portal-change-view.js';
+import { entries, people, vehicles } from './schema/entries.js';
 import { events, eventClasses } from './schema/organization.js';
 import { invoices, organizationPaymentRecipients } from './schema/billing.js';
 import { eventEntryDocumentTypes, entryDocuments } from './schema/documents.js';
@@ -190,33 +185,13 @@ export function createDriverPortalView(
           eq(organizationPaymentRecipients.organizationId, ctx.organizationId),
         )
         .limit(1);
-      const fields = await db
-        .select({ key: eventDriverPortalFields.fieldKey })
-        .from(eventDriverPortalFields)
-        .where(
-          and(
-            eq(eventDriverPortalFields.organizationId, ctx.organizationId),
-            eq(eventDriverPortalFields.eventId, access.eventId),
-          ),
-        );
-      const [group] = await db
-        .select({
-          phone: registrationGroups.phone,
-          street: registrationGroups.street,
-          postalCode: registrationGroups.postalCode,
-          city: registrationGroups.city,
-          emergencyContactName: registrationGroups.emergencyContactName,
-          emergencyContactPhone: registrationGroups.emergencyContactPhone,
-          licenseNumber: registrationGroups.licenseNumber,
-        })
-        .from(registrationGroups)
-        .where(
-          and(
-            eq(registrationGroups.organizationId, ctx.organizationId),
-            eq(registrationGroups.id, access.groupId),
-          ),
-        )
-        .limit(1);
+      const change = await loadPortalChangeView(
+        db,
+        ctx,
+        access.eventId,
+        access.groupId,
+        rows.map((row) => row.id),
+      );
       return {
         eventName: event.name,
         startsOn: event.startsOn,
@@ -237,6 +212,7 @@ export function createDriverPortalView(
               body: note.body,
               createdAt: note.createdAt.toISOString(),
             })),
+          values: change.values[row.id] ?? {},
           startNumber: row.startNumber,
           requestedStartNumber: row.requestedStartNumber,
           ...projectStartNumber(row),
@@ -267,8 +243,9 @@ export function createDriverPortalView(
               bic: recipient?.bic ?? null,
             }
           : null,
-        editableFields: fields.map((f) => f.key),
-        contact: group,
+        changeRights: change.rights,
+        healthConsent: change.healthConsent,
+        changes: change.changes,
       };
     },
   };

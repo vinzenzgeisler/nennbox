@@ -3,20 +3,8 @@ import type { Database } from './database.js';
 import { createDriverPortalAccess } from './driver-portal-access.js';
 import { createDriverPortalView } from './driver-portal-view.js';
 import { createDriverPortalMutations } from './driver-portal-mutations.js';
-const editable = [
-  'phone',
-  'street',
-  'postalCode',
-  'city',
-  'emergencyContactName',
-  'emergencyContactPhone',
-  'licenseNumber',
-] as const;
-export type DriverPortalField = (typeof editable)[number];
-export const isDriverPortalField = (
-  field: string,
-): field is DriverPortalField => editable.includes(field as DriverPortalField);
-
+import { createDriverPortalChanges } from './driver-portal-changes.js';
+import { createDriverPortalHealth } from './driver-portal-health.js';
 export function createDriverPortalRepository(
   db: Database,
   canonicalOrigin: CanonicalOrigin,
@@ -26,6 +14,8 @@ export function createDriverPortalRepository(
     ...access,
     ...createDriverPortalView(db, access.session),
     ...createDriverPortalMutations(db, access.ownsEntry),
+    ...createDriverPortalChanges(db, access.ownsEntry),
+    ...createDriverPortalHealth(db, access.ownsHealthEntry),
   };
 }
 export type DriverPortalRepository = ReturnType<

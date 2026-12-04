@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EntryChangeSubmitRequest } from '@nennbox/contracts';
 import { settleRefundAfterCancellation } from './refund-settlement.js';
 import { uploadEntryDocument, ENTRY_DOCUMENT_MAX_BYTES } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
@@ -10,25 +11,12 @@ import type {
 } from './context.js';
 
 const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{40,64}$/);
-const fields = [
-  'phone',
-  'street',
-  'postalCode',
-  'city',
-  'emergencyContactName',
-  'emergencyContactPhone',
-  'licenseNumber',
-] as const;
-const fieldSchema = z.enum(fields);
 const requestSchema = z
   .object({
     eventSlug: z.string().min(1).max(120),
     email: z.email().max(254),
     locale: z.enum(['de', 'en']).default('de'),
   })
-  .strict();
-const updateSchema = z
-  .object({ fields: z.partialRecord(fieldSchema, z.string().trim().max(200)) })
   .strict();
 const cookieName = 'driver_portal_session';
 const cookieToken = (request: Request) => {
@@ -52,7 +40,7 @@ export function registerDriverPortalRoutes(
   routes: ApiRoutesContext,
   registration: PublicRegistrationRouteDeps,
 ): void {
-  const { app, deps, resolvePublicContext, requireMember } = routes;
+  const { app, deps, resolvePublicContext } = routes;
   const portal = deps.driverPortal;
   if (!portal) return;
   const budget = async (
@@ -178,20 +166,65 @@ export function registerDriverPortalRoutes(
     if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
     const current = await access(c.req.raw);
     const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
-    const parsed = updateSchema.safeParse(await c.req.json().catch(() => null));
+    const parsed = EntryChangeSubmitRequest.safeParse(
+      await c.req.json().catch(() => null),
+    );
     if (!current || !entryId.success)
       return c.json({ error: 'Not found' }, 404);
     if (!parsed.success) return c.json({ error: 'Invalid request' }, 400);
-    const updated = await portal.update(
+    // The server decides per field: free applies, approval files a request, locked refuses.
+    const result = await portal.submitChanges(
       current.context,
       current.token,
       entryId.data,
-      parsed.data.fields,
+      parsed.data.changes,
     );
-    return updated
-      ? c.json({ updated: true })
-      : c.json({ error: 'Not found' }, 404);
+    if (result.result === 'not_found')
+      return c.json({ error: 'Not found' }, 404);
+    if (result.result === 'refused')
+      return c.json({ error: 'refused', refused: result.refused }, 422);
+    return c.json({
+      applied: result.applied,
+      requested: result.requested,
+      unchanged: result.unchanged,
+    });
   });
+  app.post(
+    '/public/driver-portal/entries/:entryId/changes/:changeId/withdraw',
+    async (c) => {
+      noStore(c);
+      if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+      const current = await access(c.req.raw);
+      const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
+      const changeId = z.string().uuid().safeParse(c.req.param('changeId'));
+      if (!current || !entryId.success || !changeId.success)
+        return c.json({ error: 'Not found' }, 404);
+      return (await portal.withdrawChange(
+        current.context,
+        current.token,
+        entryId.data,
+        changeId.data,
+      ))
+        ? c.json({ withdrawn: true })
+        : c.json({ error: 'Not found' }, 404);
+    },
+  );
+  // Health data (blood group, emergency contact) can be deleted at any time, whatever the form says.
+  app.delete(
+    '/public/driver-portal/entries/:entryId/health-data',
+    async (c) => {
+      noStore(c);
+      if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+      const context = await resolvePublicContext(c.req.raw);
+      const token = cookieToken(c.req.raw);
+      const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
+      if (!context || !token || !entryId.success)
+        return c.json({ error: 'Not found' }, 404);
+      return (await portal.deleteHealthData(context, token, entryId.data))
+        ? c.json({ deleted: true })
+        : c.json({ error: 'Not found' }, 404);
+    },
+  );
   app.post('/public/driver-portal/entries/:entryId/withdraw', async (c) => {
     noStore(c);
     if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
@@ -265,30 +298,4 @@ export function registerDriverPortalRoutes(
             result.error === 'not_found' ? 404 : 422,
           );
     });
-  app.get('/admin/events/:eventId/driver-portal-fields', async (c) => {
-    const guard = await requireMember(c.req.raw, 'event:read');
-    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
-    const id = z.string().uuid().safeParse(c.req.param('eventId'));
-    return id.success
-      ? c.json({ fields: await portal.fields(guard.context, id.data) })
-      : c.json({ error: 'Not found' }, 404);
-  });
-  app.put('/admin/events/:eventId/driver-portal-fields', async (c) => {
-    const guard = await requireMember(c.req.raw, 'event:write');
-    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
-    const id = z.string().uuid().safeParse(c.req.param('eventId'));
-    const parsed = z
-      .object({ fields: z.array(fieldSchema).max(fields.length) })
-      .strict()
-      .safeParse(await c.req.json().catch(() => null));
-    if (
-      !id.success ||
-      !parsed.success ||
-      new Set(parsed.data.fields).size !== parsed.data.fields.length
-    )
-      return c.json({ error: 'Invalid request' }, 400);
-    return (await portal.setFields(guard.context, id.data, parsed.data.fields))
-      ? c.json({ fields: parsed.data.fields })
-      : c.json({ error: 'Not found' }, 404);
-  });
 }

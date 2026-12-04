@@ -39,6 +39,11 @@ export function RegistrationCustomFields({
       title="Eigene Felder"
       description="Text-, Auswahl-, Ja/Nein- und sichere Bilddatei-Felder erscheinen im Fahrerschritt."
     >
+      <p>
+        Eigene Angaben und Bilddateien können nach dem Absenden nur vom Nennbüro
+        geändert werden. Änderungsrechte im Fahrer-Portal gelten für die dafür
+        unterstützten Standardfelder.
+      </p>
       {activeConfig.customFields.map((field) => (
         <AppEditorRow
           key={field.key}

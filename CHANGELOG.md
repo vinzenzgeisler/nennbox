@@ -19,6 +19,12 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Nennformular und Änderungsrechte:** Eine zentrale Formular-Einstellung bündelt
+  Felder, Optionen, Unterlagen und Einwilligungen. Teilnehmende ändern freigegebene
+  Angaben selbst oder beantragen die Freigabe beim Büro; Entscheidungen erscheinen
+  im Verlauf und werden per Status-Mail mitgeteilt. Gesundheitsangaben benötigen
+  Einwilligung und können im Fahrerportal jederzeit gelöscht werden (#264; Refs #14, #21, #250).
+
 - **Ablauf-Designer:** Geführte Schritte, gültige Vorlagen, Status-Mailvorlagen und
   gruppierte Navigation („Exporte“ heißt jetzt „Dokumente“); Aktivierungen zeigen die Auswirkungen auf bestehende
   Nennungen und protokollieren die atomare Umstellung (#262).
@@ -101,6 +107,11 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - **Navigation:** Die linke Seitenleiste bleibt auf Desktop und Tablet beim Scrollen
   fixiert und ist immer so hoch wie das Fenster, auch auf langen Seiten wie
   Einstellungen (#266).
+- **Veranstaltung einrichten:** Eingaben warten auf den vollständig geladenen
+  Entwurf; Veranstalter- und Zahlungsangaben gehen beim Öffnen nicht durch eine
+  verspätete Ladeantwort verloren. Englische Teilnahmebedingungen bleiben nach
+  dem Entfernen der deutschen Fassung erhalten (#264).
+
 - **Community-Demo:** Beispiel-Unterlagen lassen sich als lesbare PDF öffnen und
   zeigen Teilnehmer, Veranstaltung und Demo-Hinweis. Ein erneuter Seed repariert
   alte defekte Platzhalter, ohne neuere oder eigene Uploads zu ersetzen (#265).

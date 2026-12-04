@@ -39,8 +39,6 @@ const base: View = {
   entries: [entry],
   messages: [],
   payment: null,
-  editableFields: [],
-  contact: null,
 };
 let root: Root;
 let container: HTMLDivElement;

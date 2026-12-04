@@ -287,3 +287,30 @@ it('reloads refund drafts when switching scope or inheriting organization paymen
   );
   expect(container.textContent).not.toContain('Stufe entfernen');
 });
+
+it('configures participant change rights beside field visibility and persists only changed rights', async () => {
+  const fetch = await mount();
+  await select(
+    control('Telefon · Änderung nach Nennung') as HTMLSelectElement,
+    'approval',
+  );
+  await select(
+    control('Nachname · Änderung nach Nennung') as HTMLSelectElement,
+    'free',
+  );
+  await act(async () => button('Änderungen speichern').click());
+  const call = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')!;
+  expect(JSON.parse(String(call[1]?.body))).toEqual({
+    changeRights: { phone: 'approval', lastName: 'free' },
+  });
+  for (const label of [
+    'Sportlicher Werdegang',
+    'Hinweise an den Veranstalter',
+    'Hersteller',
+    'Modell',
+    'Baujahr',
+    'Fahrzeugbild',
+  ]) {
+    expect(container.textContent).toContain(label);
+  }
+});

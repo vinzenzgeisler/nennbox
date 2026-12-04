@@ -25,6 +25,13 @@ export function changedOverrides(
       ) as (keyof typeof after.fields)[])
         if (before.fields[field].state !== after.fields[field].state)
           next.fields[field] = after.fields[field];
+    } else if (key === 'changeRights') {
+      next.changeRights = { ...patch.changeRights };
+      for (const field of Object.keys(
+        after.changeRights,
+      ) as (keyof typeof after.changeRights)[])
+        if (before.changeRights[field] !== after.changeRights[field])
+          next.changeRights[field] = after.changeRights[field];
     } else Object.assign(next, { [key]: after[key] });
   }
   return next;

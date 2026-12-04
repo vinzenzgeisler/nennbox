@@ -20,6 +20,7 @@ import {
 } from './schema/billing.js';
 import { emailOutbox } from './mail-schema.js';
 import { loadPassengerHistory } from './passenger-history.js';
+import { loadChangeRequestHistory } from './entry-change-history.js';
 import type { Database } from './database.js';
 import type { RequestContext } from '@nennbox/core';
 
@@ -37,6 +38,7 @@ export async function loadEntryAdminHistory(
     actionAudits,
     notes,
     passengerHistory,
+    changeRequests,
   ] = await Promise.all([
     db
       .select()
@@ -161,6 +163,7 @@ export async function loadEntryAdminHistory(
         ),
       ),
     loadPassengerHistory(db, ctx, ids),
+    loadChangeRequestHistory(db, ctx, ids),
   ]);
   type Item = {
     id: string;
@@ -244,7 +247,7 @@ export async function loadEntryAdminHistory(
       occurredAt: row.sentAt ?? row.createdAt,
       detail: row.recipient,
     });
-  for (const { entryId, ...item } of passengerHistory)
+  for (const { entryId, ...item } of [...changeRequests, ...passengerHistory])
     appendHistory(entryId, { ...item, kind: 'entry' });
   await resolveActorNames(db, ctx, historyByEntry);
   for (const items of historyByEntry.values())
