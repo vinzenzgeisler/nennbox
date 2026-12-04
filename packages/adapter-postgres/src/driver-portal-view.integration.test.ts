@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { eventEntryDocumentTypes, entryDocuments } from './schema/documents.js';
 import { describe, expect, it } from 'vitest';
 import { createDatabase } from './database-service.js';
 import { workbasketSeed } from './workbasket-test-fixture.js';
@@ -109,6 +111,31 @@ describe.skipIf(!url)('driver portal participant information', () => {
           actor: 'office',
         },
       ]);
+      await db
+        .insert(eventEntryDocumentTypes)
+        .values({
+          organizationId: a.org.id,
+          eventId: a.event.id,
+          key: 'license',
+          name: 'License',
+          required: true,
+          hint: 'Show both sides',
+        });
+      await db
+        .insert(entryDocuments)
+        .values({
+          organizationId: a.org.id,
+          eventId: a.event.id,
+          entryId: waiter,
+          typeKey: 'license',
+          objectId: randomUUID(),
+          fileName: 'license.pdf',
+          contentType: 'application/pdf',
+          size: 20,
+          sha256: 'a'.repeat(64),
+          uploadedBy: 'driver',
+          validUntil: '2031-01-01',
+        });
       const token = 'a'.repeat(43);
       await db.insert(driverPortalSessions).values({
         organizationId: a.org.id,
@@ -123,6 +150,27 @@ describe.skipIf(!url)('driver portal participant information', () => {
       );
       const view = await portal.view(a.ctx, token);
       expect(view?.entries).toHaveLength(2);
+      expect(view?.entries.find((e) => e.id === waiter)?.documents).toEqual([
+        expect.objectContaining({
+          key: 'license',
+          hint: 'Show both sides',
+          fileName: 'license.pdf',
+          validUntil: '2031-01-01',
+          uploadedAt: expect.any(String),
+          status: 'uploaded',
+        }),
+      ]);
+      expect(view?.entries.find((e) => e.id === accepted)?.documents).toEqual([
+        expect.objectContaining({
+          key: 'license',
+          hint: 'Show both sides',
+          fileName: null,
+          validUntil: null,
+          uploadedAt: null,
+          status: 'missing',
+        }),
+      ]);
+
       expect(view?.entries.find((e) => e.id === waiter)).toMatchObject({
         className: 'Open',
         status: 'wait-1',

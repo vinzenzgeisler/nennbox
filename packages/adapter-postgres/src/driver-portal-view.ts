@@ -87,6 +87,7 @@ export function createDriverPortalView(
           key: eventEntryDocumentTypes.key,
           name: eventEntryDocumentTypes.name,
           required: eventEntryDocumentTypes.required,
+          hint: eventEntryDocumentTypes.hint,
         })
         .from(eventEntryDocumentTypes)
         .where(
@@ -104,6 +105,8 @@ export function createDriverPortalView(
               status: entryDocuments.status,
               rejectionReason: entryDocuments.rejectionReason,
               uploadedAt: entryDocuments.uploadedAt,
+              fileName: entryDocuments.fileName,
+              validUntil: entryDocuments.validUntil,
             })
             .from(entryDocuments)
             .where(
@@ -115,7 +118,10 @@ export function createDriverPortalView(
                 ),
               ),
             )
-            .orderBy(sql`${entryDocuments.uploadedAt} desc`)
+            .orderBy(
+              sql`${entryDocuments.uploadedAt} desc`,
+              sql`${entryDocuments.id} desc`,
+            )
         : [];
       const notes = rows.length
         ? await db
@@ -224,6 +230,9 @@ export function createDriverPortalView(
             return {
               ...type,
               status: doc?.status ?? 'missing',
+              fileName: doc?.fileName ?? null,
+              uploadedAt: doc?.uploadedAt.toISOString() ?? null,
+              validUntil: doc?.validUntil ?? null,
               rejectionReason: doc?.rejectionReason ?? null,
             };
           }),
