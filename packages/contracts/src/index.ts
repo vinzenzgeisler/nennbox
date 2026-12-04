@@ -73,11 +73,7 @@ export type {
   PublicRegistrationRequest,
   RegistrationDraft,
 } from './registration.js';
-export {
-  isLocalSmtpHost,
-  mailConfigSchema,
-  validateMailConfig,
-} from './config.js';
+export { mailConfigSchema, validateMailConfig } from './config.js';
 export { ExtensionManifest } from './extensions.js';
 export type { ExtensionManifestData } from './extensions.js';
 export {

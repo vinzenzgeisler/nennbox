@@ -12,7 +12,7 @@ Zusage eines unterbrechungsfreien Upgrades oder eines Schema-Downgrades.
    `NENNBOX_VERSION`-Tag und die verwendeten Images (`docker compose images`).
    Bei `latest` notiere auch die Image-IDs/Digests und sichere die bisherigen
    Images für eine mögliche Rückkehr: Der Tag allein ist nicht reproduzierbar.
-3. Erstelle ein [konsistentes Backup](backup-restore.md#backup-erstellen).
+3. Erstelle ein [konsistentes, verifiziertes Backup](backup-restore.md#backup-erstellen).
    Bewahre es samt bisherigem Quellstand und Images bis nach der Abnahme auf.
 
 ## Aktualisieren

@@ -42,8 +42,8 @@ betroffenen Dienst und die bereinigte Fehlermeldung.
 2. Prüfe `NENNBOX_DOMAIN`: nur der Hostname, kein Protokoll und kein Pfad.
    `CANONICAL_BASE_URL` wird standardmäßig als `https://<Domain>` abgeleitet;
    eine eigene Überschreibung muss zur Browseradresse passen.
-3. Prüfe beim Hoster und in der Server-Firewall eingehendes TCP 80/443 und
-   ausgehendes HTTPS. Bei NAT muss die Weiterleitung auf diesen Server zeigen.
+3. Prüfe beim Hoster und in der Server-Firewall eingehendes TCP 80/443, für
+   HTTP/3 zusätzlich UDP 443, und ausgehendes HTTPS. Bei NAT muss die Weiterleitung auf diesen Server zeigen.
 4. Bei `address already in use` prüfe `sudo ss -ltnp`: Ein anderer Webserver
    kann 80/443 belegen. Ändere nicht blind die NENNBOX-Ports; öffentliches HTTPS
    braucht weiterhin eine passende Weiterleitung bzw. Proxy-Integration.
@@ -69,7 +69,7 @@ Einrichtungscode eine Testmail auslösen. Der Assistent nennt häufige Ursachen:
 | --- | --- |
 | Host nicht gefunden | Schreibweise von `SMTP_HOST`, DNS auf dem Docker-Host |
 | Verbindung abgelehnt / Zeitüberschreitung | `SMTP_HOST`, `SMTP_PORT`, ausgehende Firewall, Hoster-Sperren |
-| TLS-Fehler | Port 465 mit `SMTP_SECURE=true`; 587 mit `false` |
+| TLS-Fehler | Port 465 mit `SMTP_SECURE=true`; 587 mit `false`. Bei `false` ist STARTTLS Pflicht: Bietet der Server es nicht an, wird bewusst nicht gesendet. Anderen Port oder Anbieter verwenden |
 | Anmeldung abgelehnt | `SMTP_USER` und `SMTP_PASSWORD` zusammen; ggf. eigenes SMTP-Passwort des Anbieters |
 | Absender abgelehnt | `SMTP_FROM` und Domain beim Anbieter freigeben/verifizieren |
 | Empfänger abgelehnt | Zieladresse und Freigaben eines SMTP-Testkontos |
@@ -85,7 +85,9 @@ nicht, dass der Worker läuft. Für normale Zustellung muss auch der Worker
 erreichbar sein und dieselben Schlüssel verwenden wie die API.
 
 Mailpit gehört nur zum Entwicklungsprofil und stellt **keine** echten Mails zu.
-Im Produktivbetrieb `SMTP_HOST` nicht auf `mailpit` setzen.
+Im Produktivbetrieb `SMTP_HOST` nicht auf `mailpit` setzen. Für Mailpit ist
+`SMTP_ALLOW_INSECURE=true` nötig (nur für `mailpit`, `localhost` und Loopback
+zulässig), weil Mailpit kein STARTTLS anbietet.
 
 ## Einrichtungscode fehlt oder Setup ist geschlossen
 
@@ -119,9 +121,17 @@ docker compose logs --tail=100 api worker
 - **Speicher voll:** Prüfe `df -h` und `docker system df`. Schaffe Platz für
   Daten und Dump, ohne aktive Volumes zu löschen. Kein
   `docker system prune --volumes` als pauschale Reparatur.
-- **Netzwerk überlappt:** Die Standard-Compose-Datei nutzt `172.29.88.0/24`.
-  Bei Konflikt mit VPN/LAN müssen Compose-Subnetz und
-  `TRUSTED_PROXIES` zusammen auf einen freien Bereich angepasst werden.
+- **Netzwerk überlappt (`Pool overlaps`):** Die Standard-Compose-Datei nutzt
+  `172.29.88.0/24` und gibt Caddy darin `172.29.88.10`. Bei Konflikt mit VPN,
+  LAN oder einem anderen Docker-Netz setze in `.env` einen freien Bereich, z. B.
+  `NENNBOX_SUBNET=172.29.99.0/24` und `NENNBOX_CADDY_IP=172.29.99.10`. Die API
+  vertraut als Proxy nur dieser Caddy-Adresse; `TRUSTED_PROXIES` selbst nicht
+  setzen. Danach `docker compose up -d`.
+- **Container startet nicht wegen Berechtigungen:** Die Dienste laufen ohne
+  Linux-Capabilities, mit `no-new-privileges` und (API, Worker, Caddy) mit
+  schreibgeschütztem Root-Dateisystem; geschrieben wird nur in `/data`, den
+  Caddy-Volumes und `/tmp`. Eigene Erweiterungen, die anderswo schreiben, müssen
+  ein Volume bekommen. Lockere die Härtung nicht pauschal.
 
 Nach gezielter Korrektur startet `docker compose up -d` die Dienste erneut.
 Prüfe danach Status und Logs, nicht nur den Exit-Code des Startbefehls.

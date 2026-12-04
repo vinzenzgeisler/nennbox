@@ -80,7 +80,9 @@ ersten Mal einige Minuten dauern.
 
 Erwartet: `postgres`, `api`, `worker` und `caddy` laufen und werden gesund;
 `init` und `migrate` enden erfolgreich mit Code 0. Das ist bei diesen beiden
-Einmaldiensten normal. Mailpit startet ohne das Entwicklungsprofil **nicht**.
+Einmaldiensten normal. Mailpit startet ohne das Entwicklungsprofil **nicht**
+(für Mailpit gilt `SMTP_ALLOW_INSECURE=true`, siehe
+[Konfigurationsreferenz](configuration.md#mail)).
 PostgreSQL und API veröffentlichen keine eigenen Host-Ports.
 
 Prüfe im Browser `https://nennbox.verein.example/health` und anschließend
@@ -118,6 +120,31 @@ nicht von Hand erzeugen oder ins Terminal kopieren.
    Prüfe Stripe bei Nutzung zuerst im [Testmodus](stripe-payments.md).
 5. Erstelle ein [Backup mit Wiederherstellungsprobe](backup-restore.md), bevor
    echte Nennungen angenommen werden.
+
+## Den Server absichern
+
+Der Stack nimmt dir Vieles ab (Geheimnisse, HTTPS, Container ohne
+Zusatzrechte), ersetzt aber keine Server-Grundsicherung:
+
+- **Firewall:** Lass von außen nur SSH (22), TCP 80 und TCP/UDP 443 zu.
+  Achtung: Docker setzt veröffentlichte Ports an `ufw` und `iptables`-Regeln
+  vorbei. Veröffentliche deshalb keine zusätzlichen Ports (etwa für
+  PostgreSQL) in `docker-compose.yml`; sie wären trotz `ufw deny` aus dem Internet
+  erreichbar. Die mitgelieferte Compose-Datei veröffentlicht nur Caddy.
+- **Zugang:** SSH nur mit Schlüssel, kein Passwort-Login, kein Root-Login. Wer
+  zur Gruppe `docker` gehört, ist faktisch root und liest alle Geheimnisse und
+  Backups; halte diese Gruppe klein.
+- **Updates:** Spiele Betriebssystem-Updates regelmäßig ein (z. B.
+  `unattended-upgrades`) und aktualisiere NENNBOX nach den
+  [Upgrade-Hinweisen](upgrade.md); neue Images enthalten auch Sicherheitskorrekturen.
+- **Protokolle:** Caddy schreibt bewusst keine Zugriffsprotokolle. Fehler stehen
+  in `docker compose logs`.
+- **IPv6:** Ist `AAAA` für die Domain gesetzt und Docker nicht für IPv6
+  konfiguriert, sieht die Anwendung IPv6-Besucher möglicherweise mit der
+  Gateway-Adresse des Docker-Netzes. Dann teilen sich diese Besucher ein
+  gemeinsames Anfragelimit. Auf Servern mit IPv6 prüfe das (`curl -6`,
+  Logs) oder setze zunächst nur einen `A`-Eintrag. *(Nicht auf einem
+  Dual-Stack-Server verifiziert.)*
 
 ## Stoppen, fortsetzen und weiterlesen
 

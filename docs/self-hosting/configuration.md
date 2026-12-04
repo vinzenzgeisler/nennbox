@@ -31,6 +31,7 @@ lassen sich zusätzlich als `<NAME>_FILE` mit Pfad zu einer Secret-Datei angeben
 | `NENNBOX_VERSION` | Gemeinsamer Image-Tag für App und Web, Standard `latest`. Im Betrieb einen veröffentlichten Release-Tag pinnen. |
 | `NENNBOX_IMAGE` / `NENNBOX_WEB_IMAGE` | Alternative Image-Repositories (ohne Tag); Standard `ghcr.io/vinzenzgeisler/nennbox` bzw. `ghcr.io/vinzenzgeisler/nennbox-web`. |
 | `NENNBOX_HTTP_PORT` / `NENNBOX_HTTPS_PORT` | Veröffentlichte Host-Ports, Standard 80/443. Öffentliche Erreichbarkeit/Weiterleitung separat sicherstellen. |
+| `NENNBOX_SUBNET` / `NENNBOX_CADDY_IP` | Docker-Netz des Stacks (Standard `172.29.88.0/24`) und feste Adresse von Caddy darin (Standard `172.29.88.10`). Nur ändern, wenn der Bereich mit VPN, LAN oder einem anderen Docker-Netz kollidiert; die Adresse muss im Subnetz liegen. Die API vertraut als Proxy ausschließlich dieser einen Adresse. |
 | `NENNBOX_SERVER_IP` | Optional: erwartete öffentliche Server-IP-Adressen, kommasepariert, für den DNS-Vergleich unter Einstellungen › Domain. |
 | `COMPOSE_PROJECT_NAME` | Standardprojekt `nennbox`; für abweichende Projekte konsistent in `.env` setzen oder in der Shell exportieren. |
 
@@ -91,7 +92,8 @@ fängt Mails ab und verschickt nichts.
 | --- | --- |
 | `MAIL_PROVIDER` | `disabled` (Standard) oder `smtp`. |
 | `SMTP_HOST`, `SMTP_PORT` | Server des Anbieters (z. B. Port 587 oder 465). |
-| `SMTP_SECURE` | `true` für TLS von Verbindungsbeginn an (meist Port 465), sonst `false` (Standard; Port 587 handelt STARTTLS aus, wenn der Server es anbietet). |
+| `SMTP_SECURE` | `true` für TLS von Verbindungsbeginn an (meist Port 465), sonst `false` (Standard). Bei `false` **verlangt** NENNBOX STARTTLS (TLS 1.2 oder neuer, meist Port 587); bietet der Server es nicht an, schlägt der Versand fehl, statt Zugangsdaten im Klartext zu senden. |
+| `SMTP_ALLOW_INSECURE` | Nur Entwicklung: `true` erlaubt SMTP ohne Verschlüsselung. Wird nur akzeptiert, wenn `SMTP_HOST` `mailpit`, `localhost` oder eine Loopback-Adresse ist; sonst startet die Anwendung nicht. Standard `false`. |
 | `SMTP_USER`, `SMTP_PASSWORD` | Zugangsdaten, nur zusammen. |
 | `SMTP_FROM` | Absenderadresse der Installation. Bei Brevo und ähnlichen Diensten muss die Domain beim Anbieter verifiziert sein. |
 | `SMTP_REPLY_TO` | Wird geprüft, hat aber keinen Einfluss auf den Versand. Antwortadresse und Absender je Verein stehen in den Organisationseinstellungen (`mail_from`, `mail_reply_to`). |
