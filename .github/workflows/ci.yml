@@ -177,6 +177,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run db:migrate
+      - name: Install PDF assertion tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - run: npm test -- --run --no-file-parallelism $(find packages scripts -type f \( -name '*.integration.test.ts' -o -name 'integration.test.ts' \) -print)
 
   core-community:

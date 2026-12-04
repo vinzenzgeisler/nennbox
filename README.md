@@ -123,6 +123,9 @@ npm registry or make a license/publication decision. The private Cloud consumer 
 pin and verify the full source commit before rebuilding this pack set. See the
 [artifact contract](docs/release/artifact-contract.md).
 
+Optional synthetic demo entries and readable sample PDFs can be seeded for local
+review; see [Community demo data](docs/development/community-demo.md).
+
 Local development PostgreSQL is available through `docker compose -f compose.dev.yaml up -d` (Docker is optional; tests can use any PostgreSQL 16 instance). Run `npm run db:migrate` and `npm run db:seed`. Integration tests use `NENNBOX_TEST_DATABASE_URL`.
 
 ## Konfiguration
