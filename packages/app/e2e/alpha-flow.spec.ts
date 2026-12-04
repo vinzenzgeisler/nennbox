@@ -142,6 +142,7 @@ test('Community registration and admin lifecycle with API setup', async ({
     ],
   });
   const consent = 'I accept the Alpha E2E participation terms.';
+  const healthConsent = 'I consent to storing my health details.';
   await call(`/admin/events/${event.id}/consents`, 'PUT', {
     terms: [
       {
@@ -151,6 +152,14 @@ test('Community registration and admin lifecycle with API setup', async ({
         text: consent,
         hash: createHash('sha256').update(consent).digest('hex'),
         required: true,
+      },
+      {
+        key: 'health',
+        version: '1',
+        language: 'de',
+        text: healthConsent,
+        hash: createHash('sha256').update(healthConsent).digest('hex'),
+        required: false,
       },
     ],
   });
@@ -241,14 +250,15 @@ test('Community registration and admin lifecycle with API setup', async ({
     .click();
   await expect(page.getByRole('group', { name: 'Bitte prüfen' })).toBeVisible();
   await expect(page.getByText(consent)).toBeVisible();
-  await expect(page.getByRole('checkbox')).toHaveAttribute(
+  await expect(page.getByRole('checkbox')).toHaveCount(2);
+  await expect(page.getByRole('checkbox').first()).toHaveAttribute(
     'aria-required',
     'true',
   );
   await shots('public-consent-step');
   await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
   await expect(page.getByRole('alert')).toContainText('Bitte bestätige');
-  await page.getByRole('checkbox').check();
+  for (const box of await page.getByRole('checkbox').all()) await box.check();
   await shots('public-consent-accepted');
   await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
   await expect(page.getByRole('group', { name: 'Bezahlen' })).toBeVisible();
@@ -541,7 +551,7 @@ test('Community registration and admin lifecycle with API setup', async ({
   // The accepted consent is shown from its stored evidence, with the exact wording.
   const consents = entryDetail.getByRole('region', { name: 'Einwilligungen' });
   await expect(consents).toContainText('participation');
-  await consents.getByText('Wortlaut anzeigen').click();
+  await consents.getByText('Wortlaut anzeigen').first().click();
   await expect(consents).toContainText(consent);
   const fileDownload = page.getByRole('link', { name: 'Datei herunterladen' });
   await expect(fileDownload).toBeVisible();
