@@ -165,7 +165,8 @@ Mappings are applied once, not as cascading updates. Category-changing mappings
 are refused; workflow activation never performs admission/refund side effects.
 
 Migration 0066 recognizes complete historical standard workflow shapes (including
-normalized variants), appends revisions and journals live-entry repins. Customized
+normalized variants), appends revisions and journals live-entry repins, including legacy entries in events
+that still inherit the organization default. Customized
 workflows/labels and historical documents remain unchanged. The organization
 initializer also uses “Zugelassen”.
 

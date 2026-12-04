@@ -45,10 +45,14 @@ BEGIN
     INSERT INTO entry_audit_event(organization_id,entry_id,transition,from_status,to_status,actor,reason,workflow_revision_id)
     SELECT organization_id,id,'acceptance',acceptance_status,acceptance_status,'migration:0066',
       'Rename unchanged standard admission label',workflow_revision_id
-    FROM entry WHERE organization_id=source.organization_id AND event_id=source.event_id
+    FROM entry WHERE organization_id=source.organization_id AND (event_id=source.event_id OR (source.event_id IS NULL AND NOT EXISTS (
+        SELECT 1 FROM entry_workflow_current ec
+        WHERE ec.organization_id=entry.organization_id AND ec.event_id=entry.event_id)))
       AND workflow_revision_id=source.id AND deleted_at IS NULL;
     UPDATE entry SET workflow_revision_id=target_id, revision=revision+1
-    WHERE organization_id=source.organization_id AND event_id=source.event_id
+    WHERE organization_id=source.organization_id AND (event_id=source.event_id OR (source.event_id IS NULL AND NOT EXISTS (
+        SELECT 1 FROM entry_workflow_current ec
+        WHERE ec.organization_id=entry.organization_id AND ec.event_id=entry.event_id)))
       AND workflow_revision_id=source.id AND deleted_at IS NULL;
   END LOOP;
 END $$;
