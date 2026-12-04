@@ -1,6 +1,6 @@
 # Kleine Verwaltungsansichten
 
-Übersicht, Exporte und Nennungsunterlagen verwenden die App-Tokens aus
+Übersicht, Dokumente und Nennungsunterlagen verwenden die App-Tokens aus
 `packages/ui/src/app-tokens.css`. Der Pfad und der Seitentitel kommen aus dem
 bestehenden `AppShell`-Seitenkopf; Unteransichten duplizieren diesen Kopf nicht.
 

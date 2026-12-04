@@ -601,7 +601,7 @@ test('Community registration and admin lifecycle with API setup', async ({
   if (designShotDirectory) mkdirSync(designShotDirectory, { recursive: true });
   for (const [view, title] of [
     ['Übersicht', 'Übersicht'],
-    ['Exporte', 'Exporte'],
+    ['Dokumente', 'Dokumente'],
   ]) {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page
