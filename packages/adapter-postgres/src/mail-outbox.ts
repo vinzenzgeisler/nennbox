@@ -1,4 +1,5 @@
 import type { Database } from './database.js';
+import { loadMailBranding } from './mail-branding.js';
 import { loadOutboxMailTemplate } from './mail-templates.js';
 import { transitionMessageRecipient } from '@nennbox/core';
 
@@ -111,6 +112,8 @@ export function createMailOutboxRepository(
     attempts: row.attempts,
   });
   return {
+    branding: (ctx: { organizationId: string }, eventId: string | null) =>
+      loadMailBranding(db, ctx.organizationId, eventId),
     get: async (ctx: { organizationId: string }, id: string) => {
       const [row] = await db
         .select()

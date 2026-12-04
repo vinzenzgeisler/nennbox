@@ -1,3 +1,5 @@
+import { PrintDocuments } from '../../print-documents/PrintDocuments.js';
+import { EntryWaiver } from '../../print-documents/EntryWaiver.js';
 import { useSessionPermission } from '../../shell/SessionPermissions.js';
 import { EntryWarnings } from '../warnings/EntryWarnings.js';
 import type { EntryWarning } from '../warnings/entryWarnings.js';
@@ -93,6 +95,16 @@ export function EntryDetailContent({
       )}
       {tab === 'documents' && (
         <>
+          <PrintDocuments
+            key={entry.id}
+            eventId={entry.eventId}
+            entryId={entry.id}
+          />
+          <EntryWaiver
+            key={`waiver-${entry.id}`}
+            entry={entry}
+            onUpdated={onUpdated}
+          />
           <EntryWarnings warnings={warnings} fields={['documentValidUntil']} />
           <EntryDocumentsSection
             entry={entry}

@@ -96,7 +96,7 @@ export function useEntryFilters(
     url.searchParams.set('eventId', eventId);
     for (const key of keys) {
       if (applied[key] === initialQuery[key]) url.searchParams.delete(key);
-      else url.searchParams.set(key, applied[key]);
+      else url.searchParams.set(key, applied[key] ?? '');
     }
     if (page === 1) url.searchParams.delete('page');
     else url.searchParams.set('page', String(page));

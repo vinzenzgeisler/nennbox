@@ -74,3 +74,27 @@ does not overwrite the wish or infer assignment from the submitted value. Relate
 starter references use existing detail-host navigation only when supplied;
 list and preview references are informational. Invoice payment dates appear only
 when `paidAt` exists, never from creation or history fallbacks.
+
+## Paper waiver receipt
+
+The waiver dimension is the sole stored source for paper receipt. Admin reads,
+list/export filters and print selection derive `waiverReceived` from `f_signed`
+or `bf_signed`; other values are not receipts. The paper receipt endpoint and
+UI require `entry:inspect`, matching the existing inspection workflow. Receipt
+corrections write `f_pending`/`f_signed` under event/entry locks and record the
+actor, timestamp and reason in the dimension audit. Repeating a receipt does not
+replace an existing passenger signature. Migration 0064 imports any receipts
+written by 0063, preserves existing signatures and removes the parallel boolean.
+
+Print generation and downloads additionally require runtime `documents.print`.
+Finished downloads are associated with their normalized event/kind/scope request;
+changing filters or selection hides a mismatched job. Event print settings remain
+independently configurable. Settings require nonblank text and nonempty, unique
+lists in the API, adapter and database.
+
+With object storage configured, the worker runs `artifact_cleanup` every five
+minutes. Each run deletes at most 100 expired objects per tenant before clearing
+their database object references. Storage or database failures retain a retryable
+reference. Job status, expiry and audit history are retained; database constraints
+allow cleared metadata only for expired ready jobs. Live and foreign-tenant
+objects are excluded. The Community worker uses only its configured tenant.

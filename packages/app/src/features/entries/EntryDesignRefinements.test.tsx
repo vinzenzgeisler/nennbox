@@ -95,8 +95,8 @@ it('keeps filter and sorting controls accessible behind compact buttons and reta
   );
   expect(panels[1]!.hidden).toBe(false);
   act(() => {
-    selects[2]!.value = 'requestedStartNumber';
-    selects[2]!.dispatchEvent(new Event('change', { bubbles: true }));
+    selects[3]!.value = 'requestedStartNumber';
+    selects[3]!.dispatchEvent(new Event('change', { bubbles: true }));
   });
   expect(changeSort).toHaveBeenCalledWith('requestedStartNumber');
 });

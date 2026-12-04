@@ -12,6 +12,7 @@ export type EntryQuery = {
   paymentStatus: string;
   /** `'true'` limits the list to entries lacking a required document. */
   missingDocuments: string;
+  waiverReceived?: string;
   search: string;
   sort: string;
   direction: string;
@@ -22,6 +23,7 @@ export const initialQuery: EntryQuery = {
   verificationStatus: '',
   paymentStatus: '',
   missingDocuments: '',
+  waiverReceived: '',
   search: '',
   sort: 'createdAt',
   direction: 'desc',

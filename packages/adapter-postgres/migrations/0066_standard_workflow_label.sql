@@ -37,13 +37,13 @@ BEGIN
     FROM entry_workflow_revision
     WHERE organization_id=source.organization_id AND event_id IS NOT DISTINCT FROM source.event_id;
     INSERT INTO entry_workflow_revision(organization_id,event_id,version,workflow,actor,reason)
-    VALUES(source.organization_id,source.event_id,next_version,target_workflow,'migration:0063','Rename unchanged standard admission label')
+    VALUES(source.organization_id,source.event_id,next_version,target_workflow,'migration:0066','Rename unchanged standard admission label')
     RETURNING id INTO target_id;
     UPDATE entry_workflow_current SET workflow_revision_id=target_id WHERE id=source.current_id;
     INSERT INTO entry_workflow_audit(organization_id,event_id,workflow_revision_id,actor,reason)
-    VALUES(source.organization_id,source.event_id,target_id,'migration:0063','Rename unchanged standard admission label');
+    VALUES(source.organization_id,source.event_id,target_id,'migration:0066','Rename unchanged standard admission label');
     INSERT INTO entry_audit_event(organization_id,entry_id,transition,from_status,to_status,actor,reason,workflow_revision_id)
-    SELECT organization_id,id,'acceptance',acceptance_status,acceptance_status,'migration:0063',
+    SELECT organization_id,id,'acceptance',acceptance_status,acceptance_status,'migration:0066',
       'Rename unchanged standard admission label',workflow_revision_id
     FROM entry WHERE organization_id=source.organization_id AND event_id=source.event_id
       AND workflow_revision_id=source.id AND deleted_at IS NULL;

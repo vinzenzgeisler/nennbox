@@ -302,7 +302,7 @@ describe('mail outbox worker', () => {
         'verification',
         { recipientName: '<x>', verificationUrl: 'url' },
       ).html,
-    ).toBe('&lt;x&gt;');
+    ).toContain('&lt;x&gt;');
     expect(() =>
       renderMailTemplate(
         { subject: '{{foreign}}', text: '', html: '' },
@@ -621,4 +621,142 @@ describe('campaign attachment storage delivery', () => {
       },
     ]);
   });
+});
+
+describe('mail layout branding boundary', () => {
+  it('uses club identity for participants, but never for team invitations', async () => {
+    for (const key of ['verification', 'team-invitation'] as const) {
+      const h = setup('org-a', {
+        templateKey: key,
+        variables:
+          key === 'verification'
+            ? {
+                recipientName: 'Ada',
+                verificationUrl: 'https://club.example.test/verify',
+              }
+            : {
+                role: 'office',
+                linkUrl: 'https://club.example.test/invitation',
+              },
+      });
+      const branding = vi.fn(async () => ({
+        name: '<Club>',
+        color: '#123456',
+        contactEmail: 'office@club.example.test',
+      }));
+      h.repository.branding = branding;
+      await processMailOutboxJob({ ctx, outboxId: 'mail-1', deps: h });
+      const mail = (
+        h.mail.send.mock.calls as unknown as Array<[{ html: string }]>
+      )[0]![0] as {
+        html: string;
+      };
+      expect(mail.html).toContain('data-mail-layout');
+      if (key === 'verification') {
+        expect(mail.html).toContain('&lt;Club&gt;');
+        expect(branding).toHaveBeenCalledOnce();
+      } else {
+        expect(mail.html).not.toContain('&lt;Club&gt;');
+        expect(branding).not.toHaveBeenCalled();
+      }
+    }
+  });
+  it('resolves a tenant-owned raster logo to an inline attachment without external image URLs', async () => {
+    const tenant = '11111111-1111-4111-8111-111111111111';
+    const h = setup(tenant);
+    h.repository.branding = async () => ({
+      name: 'Club',
+      logoObjectId: 'logo-id',
+    });
+    const get = vi.fn(async () => ({
+      ref: {
+        organizationId: ctx.organizationId,
+        objectId: 'logo-id',
+        contentType: 'image/png',
+        size: 3,
+        sha256: 'a'.repeat(64),
+      },
+      body: new Uint8Array([1, 2, 3]),
+    }));
+    const storage: ObjectStorageProvider = {
+      get,
+      put: async () => {
+        throw new Error('unused');
+      },
+      head: async () => null,
+      delete: async () => {},
+    };
+    await createMailOutboxTask({
+      deploymentMode: 'cloud',
+      getOrganization: async () => ({ status: 'active' }),
+      repository: h.repository,
+      mail: h.mail,
+      storage,
+      canonicalOrigin: staticCanonicalOrigin('https://example.test'),
+    })(
+      {
+        type: 'mail.outbox',
+        schemaVersion: 1,
+        organizationId: tenant,
+        correlationId: 'corr',
+        payload: { outboxId: 'mail-1' },
+      },
+      { job: { id: 'job' } },
+    );
+    expect(get).toHaveBeenCalledWith(tenant, 'logo-id');
+    expect(h.mail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        html: expect.stringContaining('src="cid:club-logo@nennbox"'),
+        attachments: [
+          expect.objectContaining({
+            contentId: 'club-logo@nennbox',
+            contentType: 'image/png',
+          }),
+        ],
+      }),
+    );
+  });
+});
+
+it('delivers essential participant copy when the optional club logo cannot be read', async () => {
+  const tenant = '11111111-1111-4111-8111-111111111111';
+  const h = setup(tenant);
+  h.repository.branding = async () => ({
+    name: 'Club',
+    logoObjectId: 'missing-logo',
+  });
+  const storage: ObjectStorageProvider = {
+    get: async () => {
+      throw new Error('Storage checksum failure');
+    },
+    put: async () => {
+      throw new Error('unused');
+    },
+    head: async () => null,
+    delete: async () => {},
+  };
+  await createMailOutboxTask({
+    deploymentMode: 'cloud',
+    getOrganization: async () => ({ status: 'active' }),
+    repository: h.repository,
+    mail: h.mail,
+    storage,
+    canonicalOrigin: staticCanonicalOrigin('https://example.test'),
+  })(
+    {
+      type: 'mail.outbox',
+      schemaVersion: 1,
+      organizationId: tenant,
+      correlationId: 'corr',
+      payload: { outboxId: 'mail-1' },
+    },
+    { job: { id: 'job' } },
+  );
+  expect(h.mail.send).toHaveBeenCalledWith(
+    expect.objectContaining({
+      html: expect.stringContaining('Club'),
+      text: expect.stringContaining('https://example.test/verify'),
+    }),
+  );
+  expect(h.state().status).toBe('sent');
 });

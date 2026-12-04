@@ -1,3 +1,4 @@
+import { RuntimeCapabilitiesProvider } from './RuntimeCapabilities.js';
 import { Button } from '@nennbox/ui';
 import { useEffect, useState } from 'react';
 import {
@@ -36,7 +37,12 @@ export function AuthenticatedAdmin() {
         <p role="status">NENNBOX lädt…</p>
       </main>
     );
-  if (session === 'ready') return <AdminApplication />;
+  if (session === 'ready')
+    return (
+      <RuntimeCapabilitiesProvider>
+        <AdminApplication />
+      </RuntimeCapabilitiesProvider>
+    );
   const codeAuth = getEmailCodeAuth();
   if (codeAuth) {
     return (

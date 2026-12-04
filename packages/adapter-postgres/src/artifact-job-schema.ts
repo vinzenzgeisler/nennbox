@@ -53,6 +53,14 @@ export const artifactJobs = pgTable(
   (t) => [
     unique('artifact_job_org_id_unique').on(t.organizationId, t.id),
     check('artifact_job_delimiter_check', sql`${t.delimiter} in (',',';')`),
+    check(
+      'artifact_job_kind_check',
+      sql`${t.kind} in ('confirmation_pdf','entries_csv','waiver_pdf','stamp_card_pdf')`,
+    ),
+    check(
+      'artifact_job_kind_scope_check',
+      sql`(${t.kind} = 'confirmation_pdf' and ${t.registrationGroupId} is not null) or (${t.kind} in ('entries_csv','waiver_pdf','stamp_card_pdf') and ${t.registrationGroupId} is null)`,
+    ),
     unique('artifact_job_org_idempotency_unique').on(
       t.organizationId,
       t.idempotencyKey,

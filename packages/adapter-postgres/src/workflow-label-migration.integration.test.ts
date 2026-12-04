@@ -145,7 +145,7 @@ describe.skipIf(!url)('standard workflow label upgrade', () => {
       ).toHaveLength(1);
       const audit = (
         await f.pool.query(
-          "SELECT * FROM entry_audit_event WHERE entry_id=$1 AND actor='migration:0063'",
+          "SELECT * FROM entry_audit_event WHERE entry_id=$1 AND actor='migration:0066'",
           [seed.entry.id],
         )
       ).rows;
@@ -182,7 +182,7 @@ describe.skipIf(!url)('standard workflow label upgrade', () => {
       expect(
         (
           await f.pool.query(
-            "SELECT id FROM entry_audit_event WHERE entry_id=$1 AND actor='migration:0063'",
+            "SELECT id FROM entry_audit_event WHERE entry_id=$1 AND actor='migration:0066'",
             [seed.entry.id],
           )
         ).rows,
@@ -218,7 +218,7 @@ describe.skipIf(!url)('standard workflow label upgrade', () => {
     expect(
       (
         await f.pool.query(
-          "SELECT id FROM entry_audit_event WHERE entry_id=$1 AND actor='migration:0063'",
+          "SELECT id FROM entry_audit_event WHERE entry_id=$1 AND actor='migration:0066'",
           [olderPinnedId],
         )
       ).rows,

@@ -113,6 +113,9 @@ async function readEdition(): Promise<ProductWorkerEdition> {
 const { taskList } = createProductWorker({
   db,
   edition: await readEdition(),
+  ...(canonicalBaseUrl
+    ? { canonicalOrigin: staticCanonicalOrigin(canonicalBaseUrl) }
+    : {}),
   ...(staffEmailCodeEnabled && smtp
     ? {
         staffEmailCode: { provider: smtp, key: env.STAFF_EMAIL_CODE_KEY! },
@@ -142,7 +145,12 @@ const { taskList } = createProductWorker({
 });
 const crontab = [
   ...(staffEmailCodeEnabled ? ['*/5 * * * * staff_email_code_cleanup'] : []),
-  ...(storage ? ['*/5 * * * * registration_upload_cleanup'] : []),
+  ...(storage
+    ? [
+        '*/5 * * * * registration_upload_cleanup',
+        '*/5 * * * * artifact_cleanup',
+      ]
+    : []),
   '17 * * * * participant_memory_cleanup',
   ...(env.TEAM_INVITATION_TOKEN_KEY && smtp && canonicalBaseUrl
     ? ['* * * * * participant_memory_requests']

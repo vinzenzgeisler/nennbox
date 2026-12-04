@@ -1,6 +1,8 @@
+import { registerEntryListRoutes } from './entry-list-routes.js';
 import { expireCheckouts } from './entry-checkout-balance.js';
 import { entryActionPermissions } from './entry-action-permissions.js';
 import type { ApiRoutesContext } from './context.js';
+import { registerPrintSettingsRoutes } from './print-documents.js';
 import { registerEntryExportRoutes } from './entry-exports.js';
 import { registerOverviewRoutes } from './overview.js';
 import { z } from 'zod';
@@ -12,102 +14,15 @@ import {
   EntryDriverUpdateRequest,
   EntryVehicleUpdateRequest,
 } from '@nennbox/contracts';
-import {
-  transitionEntry,
-  type EntryListQuery,
-  type EntryStatusHintKey,
-} from '@nennbox/core';
-
+import { transitionEntry, type EntryStatusHintKey } from '@nennbox/core';
 export function registerEntriesRoutes(context: ApiRoutesContext): void {
   const { app, deps, requireMember } = context;
   registerEntryDocumentRoutes(context);
   registerEntryExportRoutes(context);
+  registerPrintSettingsRoutes(context);
   registerOverviewRoutes(context);
   registerEntryAdminActionRoutes(context);
-
-  app.get('/admin/entries', async (c) => {
-    const guard = await requireMember(c.req.raw, 'entry:read');
-    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
-    const context = guard.context;
-    const parsed = z
-      .object({
-        page: z.coerce.number().int().min(1).default(1),
-        pageSize: z.coerce.number().int().min(1).max(100).default(25),
-        eventId: z.string().uuid().optional(),
-        classId: z.string().uuid().optional(),
-        acceptanceStatus: z
-          .string()
-          .regex(/^[a-z][a-z0-9_-]{0,63}$/)
-          .optional(),
-        verificationStatus: z.enum(['unverified', 'verified']).optional(),
-        paymentStatus: z
-          .enum([
-            'open',
-            'partially_paid',
-            'paid',
-            'not_required',
-            'not_relevant',
-            'outstanding',
-          ])
-          .optional(),
-        missingDocuments: z.literal('true').optional(),
-        search: z.string().trim().max(120).optional(),
-        sort: z
-          .enum([
-            'createdAt',
-            'requestedStartNumber',
-            'acceptanceStatus',
-            'verificationStatus',
-          ])
-          .default('createdAt'),
-        direction: z.enum(['asc', 'desc']).default('desc'),
-      })
-      .strict()
-      .safeParse(Object.fromEntries(new URL(c.req.url).searchParams));
-    if (!parsed.success) return c.json({ error: 'Invalid query' }, 400);
-    const {
-      eventId,
-      classId,
-      acceptanceStatus,
-      verificationStatus,
-      paymentStatus,
-      missingDocuments,
-      search,
-    } = parsed.data;
-    const query: EntryListQuery = {
-      page: parsed.data.page,
-      pageSize: parsed.data.pageSize,
-      sort: parsed.data.sort,
-      direction: parsed.data.direction,
-      ...(eventId ? { eventId } : {}),
-      ...(classId ? { classId } : {}),
-      ...(acceptanceStatus ? { acceptanceStatus } : {}),
-      ...(verificationStatus ? { verificationStatus } : {}),
-      ...(paymentStatus ? { paymentStatus } : {}),
-      ...(missingDocuments ? { missingDocuments: true as const } : {}),
-      ...(search ? { search } : {}),
-    };
-    const result = await deps.entries.listAdmin(context, query);
-    return c.json({
-      items: result.items,
-      page: parsed.data.page,
-      pageSize: parsed.data.pageSize,
-      total: result.total,
-      totalPages: Math.ceil(result.total / parsed.data.pageSize),
-    });
-  });
-  app.get('/admin/events/:eventId/entry-counts', async (c) => {
-    const guard = await requireMember(c.req.raw, 'entry:read');
-    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
-    const member = guard.context;
-    const eventId = z.string().uuid().safeParse(c.req.param('eventId'));
-    if (!eventId.success) return c.json({ error: 'Invalid event' }, 400);
-    const counts = await deps.entries.countByStatus(member, eventId.data);
-    return c.json({
-      total: Object.values(counts).reduce((a, b) => a + b, 0),
-      statuses: counts,
-    });
-  });
+  registerEntryListRoutes(context);
   app.post('/admin/entries/:entryId/transitions', async (c) => {
     const guard = await requireMember(
       c.req.raw,

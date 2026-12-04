@@ -44,6 +44,15 @@ export function AdminEntryFilters({
     verificationStatus: 'E-Mail-Prüfung',
   };
   const activeFilters = [
+    ...(draft.waiverReceived
+      ? [
+          {
+            id: 'waiverReceived',
+            label: `Haftverzicht: ${draft.waiverReceived === 'true' ? 'Eingegangen' : 'Ausstehend'}`,
+            removeLabel: 'Haftverzichtsfilter entfernen',
+          },
+        ]
+      : []),
     ...(draft.classId
       ? [
           {
@@ -155,6 +164,20 @@ export function AdminEntryFilters({
               {label}
             </option>
           ))}
+        </SelectField>
+        <SelectField
+          label="Haftverzicht"
+          value={draft.waiverReceived ?? ''}
+          onChange={(event) =>
+            setDraft((value) => ({
+              ...value,
+              waiverReceived: event.target.value,
+            }))
+          }
+        >
+          <option value="">Alle</option>
+          <option value="true">Eingegangen</option>
+          <option value="false">Ausstehend</option>
         </SelectField>
         {warningFilter && <EntryWarningFilter {...warningFilter} />}
       </div>

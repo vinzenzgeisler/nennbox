@@ -8,6 +8,8 @@ export const OrganizationResponse = z
     status: z.enum(['active', 'disabled']),
     contactEmail: z.string().email().nullable(),
     websiteUrl: z.string().url().nullable(),
+    imprintUrl: z.string().url().nullable().default(null),
+    privacyUrl: z.string().url().nullable().default(null),
     timezone: z.string(),
     locale: z.string(),
     currency: z.string().regex(/^[A-Z]{3}$/),
@@ -18,6 +20,8 @@ export const UpdateOrganizationRequest = z
     name: z.string().min(1).max(160).optional(),
     contactEmail: z.string().email().nullable().optional(),
     websiteUrl: z.string().url().nullable().optional(),
+    imprintUrl: z.string().url().nullable().optional(),
+    privacyUrl: z.string().url().nullable().optional(),
     timezone: z.string().min(1).optional(),
     locale: z.string().min(1).optional(),
     currency: z

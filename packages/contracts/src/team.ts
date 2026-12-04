@@ -10,6 +10,7 @@ export const teamRoles = {
       'class:write',
       'entry:write',
       'entry:inspect',
+      'entry:print',
       'payment:write',
       'timing:record',
       'timing:correct',
@@ -20,7 +21,7 @@ export const teamRoles = {
     label: 'Nennbüro',
     description:
       'Bearbeitet Nennungen, lässt zu, prüft Unterlagen und Abnahme und schreibt Nachrichten – ohne Zahlungen und Einstellungen.',
-    permissions: ['entry:write', 'entry:inspect'],
+    permissions: ['entry:write', 'entry:inspect', 'entry:print'],
   },
   cashier: {
     label: 'Kasse',

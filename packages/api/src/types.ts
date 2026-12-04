@@ -11,6 +11,7 @@ import type {
   TenantRef,
   AdminEntryRepository,
   ArtifactJobRepository,
+  PrintDocumentRepository,
   EntryAdminActionsRepository,
   EntryConfirmationRepository,
   EntryDetailRepository,
@@ -84,6 +85,7 @@ export interface CoreApiDeps {
   entryConfirmations: EntryConfirmationRepository;
   entryDocuments: EntryDocumentsRepository;
   artifactJobs: ArtifactJobRepository;
+  printDocuments: PrintDocumentRepository;
   overview: OverviewRepository;
   payments: InvoicePaymentRepository;
   checkoutRepository?: CheckoutRepository;
@@ -128,6 +130,7 @@ export interface RuntimeBootstrapConfig {
  * need one of them are registered only when it is present.
  */
 export interface EditionApiDeps {
+  canonicalOrigin?: CanonicalOrigin;
   /** Explicit Community-only opt-in; omitted by default. */
   staffEmailCode?: import('./staff-auth.js').StaffEmailCodeHttp;
   team?: import('@nennbox/core').TeamRepository;

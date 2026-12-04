@@ -141,3 +141,9 @@ export async function createEntryConfirmationPdf(
   text('Branding-Version: ' + input.branding.version, 48, 30, 8);
   return document.save({ useObjectStreams: false, addDefaultPage: false });
 }
+
+export {
+  createPrintDocumentsPdf,
+  type PrintDocumentsInput,
+  type PrintDocumentEntry,
+} from './print-documents.js';

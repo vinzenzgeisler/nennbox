@@ -30,6 +30,16 @@ function validatePatch(patch: OrganizationPatch): void {
       throw new Error('Invalid website URL');
     }
   }
+  for (const key of ['imprintUrl', 'privacyUrl'] as const) {
+    const value = patch[key];
+    if (value === undefined || value === null) continue;
+    try {
+      if (!['http:', 'https:'].includes(new URL(value).protocol))
+        throw new Error();
+    } catch {
+      throw new Error('Invalid legal URL');
+    }
+  }
   if ('timezone' in patch && typeof patch.timezone === 'string') {
     try {
       new Intl.DateTimeFormat('en', { timeZone: patch.timezone });

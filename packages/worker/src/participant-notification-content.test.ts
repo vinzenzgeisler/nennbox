@@ -30,7 +30,7 @@ describe('participant status mail wording', () => {
       expect(rendered.text).toContain(`Zu deiner Nennung: ${values.portalUrl}`);
       expect(rendered.text).not.toMatch(/Zugangslink|auf Anfrage/);
       expect(rendered.html).toContain(`<a href="${values.portalUrl}"`);
-      expect(rendered.html).toMatch(/>Zu deiner Nennung<\/a>/);
+      expect(rendered.html).toMatch(/>Zu deiner Nennung<\/span>/);
       expect(rendered.html).not.toMatch(/Zugangslink|auf Anfrage/);
     }
   });

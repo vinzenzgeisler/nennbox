@@ -17,7 +17,7 @@ import type { Database } from './database.js';
 
 const migrations = fileURLToPath(new URL('../migrations', import.meta.url));
 export const labelMigrationSql = readFileSync(
-  join(migrations, '0063_standard_workflow_label.sql'),
+  join(migrations, '0066_standard_workflow_label.sql'),
   'utf8',
 );
 
@@ -41,7 +41,7 @@ export async function labelMigrationFixture(url: string) {
       readFileSync(join(migrations, 'meta/_journal.json'), 'utf8'),
     );
     const previous = journal.entries.filter(
-      (entry: { idx: number }) => entry.idx < 63,
+      (entry: { idx: number }) => entry.idx < 66,
     );
     writeFileSync(
       join(folder, 'meta/_journal.json'),
