@@ -1,0 +1,17 @@
+.git
+.github
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+coverage
+backups
+.env
+.env.*
+!.env.example
+.community-local
+.community-local-*
+playwright-report
+test-results
+product-artifacts
+docs
+examples

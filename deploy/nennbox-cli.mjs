@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+// Small operator helper that ships in the app image.
+//   init-secrets   create missing secrets (first start); never prints them
+//   setup-link     print the first-start link for the browser assistant
+//   migrate        apply database migrations (advisory-locked), fail cleanly
+//   healthcheck    http (API) or db (worker)
+import { randomBytes } from 'node:crypto';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
+
+const dataDir = process.env.NENNBOX_DATA_DIR ?? '/data';
+const secretsDir = join(dataDir, 'secrets');
+const [command, argument] = process.argv.slice(2);
+
+const generators = {
+  STAFF_EMAIL_CODE_KEY: () => randomBytes(32).toString('hex'),
+  TEAM_INVITATION_TOKEN_KEY: () => randomBytes(32).toString('hex'),
+  // Hex, so it needs no escaping in a database URL; 32+ characters as the API requires.
+  POSTGRES_PASSWORD: () => randomBytes(24).toString('hex'),
+  SETUP_TOKEN: () => randomBytes(24).toString('base64url'),
+};
+
+function fail(message) {
+  console.error(`NENNBOX: ${message}`);
+  process.exit(1);
+}
+
+function initSecrets() {
+  mkdirSync(secretsDir, { recursive: true, mode: 0o700 });
+  chmodSync(secretsDir, 0o700);
+  const created = [];
+  for (const [name, generate] of Object.entries(generators)) {
+    // A value from .env replaces the generated one; do not create a second source of truth.
+    if (process.env[name]) continue;
+    const file = join(secretsDir, name);
+    if (existsSync(file)) {
+      chmodSync(file, 0o600);
+      continue;
+    }
+    writeFileSync(file, generate(), { mode: 0o600, flag: 'wx' });
+    created.push(name);
+  }
+  console.log(
+    created.length
+      ? `NENNBOX: generated secrets: ${created.join(', ')} (stored in the data volume, mode 600)`
+      : 'NENNBOX: secrets already present',
+  );
+}
+
+function setupLink() {
+  const token = process.env.SETUP_TOKEN || readSecret('SETUP_TOKEN');
+  if (!token) fail('no setup token found; start the stack once first.');
+  const base =
+    process.env.CANONICAL_BASE_URL ||
+    (process.env.NENNBOX_DOMAIN ? `https://${process.env.NENNBOX_DOMAIN}` : '');
+  if (!base) fail('NENNBOX_DOMAIN is not set.');
+  console.log(`${base}/setup#token=${token}`);
+}
+
+function readSecret(name) {
+  try {
+    return readFileSync(join(secretsDir, name), 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
+async function migrate() {
+  const url = process.env.DATABASE_URL;
+  if (!url) fail('DATABASE_URL is not set.');
+  const { migrate: run } = await import('@nennbox/adapter-postgres');
+  try {
+    await run(url);
+  } catch (error) {
+    fail(
+      `database migration failed: ${error instanceof Error ? error.message : 'unknown error'}. ` +
+        'The running version was not changed. Restore the backup from before the upgrade if needed.',
+    );
+  }
+  console.log('NENNBOX: database is up to date');
+}
+
+async function healthcheck() {
+  if (argument === 'db') {
+    const { default: pg } = await import('pg');
+    const client = new pg.Client({
+      connectionString: process.env.DATABASE_URL,
+    });
+    await client.connect();
+    await client.query('select 1');
+    await client.end();
+    return;
+  }
+  const response = await fetch(
+    `http://127.0.0.1:${process.env.PORT ?? 3000}/health`,
+    {
+      signal: AbortSignal.timeout(4000),
+    },
+  );
+  if (!response.ok) throw new Error(`health returned ${response.status}`);
+}
+
+try {
+  if (command === 'init-secrets') initSecrets();
+  else if (command === 'setup-link') setupLink();
+  else if (command === 'migrate') await migrate();
+  else if (command === 'healthcheck') await healthcheck();
+  else
+    fail(
+      'usage: nennbox-cli <init-secrets|setup-link|migrate|healthcheck [http|db]>',
+    );
+} catch (error) {
+  if (command === 'healthcheck') process.exit(1);
+  fail(error instanceof Error ? error.message : 'unexpected error');
+}

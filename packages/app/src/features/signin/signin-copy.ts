@@ -96,7 +96,7 @@ export const signInCopy: Record<AuthLocale, SignInCopy> = {
     setupEmailHint: 'Mit dieser Adresse meldest du dich künftig an.',
     setupTokenLabel: 'Einrichtungscode',
     setupTokenHint:
-      'Steht im Protokoll des Servers beim Start oder in der Einstellung SETUP_TOKEN.',
+      'Den Link mit dem Code zeigt dir der Server: docker compose exec api node deploy/nennbox-cli.mjs setup-link (oder die Einstellung SETUP_TOKEN).',
     setupNext: 'Weiter',
     setupUnavailable:
       'Die Ersteinrichtung ist nicht (mehr) verfügbar. Melde dich normal an oder frage den Betreiber.',
@@ -162,7 +162,7 @@ export const signInCopy: Record<AuthLocale, SignInCopy> = {
     setupEmailHint: 'You will sign in with this address from now on.',
     setupTokenLabel: 'Setup code',
     setupTokenHint:
-      'Printed in the server log at start, or the SETUP_TOKEN setting.',
+      'The server shows the link with the code: docker compose exec api node deploy/nennbox-cli.mjs setup-link (or the SETUP_TOKEN setting).',
     setupNext: 'Continue',
     setupUnavailable:
       'First-time setup is not (or no longer) available. Sign in normally or ask the operator.',

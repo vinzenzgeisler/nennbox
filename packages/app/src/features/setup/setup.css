@@ -1,0 +1,14 @@
+.nb-setup {
+  display: grid;
+  gap: var(--nb-space-5);
+}
+
+.nb-setup-detail {
+  margin: var(--nb-space-2) 0 0;
+  font-size: var(--nb-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.nb-setup-detail code {
+  font-family: var(--nb-font-mono);
+}

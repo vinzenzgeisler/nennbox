@@ -223,7 +223,7 @@ export async function checkDomain(
         ? 'yes'
         : 'no';
   const resolved = a.length > 0 || aaaa.length > 0;
-  const connectTo = options.probeAddress ?? domain;
+  const connectTo = options.probeAddress || domain;
   if (!local && !resolved && !options.probeAddress)
     return {
       ...base,

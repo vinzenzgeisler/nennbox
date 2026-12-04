@@ -1,6 +1,6 @@
 import { InvitationAcceptance } from './features/invitation/InvitationAcceptance.js';
 import { isInvitationRoute } from './features/invitation/invitation-session.js';
-import { SetupPage } from './features/signin/SetupPage.js';
+import { SetupPage } from './features/setup/SetupPage.js';
 import { DriverPortal } from './features/driver-portal/DriverPortal.js';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
