@@ -30,7 +30,7 @@ export function DriverPortalRequestSent({
   }, [counting]);
   const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
   return (
-    <section className="driver-portal-panel driver-portal-sent">
+    <section className="driver-portal-sent">
       <Banner tone="success" title={t.sent}>
         {t.sentTo.replace('{email}', email)}
       </Banner>
@@ -39,7 +39,6 @@ export function DriverPortalRequestSent({
         <Button variant="text" onClick={otherAddress}>
           {t.otherAddress}
         </Button>
-        .
       </p>
       <Button
         variant="secondary"

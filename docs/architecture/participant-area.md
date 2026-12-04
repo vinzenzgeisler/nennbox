@@ -65,7 +65,12 @@ R4: bestehende Feldrechte, Anträge und gezielter Einzelrückzug; keine erfunden
 Erstattungsregeln, kein Ticket-System.
 R5: registrierungsgebundene Datensicht und Gesundheitslöschung; Vorratsdaten
 für kommende Veranstaltungen sind bewusst nicht Teil dieser Lane.
-R6: Link-Anforderung, Versand-, Fehler- und Ladezustände, Abmelden, DE/EN,
-Touch-Ziele und responsive Darstellung.
+R6: Link-Anforderung mit Bestätigung der Adresse, Spam-Hinweis, erneutem
+Senden nach 60 Sekunden (clientseitige Wartezeit; serverseitig gilt weiter das
+Anfragebudget) und Adresswechsel; Fehler- und Ladezustände, Abmelden, DE/EN,
+Touch-Ziele und responsive Darstellung. Der Antwortinhalt bestätigt weiterhin
+nicht, ob die Adresse eine Nennung hat. Mehrere Veranstaltungen pro Adresse,
+Absage- und Nachher-Ansicht bleiben ohne Teilnehmerkonto bewusst offen.
+R3 (Zahlung): Verwendungszweck, Empfänger, IBAN und BIC einzeln kopierbar.
 R7: vorhandene Nennbüro-Freigaben aus #264 werden wiederverwendet; kein zweites
 Nennbüro-Redesign in dieser Portal-Lane.

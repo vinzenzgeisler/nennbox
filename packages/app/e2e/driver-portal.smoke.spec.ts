@@ -236,6 +236,17 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   await guest.getByLabel('E-Mail-Adresse').fill(address);
   await guest.getByRole('button', { name: 'Link per E-Mail erhalten' }).click();
   await expect(guest.getByText('Bitte prüfe dein Postfach')).toBeVisible();
+  await expect(guest.getByText(address).first()).toBeVisible();
+  await expect(
+    guest.getByRole('button', { name: /Erneut schicken in/ }),
+  ).toBeDisabled();
+  if (shots) {
+    for (const width of [1440, 1024, 390]) {
+      await guest.setViewportSize({ width, height: 900 });
+      await guest.screenshot({ path: `${shots}/request-sent-${width}.png` });
+    }
+    await guest.setViewportSize({ width: 1280, height: 720 });
+  }
   const link = linkIn(
     await mailTo(request, address, '/my-entry#token='),
     '/my-entry#token=',
@@ -318,7 +329,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   await guest
     .getByRole('button', { name: 'Gesundheitsdaten löschen', exact: true })
     .click();
-  await expect(guest.getByRole('status')).toContainText(
+  await expect(guest.locator('p[role="status"]')).toContainText(
     'Deine Gesundheitsdaten wurden gelöscht.',
   );
   await guestContext.close();

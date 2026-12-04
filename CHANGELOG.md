@@ -23,7 +23,9 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   Daten und Veranstalternachrichten. Deutsche und englische Oberfläche, vorhandene
   Feldrechte und Freigabeanträge sowie Gesundheitslöschung bleiben direkt erreichbar.
   Nach dem letzten Rückzug funktioniert das reduzierte Löschangebot auch nach
-  Neuladen; die Löschung ist gegen zu viele Anfragen begrenzt. (Refs #250, #267)
+  Neuladen; die Löschung ist gegen zu viele Anfragen begrenzt. Die Link-Anforderung
+  bestätigt die Adresse, bietet erneutes Senden nach Wartezeit und Adresswechsel an;
+  Bankangaben der Zahlung lassen sich einzeln kopieren. (Refs #250, #267)
 
 - **Selbstbetrieb mit Docker:** Fertige App-/Worker- und Web-Images, PostgreSQL und
   Caddy mit automatischem HTTPS, erzeugten Geheimnissen und persistenten Uploads.
