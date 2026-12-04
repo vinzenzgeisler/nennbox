@@ -115,6 +115,23 @@ export function WorkflowStatusesEditor({
                     </option>
                   ))}
                 </AppSelect>
+                <AppSelect
+                  label="Mail-Vorlage bei diesem Status"
+                  aria-label={'Status ' + (index + 1) + ' Mail-Vorlage'}
+                  value={status.notificationTemplate ?? ''}
+                  onChange={(event) =>
+                    updateStatus(index, {
+                      notificationTemplate:
+                        (event.target
+                          .value as Status['notificationTemplate']) ||
+                        undefined,
+                    })
+                  }
+                >
+                  <option value="">Standard des Übergangs</option>
+                  <option value="accepted">Zulassung</option>
+                  <option value="rejected">Ablehnung</option>
+                </AppSelect>
               </AppGrid>
               <details>
                 <summary>Erweiterte Einstellungen</summary>{' '}

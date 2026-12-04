@@ -1981,17 +1981,19 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
       expect(newPinned?.workflow.statuses.map(({ key }) => key)).toContain(
         'documents_missing',
       );
-      await expect(
-        transitionEntry(
+      // A request planned against the old pin cannot write after activation repins it.
+      expect(
+        await createEntryRepository(db).transition(
           ctxA,
           entryA!.id,
           'acceptance',
+          'pending',
           'documents_missing',
           'admin',
-          'missing',
-          { entries: createEntryRepository(db), workflows },
+          'stale pre-migration request',
+          { statusCategory: 'pending', workflowRevisionId: beforeWorkflow!.id },
         ),
-      ).rejects.toThrow();
+      ).toBeNull();
       await expect(
         transitionEntry(
           ctxA,

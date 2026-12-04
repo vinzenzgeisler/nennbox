@@ -214,7 +214,10 @@ describe.skipIf(!url)('workflow migration against postgres', () => {
         renamed(),
         s.revision,
       ))!;
-      await pool.query('UPDATE entry SET deleted_at=now() WHERE id=$1', [id]);
+      await pool.query(
+        "UPDATE entry SET deleted_at=now(), deletion_reason='test replacement' WHERE id=$1",
+        [id],
+      );
       await s.addEntry('pending');
       await expect(
         saveEventWorkflow(db, s.ctx, s.event.id, renamed(), 't', 'r', {
@@ -245,6 +248,8 @@ describe.skipIf(!url)('workflow migration against postgres', () => {
           "UPDATE entry SET acceptance_status='pending' WHERE id=$1",
           [id],
         );
+        const blocker = (await other.query('SELECT pg_backend_pid() AS pid'))
+          .rows[0].pid;
         const save = saveEventWorkflow(
           db,
           s.ctx,
@@ -264,7 +269,8 @@ describe.skipIf(!url)('workflow migration against postgres', () => {
         // Hold the status update until the migration is actually waiting for its lock.
         for (let n = 0; n < 200; n++) {
           const wait = await pool.query(
-            "SELECT 1 FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE '%SELECT e.id,e.revision%'",
+            'SELECT 1 FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))',
+            [blocker],
           );
           if (wait.rowCount) break;
           if (n === 199)
@@ -422,7 +428,9 @@ describe.skipIf(!url)('workflow migration against postgres', () => {
               },
             },
           ),
-        ).rejects.toThrow('injected late journal failure');
+        ).rejects.toMatchObject({
+          cause: { message: 'injected late journal failure' },
+        });
         expect(
           (
             await pool.query(

@@ -64,3 +64,20 @@ it('validates ID uniqueness and resolves transition endpoints by ID, never by ed
     }),
   ).toContain('Invalid or duplicate status ID: duplicate');
 });
+it('accepts only supported per-status notification templates', () => {
+  for (const template of ['accepted', 'rejected', 'arbitrary']) {
+    const workflow = {
+      ...defaultEntryWorkflow,
+      statuses: defaultEntryWorkflow.statuses.map((status) =>
+        status.key === 'accepted'
+          ? { ...status, notificationTemplate: template }
+          : status,
+      ),
+    } as import('./workflow-model.js').EntryWorkflow;
+    expect(
+      validateEntryWorkflow(workflow).includes(
+        'Invalid notification template: accepted',
+      ),
+    ).toBe(template === 'arbitrary');
+  }
+});

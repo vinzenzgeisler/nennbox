@@ -239,3 +239,26 @@ it('guides selection with inline explanations and keeps technical settings secon
   expect(second.getAttribute('aria-expanded')).toBe('true');
   expect(host.querySelectorAll('.nb-workflow-steps')).toHaveLength(2);
 });
+it('connects each status to the existing participant mail templates', () => {
+  const props = mount();
+  act(() =>
+    host
+      .querySelector<HTMLButtonElement>('[aria-label="Status 1 bearbeiten"]')!
+      .click(),
+  );
+  const field = host.querySelector<HTMLSelectElement>(
+    '[aria-label="Status 1 Mail-Vorlage"]',
+  )!;
+  expect([...field.options].map((option) => option.value)).toEqual([
+    '',
+    'accepted',
+    'rejected',
+  ]);
+  act(() => {
+    field.value = 'accepted';
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(props.updateStatus).toHaveBeenLastCalledWith(0, {
+    notificationTemplate: 'accepted',
+  });
+});
