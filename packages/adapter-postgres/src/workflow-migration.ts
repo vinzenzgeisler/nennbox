@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import {
   EntryWorkflowConflictError,
@@ -30,7 +31,12 @@ async function lockCurrent(tx: Tx, ctx: RequestContext, eventId: string) {
     await tx.execute(sql`SELECT r.id,r.organization_id,r.event_id,r.version,r.workflow
     FROM entry_workflow_current c JOIN entry_workflow_revision r ON r.organization_id=c.organization_id AND r.id=c.workflow_revision_id
     WHERE c.organization_id=${ctx.organizationId} AND c.event_id=${eventId} FOR UPDATE OF c`);
-  return (result.rows[0] as unknown as Current) ?? null;
+  if (result.rows.length) return result.rows[0] as unknown as Current;
+  const inherited =
+    await tx.execute(sql`SELECT r.id,r.organization_id,r.event_id,r.version,r.workflow
+    FROM entry_workflow_current c JOIN entry_workflow_revision r ON r.organization_id=c.organization_id AND r.id=c.workflow_revision_id
+    WHERE c.organization_id=${ctx.organizationId} AND c.event_id IS NULL FOR UPDATE OF c`);
+  return (inherited.rows[0] as unknown as Current) ?? null;
 }
 
 async function preview(
@@ -52,7 +58,7 @@ async function preview(
   }
   // Lock rows before grouping: concurrent transitions/deletions cannot invalidate the plan.
   const rows =
-    await tx.execute(sql`SELECT e.id,e.workflow_revision_id,e.acceptance_status,r.workflow
+    await tx.execute(sql`SELECT e.id,e.revision,e.workflow_revision_id,e.acceptance_status,r.workflow
     FROM entry e JOIN entry_workflow_revision r ON r.organization_id=e.organization_id AND r.id=e.workflow_revision_id
     WHERE e.organization_id=${ctx.organizationId} AND e.event_id=${eventId} AND e.deleted_at IS NULL ORDER BY e.id FOR UPDATE OF e`);
   const grouped = new Map<
@@ -99,6 +105,18 @@ async function preview(
   return {
     expectedRevisionId: old.id,
     affectedEntries: rows.rows.length,
+    fingerprint: createHash('sha256')
+      .update(
+        JSON.stringify({
+          revision: old.id,
+          workflow: normalizeEntryWorkflow(workflow),
+          mapping: Object.entries(mapping).sort(([a], [b]) =>
+            a.localeCompare(b),
+          ),
+          entries: rows.rows,
+        }),
+      )
+      .digest('hex'),
     statuses: [...grouped.values()],
     errors: [...new Set(errors)],
   };
@@ -129,42 +147,34 @@ export async function saveEventWorkflow(
   reason: string,
   options?: EntryWorkflowSaveOptions,
 ) {
-  // Legacy callers (no options) are validated by the API layer; the guarded path re-checks.
-  if (options) {
-    const errors = validateEntryWorkflow(workflow);
-    if (errors.length) throw new EntryWorkflowConflictError(errors);
-  }
+  const errors = validateEntryWorkflow(workflow);
+  if (errors.length) throw new EntryWorkflowConflictError(errors);
   return db.transaction(async (tx) => {
     const old = await lockCurrent(tx, ctx, eventId);
     if (!old) return null;
-    if (options?.expectedRevisionId && options.expectedRevisionId !== old.id)
-      throw new EntryWorkflowConflictError(['stale_revision']);
-    if (options?.migration && !options.expectedRevisionId)
-      throw new EntryWorkflowConflictError(['revision_precondition_required']);
-    const plan = options?.migration
-      ? await preview(
-          tx,
-          ctx,
-          eventId,
-          old,
-          workflow,
-          options.expectedRevisionId!,
-          options.migration.statusMapping,
-        )
-      : null;
-    if (plan?.errors.length) throw new EntryWorkflowConflictError(plan.errors);
-    if (
-      plan &&
-      plan.affectedEntries !== options!.migration!.expectedAffectedEntries
-    )
+    if (!options?.expectedRevisionId || !options.migration)
+      throw new EntryWorkflowConflictError(['migration_precondition_required']);
+    const plan = await preview(
+      tx,
+      ctx,
+      eventId,
+      old,
+      workflow,
+      options.expectedRevisionId,
+      options.migration.statusMapping,
+    );
+    if (plan.errors.length) throw new EntryWorkflowConflictError(plan.errors);
+    if (plan.affectedEntries !== options.migration.expectedAffectedEntries)
       throw new EntryWorkflowConflictError(['affected_entries_changed']);
+    if (plan.fingerprint !== options.migration.expectedFingerprint)
+      throw new EntryWorkflowConflictError(['migration_plan_changed']);
     const inserted =
       await tx.execute(sql`INSERT INTO entry_workflow_revision(organization_id,event_id,version,workflow,actor,reason)
       VALUES(${ctx.organizationId},${eventId},${old.version + 1},${JSON.stringify(normalizeEntryWorkflow(workflow))}::jsonb,${actor},${reason})
       RETURNING id,organization_id,event_id,version,workflow`);
     const revision = inserted.rows[0] as unknown as Current;
     await tx.execute(
-      sql`UPDATE entry_workflow_current SET workflow_revision_id=${revision.id} WHERE organization_id=${ctx.organizationId} AND event_id=${eventId}`,
+      sql`INSERT INTO entry_workflow_current(organization_id,event_id,workflow_revision_id) VALUES(${ctx.organizationId},${eventId},${revision.id}) ON CONFLICT (organization_id, (COALESCE(event_id, '00000000-0000-0000-0000-000000000000'::uuid))) DO UPDATE SET workflow_revision_id=excluded.workflow_revision_id`,
     );
     await tx.execute(
       sql`INSERT INTO entry_workflow_audit(organization_id,event_id,workflow_revision_id,actor,reason) VALUES(${ctx.organizationId},${eventId},${revision.id},${actor},${reason})`,
@@ -177,7 +187,7 @@ export async function saveEventWorkflow(
           FROM entry WHERE organization_id=${ctx.organizationId} AND event_id=${eventId} AND workflow_revision_id=${group.revisionId} AND acceptance_status=${group.statusId} AND deleted_at IS NULL`);
       }
       // Single UPDATE avoids remapping a target twice (e.g. a->b and b->c).
-      const mapping = options!.migration!.statusMapping;
+      const mapping = options.migration.statusMapping;
       await tx.execute(sql`UPDATE entry SET workflow_revision_id=${revision.id},
         acceptance_status=coalesce(${JSON.stringify(mapping)}::jsonb->>acceptance_status,acceptance_status),revision=revision+1
         WHERE organization_id=${ctx.organizationId} AND event_id=${eventId} AND deleted_at IS NULL`);

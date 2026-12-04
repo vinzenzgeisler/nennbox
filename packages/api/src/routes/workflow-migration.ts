@@ -11,14 +11,14 @@ const statusMapping = z.record(
   z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/),
 );
 export const workflowSaveOptionsSchema = z.object({
-  expectedRevisionId: z.string().uuid().optional(),
+  expectedRevisionId: z.string().uuid(),
   migration: z
     .object({
       statusMapping,
       expectedAffectedEntries: z.number().int().nonnegative(),
+      expectedFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
     })
-    .strict()
-    .optional(),
+    .strict(),
 });
 export function registerWorkflowMigrationRoutes({
   app,

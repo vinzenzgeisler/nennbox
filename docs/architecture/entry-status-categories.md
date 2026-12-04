@@ -147,3 +147,29 @@ Run `node scripts/waitlist-category-counterchecks.mjs` against a disposable
 migrated `NENNBOX_TEST_DATABASE_URL`. It proves the four custom-workflow tests
 fail with the original waitlist implementation, the unread-log test fails with
 the original append-only function, and all pass after restoration.
+
+## Workflow activation and migration
+
+The event designer previews its exact draft and category-preserving status
+mapping before explicit confirmation. Both the HTTP route and Postgres adapter
+require the loaded revision, confirmed entry count and SHA-256 plan fingerprint.
+The fingerprint binds the normalized draft, mapping, active revision and ordered
+live entry IDs, pins, statuses and row revisions. Same-count status changes and
+entry replacement therefore invalidate confirmation with HTTP 409. The UI keeps
+the draft, reloads the active revision and requires another preview.
+
+Activation locks the event/current revision and live entries, recomputes the plan,
+then appends the revision, current pointer and workflow/entry audits and repins
+entries within one transaction. Each entry audit retains its original pin.
+Mappings are applied once, not as cascading updates. Category-changing mappings
+are refused; workflow activation never performs admission/refund side effects.
+
+Migration 0063 recognizes complete historical standard workflow shapes (including
+normalized variants), appends revisions and journals live-entry repins. Customized
+workflows/labels and historical documents remain unchanged. The organization
+initializer also uses “Zugelassen”.
+
+A status may select the accepted or rejected mail template. That explicit choice
+takes precedence over transition notify and category defaults, so one transition
+queues at most one mail. Without it, existing notify/status-change behavior and
+category notifications remain unchanged.

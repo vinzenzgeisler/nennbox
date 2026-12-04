@@ -1,5 +1,9 @@
 import { adminFetch } from '../../auth.js';
 import { useEffect, useState } from 'react';
+import {
+  WorkflowMigrationConfirmation,
+  type MigrationPlan,
+} from './WorkflowMigrationConfirmation.js';
 import { WorkflowEditor } from './WorkflowEditor.js';
 
 export type Event = { id: string; name: string };
@@ -35,6 +39,8 @@ export function AdminWorkflow({
   eventId: string;
   events: Event[];
 }) {
+  const [plan, setPlan] = useState<MigrationPlan | null>(null);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
   const [revision, setRevision] = useState<Revision | null>(null);
   const [draft, setDraft] = useState('');
   const [reason, setReason] = useState('');
@@ -45,6 +51,8 @@ export function AdminWorkflow({
     // Never expose a previous event's draft after a failed or empty selection.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRevision(null);
+    setPlan(null);
+    setMapping({});
     setDraft('');
     setReason('');
     if (!eventId) return;
@@ -90,7 +98,7 @@ export function AdminWorkflow({
       abort.abort();
     };
   }, [eventId]);
-  async function save() {
+  async function save(confirm = false) {
     if (loading || !revision || !eventId) return;
     let workflow: Workflow;
     try {
@@ -102,25 +110,72 @@ export function AdminWorkflow({
     setBusy(true);
     setMessage('');
     try {
+      if (!confirm || !plan) {
+        const response = await adminFetch(
+          `/admin/events/${encodeURIComponent(eventId)}/registration-workflow/preview`,
+          {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              workflow,
+              expectedRevisionId: revision.id,
+              statusMapping: mapping,
+            }),
+          },
+        );
+        const result = (await response.json()) as MigrationPlan & {
+          error?: string;
+          details?: string[];
+        };
+        if (!response.ok)
+          throw new Error(
+            result.details?.join(' · ') ??
+              result.error ??
+              'Vorschau fehlgeschlagen',
+          );
+        setPlan(result);
+        return;
+      }
+      if (plan.errors.length) return;
       const response = await adminFetch(
         `/admin/events/${encodeURIComponent(eventId)}/registration-workflow`,
         {
           method: 'PUT',
           credentials: 'same-origin',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ workflow, reason }),
+          body: JSON.stringify({
+            workflow,
+            reason,
+            expectedRevisionId: revision.id,
+            migration: {
+              statusMapping: mapping,
+              expectedAffectedEntries: plan.affectedEntries,
+              expectedFingerprint: plan.fingerprint,
+            },
+          }),
         },
       );
       const result = (await response.json()) as Revision & {
         details?: string[];
       };
-      if (!response.ok)
+      if (!response.ok) {
+        setPlan(null);
+        if (response.status === 409) {
+          const latest = await adminFetch(
+            `/admin/events/${encodeURIComponent(eventId)}/registration-workflow`,
+            { cache: 'no-store' },
+          );
+          if (latest.ok) setRevision((await latest.json()) as Revision);
+        }
         throw new Error(
           result.details?.join(' · ') ??
             (response.status === 403
               ? 'Du darfst den Nennungsablauf nicht aktivieren.'
               : 'Der Nennungsablauf konnte nicht geprüft oder aktiviert werden.'),
         );
+      }
+      setPlan(null);
       setRevision(result);
       setDraft(JSON.stringify(result.workflow, null, 2));
       setReason('');
@@ -145,6 +200,7 @@ export function AdminWorkflow({
     }
   })();
   function updateWorkflow(next: Workflow) {
+    setPlan(null);
     setDraft(JSON.stringify(next, null, 2));
   }
   function updateStatus(index: number, patch: Partial<Status>) {
@@ -169,70 +225,37 @@ export function AdminWorkflow({
     updateWorkflow({ ...workflow, transitions });
   }
   return (
-    <WorkflowEditor
-      eventId={eventId}
-      events={events}
-      loading={loading}
-      workflow={workflow}
-      revision={revision}
-      updateStatus={updateStatus}
-      updateWorkflow={updateWorkflow}
-      updateTransition={updateTransition}
-      reason={reason}
-      setReason={setReason}
-      busy={busy}
-      save={save}
-      message={message}
-    />
+    <>
+      <WorkflowEditor
+        eventId={eventId}
+        events={events}
+        loading={loading}
+        workflow={workflow}
+        revision={revision}
+        updateStatus={updateStatus}
+        updateWorkflow={updateWorkflow}
+        updateTransition={updateTransition}
+        reason={reason}
+        setReason={setReason}
+        busy={busy}
+        save={() => save()}
+        message={message}
+      />
+      {plan && workflow && (
+        <WorkflowMigrationConfirmation
+          plan={plan}
+          workflow={workflow}
+          mapping={mapping}
+          changeMapping={(next) => {
+            setMapping(next);
+            setPlan(null);
+          }}
+          confirm={() => save(true)}
+          busy={busy}
+        />
+      )}
+    </>
   );
 }
 
-export const defaultWorkflow: Workflow = {
-  version: 1,
-  statuses: [
-    {
-      key: 'pending',
-      labels: { de: 'Ausstehend', en: 'Pending' },
-      color: '#64748b',
-      category: 'pending',
-    },
-    {
-      key: 'waitlisted',
-      labels: { de: 'Warteliste', en: 'Waitlisted' },
-      color: '#a16207',
-      category: 'waitlisted',
-    },
-    {
-      key: 'accepted',
-      labels: { de: 'Zugelassen', en: 'Accepted' },
-      color: '#15803d',
-      category: 'accepted',
-    },
-    {
-      key: 'rejected',
-      labels: { de: 'Abgelehnt', en: 'Rejected' },
-      color: '#b91c1c',
-      category: 'rejected',
-    },
-    {
-      key: 'withdrawn',
-      labels: { de: 'Zurückgezogen', en: 'Withdrawn' },
-      color: '#475569',
-      category: 'withdrawn',
-    },
-  ],
-  transitions: [
-    ...['accepted', 'rejected', 'waitlisted', 'withdrawn'].map((to) => ({
-      from: 'pending',
-      to,
-      reasonRequired: false,
-    })),
-    ...['accepted', 'rejected', 'waitlisted'].map((from) => ({
-      from,
-      to: 'withdrawn',
-      reasonRequired: false,
-    })),
-    { from: 'waitlisted', to: 'accepted', reasonRequired: false },
-    { from: 'waitlisted', to: 'rejected', reasonRequired: false },
-  ],
-};
+export { defaultWorkflow } from './default-workflow.js';

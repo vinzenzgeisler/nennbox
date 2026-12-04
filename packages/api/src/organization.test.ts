@@ -1412,6 +1412,19 @@ describe('registration workflow admin routes', () => {
       `/admin/events/${foreignEventId}/registration-workflow`,
     );
     expect(response.status).toBe(404);
+    const withoutPreview = await app.request(
+      `/admin/events/${foreignEventId}/registration-workflow`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          workflow: stored.workflow,
+          reason: 'Unconfirmed activation',
+        }),
+      },
+    );
+    expect(withoutPreview.status).toBe(400);
+    expect(calls).toHaveLength(1);
     response = await app.request(
       `/admin/events/${foreignEventId}/registration-workflow`,
       {
@@ -1420,6 +1433,12 @@ describe('registration workflow admin routes', () => {
         body: JSON.stringify({
           workflow: stored.workflow,
           reason: 'Event override',
+          expectedRevisionId: crypto.randomUUID(),
+          migration: {
+            statusMapping: {},
+            expectedAffectedEntries: 0,
+            expectedFingerprint: 'a'.repeat(64),
+          },
         }),
       },
     );

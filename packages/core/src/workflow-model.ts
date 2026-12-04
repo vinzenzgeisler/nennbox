@@ -242,6 +242,7 @@ export interface EntryWorkflowSaveOptions {
     | {
         readonly statusMapping: Readonly<Record<string, string>>;
         readonly expectedAffectedEntries: number;
+        readonly expectedFingerprint: string;
       }
     | undefined;
 }
@@ -255,6 +256,7 @@ export interface EntryWorkflowMigrationStatus {
 export interface EntryWorkflowMigrationPreview {
   readonly expectedRevisionId: string;
   readonly affectedEntries: number;
+  readonly fingerprint: string;
   readonly statuses: readonly EntryWorkflowMigrationStatus[];
   readonly errors: readonly string[];
 }
