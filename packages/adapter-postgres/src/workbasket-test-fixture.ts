@@ -17,9 +17,16 @@ export function workbasketSeed(db: Database) {
     // columns, not today's ORM-wide insert/returning projection.
     const {
       rows: [org],
-    } = await db.execute<{ id: string }>(sql`
+    } = await db.execute<{
+      id: string;
+      slug: string;
+      name: string;
+      timezone: string;
+      locale: string;
+    }>(sql`
       INSERT INTO organization (slug, name, timezone, locale)
-      VALUES (${label + suffix}, ${label}, 'Europe/Berlin', 'de') RETURNING id
+      VALUES (${label + suffix}, ${label}, 'Europe/Berlin', 'de')
+      RETURNING id, slug, name, timezone, locale
     `);
     created.push(org!.id);
     const [event] = await db
