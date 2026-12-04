@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { APP_NAVIGATION_REGISTRY } from './AppShell.js';
+import {
+  APP_NAVIGATION_REGISTRY,
+  APP_SETTINGS_TARGETS,
+} from './navigationRegistry.js';
 import { entrySearchCommand, shellCommands } from './shellCommands.js';
 
-const navigation = APP_NAVIGATION_REGISTRY.flatMap((group) => group.items);
+const navigation = APP_NAVIGATION_REGISTRY.flatMap(
+  (group) => group.items,
+).concat(APP_SETTINGS_TARGETS);
 const events = [
   { id: 'a', name: 'Straßenrennen 2027' },
   { id: 'b', name: 'Bergpreis 2027' },

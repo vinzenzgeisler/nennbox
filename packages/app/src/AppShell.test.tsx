@@ -29,9 +29,8 @@ describe('AppShell', () => {
     expect(
       container.querySelector('[aria-label="Veranstaltung"]'),
     ).toBeTruthy();
-    expect(
-      container.querySelector('[aria-label="Nennungsablauf"]'),
-    ).toBeTruthy();
+    expect(container.querySelector('[aria-label="Nennungsablauf"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Einrichten"]')).toBeTruthy();
     expect(container.querySelector('[aria-label="Nachrichten"]')?.tagName).toBe(
       'BUTTON',
     );

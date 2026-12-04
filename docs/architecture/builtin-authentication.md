@@ -1,6 +1,6 @@
 # Built-in staff authentication (#248)
 
-[ADR 0006](../adr/0006-builtin-authentication.md) defines the target. This branch
+[ADR 0006](../adr/0006-builtin-authentication.md) defines the target. Main (#254)
 delivers persistence, email proof, delivery, the Community HTTP transport, the
 browser sign-in (German/English), invitation acceptance without an operator step and
 the first-administrator setup. Keycloak is gone from compose, the smoke stack and CI;
