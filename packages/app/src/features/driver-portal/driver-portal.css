@@ -30,7 +30,7 @@
 .driver-portal-intro {
   max-width: var(--registration-content-max);
   margin-inline: auto;
-  padding: var(--space-10) clamp(var(--space-4), 4vw, var(--space-12));
+  padding: var(--space-6) clamp(var(--space-4), 4vw, var(--space-12));
 }
 
 .driver-portal-intro h1 {
@@ -167,12 +167,6 @@
   margin-bottom: var(--space-6);
 }
 
-.driver-portal .nb-banner a {
-  display: inline-block;
-  margin-left: var(--space-2);
-  font: var(--text-label);
-}
-
 @media (width <= 720px) {
   .driver-portal-intro h1 {
     font-size: var(--type-h1-size-mobile);
@@ -222,4 +216,81 @@
   background: var(--surface-panel);
   border: var(--line-group) solid var(--color-line);
   color: var(--color-graphite);
+}
+
+.driver-portal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.driver-portal-nav a,
+.driver-portal-task-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  color: var(--brand-primary);
+  font: var(--text-label);
+}
+
+.driver-portal-nav a {
+  border: var(--line-group) solid var(--color-line);
+  background: var(--surface-panel);
+}
+
+.driver-portal-languages {
+  display: flex;
+  gap: var(--space-2);
+  background: var(--surface-panel);
+}
+
+.driver-portal-task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.driver-portal-task-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-top: var(--line-group) solid var(--color-line);
+  padding-block: var(--space-4);
+}
+
+.driver-portal-task-list p {
+  margin-block: var(--space-1);
+}
+
+.driver-portal-panel .driver-portal-eyebrow {
+  color: var(--brand-primary);
+}
+
+#portal-overview > .driver-portal-panel {
+  margin-bottom: var(--space-5);
+}
+
+.driver-portal-content section {
+  scroll-margin-top: var(--space-5);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.driver-portal .nb-banner a {
+  display: inline-block;
+  margin-left: var(--space-2);
+  font: var(--text-label);
+}
+
+.driver-portal summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: var(--space-3);
+  font: var(--text-label);
+  color: var(--brand-primary);
 }

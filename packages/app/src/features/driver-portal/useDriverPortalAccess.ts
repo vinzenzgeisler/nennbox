@@ -29,6 +29,7 @@ export function useDriverPortalAccess() {
   const [phase, setPhase] = useState<
     'loading' | 'request' | 'sent' | 'ready' | 'invalid' | 'error'
   >('loading');
+  const [erasureEntryId, setErasureEntryId] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [paymentReturn] = useState(() =>
     ['return', 'success'].includes(
@@ -40,9 +41,26 @@ export function useDriverPortalAccess() {
   const inFlight = useRef(false);
   const refresh = useCallback(async () => {
     try {
-      const data = (await json(portalUrl)) as View;
-      setView(data);
-      setPhase('ready');
+      const data = (await json(portalUrl).catch(async (error: unknown) => {
+        if (error instanceof HttpError && error.status === 404) {
+          try {
+            return await json(`${portalUrl}/health-erasure`);
+          } catch {
+            /* Preserve the original session failure. */
+          }
+        }
+        throw error;
+      })) as View;
+      if ('healthErasureOnly' in data && data.healthErasureOnly === true) {
+        const reduced = data as unknown as { entries: { id: string }[] };
+        setView(null);
+        setErasureEntryId(reduced.entries[0]?.id ?? null);
+        setPhase('invalid');
+      } else {
+        setErasureEntryId(null);
+        setView(data);
+        setPhase('ready');
+      }
     } catch (error) {
       setPhase('error');
       throw error;
@@ -116,5 +134,14 @@ export function useDriverPortalAccess() {
     window.addEventListener('hashchange', openLink);
     return () => window.removeEventListener('hashchange', openLink);
   }, [retry]);
-  return { phase, setPhase, view, setView, refresh, retry };
+  return {
+    phase,
+    setPhase,
+    view,
+    setView,
+    refresh,
+    retry,
+    erasureEntryId,
+    setErasureEntryId,
+  };
 }

@@ -19,6 +19,12 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teilnehmerbereich:** Aufgabenorientierte Übersicht mit Starts, Unterlagen, Zahlung,
+  Daten und Veranstalternachrichten. Deutsche und englische Oberfläche, vorhandene
+  Feldrechte und Freigabeanträge sowie Gesundheitslöschung bleiben direkt erreichbar.
+  Nach dem letzten Rückzug funktioniert das reduzierte Löschangebot auch nach
+  Neuladen; die Löschung ist gegen zu viele Anfragen begrenzt. (Refs #250, #267)
+
 - **Selbstbetrieb mit Docker:** Fertige App-/Worker- und Web-Images, PostgreSQL und
   Caddy mit automatischem HTTPS, erzeugten Geheimnissen und persistenten Uploads.
   Der [Docker-Quickstart](docs/self-hosting/quickstart.md) beschreibt Einrichtung,

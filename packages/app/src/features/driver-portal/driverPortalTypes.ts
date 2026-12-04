@@ -6,6 +6,10 @@ import type {
 } from '@nennbox/contracts';
 
 export type Document = {
+  hint?: string | null;
+  fileName?: string | null;
+  uploadedAt?: string | null;
+  validUntil?: string | null;
   key: string;
   name: string;
   required: boolean;

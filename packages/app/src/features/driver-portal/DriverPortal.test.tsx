@@ -328,3 +328,23 @@ describe('participant information', () => {
     expect(container.textContent).not.toContain('Angaben korrigieren');
   });
 });
+
+describe('reduced erasure access after reload', () => {
+  it('loads only the erasure offer, without entry details or payment', async () => {
+    history.replaceState(null, '', '/fahrer');
+    fetchMock
+      .mockResolvedValueOnce(response({}, 404))
+      .mockResolvedValueOnce(
+        response({ healthErasureOnly: true, entries: [{ id: 'one' }] }),
+      );
+    await render();
+    expect(container.textContent).toContain('Gesundheitsdaten löschen');
+    expect(container.textContent).not.toContain('Test Fahrer');
+    expect(container.textContent).not.toContain('Persönlichen Link anfordern');
+    expect(container.querySelector('.driver-portal-nav')).toBeNull();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/public/driver-portal',
+      '/public/driver-portal/health-erasure',
+    ]);
+  });
+});
