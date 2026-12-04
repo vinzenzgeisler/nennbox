@@ -30,8 +30,12 @@ export const portalTranslations = {
     newLinkHint: 'Fordere bitte einen neuen Link an.',
     newLink: 'Neuen Link anfordern',
     sent: 'Bitte prüfe dein Postfach',
-    sentHint:
-      'Falls zu dieser Adresse eine verifizierte Nennung vorliegt, erhältst du jetzt einen Link. Er gilt 30 Minuten und kann einmal verwendet werden.',
+    sentTo:
+      'Wir haben, falls zu dieser Adresse eine verifizierte Nennung vorliegt, einen Link an {email} geschickt. Er gilt 30 Minuten und kann einmal verwendet werden.',
+    sentSpam: 'Nichts angekommen? Sieh im Spam-Ordner nach oder',
+    otherAddress: 'versuche es mit einer anderen Adresse',
+    resend: 'Link erneut schicken',
+    resendIn: 'Erneut schicken in {time}',
     requestTitle: 'Persönlichen Link anfordern',
     requestHint:
       'Gib die E-Mail-Adresse ein, mit der deine Nennung bestätigt wurde. Wir senden dir einen sicheren Link.',
@@ -126,8 +130,12 @@ export const portalTranslations = {
     newLinkHint: 'Please request a new link.',
     newLink: 'Request a new link',
     sent: 'Please check your inbox',
-    sentHint:
-      'If this address has a verified entry, you will receive a link. It is valid for 30 minutes and can be used once.',
+    sentTo:
+      'If a verified entry exists for this address, we sent a link to {email}. It is valid for 30 minutes and can be used once.',
+    sentSpam: 'Nothing arrived? Check your spam folder or',
+    otherAddress: 'try a different address',
+    resend: 'Send link again',
+    resendIn: 'Send again in {time}',
     requestTitle: 'Request your personal link',
     requestHint:
       'Enter the email address used to confirm your entry. We will send you a secure link.',

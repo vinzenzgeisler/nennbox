@@ -140,6 +140,54 @@ describe('DriverPortal access', () => {
   });
 });
 
+describe('link request', () => {
+  it('confirms the address, throttles resending and returns to the form', async () => {
+    vi.useFakeTimers();
+    try {
+      history.replaceState(null, '', '/fahrer');
+      fetchMock
+        .mockResolvedValueOnce(response({ error: 'Link unavailable' }, 404))
+        .mockResolvedValueOnce(response({ error: 'Link unavailable' }, 404))
+        .mockResolvedValue(response({ ok: true }, 202));
+      await render();
+      const input = container.querySelector<HTMLInputElement>(
+        'input[type="email"]',
+      )!;
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          'value',
+        )!.set!;
+        setter.call(input, 'tom@example.test');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await act(async () =>
+        container
+          .querySelector('form')!
+          .dispatchEvent(
+            new Event('submit', { bubbles: true, cancelable: true }),
+          ),
+      );
+      expect(container.textContent).toContain('tom@example.test');
+      const resend = () =>
+        [...container.querySelectorAll('button')].find((node) =>
+          node.textContent?.startsWith('Erneut schicken in')
+            ? true
+            : node.textContent === 'Link erneut schicken',
+        )!;
+      expect(resend().disabled).toBe(true);
+      expect(resend().textContent).toBe('Erneut schicken in 1:00');
+      await act(async () => vi.advanceTimersByTimeAsync(60_000));
+      expect(resend().textContent).toBe('Link erneut schicken');
+      expect(resend().disabled).toBe(false);
+      await click('versuche es mit einer anderen Adresse');
+      expect(container.querySelector('input[type="email"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('payment return', () => {
   it('refreshes a pending ledger after the webhook arrives and stops after settlement', async () => {
     vi.useFakeTimers();

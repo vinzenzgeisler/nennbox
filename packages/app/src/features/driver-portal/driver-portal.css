@@ -294,3 +294,9 @@
   font: var(--text-label);
   color: var(--brand-primary);
 }
+
+.driver-portal-sent {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}

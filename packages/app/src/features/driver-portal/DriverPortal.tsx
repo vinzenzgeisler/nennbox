@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Banner, Button, Dialog, Field, Wordmark } from '@nennbox/ui';
 import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
 import { DriverPortalReady } from './DriverPortalReady.js';
+import { DriverPortalRequestSent } from './DriverPortalRequestSent.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
 import { usePortalChangeActions } from './usePortalChangeActions.js';
@@ -74,8 +75,8 @@ export function DriverPortalContent({
       setWorking(false);
     }
   };
-  const request = async (event: FormEvent) => {
-    event.preventDefault();
+  const request = async (event?: FormEvent) => {
+    event?.preventDefault();
     setWorking(true);
     try {
       await json(`${portalUrl}/request`, 'POST', {
@@ -209,9 +210,13 @@ export function DriverPortalContent({
           </Banner>
         )}
         {phase === 'sent' && (
-          <Banner tone="success" title={t.sent}>
-            {t.sentHint}
-          </Banner>
+          <DriverPortalRequestSent
+            locale={locale}
+            email={email}
+            working={working}
+            resend={() => void request()}
+            otherAddress={() => setPhase('request')}
+          />
         )}
         {phase === 'request' && (
           <section className="driver-portal-panel">
