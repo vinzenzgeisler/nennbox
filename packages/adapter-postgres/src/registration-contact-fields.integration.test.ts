@@ -232,20 +232,28 @@ describe.skipIf(!url)('registration contact and vehicle fields', () => {
       });
       expect(second?.adminDetails?.vehicle).toMatchObject({ model: 'TT 1' });
       // Recorded acceptances, with the exact wording that was accepted.
-      expect(first?.adminDetails?.consents).toEqual([
-        expect.objectContaining({
-          key: 'participation',
-          version: '1',
-          language: 'de',
-          text: text('participation'),
-          required: true,
-        }),
-        expect.objectContaining({
-          key: 'photos',
-          text: text('photos'),
-          required: false,
-        }),
-      ]);
+      expect(first?.adminDetails?.consents).toHaveLength(3);
+      expect(first?.adminDetails?.consents).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            key: 'participation',
+            version: '1',
+            language: 'de',
+            text: text('participation'),
+            required: true,
+          }),
+          expect.objectContaining({
+            key: 'photos',
+            text: text('photos'),
+            required: false,
+          }),
+          expect.objectContaining({
+            key: 'health',
+            text: text('health'),
+            required: false,
+          }),
+        ]),
+      );
       expect(first?.adminDetails?.consents?.[0]?.acceptedAt).toMatch(/^20/);
       // The contact data lives on the registration, not on the organization-wide person.
       const personRows = await db
@@ -383,7 +391,7 @@ describe.skipIf(!url)('registration contact and vehicle fields', () => {
             history: 'Neuaufbau',
           },
         ],
-        accepted: {},
+        accepted: { 'health:1:de': true },
         customAnswers: {},
       };
       await service.saveDraft(

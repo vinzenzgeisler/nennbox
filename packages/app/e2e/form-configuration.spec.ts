@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
@@ -133,6 +134,9 @@ test('form settings → participant requests a change → office accepts with ma
   await page.getByRole('button', { name: 'Nennformular', exact: true }).click();
   await page
     .getByLabel('Modell · Änderung nach Nennung', { exact: true })
+    .selectOption('locked');
+  await page
+    .getByLabel('Modell · Änderung nach Nennung', { exact: true })
     .selectOption('approval');
   await page
     .getByLabel('Telefon · Änderung nach Nennung', { exact: true })
@@ -244,6 +248,20 @@ test('form settings → participant requests a change → office accepts with ma
     .toBe('accepted');
   await guest.reload();
   await expect(guest.getByText('Lancia Delta', { exact: true })).toBeVisible();
+  await detail.getByRole('tab', { name: /^Verlauf/ }).click();
+  await expect(
+    detail.getByText('Änderung übernommen: Modell', { exact: false }),
+  ).toBeVisible();
+  if (process.env.PORTAL_SCREENSHOT_DIR) {
+    mkdirSync(process.env.PORTAL_SCREENSHOT_DIR, { recursive: true });
+    for (const width of [390, 1440]) {
+      await guest.setViewportSize({ width, height: 900 });
+      await guest.screenshot({
+        path: `${process.env.PORTAL_SCREENSHOT_DIR}/changes-${width}.png`,
+        fullPage: true,
+      });
+    }
+  }
   expect(await mailTo(request, address, 'Delta')).toContain('Delta');
   await guestContext.close();
 });
