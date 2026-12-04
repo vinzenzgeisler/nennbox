@@ -9,7 +9,7 @@ export function registerConfirmationRoutes(context: ApiRoutesContext): void {
   app.post(
     '/admin/events/:eventId/registration-groups/:groupId/confirmation',
     async (c) => {
-      const guard = await requireMember(c.req.raw, 'entry:read');
+      const guard = await requireMember(c.req.raw, 'entry:print');
       if (!guard.ok) return c.json({ error: guard.error }, guard.status);
       const context = guard.context;
       const eventId = c.req.param('eventId');

@@ -246,6 +246,7 @@ function AdminEntriesView({
           workflowError={workflowError}
           onRetryWorkflow={retryWorkflow}
           onRetry={retryEntries}
+          printFilters={applied}
           draft={draft}
           setDraft={setDraft}
           changeSort={changeSort}

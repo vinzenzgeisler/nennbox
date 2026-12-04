@@ -75,9 +75,10 @@ export function useEntryDetailNavigation({
           'verificationStatus',
           'paymentStatus',
           'missingDocuments',
+          'waiverReceived',
           'search',
         ] as const) {
-          const value = applied[key].trim();
+          const value = applied[key]?.trim();
           if (value) params.set(key, value);
         }
         const response = await request(`/admin/entries?${params}`, {

@@ -22,7 +22,8 @@ export default defineConfig({
     },
   },
   test: {
-    maxWorkers: 4,
+    // Local worktrees share an 8 GB host; CI runners retain parallel execution.
+    maxWorkers: process.env.CI ? 4 : 1,
     exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],
   },
 });

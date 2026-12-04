@@ -1,3 +1,4 @@
+import { registerPrintStorageRoutes } from './routes/print-documents.js';
 import type { ObjectStorageProvider } from '@nennbox/core';
 import {
   registerConfirmationRoutes,
@@ -27,6 +28,7 @@ export function registerStorageRoutes(
   registration: PublicRegistrationRouteDeps | undefined,
 ): void {
   registerConfirmationRoutes(context);
+  if (context.deps.canonicalOrigin) registerPrintStorageRoutes(context);
   registerExportStorageRoutes(context, storage);
   registerEntryDocumentFileRoutes(context, storage);
   registerMessageAttachmentRoutes(context, storage);

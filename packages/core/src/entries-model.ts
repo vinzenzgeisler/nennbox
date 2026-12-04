@@ -73,6 +73,7 @@ export interface Entry {
   adminDetails?: AdminEntryDetails;
   statusProjection?: EntryStatusProjection;
   orgaCode: string;
+  waiverReceived?: boolean;
   documentProjection?: import('./documents.js').EntryDocumentProjection;
 }
 
@@ -211,6 +212,8 @@ export interface EntryListQuery {
     | 'outstanding';
   /** Only entries lacking a document the event requires. */
   readonly missingDocuments?: true;
+  readonly waiverReceived?: boolean;
+  readonly entryId?: string;
   readonly search?: string;
   // prettier-ignore
   readonly sort: 'createdAt' | 'requestedStartNumber' | 'acceptanceStatus' | 'verificationStatus';

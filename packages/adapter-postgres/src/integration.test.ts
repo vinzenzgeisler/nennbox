@@ -1708,6 +1708,7 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
           'vehicleId',
           'verificationStatus',
           'acceptanceStatus',
+          'waiverReceived',
           'requestedStartNumber',
           'assignedStartNumber',
           'startNumberStatus',

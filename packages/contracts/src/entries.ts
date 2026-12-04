@@ -20,6 +20,7 @@ export const EntryResponse = z
     registrationGroupId: z.string().uuid(),
     driverPersonId: z.string().uuid(),
     vehicleId: z.string().uuid(),
+    waiverReceived: z.boolean().optional(),
     verificationStatus: z.enum(['unverified', 'verified']),
     acceptanceStatus: z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/),
     requestedStartNumber: z.string().nullable(),

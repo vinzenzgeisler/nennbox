@@ -53,6 +53,7 @@ export * from './schema/modules.js';
 export { createModuleActivationRepository } from './module-activation.js';
 
 export { createArtifactJobRepository } from './artifact-jobs.js';
+export { createArtifactCleanupRepository } from './artifact-cleanup.js';
 export { artifactJobs, artifactJobAudit } from './artifact-job-schema.js';
 
 export type { Database } from './database.js';
@@ -118,6 +119,8 @@ export { createTeamRepository } from './team.js';
 
 export { deriveTeamInvitationToken } from './team-token.js';
 
+export { createPrintDocumentRepository } from './print-documents.js';
+export * from './schema/print-documents.js';
 export {
   createParticipantNotificationSettingsRepository,
   loadParticipantNotificationTemplate,

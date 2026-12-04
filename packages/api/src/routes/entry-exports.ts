@@ -66,6 +66,8 @@ export function registerEntryExportRoutes(context: ApiRoutesContext): void {
       return c.json({ error: 'Not found' }, 404);
     const job = await deps.artifactJobs.getById(context, id);
     if (!job) return c.json({ error: 'Not found' }, 404);
+    if (job.kind !== 'entries_csv' && !context.permissions.has('entry:print'))
+      return c.json({ error: 'Forbidden' }, 403);
     const now = Date.now();
     const status =
       job.status === 'ready' &&
@@ -95,6 +97,8 @@ export function registerEntryExportRoutes(context: ApiRoutesContext): void {
       return c.json({ error: 'Not found' }, 404);
     const job = await deps.artifactJobs.getById(context, id);
     if (!job) return c.json({ error: 'Not found' }, 404);
+    if (job.kind !== 'entries_csv' && !context.permissions.has('entry:print'))
+      return c.json({ error: 'Forbidden' }, 403);
     if (
       job.status === 'ready' &&
       job.expiresAt &&
@@ -205,6 +209,8 @@ export function registerExportStorageRoutes(
       return c.json({ error: 'Not found' }, 404);
     const job = await deps.artifactJobs.getById(context, id);
     if (!job) return c.json({ error: 'Not found' }, 404);
+    if (job.kind !== 'entries_csv' && !context.permissions.has('entry:print'))
+      return c.json({ error: 'Forbidden' }, 403);
     c.header('Cache-Control', 'private, no-store');
     if (
       job.status === 'ready' &&
@@ -232,7 +238,7 @@ export function registerExportStorageRoutes(
     c.header('Content-Type', job.contentType);
     c.header(
       'Content-Disposition',
-      `attachment; filename="${job.kind === 'entries_csv' ? `entries-${job.eventId}.csv` : `entry-confirmation-${job.id}.pdf`}"`,
+      `attachment; filename="${job.kind === 'entries_csv' ? `entries-${job.eventId}.csv` : `${job.kind}-${job.id}.pdf`}"`,
     );
     return c.body(new Blob([Buffer.from(stored.body)]));
   });
