@@ -41,6 +41,8 @@ export interface EntryWorkflowStatus {
   readonly category: EntryWorkflowCategory;
   /** Fixed NENNBOX semantic; optional only for old persisted workflow revisions. */
   readonly meaning?: EntryStatusMeaning;
+  /** Participant mail template selected when entering this status. */
+  readonly notificationTemplate?: 'accepted' | 'rejected';
 }
 
 export interface EntryWorkflowTransition {
@@ -90,7 +92,15 @@ export interface EntryWorkflowRepository {
     workflow: EntryWorkflow,
     actor: string,
     reason: string,
+    options?: EntryWorkflowSaveOptions,
   ): Promise<EntryWorkflowRevision | null>;
+  previewEvent?(
+    ctx: RequestContext,
+    eventId: string,
+    workflow: EntryWorkflow,
+    expectedRevisionId: string,
+    statusMapping?: Readonly<Record<string, string>>,
+  ): Promise<EntryWorkflowMigrationPreview | null>;
 }
 
 export interface EntryStatusDimensionRepository {
@@ -154,7 +164,7 @@ export const defaultEntryWorkflow: EntryWorkflow = Object.freeze<EntryWorkflow>(
       },
       {
         key: 'accepted',
-        labels: { de: 'Angenommen', en: 'Accepted' },
+        labels: { de: 'Zugelassen', en: 'Accepted' },
         color: '#15803d',
         category: 'accepted',
         meaning: 'done',
@@ -224,4 +234,35 @@ export function normalizeEntryWorkflow(workflow: EntryWorkflow): EntryWorkflow {
       };
     }),
   };
+}
+
+export interface EntryWorkflowSaveOptions {
+  readonly expectedRevisionId?: string | undefined;
+  readonly migration?:
+    | {
+        readonly statusMapping: Readonly<Record<string, string>>;
+        readonly expectedAffectedEntries: number;
+        readonly expectedFingerprint: string;
+      }
+    | undefined;
+}
+export interface EntryWorkflowMigrationStatus {
+  readonly revisionId: string;
+  readonly statusId: string;
+  readonly category: EntryWorkflowCategory;
+  readonly count: number;
+  readonly targetStatusId: string;
+}
+export interface EntryWorkflowMigrationPreview {
+  readonly expectedRevisionId: string;
+  readonly affectedEntries: number;
+  readonly fingerprint: string;
+  readonly statuses: readonly EntryWorkflowMigrationStatus[];
+  readonly errors: readonly string[];
+}
+export class EntryWorkflowConflictError extends Error {
+  constructor(readonly details: readonly string[]) {
+    super('Workflow conflict');
+    this.name = 'EntryWorkflowConflictError';
+  }
 }

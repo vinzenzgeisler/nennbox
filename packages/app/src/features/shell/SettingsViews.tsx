@@ -1,0 +1,70 @@
+import { AppButton } from '@nennbox/ui';
+import type { ReactNode } from 'react';
+import { AccountSettings } from '../team/AccountSettings.js';
+import { AdminModules } from '../modules/AdminModules.js';
+import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
+import { EventDocumentSettings } from '../event-documents/EventDocumentSettings.js';
+import { EventSetup } from '../event-setup/EventSetup.js';
+
+type Props = {
+  view: 'setup' | 'workflow' | 'modules' | 'account';
+  navigate: (id: string) => void;
+  eventId: string;
+  canManageModules: boolean;
+  onNewEvent: () => void;
+  onCreated: React.ComponentProps<typeof EventSetup>['onCreated'];
+  onDocumentsSaved: () => void;
+};
+
+/** Editors reachable only through settings keep one visible way back to the settings hub. */
+function Subpage({
+  onBack,
+  children,
+}: {
+  onBack: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="nb-app-stack">
+      <AppButton onClick={onBack}>Alle Einstellungen</AppButton>
+      {children}
+    </div>
+  );
+}
+
+export function SettingsViews(props: Props) {
+  const { view, navigate, eventId } = props;
+  const back = () => navigate('account');
+  if (view === 'setup' || view === 'workflow')
+    return (
+      <Subpage onBack={back}>
+        <EventSetup
+          key={view}
+          initialView={view === 'workflow' ? 'workflow' : 'event'}
+          eventId={eventId}
+          onNewEvent={props.onNewEvent}
+          onCreated={props.onCreated}
+        />
+      </Subpage>
+    );
+  if (view === 'modules')
+    return props.canManageModules ? (
+      <Subpage onBack={back}>
+        <AdminModules />
+      </Subpage>
+    ) : null;
+  return (
+    <AccountSettings
+      key={eventId}
+      eventId={eventId}
+      onNavigate={navigate}
+      canManageModules={props.canManageModules}
+    >
+      <EventDocumentSettings
+        eventId={eventId}
+        onSaved={props.onDocumentsSaved}
+      />
+      <RegistrationFormSettings eventId={eventId} />
+    </AccountSettings>
+  );
+}

@@ -371,7 +371,7 @@ describe('entry domain rules', () => {
       workflowRevisionId: 'revision-7',
       notification: {
         statusKey: 'accepted',
-        statusLabelDe: 'Angenommen',
+        statusLabelDe: 'Zugelassen',
         statusLabelEn: 'Accepted',
       },
     });

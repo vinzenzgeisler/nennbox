@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import './workflow-editor.css';
 import {
   AppButton,
   AppEmptyState,
@@ -10,6 +11,8 @@ import {
 } from '@nennbox/ui';
 import { WorkflowStatusesEditor } from './WorkflowStatusesEditor.js';
 import { WorkflowTransitionsEditor } from './WorkflowTransitionsEditor.js';
+import { WorkflowTemplates } from './WorkflowTemplates.js';
+import { WorkflowTrial } from './WorkflowTrial.js';
 import type { WorkflowEditorProps } from './WorkflowEditorProps.js';
 
 export function WorkflowEditor({
@@ -61,6 +64,12 @@ export function WorkflowEditor({
         {revision?.version ?? 'nicht verfügbar'}
       </AppValueRow>
 
+      <p>
+        Beginne mit einer Vorlage, passe Status und erlaubte Statusänderungen an
+        und spiele den Ablauf mit einer Probenennung durch. Erst nach der
+        Prüfung und Bestätigung wird dein Entwurf aktiv.
+      </p>
+      <WorkflowTemplates onSelect={updateWorkflow} />
       <WorkflowStatusesEditor
         workflow={workflow}
         updateStatus={updateStatus}
@@ -71,6 +80,8 @@ export function WorkflowEditor({
         updateTransition={updateTransition}
         updateWorkflow={updateWorkflow}
       />
+
+      <WorkflowTrial key={JSON.stringify(workflow)} workflow={workflow} />
 
       <AppSection title="Ablauf aktivieren">
         <AppTextInput

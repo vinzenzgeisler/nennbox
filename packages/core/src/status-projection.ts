@@ -167,6 +167,11 @@ export function validateEntryWorkflow(workflow: EntryWorkflow): string[] {
       !entryStatusMeanings.includes(status.meaning)
     )
       errors.push(`Invalid meaning: ${status.key}`);
+    if (
+      status.notificationTemplate !== undefined &&
+      !['accepted', 'rejected'].includes(status.notificationTemplate)
+    )
+      errors.push(`Invalid notification template: ${status.key}`);
     if (!/^#[0-9a-f]{6}$/i.test(status.color))
       errors.push(`Invalid color: ${status.key}`);
     if (!status.labels.de.trim() || !status.labels.en.trim())

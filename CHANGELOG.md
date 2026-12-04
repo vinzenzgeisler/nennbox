@@ -19,6 +19,10 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Ablauf-Designer:** Geführte Schritte, gültige Vorlagen, Status-Mailvorlagen und
+  gruppierte Navigation („Exporte“ heißt jetzt „Dokumente“); Aktivierungen zeigen die Auswirkungen auf bestehende
+  Nennungen und protokollieren die atomare Umstellung (#262).
+
 - **Online-Zahlung:** Teilnehmende zahlen im Nennformular und im Fahrerportal direkt
   in eingebettetem Stripe Checkout, ohne Weiterleitung. Lastschrift (auch SEPA) ist
   ausgeschlossen; die Zahlungsarten lassen sich auf Karte, PayPal und Klarna
@@ -93,6 +97,11 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   ([#258](https://github.com/vinzenzgeisler/nennbox/pull/258))
 
 ### Fixed
+
+- **Ablauf:** Verbindliche Revisions- und Vorschauprüfung verhindert veraltete
+  Aktivierungen, auch bei gleicher Nennungsanzahl. Unveränderte historische
+  Standardabläufe werden revisionssicher von „Angenommen“ auf „Zugelassen“
+  aktualisiert; eigene Abläufe bleiben erhalten (#262).
 
 - **Nennungsliste:** Die Auswahl-Checkbox klebt nicht mehr am Vorschaubild, die
   Sammelleiste ist wieder lesbar (dunkel statt weiß auf weiß), das Suchfeld zeigt

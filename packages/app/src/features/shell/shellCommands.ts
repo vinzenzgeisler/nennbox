@@ -55,7 +55,7 @@ const SETTING_COMMANDS: Array<{
 ];
 
 /** Areas of the main navigation that are places, not settings. */
-const JUMP_TARGETS = ['overview', 'entries', 'messages', 'exports'];
+const JUMP_TARGETS = ['overview', 'entries', 'payments', 'messages', 'exports'];
 
 export function shellCommands({
   navigation,

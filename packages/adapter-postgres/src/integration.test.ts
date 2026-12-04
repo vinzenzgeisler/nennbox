@@ -264,11 +264,14 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
           capabilities: new Set(),
           correlationId: suffix,
         });
-      const workflowRevision = await createEntryWorkflowRepository(
-        db,
-      ).getOrganization(ctx(orgId));
-      if (!workflowRevision)
-        throw new Error('Organization workflow was not initialized');
+      // Transitions must carry the revision the entry is actually pinned to.
+      const pinnedRevision = async (entryId: string) =>
+        (
+          await pool.query(
+            'SELECT workflow_revision_id AS id FROM entry WHERE id=$1',
+            [entryId],
+          )
+        ).rows[0]?.id as string | undefined;
       await createEntryRepository(db).transition(
         ctx(orgId),
         entryA!.id,
@@ -277,7 +280,10 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         'accepted',
         'admin',
         'Reviewed',
-        { statusCategory: 'accepted', workflowRevisionId: workflowRevision.id },
+        {
+          statusCategory: 'accepted',
+          workflowRevisionId: (await pinnedRevision(entryA!.id))!,
+        },
       );
       const [invoice] = await db
         .insert(invoices)
@@ -857,6 +863,19 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         customEventWorkflow,
         'test-admin',
         'event override',
+        {
+          expectedRevisionId: effective!.id,
+          migration: {
+            statusMapping: {},
+            expectedAffectedEntries: 0,
+            expectedFingerprint: (await repository.previewEvent!(
+              context(org!.id),
+              event!.id,
+              customEventWorkflow,
+              effective!.id,
+            ))!.fingerprint,
+          },
+        },
       );
       expect(override?.version).toBe(2);
       const siblingWorkflow = await repository.getEffective(
@@ -1922,6 +1941,24 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         customWorkflow,
         'admin',
         'Enable documents status',
+        {
+          expectedRevisionId: beforeWorkflow!.id,
+          migration: {
+            statusMapping: {},
+            expectedAffectedEntries: (await workflows.previewEvent!(
+              ctxA,
+              eventA!.id,
+              customWorkflow,
+              beforeWorkflow!.id,
+            ))!.affectedEntries,
+            expectedFingerprint: (await workflows.previewEvent!(
+              ctxA,
+              eventA!.id,
+              customWorkflow,
+              beforeWorkflow!.id,
+            ))!.fingerprint,
+          },
+        },
       );
       const [entryAfterChange] = await attempted(
         personA!.id,
@@ -1937,25 +1974,27 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
       );
       expect(entryAfterChange?.acceptanceStatus).toBe('pending');
       expect(newPinned?.id).toBe(activeRevision?.id);
-      expect(oldPinned?.id).toBe(beforeWorkflow!.id);
+      expect(oldPinned?.id).toBe(activeRevision?.id);
       expect(newPinned?.id).not.toBe(beforeWorkflow!.id);
-      expect(oldPinned?.workflow.statuses.map(({ key }) => key)).not.toContain(
+      expect(oldPinned?.workflow.statuses.map(({ key }) => key)).toContain(
         'documents_missing',
       );
       expect(newPinned?.workflow.statuses.map(({ key }) => key)).toContain(
         'documents_missing',
       );
-      await expect(
-        transitionEntry(
+      // A request planned against the old pin cannot write after activation repins it.
+      expect(
+        await createEntryRepository(db).transition(
           ctxA,
           entryA!.id,
           'acceptance',
+          'pending',
           'documents_missing',
           'admin',
-          'missing',
-          { entries: createEntryRepository(db), workflows },
+          'stale pre-migration request',
+          { statusCategory: 'pending', workflowRevisionId: beforeWorkflow!.id },
         ),
-      ).rejects.toThrow();
+      ).toBeNull();
       await expect(
         transitionEntry(
           ctxA,

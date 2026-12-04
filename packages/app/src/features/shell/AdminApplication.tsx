@@ -1,5 +1,4 @@
 import { useEventOnboarding } from './useEventOnboarding.js';
-import { AccountSettings } from '../team/AccountSettings.js';
 import { SessionPermissions } from './SessionPermissions.js';
 import {
   pushEntryEvent,
@@ -11,12 +10,12 @@ import {
 import { usePreviewStatusChange } from './usePreviewStatusChange.js';
 import { EntryStatusToast } from '../entries/EntryStatusToast.js';
 import { useWorkspacePreview } from '@nennbox/ui';
+import { SettingsViews } from './SettingsViews.js';
 import { useCallback, useRef, useState } from 'react';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { fetchAdminEntry } from './fetchAdminEntry.js';
 import type { WorkflowView } from '../entries/AdminEntriesModel.js';
 import { AdminEntries } from '../entries/AdminEntries.js';
-import { AdminModules } from '../modules/AdminModules.js';
 import { AppShell } from './AppShell.js';
 import { AdminOverview } from '../overview/AdminOverview.js';
 import { AdminExports } from '../exports/AdminExports.js';
@@ -24,9 +23,6 @@ import type { EntryFilters } from '../overview/overviewModel.js';
 import { AdminMessages } from '../messages/AdminMessages.js';
 import type { MessageSeed } from '../messages/messageSeed.js';
 import { EntryPreview } from './EntryPreview.js';
-import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
-import { EventDocumentSettings } from '../event-documents/EventDocumentSettings.js';
-import { EventSetup } from '../event-setup/EventSetup.js';
 import { useLoadShellEvents } from './useLoadShellEvents.js';
 import { useAdminIdentity } from './useAdminIdentity.js';
 
@@ -194,10 +190,19 @@ export function AdminApplication() {
         identity={identity}
         onClosePreview={closePreview}
       >
-        {(view) =>
+        {(view, navigate) =>
           view === 'overview' ? (
             <AdminOverview
               eventId={selectedEvent}
+              unpublished={
+                events.find((event) => event.id === selectedEvent)?.status ===
+                'draft'
+              }
+              onOpenSettings={
+                identity?.permissions?.includes('role:admin')
+                  ? () => navigate('account')
+                  : undefined
+              }
               onTotalChange={setEntryCount}
               onOpenEntry={async (id) => {
                 const requestedEvent = activeEvent.current;
@@ -221,10 +226,15 @@ export function AdminApplication() {
             />
           ) : view === 'exports' ? (
             <AdminExports eventId={selectedEvent} />
-          ) : view === 'entries' ? (
+          ) : view === 'entries' || view === 'payments' ? (
             <AdminEntries
+              key={view}
               filterRevision={entriesTarget.revision}
-              initialFilters={entriesTarget.filters}
+              initialFilters={
+                view === 'payments'
+                  ? { ...entriesTarget.filters, paymentStatus: 'outstanding' }
+                  : entriesTarget.filters
+              }
               onFiltersConsumed={() =>
                 setEntriesTarget((current) => ({ ...current, filters: {} }))
               }
@@ -265,28 +275,23 @@ export function AdminApplication() {
               eventId={selectedEvent}
               seed={messageSeed ?? undefined}
             />
-          ) : view === 'setup' || view === 'workflow' ? (
-            <EventSetup
-              key={view}
-              initialView={view === 'workflow' ? 'workflow' : 'event'}
+          ) : view === 'setup' ||
+            view === 'workflow' ||
+            view === 'modules' ||
+            view === 'account' ? (
+            <SettingsViews
+              view={view}
+              navigate={navigate}
               eventId={selectedEvent}
+              canManageModules={identity?.canManageModules ?? false}
               onNewEvent={onboarding.start}
               onCreated={onboarding.eventCreated}
+              onDocumentsSaved={() => {
+                // Configuration changes invalidate the selected entry's document projection too.
+                setSelectedEntry(null);
+                entriesChanged();
+              }}
             />
-          ) : view === 'modules' && identity?.canManageModules ? (
-            <AdminModules />
-          ) : view === 'account' ? (
-            <AccountSettings>
-              <EventDocumentSettings
-                eventId={selectedEvent}
-                onSaved={() => {
-                  // Configuration changes invalidate the selected entry's document projection too.
-                  setSelectedEntry(null);
-                  entriesChanged();
-                }}
-              />
-              <RegistrationFormSettings eventId={selectedEvent} />
-            </AccountSettings>
           ) : null
         }
       </AppShell>

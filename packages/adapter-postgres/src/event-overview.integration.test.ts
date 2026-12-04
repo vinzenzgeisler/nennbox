@@ -9,7 +9,6 @@ import {
 import { createDatabase, migrate } from './database-service.js';
 import { createOverviewRepository } from './event-overview.js';
 import { createEntryRepository } from './entry-repository.js';
-import { createEntryWorkflowRepository } from './entry-workflow.js';
 import { organizations, events, eventClasses } from './schema/organization.js';
 import {
   people,
@@ -131,13 +130,14 @@ describe.skipIf(!url)('PostgreSQL event overview', () => {
             : status,
         ),
       };
-      const revision = await createEntryWorkflowRepository(db).setEvent(
-        ctx,
-        event!.id,
-        workflow,
-        'overview-test',
-        'Test workflow category projection',
-      );
+      // Projection fixture deliberately changes the system pending category;
+      // this is not a valid admin activation or a category-preserving migration.
+      const revision = (
+        await pool.query(
+          "INSERT INTO entry_workflow_revision(organization_id,event_id,version,workflow,actor,reason) VALUES($1,$2,2,$3,'overview-test','Projection fixture') RETURNING id",
+          [ctx.organizationId, event!.id, JSON.stringify(workflow)],
+        )
+      ).rows[0] as { id: string };
       if (!revision) throw new Error('Event workflow was not initialized');
       await db
         .update(entries)

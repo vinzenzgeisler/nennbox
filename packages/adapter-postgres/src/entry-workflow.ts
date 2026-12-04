@@ -1,3 +1,7 @@
+import {
+  saveEventWorkflow,
+  previewWorkflowMigration,
+} from './workflow-migration.js';
 import type { Database } from './database.js';
 
 import { organizationId, normalizeEntryWorkflow } from '@nennbox/core';
@@ -69,29 +73,26 @@ export function createEntryWorkflowRepository(
         );
         return map(revision);
       }),
-    setEvent: async (ctx, eventId, workflow, actor, reason) =>
-      db.transaction(async (tx) => {
-        const current = await tx.execute(
-          sql`SELECT r.id, r.organization_id, r.event_id, r.version, r.workflow FROM entry_workflow_current c JOIN entry_workflow_revision r ON r.organization_id=c.organization_id AND r.id=c.workflow_revision_id JOIN event e ON e.organization_id=c.organization_id AND e.id=c.event_id WHERE c.organization_id=${ctx.organizationId} AND c.event_id=${eventId} FOR UPDATE OF c`,
-        );
-        const old = (
-          current as unknown as { rows: Parameters<typeof map>[0][] }
-        ).rows[0];
-        if (!old) return null;
-        const inserted = await tx.execute(
-          sql`INSERT INTO entry_workflow_revision (organization_id,event_id,version,workflow,actor,reason) VALUES (${ctx.organizationId},${eventId},${old.version + 1},${JSON.stringify(workflow)}::jsonb,${actor},${reason}) RETURNING id, organization_id, event_id, version, workflow`,
-        );
-        const revision = (
-          inserted as unknown as { rows: Parameters<typeof map>[0][] }
-        ).rows[0];
-        if (!revision) throw new Error('Workflow revision insert failed');
-        await tx.execute(
-          sql`UPDATE entry_workflow_current SET workflow_revision_id=${revision.id} WHERE organization_id=${ctx.organizationId} AND event_id=${eventId}`,
-        );
-        await tx.execute(
-          sql`INSERT INTO entry_workflow_audit (organization_id,event_id,workflow_revision_id,actor,reason) VALUES (${ctx.organizationId},${eventId},${revision.id},${actor},${reason})`,
-        );
-        return map(revision);
-      }),
+    setEvent: async (ctx, eventId, workflow, actor, reason, options) => {
+      const revision = await saveEventWorkflow(
+        db,
+        ctx,
+        eventId,
+        workflow,
+        actor,
+        reason,
+        options,
+      );
+      return revision ? map(revision) : null;
+    },
+    previewEvent: (ctx, eventId, workflow, expectedRevisionId, mapping) =>
+      previewWorkflowMigration(
+        db,
+        ctx,
+        eventId,
+        workflow,
+        expectedRevisionId,
+        mapping,
+      ),
   };
 }

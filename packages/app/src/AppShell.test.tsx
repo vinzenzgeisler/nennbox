@@ -22,15 +22,20 @@ describe('AppShell', () => {
       ),
     );
     expect(APP_NAVIGATION_REGISTRY.map((group) => group.label)).toEqual([
-      'Veranstaltung',
-      'Kommunikation',
-      'Konto',
+      'Tägliche Arbeit',
+      'Einstellungen',
     ]);
     expect(
-      container.querySelector('[aria-label="Veranstaltung"]'),
+      container.querySelector('[aria-label="Tägliche Arbeit"]'),
     ).toBeTruthy();
     expect(container.querySelector('[aria-label="Nennungsablauf"]')).toBeNull();
-    expect(container.querySelector('[aria-label="Einrichten"]')).toBeTruthy();
+    expect(container.querySelector('[aria-label="Einrichten"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Dokumente"]')).toBeTruthy();
+    expect(container.querySelector('[aria-label="Exporte"]')).toBeNull();
+    expect(
+      container.querySelector('[aria-label="Veranstaltungsmodus"]'),
+    ).toBeNull();
+    expect(container.querySelector('[aria-label="Zahlungen"]')).toBeTruthy();
     expect(container.querySelector('[aria-label="Nachrichten"]')?.tagName).toBe(
       'BUTTON',
     );
@@ -181,7 +186,7 @@ describe('AppShell', () => {
     await act(async () => option.click());
     expect(container.textContent).toContain('View workflow');
     const heading = container.querySelector('h1');
-    expect(heading?.textContent).toBe('Nennungsablauf');
+    expect(heading?.textContent).toBe('Einstellungen');
     expect(heading?.getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(heading);
     await act(async () => root.unmount());

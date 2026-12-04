@@ -1,3 +1,7 @@
+import {
+  registerWorkflowMigrationRoutes,
+  workflowSaveOptionsSchema,
+} from './workflow-migration.js';
 import type { ApiRoutesContext } from './context.js';
 import { registerRegistrationRateLimitRoutes } from './registration-rate-limits.js';
 import { createHash } from 'node:crypto';
@@ -8,6 +12,7 @@ import {
   normalizeEntryWorkflow,
   validateEntryStatusDimensionConfig,
   EntryStatusInUseError,
+  EntryWorkflowConflictError,
 } from '@nennbox/core';
 import { EntryStatusDimensionConfigSchema } from '@nennbox/contracts';
 
@@ -25,6 +30,7 @@ const consentTerm = z
 export function registerWorkflowRoutes(context: ApiRoutesContext): void {
   const { app, deps, requireMember } = context;
   registerRegistrationRateLimitRoutes(context);
+  registerWorkflowMigrationRoutes(context);
 
   app.get('/admin/events/:eventId/consents', async (c) => {
     const guard = await requireMember(c.req.raw, 'event:read');
@@ -146,6 +152,8 @@ export function registerWorkflowRoutes(context: ApiRoutesContext): void {
     const body = (await c.req.json().catch(() => null)) as {
       workflow?: unknown;
       reason?: unknown;
+      expectedRevisionId?: unknown;
+      migration?: unknown;
     } | null;
     if (
       !body ||
@@ -179,16 +187,26 @@ export function registerWorkflowRoutes(context: ApiRoutesContext): void {
     const actor = context.subject
       ? `${context.subject.issuer}|${context.subject.subject}`
       : 'unknown';
-    const revision = await deps.entryWorkflows.setEvent(
-      context,
-      c.req.param('eventId'),
-      normalizeEntryWorkflow(
-        candidate as import('@nennbox/core').EntryWorkflow,
-      ),
-      actor,
-      body.reason,
-    );
-    return revision ? c.json(revision) : c.json({ error: 'Not found' }, 404);
+    const options = workflowSaveOptionsSchema.safeParse(body);
+    if (!options.success)
+      return c.json({ error: 'Invalid migration options' }, 400);
+    try {
+      const revision = await deps.entryWorkflows.setEvent(
+        context,
+        c.req.param('eventId'),
+        normalizeEntryWorkflow(
+          candidate as import('@nennbox/core').EntryWorkflow,
+        ),
+        actor,
+        body.reason,
+        options.data,
+      );
+      return revision ? c.json(revision) : c.json({ error: 'Not found' }, 404);
+    } catch (error) {
+      if (error instanceof EntryWorkflowConflictError)
+        return c.json({ error: error.message, details: error.details }, 409);
+      throw error;
+    }
   });
   app.get('/admin/events/:eventId/status-dimensions', async (c) => {
     const guard = await requireMember(c.req.raw, 'event:read');

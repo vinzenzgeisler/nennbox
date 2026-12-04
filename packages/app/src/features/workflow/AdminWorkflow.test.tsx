@@ -120,13 +120,48 @@ it('keeps transition references fixed through duplicate and empty key edits, and
   }
   input('Begründung für die Aktivierung', 'Rename a display key');
   vi.mocked(adminFetch).mockResolvedValueOnce(
-    new Response(JSON.stringify(revision)),
+    new Response(
+      JSON.stringify({
+        expectedRevisionId: revision.id,
+        affectedEntries: 3,
+        fingerprint: 'a'.repeat(64),
+        statuses: [],
+        errors: [],
+      }),
+    ),
   );
   await act(async () =>
     [...host.querySelectorAll('button')]
       .find((button) => button.textContent === 'Ablauf prüfen und aktivieren')!
       .click(),
   );
+  expect(vi.mocked(adminFetch).mock.calls[1]![0]).toContain('/preview');
+  expect(vi.mocked(adminFetch).mock.calls[1]![1]!.method).toBe('POST');
+  expect(
+    vi.mocked(adminFetch).mock.calls.some(([, init]) => init?.method === 'PUT'),
+  ).toBe(false);
+  vi.mocked(adminFetch).mockResolvedValueOnce(
+    new Response(JSON.stringify(revision)),
+  );
+  await act(async () =>
+    [...host.querySelectorAll('button')]
+      .find(
+        (button) =>
+          button.textContent === 'Umstellung bestätigen und aktivieren',
+      )!
+      .click(),
+  );
+  const activation = JSON.parse(
+    vi.mocked(adminFetch).mock.calls[2]![1]!.body as string,
+  );
+  expect(activation).toMatchObject({
+    expectedRevisionId: revision.id,
+    migration: {
+      statusMapping: {},
+      expectedAffectedEntries: 3,
+      expectedFingerprint: 'a'.repeat(64),
+    },
+  });
   const body = JSON.parse(
     vi.mocked(adminFetch).mock.calls[1]![1]!.body as string,
   );

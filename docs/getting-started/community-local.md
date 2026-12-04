@@ -51,7 +51,7 @@ Teilnahmebedingungen oder personenbezogenen Daten.
 | Zahlung manuell erfassen, Rückzahlung per Überweisung | Nennungsdetail, **Zahlung erfassen** (Admin, Kasse) |
 | Online-Zahlung (eingebetteter Stripe Checkout) | Nach [Stripe-Einrichtung](../self-hosting/stripe-payments.md), sonst aus |
 | Status-Mails an Teilnehmende | Automatisch; Vorlagen unter **Einstellungen** (Mailpit lokal) |
-| CSV-Export | Admin-App, Bereich Exporte; deutsche Spalten, Excel-tauglich |
+| CSV-Export | Admin-App, Bereich Dokumente; deutsche Spalten, Excel-tauglich |
 | Dokumente der Nennung hochladen, prüfen, ablehnen | Teilnehmerformular, Fahrerportal und Nennungsdetail |
 | Team einladen, Rollen vergeben | **Einstellungen › Team** |
 

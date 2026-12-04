@@ -150,6 +150,9 @@ test('Admin configures document activation persistently', async ({ page }) => {
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
     .click();
+  await page
+    .getByRole('link', { name: 'Nennung und Unterlagen', exact: true })
+    .click();
   const settings = page.getByRole('region', {
     name: 'Nennungsunterlagen',
   });
@@ -177,6 +180,9 @@ test('Admin configures document activation persistently', async ({ page }) => {
     .selectOption({ label: 'Historischer Bergpreis 2027' });
   await page
     .getByRole('button', { name: 'Einstellungen', exact: true })
+    .click();
+  await page
+    .getByRole('link', { name: 'Nennung und Unterlagen', exact: true })
     .click();
   await expect(settings).toBeVisible();
   await expect(

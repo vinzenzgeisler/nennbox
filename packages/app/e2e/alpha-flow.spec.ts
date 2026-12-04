@@ -466,7 +466,7 @@ test('Community registration and admin lifecycle with API setup', async ({
   await expect(
     page.getByRole('row').filter({ hasText: participantName }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Exporte' }).click();
+  await page.getByRole('button', { name: 'Dokumente', exact: true }).click();
   await page
     .getByRole('combobox', { name: 'E-Mail-Prüfung' })
     .selectOption('unverified');
@@ -516,7 +516,7 @@ test('Community registration and admin lifecycle with API setup', async ({
     .first();
   await expect(nextActionButton).toBeVisible();
   await nextActionButton.click();
-  await expect(preview).toContainText('Angenommen');
+  await expect(preview).toContainText('Zugelassen');
   await preview.getByRole('button', { name: 'Nennung öffnen' }).click();
   const entryDetail = page.locator('.nb-entry-page');
   const detailTabs = entryDetail.getByRole('tablist', {
@@ -572,7 +572,7 @@ test('Community registration and admin lifecycle with API setup', async ({
   await expect(page.getByRole('region', { name: 'Verlauf' })).toContainText(
     /zugelassen|angenommen/i,
   );
-  await expect(entryDetail).toContainText('Angenommen');
+  await expect(entryDetail).toContainText('Zugelassen');
   await expect(
     entryDetail.getByRole('button', { name: 'Zulassen' }),
   ).toHaveCount(0);
@@ -601,7 +601,7 @@ test('Community registration and admin lifecycle with API setup', async ({
   if (designShotDirectory) mkdirSync(designShotDirectory, { recursive: true });
   for (const [view, title] of [
     ['Übersicht', 'Übersicht'],
-    ['Exporte', 'Exporte'],
+    ['Dokumente', 'Dokumente'],
   ]) {
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page

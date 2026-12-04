@@ -345,7 +345,7 @@ test('delivered registration, status and participant-access mails fit 600px and 
       driver.getByRole('heading', { name: eventName, exact: true }),
     ).toBeVisible();
     await expect(driver.locator(`#entry-${entries[0]!.entryId}`)).toContainText(
-      'Angenommen',
+      'Zugelassen',
     );
     expect(driver.url()).not.toContain('token=');
   } finally {

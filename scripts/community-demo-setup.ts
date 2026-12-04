@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { defaultEntryStatusDimensionConfig } from '@nennbox/core';
+import { activateDemoWorkflow } from './community-demo-workflow.js';
 import { classes, demoWorkflow } from './community-demo-data.js';
 import {
   createEventRepository,
@@ -95,11 +96,10 @@ export async function ensureDemoEvent(
       registrationClosesAt: '2027-05-14T23:59:00+02:00',
     });
     await eventRepo.transition(ctx, event.id, 'draft', 'open', new Date());
-    await createEntryWorkflowRepository(db).setEvent(
+    await activateDemoWorkflow(
+      createEntryWorkflowRepository(db),
       ctx,
       event.id,
-      demoWorkflow,
-      'demo-seed',
       'Designstatus für Beispieldaten',
     );
   }
@@ -131,11 +131,10 @@ export async function ensureDemoEvent(
     ) &&
     !isDeepStrictEqual(currentWorkflow.workflow.statuses, demoWorkflow.statuses)
   ) {
-    await workflowRepo.setEvent(
+    await activateDemoWorkflow(
+      workflowRepo,
       ctx,
       event.id,
-      demoWorkflow,
-      'demo-seed',
       'Statusreihenfolge nach Design',
     );
   }

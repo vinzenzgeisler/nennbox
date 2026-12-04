@@ -182,6 +182,7 @@ export interface EntryRepository {
       statusCategory: EntryWorkflowCategory;
       workflowRevisionId: string;
       notification?: {
+        templateKey?: 'accepted' | 'rejected';
         statusKey: string;
         statusLabelDe: string;
         statusLabelEn: string;

@@ -61,7 +61,12 @@ export async function transitionEntry(
   let statusCategory: EntryWorkflowCategory | undefined;
   let workflowRevisionId: string | undefined;
   let notification:
-    | { statusKey: string; statusLabelDe: string; statusLabelEn: string }
+    | {
+        templateKey?: 'accepted' | 'rejected';
+        statusKey: string;
+        statusLabelDe: string;
+        statusLabelEn: string;
+      }
     | undefined;
   if (kind === 'acceptance' && deps.workflows) {
     const pinned = await deps.workflows.getPinnedForEntry(ctx, id);
@@ -80,16 +85,20 @@ export async function transitionEntry(
       !ctx.permissions.has(workflowEdge.permission)
     )
       throw new Error('Forbidden');
-    statusCategory = pinned.workflow.statuses.find(
+    const targetStatus = pinned.workflow.statuses.find(
       (status) => (status.id ?? status.key) === to,
-    )?.category;
+    );
+    statusCategory = targetStatus?.category;
     if (!statusCategory) throw new Error(`Unknown entry status: ${to}`);
     workflowRevisionId = pinned.id;
-    if (workflowEdge.notify) {
-      const targetStatus = pinned.workflow.statuses.find(
-        (status) => (status.id ?? status.key) === to,
-      )!;
+    if (
+      targetStatus &&
+      (workflowEdge.notify || targetStatus.notificationTemplate)
+    ) {
       notification = {
+        ...(targetStatus.notificationTemplate
+          ? { templateKey: targetStatus.notificationTemplate }
+          : {}),
         statusKey: targetStatus.id ?? targetStatus.key,
         statusLabelDe: targetStatus.labels.de,
         statusLabelEn: targetStatus.labels.en,
