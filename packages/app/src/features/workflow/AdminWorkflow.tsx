@@ -14,7 +14,7 @@ export type Status = {
   color: string;
   category: string;
   meaning?: string;
-  notificationTemplate?: 'accepted' | 'rejected';
+  notificationTemplate?: 'accepted' | 'rejected' | undefined;
 };
 export type Transition = {
   from: string;
