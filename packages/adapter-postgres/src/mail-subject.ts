@@ -24,6 +24,10 @@ const defaultSubjects: Record<string, Record<'de' | 'en', string>> = {
     de: 'Nennung abgelehnt: {{eventName}}',
     en: 'Entry declined: {{eventName}}',
   },
+  'change-request-decided': {
+    de: 'Deine Änderung wurde {{decision}}: {{eventName}}',
+    en: 'Your change was {{decision}}: {{eventName}}',
+  },
   'passenger-link': {
     de: 'Deine Daten als Beifahrer: {{eventName}}',
     en: 'Your details as co-driver: {{eventName}}',

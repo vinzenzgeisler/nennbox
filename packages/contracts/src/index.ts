@@ -53,6 +53,21 @@ export {
   EntryVehicleUpdateRequest,
   EntryMessagesResponse,
 } from './entry-detail.js';
+export {
+  changeValueSchemas,
+  parseChangeValue,
+  EntryChangeSubmitRequest,
+  EntryChangeDecisionRequest,
+  EntryChangeSchema,
+  EntryChangeStatusSchema,
+  entryChangeStatuses,
+} from './entry-change.js';
+export type {
+  ChangeValue,
+  EmergencyContactValue,
+  EntryChange,
+  EntryChangeStatus,
+} from './entry-change.js';
 export type {
   EntryStatusDimensionConfig,
   EntryWorkflowCategory,

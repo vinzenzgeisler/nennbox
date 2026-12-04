@@ -73,3 +73,4 @@ export * from './auth-storage.js';
 export * from './auth-email-code-storage.js';
 export * from './auth-email-code-policy.js';
 export { createStaffEmailCodeService } from './auth-email-code.js';
+export * from './entry-change.js';

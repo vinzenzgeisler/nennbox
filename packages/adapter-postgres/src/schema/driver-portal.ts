@@ -4,12 +4,8 @@ import {
   text,
   timestamp,
   foreignKey,
-  primaryKey,
-  check,
 } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
 import { registrationGroups } from './entries.js';
-import { events } from './organization.js';
 
 const accessColumns = () => ({
   id: uuid('id').defaultRandom().primaryKey(),
@@ -52,24 +48,5 @@ export const driverPortalSessions = pgTable(
         registrationGroups.id,
       ],
     }).onDelete('cascade'),
-  ],
-);
-export const eventDriverPortalFields = pgTable(
-  'event_driver_portal_field',
-  {
-    organizationId: uuid('organization_id').notNull(),
-    eventId: uuid('event_id').notNull(),
-    fieldKey: text('field_key').notNull(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.organizationId, t.eventId, t.fieldKey] }),
-    foreignKey({
-      columns: [t.organizationId, t.eventId],
-      foreignColumns: [events.organizationId, events.id],
-    }).onDelete('cascade'),
-    check(
-      'event_driver_portal_field_check',
-      sql`${t.fieldKey} in ('phone','street','postalCode','city','emergencyContactName','emergencyContactPhone','licenseNumber')`,
-    ),
   ],
 );

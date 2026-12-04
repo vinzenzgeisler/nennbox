@@ -43,6 +43,7 @@ export { createTimingRepository } from './timing-repository.js';
 export * from './schema/organization.js';
 export * from './schema/entries.js';
 export * from './schema/entry-audit.js';
+export * from './schema/entry-change.js';
 export * from './schema/status.js';
 export * from './schema/billing.js';
 export * from './schema/public-registration.js';
@@ -68,6 +69,7 @@ export { createPublicRegistrationRateLimitSettingsRepository } from './registrat
 
 /** Event-scoped status dimensions and audited per-entry status markers. */
 export { createEntryDetailRepository } from './entry-detail.js';
+export { createEntryChangeRepository } from './entry-change-requests.js';
 export { createMessageRepository } from './messaging-repository.js';
 export {
   messageCampaigns,

@@ -59,6 +59,16 @@ export const mailTemplateContracts = {
   'message-campaign': ['subject', 'body'],
   'passenger-link': ['recipientName', 'driverName', 'eventName', 'linkUrl'],
   'driver-portal-link': ['recipientName', 'eventName', 'linkUrl'],
+  'change-request-decided': [
+    'recipientName',
+    'eventName',
+    'decision',
+    'fieldLabel',
+    'oldValue',
+    'newValue',
+    'reason',
+    'portalUrl',
+  ],
 } as const;
 export type MailTemplateKey = keyof typeof mailTemplateContracts;
 export type MailLocale = 'de' | 'en';
@@ -180,6 +190,18 @@ const defaultCopy = {
       subject: 'Your entry: {{eventName}}',
       text: 'Hello {{recipientName}}, your personal entry link: {{linkUrl}} This link is valid for 30 minutes and can be used once.',
       html: '<p>Hello {{recipientName}},</p><p><a href="{{linkUrl}}">Open my entry</a></p><p>This link is valid for 30 minutes and can be used once.</p>',
+    },
+  },
+  'change-request-decided': {
+    de: {
+      subject: 'Deine Änderung wurde {{decision}}: {{eventName}}',
+      text: 'Hallo {{recipientName}}, deine Änderung bei {{eventName}} wurde {{decision}}. {{fieldLabel}}: {{oldValue}} → {{newValue}}. {{reason}}',
+      html: '<p>Hallo {{recipientName}},</p><p>deine Änderung bei {{eventName}} wurde <strong>{{decision}}</strong>.</p><p>{{fieldLabel}}: {{oldValue}} → {{newValue}}</p><p>{{reason}}</p>',
+    },
+    en: {
+      subject: 'Your change was {{decision}}: {{eventName}}',
+      text: 'Hello {{recipientName}}, your change for {{eventName}} was {{decision}}. {{fieldLabel}}: {{oldValue}} → {{newValue}}. {{reason}}',
+      html: '<p>Hello {{recipientName}},</p><p>Your change for {{eventName}} was <strong>{{decision}}</strong>.</p><p>{{fieldLabel}}: {{oldValue}} → {{newValue}}</p><p>{{reason}}</p>',
     },
   },
   rejected: {
@@ -527,6 +549,7 @@ export function createMailOutboxTask(deps: {
       'registration-resume': 'resumeUrl',
       'passenger-link': 'linkUrl',
       'driver-portal-link': 'linkUrl',
+      'change-request-decided': 'portalUrl',
       'entry-received': 'portalUrl',
       'payment-received': 'portalUrl',
       accepted: 'portalUrl',

@@ -177,15 +177,13 @@ describe.skipIf(!url)('driver portal follows the pinned category', () => {
   it('cannot edit or withdraw an entry whose category is already withdrawn', () =>
     withPaths({}, async (s, db, pool) => {
       await session(s, pool);
-      await pool.query(
-        "INSERT INTO event_driver_portal_field(organization_id,event_id,field_key) VALUES($1,$2,'phone')",
-        [s.org.id, s.event.id],
-      );
       const gone = await s.addEntry('gone-w2');
       await s.addEntry('ok-1');
       expect(
-        await portal(db).update(s.ctx, token, gone, { phone: '12345' }),
-      ).toBe(false);
+        await portal(db).submitChanges(s.ctx, token, gone, {
+          phone: '12345',
+        }),
+      ).toEqual({ result: 'not_found' });
       expect(await portal(db).withdraw(s.ctx, token, gone)).toBe(false);
       expect((await s.row(gone)).status).toBe('gone-w2');
     }));
@@ -193,16 +191,12 @@ describe.skipIf(!url)('driver portal follows the pinned category', () => {
   it('ends portal access when the last active entry is withdrawn, whatever the withdrawn status is called', () =>
     withPaths({}, async (s, db, pool) => {
       await session(s, pool);
-      await pool.query(
-        "INSERT INTO event_driver_portal_field(organization_id,event_id,field_key) VALUES($1,$2,'phone')",
-        [s.org.id, s.event.id],
-      );
       const active = await s.addEntry('ok-1');
       // Another withdrawn status than the one the portal chooses as target.
       await s.addEntry('gone-w2');
       expect(
-        await portal(db).update(s.ctx, token, active, { phone: '1' }),
-      ).toBe(true);
+        await portal(db).submitChanges(s.ctx, token, active, { phone: '1' }),
+      ).toMatchObject({ result: 'ok', applied: ['phone'] });
       expect(await portal(db).withdraw(s.ctx, token, active)).toBe(true);
       expect((await s.row(active)).category).toBe('withdrawn');
       expect(
