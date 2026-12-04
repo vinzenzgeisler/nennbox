@@ -145,7 +145,10 @@ async function exercise(
     ].find((button) => button.value === 'open'),
     'open button',
   );
-  await act(async () => open.click());
+  await act(async () => {
+    open.click();
+    await vi.waitFor(() => expect(transitions).toBe(1));
+  });
   expect(
     vi
       .mocked(adminFetch)
