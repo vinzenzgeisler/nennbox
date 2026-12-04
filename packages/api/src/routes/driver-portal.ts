@@ -4,7 +4,7 @@ import { settleRefundAfterCancellation } from './refund-settlement.js';
 import { uploadEntryDocument, ENTRY_DOCUMENT_MAX_BYTES } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
 import { registerDriverPortalPaymentRoute } from './driver-portal-payment.js';
-import { onlinePaymentConfigured } from './invoice-checkout.js';
+import { registerDriverPortalViewRoute } from './driver-portal-view.js';
 import type {
   ApiRoutesContext,
   PublicRegistrationRouteDeps,
@@ -121,37 +121,7 @@ export function registerDriverPortalRoutes(
     );
     return c.json({ authenticated: true });
   });
-  app.get('/public/driver-portal', async (c) => {
-    noStore(c);
-    const current = await access(c.req.raw);
-    const view = current
-      ? await portal.view(current.context, current.token)
-      : null;
-    if (!view) return c.json({ error: 'Link unavailable' }, 404);
-    // Online payment follows the event's own setting: switched off, no button.
-    const checkout =
-      current &&
-      view.payment &&
-      onlinePaymentConfigured(deps) &&
-      deps.checkoutRepository
-        ? await deps.checkoutRepository.get(
-            current.context,
-            view.payment.invoiceId,
-          )
-        : null;
-    return c.json({
-      ...view,
-      payment: view.payment && {
-        ...view.payment,
-        onlinePayable:
-          Boolean(checkout?.onlineEnabled) &&
-          view.payment.status !== 'paid' &&
-          view.payment.status !== 'cancelled' &&
-          view.payment.totalCents > view.payment.paidCents,
-        checkoutPending: Boolean(checkout?.pendingSession),
-      },
-    });
-  });
+  registerDriverPortalViewRoute(routes, portal, cookieToken);
   registerDriverPortalPaymentRoute(routes, portal, access, sameOrigin);
   app.post('/public/driver-portal/logout', async (c) => {
     noStore(c);
@@ -220,6 +190,13 @@ export function registerDriverPortalRoutes(
       const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
       if (!context || !token || !entryId.success)
         return c.json({ error: 'Not found' }, 404);
+      const blocked = await budget(
+        c,
+        context.organizationId,
+        'driver-portal-health-delete',
+        12,
+      );
+      if (blocked) return c.json({ error: 'Unavailable' }, blocked);
       return (await portal.deleteHealthData(context, token, entryId.data))
         ? c.json({ deleted: true })
         : c.json({ error: 'Not found' }, 404);

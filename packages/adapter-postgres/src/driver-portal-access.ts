@@ -32,6 +32,7 @@ export function createDriverPortalAccess(
     const [row] = await db
       .select({
         groupId: driverPortalSessions.registrationGroupId,
+        healthErasureOnly: driverPortalSessions.healthErasureOnly,
         eventId: driverPortalSessions.eventId,
       })
       .from(driverPortalSessions)
@@ -85,6 +86,10 @@ export function createDriverPortalAccess(
   };
   return {
     session,
+    healthErasureSession: async (ctx: RequestContext, token: string) => {
+      const access = await tokenSession(ctx, token, false);
+      return access?.healthErasureOnly ? access : null;
+    },
     ownsEntry: (ctx: RequestContext, token: string, entryId: string) =>
       owned(ctx, token, entryId, true),
     // Withdrawal denies ordinary portal access; this scope only authorizes erasure.
