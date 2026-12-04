@@ -23,10 +23,10 @@ export async function loadMailBranding(
     .select({
       name: organizations.name,
       contactEmail: organizations.contactEmail,
-      address: organizations.address,
       imprintUrl: organizations.imprintUrl,
       privacyUrl: organizations.privacyUrl,
       config: organizations.registrationFormConfig,
+      address: organizations.address,
     })
     .from(organizations)
     .where(eq(organizations.id, organizationId))
