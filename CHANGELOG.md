@@ -104,6 +104,9 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Navigation:** Die linke Seitenleiste bleibt auf Desktop und Tablet beim Scrollen
+  fixiert und ist immer so hoch wie das Fenster, auch auf langen Seiten wie
+  Einstellungen (#266).
 - **Veranstaltung einrichten:** Eingaben warten auf den vollständig geladenen
   Entwurf; Veranstalter- und Zahlungsangaben gehen beim Öffnen nicht durch eine
   verspätete Ladeantwort verloren. Englische Teilnahmebedingungen bleiben nach
