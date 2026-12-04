@@ -79,7 +79,7 @@ describe('configurable status mail delivery', () => {
         expect(mail.send).toHaveBeenCalledWith(
           expect.objectContaining({
             subject: 'Sondertext <Sam>',
-            html: '<p>Hallo &lt;Sam&gt;</p>',
+            html: expect.stringContaining('Hallo &lt;Sam&gt;'),
           }),
         );
       expect(finish).toHaveBeenCalledWith(ctx, row.id, {

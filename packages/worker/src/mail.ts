@@ -1,3 +1,4 @@
+import { renderMailLayout, type MailBranding } from './mail-layout.js';
 import { deriveTeamInvitationToken } from '@nennbox/adapter-postgres';
 import {
   defaultParticipantNotificationSettings,
@@ -198,6 +199,7 @@ export function renderMailTemplate(
   template: MailTemplate,
   key: MailTemplateKey,
   values: Record<string, string>,
+  options: { branding?: MailBranding; locale?: MailLocale } = {},
 ): MailTemplate {
   const allowed = new Set<string>(mailTemplateContracts[key]);
   if ((participantNotificationKeys as readonly string[]).includes(key)) {
@@ -246,7 +248,25 @@ export function renderMailTemplate(
           )
         : value;
     });
-  return {
+  return renderMailLayout({
+    ...options,
+    facts: [
+      [
+        options.locale === 'en' ? 'Event' : 'Veranstaltung',
+        values.eventName ?? '',
+      ],
+      [options.locale === 'en' ? 'Class' : 'Klasse', values.className ?? ''],
+      [
+        options.locale === 'en' ? 'Race number' : 'Startnummer',
+        values.startNumber ?? '',
+      ],
+      [
+        options.locale === 'en' ? 'Amount' : 'Betrag',
+        ['payment-received', 'refund'].includes(key)
+          ? (values.amount ?? '')
+          : '',
+      ],
+    ],
     // A line break in a participant-controlled value would add a mail header.
     subject: replace(template.subject, false)
       .replace(/[\r\n\u2028\u2029]+/g, ' ')
@@ -256,7 +276,7 @@ export function renderMailTemplate(
       key === 'message-campaign'
         ? replace(template.html, true).replace(/\r?\n/g, '<br>')
         : replace(template.html, true),
-  };
+  });
 }
 export function defaultMailTemplate(
   key: MailTemplateKey,
@@ -306,6 +326,10 @@ export interface MailOutboxRepository {
   organizationMailConfig(
     ctx: JobContext,
   ): Promise<{ from: string; replyTo: string | null } | null>;
+  branding?(
+    ctx: JobContext,
+    eventId: string | null,
+  ): Promise<MailBranding & { logoObjectId?: string }>;
   finish(
     ctx: JobContext,
     id: string,
@@ -360,10 +384,18 @@ export async function processMailOutboxJob(input: {
       return;
     }
     if (!config) throw new Error('Organization mail configuration unavailable');
+    const branding =
+      claimed.templateKey !== 'team-invitation' && deps.repository.branding
+        ? await deps.repository.branding(ctx, claimed.eventId)
+        : undefined;
     const rendered = renderMailTemplate(
       template,
       claimed.templateKey,
       claimed.variables,
+      {
+        locale: claimed.locale,
+        ...(branding ? { branding } : {}),
+      },
     );
     await deps.mail.send({
       organizationId: ctx.organizationId,
@@ -514,12 +546,43 @@ export function createMailOutboxTask(deps: {
         );
       variables[variableName] = url.href;
     }
+    const branding =
+      row.templateKey !== 'team-invitation' && deps.repository.branding
+        ? await deps.repository.branding(ctx, row.eventId)
+        : undefined;
+    if (branding?.logoObjectId && deps.storage) {
+      try {
+        const logo = await deps.storage.get(
+          ctx.organizationId,
+          branding.logoObjectId,
+        );
+        if (
+          logo &&
+          ['image/png', 'image/jpeg', 'image/webp'].includes(
+            logo.ref.contentType,
+          ) &&
+          logo.body.byteLength <= 1024 * 1024
+        ) {
+          attachments.push({
+            filename: 'club-logo',
+            contentType: logo.ref.contentType,
+            content: logo.body,
+            contentId: 'club-logo@nennbox',
+          });
+          branding.logoUrl = 'cid:club-logo@nennbox';
+        }
+      } catch {
+        // A decorative image must never prevent verification or access delivery.
+      }
+    }
+
     await processMailOutboxJob({
       ctx,
       outboxId: row.id,
       deps: {
         repository: {
           ...deps.repository,
+          ...(branding ? { branding: async () => branding } : {}),
           get: async () => ({ ...row, variables, attachments }),
           claim: async () => {
             const claimed = await deps.repository.claim(ctx, row.id);

@@ -242,7 +242,7 @@ test('status mail links to the real portal; driver notes and class waitlist posi
   );
   expect(statusMail.Text).not.toMatch(/Zugangslink|auf Anfrage/);
   expect(statusMail.HTML).toMatch(
-    /<a href="[^"]+\/my-entry"[^>]*>Zu deiner Nennung<\/a>/,
+    /<a href="[^"]+\/my-entry"[^>]*>[\s\S]*?<span[^>]*>Zu deiner Nennung<\/span>/,
   );
   const portalPath = `/events/${slug}/my-entry`;
   const portalLink = absoluteLink(statusMail, portalPath);

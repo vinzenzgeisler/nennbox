@@ -47,6 +47,8 @@ export interface Organization {
   status: 'active' | 'disabled';
   contactEmail: string | null;
   websiteUrl: string | null;
+  imprintUrl?: string | null;
+  privacyUrl?: string | null;
   timezone: string;
   locale: string;
   currency: string;
@@ -55,7 +57,14 @@ export interface Organization {
 export type OrganizationPatch = Partial<
   Pick<
     Organization,
-    'name' | 'contactEmail' | 'websiteUrl' | 'timezone' | 'locale' | 'currency'
+    | 'name'
+    | 'contactEmail'
+    | 'websiteUrl'
+    | 'imprintUrl'
+    | 'privacyUrl'
+    | 'timezone'
+    | 'locale'
+    | 'currency'
   >
 >;
 

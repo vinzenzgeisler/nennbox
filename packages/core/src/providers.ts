@@ -97,6 +97,7 @@ export interface MailAttachmentReference {
 }
 
 export interface MailAttachment {
+  readonly contentId?: string;
   readonly filename: string;
   readonly contentType: string;
   readonly content: Uint8Array;

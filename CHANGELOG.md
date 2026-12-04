@@ -58,6 +58,14 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Systemmails:** Nennbestätigungen, Bestätigungslinks, Status- und Nachrichtenmails
+  einschließlich Zahlungserinnerungen sowie Teilnehmer-Gedächtnis verwenden ein
+  gemeinsames, mobil lesbares Layout mit Vereinslogo und -farbe, Infoblock und
+  gut bedienbaren Aktionslinks. Team-Einladungen und Anmeldecodes bleiben im
+  NENNBOX-Design. Alle Mails enthalten eine Textalternative; Vereinskontakt und
+  konfigurierte Impressums-/Datenschutzlinks stehen im Fuß.
+  ([#260](https://github.com/vinzenzgeisler/nennbox/pull/260))
+
 - **Anmeldung:** Community braucht kein Keycloak mehr. Keycloak ist aus
   Docker-Compose, Startskript, Restore und Tests entfernt. Ein externer
   OIDC-Anbieter bleibt als optionaler Altweg (`OIDC_PROVIDER=oidc`) möglich.
