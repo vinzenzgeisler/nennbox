@@ -174,6 +174,8 @@ describe.each(Object.keys(teamRoles) as TeamRole[])('%s visibility', (role) => {
 it('fails closed for unresolved session and omitted entry capabilities', () => {
   expect(sessionPermissions({ role: 'unknown' })).toEqual([]);
   expect(sessionPermissions({ role: 'admin', permissions: [] })).toEqual([]);
+  expect(sessionPermissions({ role: 'admin' })).toContain('entry:read');
+  expect(sessionPermissions({ role: 'viewer' })).toContain('entry:read');
   const entry = { ...entryFor('admin'), availableActions: undefined };
   const html = renderToStaticMarkup(
     <EntryActionRail

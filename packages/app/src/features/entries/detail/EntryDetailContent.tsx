@@ -1,3 +1,4 @@
+import { EntryChangeRequests } from './EntryChangeRequests.js';
 import { PrintDocuments } from '../../print-documents/PrintDocuments.js';
 import { EntryWaiver } from '../../print-documents/EntryWaiver.js';
 import { useSessionPermission } from '../../shell/SessionPermissions.js';
@@ -72,6 +73,12 @@ export function EntryDetailContent({
       )}
       {tab === 'overview' && (
         <>
+          <EntryChangeRequests
+            key={entry.id}
+            entry={entry}
+            busy={busy || api.busy}
+            onUpdated={onUpdated}
+          />
           <div className="nb-entry-overview-columns">
             <EntryDriverSection
               warnings={warnings}

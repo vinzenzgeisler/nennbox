@@ -23,7 +23,11 @@ export function createDriverPortalAccess(
   db: Database,
   canonicalOrigin: CanonicalOrigin,
 ) {
-  const session = async (ctx: RequestContext, token: string) => {
+  const tokenSession = async (
+    ctx: RequestContext,
+    token: string,
+    activeOnly: boolean,
+  ) => {
     if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return null;
     const [row] = await db
       .select({
@@ -36,19 +40,27 @@ export function createDriverPortalAccess(
           eq(driverPortalSessions.organizationId, ctx.organizationId),
           eq(driverPortalSessions.tokenHash, hashPersonalLinkToken(token)),
           isNull(driverPortalSessions.revokedAt),
+          activeOnly
+            ? eq(driverPortalSessions.healthErasureOnly, false)
+            : undefined,
           sql`${driverPortalSessions.expiresAt} > now()`,
-          sql`exists (select 1 from entry e join entry_workflow_revision r on r.organization_id=e.organization_id and r.id=e.workflow_revision_id where e.organization_id=${driverPortalSessions.organizationId} and e.event_id=${driverPortalSessions.eventId} and e.registration_group_id=${driverPortalSessions.registrationGroupId} and e.deleted_at is null and ${entryStatusCategory(sql`e.organization_id`, sql`e.workflow_revision_id`, sql`e.acceptance_status`)} <> 'withdrawn')`,
+          activeOnly
+            ? sql`exists (select 1 from entry e join entry_workflow_revision r on r.organization_id=e.organization_id and r.id=e.workflow_revision_id where e.organization_id=${driverPortalSessions.organizationId} and e.event_id=${driverPortalSessions.eventId} and e.registration_group_id=${driverPortalSessions.registrationGroupId} and e.deleted_at is null and ${entryStatusCategory(sql`e.organization_id`, sql`e.workflow_revision_id`, sql`e.acceptance_status`)} <> 'withdrawn')`
+            : undefined,
         ),
       )
       .limit(1);
     return row ?? null;
   };
-  const ownsEntry = async (
+  const session = (ctx: RequestContext, token: string) =>
+    tokenSession(ctx, token, true);
+  const owned = async (
     ctx: RequestContext,
     token: string,
     entryId: string,
+    activeOnly: boolean,
   ) => {
-    const access = await session(ctx, token);
+    const access = await tokenSession(ctx, token, activeOnly);
     if (!access) return null;
     const [entry] = await db
       .select({
@@ -73,7 +85,11 @@ export function createDriverPortalAccess(
   };
   return {
     session,
-    ownsEntry,
+    ownsEntry: (ctx: RequestContext, token: string, entryId: string) =>
+      owned(ctx, token, entryId, true),
+    // Withdrawal denies ordinary portal access; this scope only authorizes erasure.
+    ownsHealthEntry: (ctx: RequestContext, token: string, entryId: string) =>
+      owned(ctx, token, entryId, false),
     async request(
       ctx: RequestContext,
       eventSlug: string,

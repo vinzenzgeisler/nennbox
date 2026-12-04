@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { apiRequest } from '../remote/apiRequest.js';
 
 export const ruleLabels: Record<string, string> = {
+  entryChanges: 'Änderungsanfragen',
   ready: 'Bereit zum Zulassen',
   missingDocuments: 'Fehlende Unterlagen',
   paymentOpen: 'Zahlung offen',

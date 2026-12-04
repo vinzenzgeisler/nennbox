@@ -18,7 +18,6 @@ import {
   saveClass,
   saveEvent,
   savePricing,
-  saveTerms,
   type SetupDraft,
   type SetupEvent,
 } from './eventSetupApi.js';
@@ -229,16 +228,8 @@ export function useEventSetup(onCreated: (event: SetupEvent) => void) {
             });
         }
         setCurrentStep(3);
-        const savedTerms = await saveTerms(
-          stored.id,
-          draft.terms,
-          draft.consentTerms ?? [],
-        );
-        if (savedTerms)
-          setDraft((current) => ({
-            ...current,
-            consentTerms: savedTerms.terms,
-          }));
+        // Existing-event consents belong to the Nennformular editor. Do not write
+        // the setup snapshot back: it may predate edits made in that settings hub.
         setCurrentStep(4);
         let finalEvent = stored;
         if (open) {

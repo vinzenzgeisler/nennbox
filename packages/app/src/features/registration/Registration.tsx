@@ -6,6 +6,7 @@ import { useRegistrationState } from './useRegistrationState.js';
 import { deriveRegistration } from './RegistrationModel.js';
 import { createRegistrationActions } from './RegistrationActions.js';
 import { RegistrationView } from './RegistrationView.js';
+import { withoutUnconsentedHealthFields } from './RegistrationPayloadFields.js';
 import {
   RegistrationHeader,
   registrationBrandStyle,
@@ -29,7 +30,10 @@ export function Registration({
     defaultLocale,
     ...(initialDraft ? { initialDraft } : {}),
   });
-  const { payload, loadError, t, submitted, locale } = state;
+  const { loadError, t, submitted, locale } = state;
+  const payload = state.payload
+    ? withoutUnconsentedHealthFields(state.payload, locale)
+    : state.payload;
   if (!payload && !loadError)
     return (
       <section aria-busy="true">

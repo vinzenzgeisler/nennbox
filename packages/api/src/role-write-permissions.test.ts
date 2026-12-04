@@ -132,6 +132,12 @@ async function build(role: MembershipRole, withEvent = false) {
     registrationFormConfigs: { updateEvent: async () => null },
     publicRegistrationRateLimits: { updateOrganization: async () => ({}) },
     entries: { getById: async () => null },
+    entryChanges: {
+      decide: async () => {
+        writes();
+        return { result: 'not_found' as const };
+      },
+    },
     entryStatusDimensions: {
       transition: async () => {
         writes();
@@ -362,7 +368,10 @@ const cases: RouteCase[] = [
     '/admin/events/:eventId/public-registration-rate-limits',
     'admin',
   ),
-  route('PUT', '/admin/events/:eventId/driver-portal-fields', 'admin'),
+  // Legacy portal-field writes were replaced by centralized form configuration.
+  route('POST', '/admin/entry-changes/:changeId/decision', 'office', {
+    decision: 'accept',
+  }),
   route('PUT', '/admin/events/:eventId/print-settings', 'admin'),
   route('POST', '/admin/events/:eventId/print-documents', 'office'),
   // Paper receipt belongs to inspection, just like the existing waiver dimension.

@@ -65,3 +65,47 @@ function nextTermVersion(version: string | undefined): string {
   const match = /^(.*?)(\d+)$/.exec(version);
   return match ? `${match[1]}${Number(match[2]) + 1}` : `${version}.1`;
 }
+
+/** Publish the complete edited list without dropping other languages or consent keys. */
+export async function saveConsentTerms(
+  eventId: string,
+  terms: SetupConsent[],
+  original: SetupConsent[],
+) {
+  const latest = (await loadTerms(eventId)).terms ?? [];
+  if (JSON.stringify(latest) !== JSON.stringify(original))
+    throw new Error(
+      'Einwilligungen wurden zwischenzeitlich geändert. Bitte die Ansicht erneut öffnen.',
+    );
+  const published = await Promise.all(
+    terms.map(async (term) => {
+      const text = term.text.trim();
+      const previous = original.find(
+        (item) => item.key === term.key && item.language === term.language,
+      );
+      if (previous?.text === text && previous.required === term.required)
+        return previous;
+      const hash = [
+        ...new Uint8Array(
+          await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
+        ),
+      ]
+        .map((value) => value.toString(16).padStart(2, '0'))
+        .join('');
+      return {
+        ...term,
+        text,
+        hash,
+        version: nextTermVersion(previous?.version),
+      };
+    }),
+  );
+  return request(
+    `/admin/events/${encodeURIComponent(eventId)}/consents`,
+    z.object({ terms: z.array(SetupConsentSchema) }),
+    {
+      method: 'PUT',
+      body: JSON.stringify({ terms: published }),
+    },
+  );
+}

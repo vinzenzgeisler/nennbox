@@ -191,3 +191,35 @@
     padding: var(--space-5);
   }
 }
+
+.driver-portal-change-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.driver-portal-change-field fieldset {
+  display: grid;
+  gap: var(--space-3);
+  border: var(--line-group) solid var(--color-line);
+  padding: var(--space-4);
+  min-width: 0;
+}
+
+.driver-portal-right {
+  justify-self: start;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-sage);
+  color: var(--brand-primary);
+  font: var(--text-label);
+}
+
+.driver-portal-right[data-right='approval'] {
+  background: var(--nb-warn-bg);
+  color: var(--nb-warn-fg);
+}
+
+.driver-portal-right[data-right='locked'] {
+  background: var(--surface-panel);
+  border: var(--line-group) solid var(--color-line);
+  color: var(--color-graphite);
+}

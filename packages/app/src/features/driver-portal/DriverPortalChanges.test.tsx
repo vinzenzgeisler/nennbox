@@ -1,0 +1,248 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DriverPortal } from './DriverPortal.js';
+import type { View } from './driverPortalTypes.js';
+
+const entry = {
+  id: 'one',
+  driverName: 'Test Fahrer',
+  className: 'Touring',
+  status: 'accepted',
+  statusCategory: 'accepted',
+  statusLabelDe: 'Angenommen',
+  waitlistPosition: null,
+  notes: [],
+  startNumber: null,
+  vehicle: 'Auto',
+  documents: [],
+  values: {
+    phone: '123',
+    firstName: 'Test',
+    displacement: 1990,
+    bloodGroup: 'A+',
+    emergencyContact: { name: 'Ada', phone: '456' },
+  },
+};
+const request = {
+  id: 'change',
+  entryId: 'one',
+  eventId: 'event',
+  fieldKey: 'displacement' as const,
+  oldValue: 1990,
+  newValue: 1800,
+  status: 'pending' as const,
+  requestedAt: '2026-12-01T10:00:00Z',
+  decidedAt: null,
+  decidedBy: null,
+  decisionReason: null,
+};
+const base: View = {
+  eventName: 'Testfahrt',
+  startsOn: '2027-05-01',
+  endsOn: '2027-05-02',
+  entries: [entry],
+  messages: [],
+  payment: null,
+  healthConsent: true,
+  changeRights: {
+    phone: 'free',
+    firstName: 'locked',
+    displacement: 'approval',
+    bloodGroup: 'locked',
+    emergencyContact: 'free',
+  },
+  changes: [],
+};
+let root: Root;
+let container: HTMLDivElement;
+let current: View;
+const fetchMock = vi.fn<typeof fetch>();
+const response = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('fetch', fetchMock);
+  fetchMock.mockReset();
+  history.replaceState(null, '', '/fahrer');
+  current = structuredClone(base);
+  fetchMock.mockImplementation(async (_url, options) => {
+    if (options?.method === 'PATCH')
+      return response({ applied: ['phone'], requested: ['displacement'] });
+    if (options?.method === 'POST' || options?.method === 'DELETE')
+      return response({});
+    return response(current);
+  });
+  container = document.createElement('div');
+  document.body.append(container);
+  root = createRoot(container);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+const render = () =>
+  act(async () => root.render(<DriverPortal eventSlug="test" />));
+const input = (label: string) =>
+  container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+async function change(label: string, value: string) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )!.set!.call(input(label), value);
+    input(label).dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+async function click(label: string) {
+  const button = [...document.querySelectorAll('button')].find(
+    (item) => item.textContent === label,
+  );
+  expect(button).toBeTruthy();
+  await act(async () => button!.click());
+}
+async function submit() {
+  await act(async () =>
+    container
+      .querySelector('form')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),
+  );
+}
+
+describe('participant change rights', () => {
+  it('labels rights before editing and sends only changed values, with numeric approval values typed correctly', async () => {
+    await render();
+    expect(container.textContent).toContain('Frei änderbar');
+    expect(container.textContent).toContain('Freigabe nötig');
+    expect(container.textContent).toContain('Gesperrt');
+    expect(input('Vorname').disabled).toBe(true);
+    await change('Telefon', '789');
+    await change('Hubraum (ccm)', '1800');
+    current = {
+      ...current,
+      changes: [request],
+      entries: [{ ...entry, values: { ...entry.values, phone: '789' } }],
+    };
+    await submit();
+    const patch = fetchMock.mock.calls.find(
+      ([, options]) => options?.method === 'PATCH',
+    )!;
+    expect(patch[0]).toBe('/public/driver-portal/entries/one');
+    expect(JSON.parse(String(patch[1]!.body))).toEqual({
+      changes: { phone: '789', displacement: 1800 },
+    });
+    expect(input('Hubraum (ccm)').value).toBe('1990');
+    expect(input('Telefon').value).toBe('789');
+    expect(container.textContent).toContain('Wartet auf Freigabe');
+    expect(container.textContent).toContain('Beantragt: 1800');
+    expect(container.textContent).toContain(
+      'Bis dahin gilt der bisherige Wert',
+    );
+    await submit();
+    expect(
+      fetchMock.mock.calls.filter(([, options]) => options?.method === 'PATCH'),
+    ).toHaveLength(1);
+  });
+
+  it('keeps unsaved input after a refusal and validates the two-part emergency contact', async () => {
+    await render();
+    await change('Name Notfallkontakt', '');
+    await submit();
+    expect(container.textContent).toContain(
+      'Bitte prüfe das Feld Notfallkontakt',
+    );
+    expect(
+      fetchMock.mock.calls.some(([, options]) => options?.method === 'PATCH'),
+    ).toBe(false);
+    await change('Name Notfallkontakt', 'Bea');
+    fetchMock.mockImplementation(async (_url, options) =>
+      options?.method === 'PATCH' ? response({}, 422) : response(current),
+    );
+    await submit();
+    expect(input('Name Notfallkontakt').value).toBe('Bea');
+    expect(container.textContent).toContain(
+      'Deine Angaben konnten nicht gespeichert werden',
+    );
+  });
+
+  it('shows decisions with reasons and lets only pending requests be withdrawn', async () => {
+    current.changes = [
+      request,
+      {
+        ...request,
+        id: 'rejected',
+        status: 'rejected',
+        decidedBy: 'Nennbüro',
+        decidedAt: '2026-12-02T10:00:00Z',
+        decisionReason: 'Papiere fehlen',
+      },
+      { ...request, id: 'accepted', status: 'accepted' },
+    ];
+    await render();
+    expect(container.textContent).toContain('Papiere fehlen');
+    expect(container.textContent).toContain('Nennbüro');
+    expect(container.textContent).toContain('Freigegeben');
+    expect(
+      [...container.querySelectorAll('button')].filter(
+        (button) => button.textContent === 'Antrag zurücknehmen',
+      ),
+    ).toHaveLength(1);
+    current.changes = [];
+    await click('Antrag zurücknehmen');
+    expect(
+      fetchMock.mock.calls.find(([url]) =>
+        String(url).endsWith('/changes/change/withdraw'),
+      )?.[1]?.method,
+    ).toBe('POST');
+    expect(container.textContent).toContain(
+      'Der Änderungsantrag wurde zurückgenommen',
+    );
+  });
+
+  it.each([true, false])(
+    'allows confirmed health deletion even when withdrawn and consent is %s',
+    async (healthConsent) => {
+      current.healthConsent = healthConsent;
+      current.entries = [{ ...entry, statusCategory: 'withdrawn' }];
+      await render();
+      expect(container.textContent).not.toContain('Änderungen speichern');
+      await click('Gesundheitsdaten löschen');
+      expect(
+        fetchMock.mock.calls.some(
+          ([, options]) => options?.method === 'DELETE',
+        ),
+      ).toBe(false);
+      await click('Ja, Gesundheitsdaten löschen');
+      expect(
+        fetchMock.mock.calls.find(([url]) =>
+          String(url).endsWith('/health-data'),
+        )?.[1]?.method,
+      ).toBe('DELETE');
+      expect(container.textContent).toContain(
+        'Deine Gesundheitsdaten wurden gelöscht',
+      );
+    },
+  );
+
+  it('hides health values and requests without consent even if accidentally returned', async () => {
+    current.healthConsent = false;
+    current.changes = [
+      {
+        ...request,
+        fieldKey: 'emergencyContact',
+        oldValue: { name: 'Secret Old', phone: '123' },
+        newValue: { name: 'Secret New', phone: '456' },
+      },
+    ];
+    await render();
+    expect(input('Name Notfallkontakt')).toBeNull();
+    expect(container.textContent).not.toContain('Secret');
+    expect(container.querySelector('select')).toBeNull();
+    expect(container.textContent).toContain('Ohne Einwilligung');
+  });
+});

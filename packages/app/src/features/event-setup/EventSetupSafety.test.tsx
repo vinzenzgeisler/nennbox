@@ -142,3 +142,26 @@ it('stages and undoes removal, then confirms organization-wide deletion only at 
   await act(async () => button('Entfernen und speichern').click());
   expect(deletions()).toHaveLength(1);
 });
+
+it('disables draft fields until the saved event has finished loading', async () => {
+  let finishLoad!: (value: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finishLoad = resolve;
+  });
+  const original = vi.mocked(adminFetch).getMockImplementation()!;
+  vi.mocked(adminFetch).mockImplementation((input, init) =>
+    String(input).endsWith('/active') ? pending : original(input, init),
+  );
+  await act(async () =>
+    root.render(<EventSetup eventId="active" onCreated={vi.fn()} />),
+  );
+  expect(input('Veranstaltername').matches(':disabled')).toBe(true);
+  expect(input('Name').matches(':disabled')).toBe(true);
+  await act(async () =>
+    finishLoad(await response({ ...saved, organizerName: 'Saved club' })),
+  );
+  expect(input('Veranstaltername').matches(':disabled')).toBe(false);
+  expect(input('Veranstaltername').value).toBe('Saved club');
+  await fill('Veranstaltername', 'Updated club');
+  expect(input('Veranstaltername').value).toBe('Updated club');
+});

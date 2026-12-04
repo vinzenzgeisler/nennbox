@@ -173,11 +173,7 @@ export function RegistrationFormSettings({
   return (
     <AppView>
       <AppSection
-        title={
-          embedded
-            ? 'Formularfelder'
-            : 'Nennformular · Erscheinungsbild und Felder'
-        }
+        title={embedded ? 'Formularfelder' : 'Nennformular'}
         {...(embedded
           ? {
               description:

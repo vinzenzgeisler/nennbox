@@ -101,6 +101,7 @@ export function createMailOutboxRepository(
       | 'participant-memory-link'
       | 'participant-memory-delete'
       | 'driver-portal-link'
+      | 'change-request-decided'
       | import('@nennbox/core').ParticipantNotificationKey,
     templateVersion: row.templateVersion,
     locale: row.locale as 'de' | 'en',

@@ -100,6 +100,14 @@ describe.skipIf(!url)('typed standard fields', () => {
                 hash,
                 required: true,
               },
+              {
+                key: 'health',
+                version: '1',
+                language: 'de' as const,
+                text,
+                hash,
+                required: false,
+              },
             ],
           })
           .returning();
@@ -144,6 +152,7 @@ describe.skipIf(!url)('typed standard fields', () => {
             hash,
             accepted: true as const,
           },
+          { key: 'health', version: '1', hash, accepted: true as const },
         ],
       });
       const detail = async (orgId: string, eventId: string) =>
@@ -304,6 +313,19 @@ describe.skipIf(!url)('typed standard fields', () => {
       expect(await detail(orgA.id, relaxed.event.id)).toHaveLength(0);
       expect(await detail(orgB.id, legacy.event.id)).toHaveLength(0);
 
+      // Health collection must reject an otherwise valid submission without consent.
+      const noHealthConsent = request(
+        inherited,
+        {},
+        { transponderNumber: null, vehiclePassNumber: null },
+      );
+      noHealthConsent.consents = noHealthConsent.consents.filter(
+        (term) => term.key !== 'health',
+      );
+      await expect(
+        service.submit(ctxA, inherited.event.slug, noHealthConsent as never),
+      ).rejects.toThrow('Registration unavailable');
+
       // Everything the event asks for is stored and shown in the admin detail.
       await service.submit(
         ctxA,
@@ -403,7 +425,7 @@ describe.skipIf(!url)('typed standard fields', () => {
             vehiclePassNumber: 'FP-1',
           },
         ],
-        accepted: {},
+        accepted: { 'health:1:de': true },
         customAnswers: {},
       };
       await service.saveDraft(
@@ -427,6 +449,22 @@ describe.skipIf(!url)('typed standard fields', () => {
         licenseNumber: 'L-9',
         vehicles: [{ transponderNumber: 'T-1', vehiclePassNumber: 'FP-1' }],
       });
+      // Saving a draft without health consent must not persist these values.
+      await service.saveDraft(ctxA, inherited.event.slug, draft.email, 'de', {
+        ...draft,
+        accepted: {},
+      } as never);
+      const storedDraft = await pool.query(
+        'SELECT draft_data FROM registration_form_draft WHERE organization_id=$1',
+        [orgA.id],
+      );
+      expect(storedDraft.rows[0].draft_data).not.toHaveProperty('bloodGroup');
+      expect(storedDraft.rows[0].draft_data).not.toHaveProperty(
+        'emergencyContactName',
+      );
+      expect(storedDraft.rows[0].draft_data).not.toHaveProperty(
+        'emergencyContactPhone',
+      );
     } finally {
       for (const orgId of orgIds) {
         const mails = await db

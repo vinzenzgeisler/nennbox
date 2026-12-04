@@ -13,7 +13,15 @@ export function sessionPermissions(session: {
   if (session.permissions) return session.permissions;
   const role = TeamRoleSchema.safeParse(session.role);
   return role.success
-    ? [`role:${role.data}`, ...teamRoles[role.data].permissions]
+    ? [
+        'organization:read',
+        'event:read',
+        'entry:read',
+        'payment:read',
+        'timing:read',
+        `role:${role.data}`,
+        ...teamRoles[role.data].permissions,
+      ]
     : [];
 }
 

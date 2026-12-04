@@ -55,6 +55,23 @@ export function createRegistrationSaveDraftMethods(
         // upload row, then persist only its opaque object id. resumeDraft
         // rotates the hash and returns a fresh token to the participant.
         const safeDraftData = structuredClone(draftData);
+        // A saved draft is server-side collection too: retain health values only
+        // after acceptance of the current event's matching health-consent version.
+        const accepted = safeDraftData.accepted as
+          Record<string, unknown> | undefined;
+        const healthConsent = event.consentTerms?.some(
+          (term) =>
+            term.key === 'health' &&
+            term.language === language &&
+            accepted?.[`${term.key}:${term.version}:${term.language}`] === true,
+        );
+        if (!healthConsent)
+          for (const key of [
+            'bloodGroup',
+            'emergencyContactName',
+            'emergencyContactPhone',
+          ])
+            delete safeDraftData[key];
         const draftAnswers = safeDraftData.customAnswers;
         if (
           draftAnswers &&

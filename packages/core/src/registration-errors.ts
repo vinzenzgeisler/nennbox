@@ -8,6 +8,7 @@ export type RegistrationUnavailableReason =
   | 'organization-unavailable'
   | 'terms-mismatch'
   | 'terms-required'
+  | 'health-consent-required'
   | 'prior-group'
   | 'class-price-missing'
   | 'upload-missing'

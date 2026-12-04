@@ -21,11 +21,11 @@ const view: View = {
     startNumber: null,
     vehicle: 'Auto',
     documents: [],
+    values: { phone: '123', city: 'Berlin' },
   })),
   messages: [],
   payment: null,
-  editableFields: ['phone', 'city'],
-  contact: { phone: '123', city: 'Berlin' },
+  changeRights: { phone: 'free', city: 'free' },
 };
 let root: Root;
 let container: HTMLDivElement;
@@ -59,15 +59,6 @@ async function click(text: string) {
   );
   expect(button).toBeTruthy();
   await act(async () => button!.click());
-}
-async function change(input: HTMLInputElement, value: string) {
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      'value',
-    )!.set!.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  });
 }
 describe('DriverPortal access', () => {
   it.each([400, 401, 403, 404, 410, 422, 429])(
@@ -193,65 +184,6 @@ describe('payment return', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-});
-
-describe('shared driver contact corrections', () => {
-  it('synchronizes forms, sends only changed fields, and keeps refreshed data when another form saves', async () => {
-    let contact = { phone: '123', city: 'Berlin' };
-    fetchMock.mockImplementation(async (url, options) => {
-      if (String(url).endsWith('/redeem')) return response({});
-      if (options?.method === 'PATCH') {
-        contact = { ...contact, ...JSON.parse(String(options.body)).fields };
-        return response({});
-      }
-      return response({ ...view, contact });
-    });
-    await render();
-    let forms = [...container.querySelectorAll<HTMLFormElement>('form')];
-    expect(forms).toHaveLength(2);
-    expect(
-      [...container.querySelectorAll('button[type="submit"]')].every(
-        (button) => (button as HTMLButtonElement).disabled,
-      ),
-    ).toBe(true);
-    await change(forms[0]!.querySelector('input')!, '456');
-    expect(forms[1]!.querySelector('input')!.value).toBe('456');
-    await act(async () =>
-      forms[0]!.dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true }),
-      ),
-    );
-    forms = [...container.querySelectorAll<HTMLFormElement>('form')];
-    expect(forms[1]!.querySelector('input')!.value).toBe('456');
-    await change(forms[1]!.querySelectorAll('input')[1]!, 'Hamburg');
-    await act(async () =>
-      forms[1]!.dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true }),
-      ),
-    );
-    const patches = fetchMock.mock.calls.filter(
-      ([, options]) => options?.method === 'PATCH',
-    );
-    expect(
-      patches.map(([url, options]) => [url, JSON.parse(String(options!.body))]),
-    ).toEqual([
-      ['/public/driver-portal/entries/one', { fields: { phone: '456' } }],
-      ['/public/driver-portal/entries/two', { fields: { city: 'Hamburg' } }],
-    ]);
-    expect(contact).toEqual({ phone: '456', city: 'Hamburg' });
-    expect(forms[0]!.querySelectorAll('input')[1]!.value).toBe('Hamburg');
-    // Reverting to the baseline must not send an empty patch.
-    await change(forms[0]!.querySelector('input')!, '789');
-    await change(forms[0]!.querySelector('input')!, '456');
-    await act(async () =>
-      forms[0]!.dispatchEvent(
-        new Event('submit', { bubbles: true, cancelable: true }),
-      ),
-    );
-    expect(
-      fetchMock.mock.calls.filter(([, options]) => options?.method === 'PATCH'),
-    ).toHaveLength(2);
   });
 });
 

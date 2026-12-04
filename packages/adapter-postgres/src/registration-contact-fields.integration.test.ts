@@ -92,14 +92,16 @@ describe.skipIf(!url)('registration contact and vehicle fields', () => {
             endsOn: '2030-06-02',
             status: 'open',
             registrationFormConfig: config,
-            consentTerms: ['participation', 'photos'].map((key, index) => ({
-              key,
-              version: '1',
-              language: 'de' as const,
-              text: text(key),
-              hash: hash(key),
-              required: index === 0,
-            })),
+            consentTerms: ['participation', 'photos', 'health'].map(
+              (key, index) => ({
+                key,
+                version: '1',
+                language: 'de' as const,
+                text: text(key),
+                hash: hash(key),
+                required: index === 0,
+              }),
+            ),
           })
           .returning();
         const [klass] = await db
@@ -163,6 +165,12 @@ describe.skipIf(!url)('registration contact and vehicle fields', () => {
             hash: hash('photos'),
             accepted: true as const,
           },
+          {
+            key: 'health',
+            version: '1',
+            hash: hash('health'),
+            accepted: true as const,
+          },
         ],
       });
       const detail = async (eventId: string, email = 'anna@example.test') => {
@@ -224,20 +232,28 @@ describe.skipIf(!url)('registration contact and vehicle fields', () => {
       });
       expect(second?.adminDetails?.vehicle).toMatchObject({ model: 'TT 1' });
       // Recorded acceptances, with the exact wording that was accepted.
-      expect(first?.adminDetails?.consents).toEqual([
-        expect.objectContaining({
-          key: 'participation',
-          version: '1',
-          language: 'de',
-          text: text('participation'),
-          required: true,
-        }),
-        expect.objectContaining({
-          key: 'photos',
-          text: text('photos'),
-          required: false,
-        }),
-      ]);
+      expect(first?.adminDetails?.consents).toHaveLength(3);
+      expect(first?.adminDetails?.consents).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            key: 'participation',
+            version: '1',
+            language: 'de',
+            text: text('participation'),
+            required: true,
+          }),
+          expect.objectContaining({
+            key: 'photos',
+            text: text('photos'),
+            required: false,
+          }),
+          expect.objectContaining({
+            key: 'health',
+            text: text('health'),
+            required: false,
+          }),
+        ]),
+      );
       expect(first?.adminDetails?.consents?.[0]?.acceptedAt).toMatch(/^20/);
       // The contact data lives on the registration, not on the organization-wide person.
       const personRows = await db
@@ -375,7 +391,7 @@ describe.skipIf(!url)('registration contact and vehicle fields', () => {
             history: 'Neuaufbau',
           },
         ],
-        accepted: {},
+        accepted: { 'health:1:de': true },
         customAnswers: {},
       };
       await service.saveDraft(
