@@ -5,7 +5,6 @@ import {
   type ChangeValue,
   type EntryChange,
   type EntryChangeRepository,
-  type RequestContext,
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import { createEntryDetailRepository } from './entry-detail.js';

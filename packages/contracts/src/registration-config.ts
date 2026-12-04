@@ -1,5 +1,12 @@
 import { z } from 'zod';
 import { hexColor } from './branding.js';
+import { PaymentsConfigSchema } from './registration-payments-config.js';
+import {
+  changeRightKeys,
+  changeRightsWithDefaults,
+  defaultChangeRights,
+  fieldChangeRightSchema,
+} from './registration-change-rights.js';
 
 export const RegistrationBrandingSchema = z
   .object({
@@ -43,73 +50,6 @@ export const registrationFieldKeys = [
   'history',
   'vehicleImage',
 ] as const;
-/**
- * What a participant may change on their own after submitting: freely, only with
- * the office's approval (change request), or not at all. The organization decides
- * per field; the server enforces it (never the portal).
- */
-export const fieldChangeRights = ['free', 'approval', 'locked'] as const;
-export type FieldChangeRight = (typeof fieldChangeRights)[number];
-export const fieldChangeRightSchema = z.enum(fieldChangeRights);
-/** Fields the participant portal can change; the key names the stored value. */
-export const changeRightKeys = [
-  'firstName',
-  'lastName',
-  'dateOfBirth',
-  'country',
-  'phone',
-  'street',
-  'postalCode',
-  'city',
-  'emergencyContact',
-  'licenseNumber',
-  'bloodGroup',
-  'make',
-  'model',
-  'year',
-  'displacement',
-  'cylinders',
-  'transponderNumber',
-  'vehiclePassNumber',
-  'owner',
-  'history',
-] as const;
-export type ChangeRightKey = (typeof changeRightKeys)[number];
-/** Health data: collected only with consent; the participant can always delete it, whatever its change right. */
-export const healthFieldKeys = ['bloodGroup', 'emergencyContact'] as const;
-const lockedByDefault: readonly string[] = [
-  'firstName',
-  'lastName',
-  'dateOfBirth',
-];
-const freeByDefault: readonly string[] = [
-  'country',
-  'phone',
-  'street',
-  'postalCode',
-  'city',
-  'emergencyContact',
-  'bloodGroup',
-];
-export const defaultFieldChangeRight = (key: string): FieldChangeRight =>
-  lockedByDefault.includes(key)
-    ? 'locked'
-    : freeByDefault.includes(key)
-      ? 'free'
-      : 'approval';
-export const defaultChangeRights = () =>
-  Object.fromEntries(
-    changeRightKeys.map((key) => [key, defaultFieldChangeRight(key)]),
-  ) as Record<ChangeRightKey, FieldChangeRight>;
-const changeRightsWithDefaults = z
-  .preprocess(
-    (value) =>
-      value && typeof value === 'object' && !Array.isArray(value)
-        ? { ...defaultChangeRights(), ...value }
-        : value,
-    z.record(z.enum(changeRightKeys), fieldChangeRightSchema),
-  )
-  .default(defaultChangeRights);
 export const RegistrationCustomFieldSchema = z
   .object({
     key: z.string().regex(/^[a-z][a-z0-9_-]{0,39}$/),
@@ -218,70 +158,6 @@ const fieldsWithDefaults = z.preprocess(
     };
   },
   z.record(z.enum(registrationFieldKeys), RegistrationFieldConfigSchema),
-);
-/** "Up to `daysBefore` days before the event, give back `percent` %" per tier. */
-export const RefundPolicySchema = z
-  .object({
-    enabled: z.boolean(),
-    tiers: z
-      .array(
-        z
-          .object({
-            daysBefore: z.number().int().min(0).max(730),
-            percent: z.number().int().min(0).max(100),
-          })
-          .strict(),
-      )
-      .max(6),
-    rejectedPercent: z.number().int().min(0).max(100),
-  })
-  .strict()
-  .refine(
-    (policy) =>
-      new Set(policy.tiers.map((tier) => tier.daysBefore)).size ===
-      policy.tiers.length,
-    { message: 'Duplicate refund tier' },
-  );
-export const onlinePaymentMethods = ['card', 'paypal', 'klarna'] as const;
-
-/**
- * Stored settings of earlier versions: "SEPA direct debit" was a selectable
- * method and "online payment enabled" was implied by a non-empty method list.
- * The dropped method is ignored; a list that still names a method keeps online
- * payment on (restricted to that list), so no club loses a working setup.
- */
-function readLegacyPayments(value: unknown): unknown {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
-  const { onlineMethods, onlineEnabled, ...rest } = value as Record<
-    string,
-    unknown
-  >;
-  if (!Array.isArray(onlineMethods)) return value;
-  const methods = onlineMethods.filter((method) => method !== 'sepa_debit');
-  return {
-    ...rest,
-    onlineMethods: methods,
-    onlineEnabled:
-      typeof onlineEnabled === 'boolean' ? onlineEnabled : methods.length > 0,
-  };
-}
-
-/**
- * `onlineEnabled` switches online payment on. `onlineMethods` is an optional
- * restriction: empty means the payment provider's own dashboard decides which
- * methods the checkout offers, a non-empty list limits the checkout to them.
- */
-const PaymentsConfigSchema = z.preprocess(
-  readLegacyPayments,
-  z
-    .object({
-      onlineEnabled: z.boolean(),
-      onlineMethods: z.array(z.enum(onlinePaymentMethods)).max(3),
-      bankTransfer: z.boolean(),
-      refundPolicy: RefundPolicySchema.optional(),
-      checkoutLifetimeMinutes: z.number().int().min(30).max(1440).optional(),
-    })
-    .strict(),
 );
 const registrationFormConfigObject = z
   .object({

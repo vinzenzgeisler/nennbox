@@ -20,7 +20,7 @@ import {
 } from './schema/billing.js';
 import { emailOutbox } from './mail-schema.js';
 import { loadPassengerHistory } from './passenger-history.js';
-import { entryChangeRequests } from './schema/entry-change.js';
+import { loadChangeRequestHistory } from './entry-change-history.js';
 import type { Database } from './database.js';
 import type { RequestContext } from '@nennbox/core';
 
@@ -163,15 +163,7 @@ export async function loadEntryAdminHistory(
         ),
       ),
     loadPassengerHistory(db, ctx, ids),
-    db
-      .select()
-      .from(entryChangeRequests)
-      .where(
-        and(
-          eq(entryChangeRequests.organizationId, ctx.organizationId),
-          inArray(entryChangeRequests.entryId, ids),
-        ),
-      ),
+    loadChangeRequestHistory(db, ctx, ids),
   ]);
   type Item = {
     id: string;
@@ -255,27 +247,7 @@ export async function loadEntryAdminHistory(
       occurredAt: row.sentAt ?? row.createdAt,
       detail: row.recipient,
     });
-  // Requests and their decisions: field and outcome only, never the values (health data stays out of the history).
-  for (const row of changeRequests) {
-    appendHistory(row.entryId, {
-      id: `${row.id}:requested`,
-      kind: 'entry',
-      label: `change_requested: ${row.fieldKey}`,
-      actor: row.requestedBy,
-      occurredAt: row.requestedAt,
-      detail: '',
-    });
-    if (row.decidedAt && row.status !== 'pending')
-      appendHistory(row.entryId, {
-        id: `${row.id}:${row.status}`,
-        kind: 'entry',
-        label: `change_${row.status}: ${row.fieldKey}`,
-        actor: row.decidedBy ?? 'System',
-        occurredAt: row.decidedAt,
-        detail: row.decisionReason ?? '',
-      });
-  }
-  for (const { entryId, ...item } of passengerHistory)
+  for (const { entryId, ...item } of [...changeRequests, ...passengerHistory])
     appendHistory(entryId, { ...item, kind: 'entry' });
   await resolveActorNames(db, ctx, historyByEntry);
   for (const items of historyByEntry.values())

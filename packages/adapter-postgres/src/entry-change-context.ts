@@ -15,6 +15,7 @@ import {
   vehicles,
 } from './schema/entries.js';
 import { events, organizations } from './schema/organization.js';
+import { consentEvidence } from './schema/forms.js';
 
 type Reader = Pick<Database, 'select'>;
 
@@ -108,4 +109,43 @@ export async function loadChangeSource(
     )
     .limit(1);
   return row ?? null;
+}
+
+/** Which form-field state decides whether a change key is asked at all (keys without one are always on). */
+export const changeStateKeys = {
+  dateOfBirth: 'dateOfBirth',
+  country: 'country',
+  phone: 'phone',
+  street: 'street',
+  postalCode: 'postalCode',
+  city: 'city',
+  emergencyContact: 'emergencyContact',
+  licenseNumber: 'licenseNumber',
+  bloodGroup: 'bloodGroup',
+  displacement: 'displacement',
+  cylinders: 'cylinders',
+  transponderNumber: 'transponderNumber',
+  vehiclePassNumber: 'vehiclePassNumber',
+  owner: 'owner',
+  history: 'history',
+} as const;
+
+/** Health data is kept only for registrations that accepted the "health" consent text. */
+export async function hasHealthConsent(
+  db: Reader,
+  organizationId: string,
+  groupId: string,
+) {
+  const [row] = await db
+    .select({ id: consentEvidence.id })
+    .from(consentEvidence)
+    .where(
+      and(
+        eq(consentEvidence.organizationId, organizationId),
+        eq(consentEvidence.registrationGroupId, groupId),
+        eq(consentEvidence.textKey, 'health'),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }

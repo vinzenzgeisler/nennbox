@@ -3,13 +3,8 @@ import { entryStatusCategory } from './entry-status-category.js';
 import { entryNotes } from './schema/entry-admin.js';
 import { projectStartNumber } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
-import { loadPortalChangeView } from './driver-portal-changes.js';
-import {
-  registrationGroups,
-  entries,
-  people,
-  vehicles,
-} from './schema/entries.js';
+import { loadPortalChangeView } from './driver-portal-change-view.js';
+import { entries, people, vehicles } from './schema/entries.js';
 import { events, eventClasses } from './schema/organization.js';
 import { invoices, organizationPaymentRecipients } from './schema/billing.js';
 import { eventEntryDocumentTypes, entryDocuments } from './schema/documents.js';

@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { changeRightKeys, type ChangeRightKey } from './registration-config.js';
+import {
+  changeRightKeys,
+  type ChangeRightKey,
+} from './registration-change-rights.js';
 import { entryDriverFields, entryVehicleFields } from './entry-detail.js';
 
 /**

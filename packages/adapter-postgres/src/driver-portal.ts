@@ -4,6 +4,7 @@ import { createDriverPortalAccess } from './driver-portal-access.js';
 import { createDriverPortalView } from './driver-portal-view.js';
 import { createDriverPortalMutations } from './driver-portal-mutations.js';
 import { createDriverPortalChanges } from './driver-portal-changes.js';
+import { createDriverPortalHealth } from './driver-portal-health.js';
 export function createDriverPortalRepository(
   db: Database,
   canonicalOrigin: CanonicalOrigin,
@@ -14,6 +15,7 @@ export function createDriverPortalRepository(
     ...createDriverPortalView(db, access.session),
     ...createDriverPortalMutations(db, access.ownsEntry),
     ...createDriverPortalChanges(db, access.ownsEntry),
+    ...createDriverPortalHealth(db, access.ownsEntry),
   };
 }
 export type DriverPortalRepository = ReturnType<

@@ -22,7 +22,10 @@ describe('field change rights', () => {
   });
 
   it('gives a stored configuration from before this feature the defaults', () => {
-    const { changeRights: _omitted, ...stored } = defaultRegistrationFormConfig;
+    const stored: Record<string, unknown> = {
+      ...defaultRegistrationFormConfig,
+    };
+    delete stored.changeRights;
     const parsed = RegistrationFormConfigSchema.parse(stored);
     expect(parsed.changeRights).toEqual(
       defaultRegistrationFormConfig.changeRights,

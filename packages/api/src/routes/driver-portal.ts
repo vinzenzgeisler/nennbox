@@ -40,7 +40,7 @@ export function registerDriverPortalRoutes(
   routes: ApiRoutesContext,
   registration: PublicRegistrationRouteDeps,
 ): void {
-  const { app, deps, resolvePublicContext, requireMember } = routes;
+  const { app, deps, resolvePublicContext } = routes;
   const portal = deps.driverPortal;
   if (!portal) return;
   const budget = async (

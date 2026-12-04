@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import {
   changeRightKeys,
   checkChange,
@@ -8,121 +8,21 @@ import {
   sameChangeValue,
   type ChangeRightKey,
   type ChangeValue,
-  type EntryChange,
   type FieldChangeResult,
   type RequestContext,
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import {
+  changeStateKeys,
+  hasHealthConsent,
   loadChangeSource,
   loadEventChangePolicy,
 } from './entry-change-context.js';
 import { createEntryDetailRepository } from './entry-detail.js';
-import { actorDisplayNames, changeFromRow } from './entry-change-requests.js';
 import { entryChangeRequests } from './schema/entry-change.js';
-import { entries, registrationGroups } from './schema/entries.js';
-import { entryDataAuditEvents } from './schema/entry-audit.js';
-import { consentEvidence } from './schema/forms.js';
 import type { createDriverPortalAccess } from './driver-portal-access.js';
 
 const actor = 'driver-portal';
-const registrationState = {
-  dateOfBirth: 'dateOfBirth',
-  country: 'country',
-  phone: 'phone',
-  street: 'street',
-  postalCode: 'postalCode',
-  city: 'city',
-  emergencyContact: 'emergencyContact',
-  licenseNumber: 'licenseNumber',
-  bloodGroup: 'bloodGroup',
-  displacement: 'displacement',
-  cylinders: 'cylinders',
-  transponderNumber: 'transponderNumber',
-  vehiclePassNumber: 'vehiclePassNumber',
-  owner: 'owner',
-  history: 'history',
-} as const;
-
-const hasHealthConsent = async (
-  db: Pick<Database, 'select'>,
-  organizationId: string,
-  groupId: string,
-) => {
-  const [row] = await db
-    .select({ id: consentEvidence.id })
-    .from(consentEvidence)
-    .where(
-      and(
-        eq(consentEvidence.organizationId, organizationId),
-        eq(consentEvidence.registrationGroupId, groupId),
-        eq(consentEvidence.textKey, 'health'),
-      ),
-    )
-    .limit(1);
-  return Boolean(row);
-};
-
-/** What the portal shows and lets the participant change, resolved on the server for one registration. */
-export async function loadPortalChangeView(
-  db: Database,
-  ctx: RequestContext,
-  eventId: string,
-  groupId: string,
-  entryIds: string[],
-) {
-  const policy = await loadEventChangePolicy(db, ctx.organizationId, eventId);
-  const healthConsent = await hasHealthConsent(db, ctx.organizationId, groupId);
-  const visible = changeRightKeys.filter((key) => {
-    if (healthChangeKeys.includes(key) && !healthConsent) return false;
-    const stateKey = registrationState[key as keyof typeof registrationState];
-    return !stateKey || policy.states[stateKey] !== 'hidden';
-  });
-  const values: Record<
-    string,
-    Partial<Record<ChangeRightKey, ChangeValue>>
-  > = {};
-  for (const entryId of entryIds) {
-    const source = await loadChangeSource(db, ctx.organizationId, entryId);
-    if (!source) continue;
-    values[entryId] = Object.fromEntries(
-      visible.map((key) => [key, readChangeValue(key, source)]),
-    );
-  }
-  const rows = entryIds.length
-    ? await db
-        .select()
-        .from(entryChangeRequests)
-        .where(
-          and(
-            eq(entryChangeRequests.organizationId, ctx.organizationId),
-            inArray(entryChangeRequests.entryId, entryIds),
-            sql`(${entryChangeRequests.status} = 'pending' or (${entryChangeRequests.status} in ('accepted','rejected') and ${entryChangeRequests.decidedAt} > now() - interval '90 days'))`,
-          ),
-        )
-        .orderBy(sql`${entryChangeRequests.requestedAt} desc`)
-    : [];
-  const names = await actorDisplayNames(
-    db,
-    ctx.organizationId,
-    rows.flatMap((row) => (row.decidedBy ? [row.decidedBy] : [])),
-  );
-  const changes: EntryChange[] = rows
-    .filter((row) => visible.includes(row.fieldKey as ChangeRightKey))
-    .map((row) =>
-      changeFromRow(
-        row,
-        row.decidedBy ? (names.get(row.decidedBy) ?? null) : null,
-      ),
-    );
-  return {
-    rights: Object.fromEntries(visible.map((key) => [key, policy.rights[key]])),
-    healthConsent,
-    values,
-    changes,
-  };
-}
-
 export function createDriverPortalChanges(
   db: Database,
   ownsEntry: ReturnType<typeof createDriverPortalAccess>['ownsEntry'],
@@ -165,8 +65,7 @@ export function createDriverPortalChanges(
       const unchanged: ChangeRightKey[] = [];
       for (const key of changeRightKeys) {
         if (!(key in raw)) continue;
-        const stateKey =
-          registrationState[key as keyof typeof registrationState];
+        const stateKey = changeStateKeys[key as keyof typeof changeStateKeys];
         const checked = checkChange(key, raw[key], () =>
           stateKey ? policy.states[stateKey] : null,
         );
@@ -307,95 +206,6 @@ export function createDriverPortalChanges(
         )
         .returning({ id: entryChangeRequests.id });
       return Boolean(row);
-    },
-    /**
-     * Deletes the health data of the registration (blood group, emergency contact) and every
-     * trace of its values in the data history and in open change requests.
-     */
-    async deleteHealthData(
-      ctx: RequestContext,
-      token: string,
-      entryId: string,
-    ) {
-      const entry = await ownsEntry(ctx, token, entryId);
-      if (!entry) return false;
-      await db.transaction(async (tx) => {
-        const [group] = await tx
-          .select()
-          .from(registrationGroups)
-          .where(
-            and(
-              eq(registrationGroups.organizationId, ctx.organizationId),
-              eq(registrationGroups.id, entry.groupId),
-            ),
-          )
-          .for('update')
-          .limit(1);
-        if (!group) return;
-        const mates = await tx
-          .select({ id: entries.id })
-          .from(entries)
-          .where(
-            and(
-              eq(entries.organizationId, ctx.organizationId),
-              eq(entries.registrationGroupId, entry.groupId),
-              isNull(entries.deletedAt),
-            ),
-          );
-        const ids = mates.map((mate) => mate.id);
-        const had: Record<string, { from: string; to: null }> = {};
-        if (group.bloodGroup) had.bloodGroup = { from: '[gelöscht]', to: null };
-        if (group.emergencyContactName)
-          had.emergencyContactName = { from: '[gelöscht]', to: null };
-        if (group.emergencyContactPhone)
-          had.emergencyContactPhone = { from: '[gelöscht]', to: null };
-        await tx
-          .update(registrationGroups)
-          .set({
-            bloodGroup: null,
-            emergencyContactName: null,
-            emergencyContactPhone: null,
-          })
-          .where(
-            and(
-              eq(registrationGroups.organizationId, ctx.organizationId),
-              eq(registrationGroups.id, entry.groupId),
-            ),
-          );
-        await tx.execute(
-          sql`update entry_data_audit_event set changes = changes - 'bloodGroup' - 'emergencyContactName' - 'emergencyContactPhone' where organization_id = ${ctx.organizationId} and entry_id in (${sql.join(
-            ids.map((id) => sql`${id}`),
-            sql`, `,
-          )})`,
-        );
-        await tx
-          .update(entryChangeRequests)
-          .set({
-            oldValue: null,
-            newValue: null,
-            status: sql`case when ${entryChangeRequests.status} = 'pending' then 'withdrawn' else ${entryChangeRequests.status} end`,
-            decidedBy: sql`case when ${entryChangeRequests.status} = 'pending' then ${actor} else ${entryChangeRequests.decidedBy} end`,
-            decidedAt: sql`case when ${entryChangeRequests.status} = 'pending' then now() else ${entryChangeRequests.decidedAt} end`,
-          })
-          .where(
-            and(
-              eq(entryChangeRequests.organizationId, ctx.organizationId),
-              inArray(entryChangeRequests.entryId, ids),
-              inArray(entryChangeRequests.fieldKey, [...healthChangeKeys]),
-            ),
-          );
-        if (Object.keys(had).length)
-          await tx.insert(entryDataAuditEvents).values(
-            ids.map((id) => ({
-              organizationId: ctx.organizationId,
-              entryId: id,
-              subject: 'driver',
-              changes: had,
-              actor,
-            })),
-          );
-      });
-      return true;
     },
   };
 }
