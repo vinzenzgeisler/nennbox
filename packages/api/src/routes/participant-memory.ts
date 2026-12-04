@@ -53,10 +53,6 @@ const isConcurrentUpdate = (error: unknown) =>
   error instanceof Error && error.message === 'concurrent_update';
 const noStore = (c: { header(name: string, value: string): void }) =>
   c.header('Cache-Control', 'private, no-store');
-const sameOrigin = (request: Request) => {
-  const origin = request.headers.get('origin');
-  return !origin || origin === new URL(request.url).origin;
-};
 const cookieToken = (request: Request) => {
   const raw = request.headers
     .get('cookie')
@@ -76,7 +72,8 @@ export function registerParticipantMemoryRoutes(
   routes: ApiRoutesContext,
   registration: PublicRegistrationRouteDeps,
 ): void {
-  const { app, deps, resolvePublicContext } = routes;
+  const { app, deps, resolvePublicContext, originGuard } = routes;
+  const sameOrigin = originGuard.sameOrigin;
   const memory = deps.participantMemory;
   if (!memory) return;
   const budget = async (
@@ -105,7 +102,7 @@ export function registerParticipantMemoryRoutes(
   };
   const link = (purpose: 'access' | 'delete') => async (c: Context) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw)) return c.json({ error: 'Unavailable' }, 403);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Unavailable' }, 403);
     const context = await resolvePublicContext(c.req.raw);
     // Always the same answer, whatever this club knows.
     if (!context) return c.json({ accepted: true });
@@ -132,7 +129,7 @@ export function registerParticipantMemoryRoutes(
   app.post('/public/participant-memory/delete-request', link('delete'));
   const redeem = (purpose: 'access' | 'delete') => async (c: Context) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw))
+    if (!(await sameOrigin(c)))
       return c.json({ error: 'Link unavailable' }, 404);
     const context = await resolvePublicContext(c.req.raw);
     if (!context) return c.json({ error: 'Link unavailable' }, 404);
@@ -169,7 +166,7 @@ export function registerParticipantMemoryRoutes(
     if (!session) return c.json({ error: 'Link unavailable' }, 404);
     c.header(
       'Set-Cookie',
-      `${cookieName}=${session}; HttpOnly; SameSite=Strict; Path=/public/participant-memory; Max-Age=3600${new URL(c.req.url).protocol === 'https:' ? '; Secure' : ''}`,
+      `${cookieName}=${session}; HttpOnly; SameSite=Strict; Path=/public/participant-memory; Max-Age=3600${(await originGuard.isSecure(c)) ? '; Secure' : ''}`,
     );
     return c.json({ authenticated: true });
   };
@@ -205,7 +202,7 @@ export function registerParticipantMemoryRoutes(
   });
   app.post('/public/participant-memory/take', async (c) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not available' }, 404);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Not available' }, 404);
     const current = await access(c.req.raw);
     const parsed = takeSchema.safeParse(await c.req.json().catch(() => null));
     if (!current) return c.json({ error: 'Not available' }, 404);
@@ -219,7 +216,7 @@ export function registerParticipantMemoryRoutes(
   });
   app.post('/public/participant-memory/consent', async (c) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not available' }, 404);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Not available' }, 404);
     const current = await access(c.req.raw);
     const parsed = z
       .object({ wordingVersion: z.string().min(1).max(40) })
@@ -244,7 +241,7 @@ export function registerParticipantMemoryRoutes(
   });
   app.post('/public/participant-memory/consent/revoke', async (c) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not available' }, 404);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Not available' }, 404);
     const current = await access(c.req.raw);
     if (!current) return c.json({ error: 'Not available' }, 404);
     await memory.revokeConsent(current.context, current.identity);

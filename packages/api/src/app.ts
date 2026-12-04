@@ -10,6 +10,7 @@ import { Hono } from 'hono';
 import { isSecureStaffOrigin } from '@nennbox/core';
 import { requestBodyLimit } from './request-body-limit.js';
 import { createContextResolvers } from './context-resolvers.js';
+import { createOriginGuard } from './origin-guard.js';
 import { createPublicRegistrationRouteDeps } from './registration-budget.js';
 import { installModules } from './modules.js';
 import { registerEntriesRoutes } from './routes/entries.js';
@@ -110,6 +111,11 @@ export function createApp(deps: ApiDeps) {
     deps,
     resolvePublicContext: contexts.public,
     requireMember: createMemberGuard(contexts.member),
+    originGuard: createOriginGuard({
+      trustedProxies: deps.config.TRUSTED_PROXIES ?? [],
+      canonicalOrigin: deps.canonicalOrigin,
+      resolveTenant: contexts.public,
+    }),
     mode: contexts.mode,
     communityOrganizationId: contexts.communityOrganizationId,
   };

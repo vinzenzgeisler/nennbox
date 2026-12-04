@@ -121,6 +121,15 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Persönlicher Link und Teilnehmerzugang hinter HTTPS-Proxy:** Hinter einem
+  TLS-beendenden Proxy (Caddy im Docker-Stack, Vorschau-Umgebungen) lehnte die
+  Origin-Prüfung der öffentlichen Portal-Routen den https-Origin des Browsers ab,
+  weil die API nur die weitergereichte http-Anfrage sah; der persönliche Link
+  meldete „Link nicht verfügbar“. Eine gemeinsame, getestete Prüfung vergleicht
+  jetzt mit `CANONICAL_BASE_URL`; ohne sie zählen `X-Forwarded-Proto/-Host` nur von
+  Proxys aus `TRUSTED_PROXIES`. Die Sitzungs-Cookies tragen hinter dem Proxy nun
+  auch `Secure`. Betrifft Fahrerportal (Link anfordern, einlösen, abmelden,
+  Änderungen, Dokumente, Zahlung) und Teilnehmergedächtnis ([#279](https://github.com/vinzenzgeisler/nennbox/pull/279)).
 - **Navigation:** Die linke Seitenleiste bleibt auf Desktop und Tablet beim Scrollen
   fixiert und ist immer so hoch wie das Fenster, auch auf langen Seiten wie
   Einstellungen (#266).

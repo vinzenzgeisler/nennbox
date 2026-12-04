@@ -41,7 +41,10 @@ betroffenen Dienst und die bereinigte Fehlermeldung.
    IPv6-Einträge oder korrigiere sie.
 2. Prüfe `NENNBOX_DOMAIN`: nur der Hostname, kein Protokoll und kein Pfad.
    `CANONICAL_BASE_URL` wird standardmäßig als `https://<Domain>` abgeleitet;
-   eine eigene Überschreibung muss zur Browseradresse passen.
+   eine eigene Überschreibung muss zur Browseradresse passen. Bei einem
+   eigenen TLS-Proxy vor der API ist `CANONICAL_BASE_URL` (`https://…`) Pflicht:
+   Sonst lehnt die API die https-Herkunft des Browsers bei öffentlichen
+   Formularen ab, etwa „Link nicht verfügbar“ beim persönlichen Link.
 3. Prüfe beim Hoster und in der Server-Firewall eingehendes TCP 80/443, für
    HTTP/3 zusätzlich UDP 443, und ausgehendes HTTPS. Bei NAT muss die Weiterleitung auf diesen Server zeigen.
 4. Bei `address already in use` prüfe `sudo ss -ltnp`: Ein anderer Webserver

@@ -14,12 +14,12 @@ export function registerDriverPortalPaymentRoute(
   routes: ApiRoutesContext,
   portal: DriverPortalRepository,
   access: (request: Request) => Promise<PortalAccess>,
-  guard: (request: Request) => boolean,
 ): void {
-  const { app, deps } = routes;
+  const { app, deps, originGuard } = routes;
   app.post('/public/driver-portal/payment/checkout', async (c) => {
     c.header('Cache-Control', 'private, no-store');
-    if (!guard(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+    if (!(await originGuard.sameOrigin(c)))
+      return c.json({ error: 'Not found' }, 404);
     const current = await access(c.req.raw);
     if (!current) return c.json({ error: 'Not found' }, 404);
     if (!onlinePaymentConfigured(deps))
@@ -54,7 +54,8 @@ export function registerDriverPortalPaymentRoute(
   });
   app.post('/public/driver-portal/payment/cancel', async (c) => {
     c.header('Cache-Control', 'private, no-store');
-    if (!guard(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+    if (!(await originGuard.sameOrigin(c)))
+      return c.json({ error: 'Not found' }, 404);
     const current = await access(c.req.raw);
     if (!current) return c.json({ error: 'Not found' }, 404);
     if (!onlinePaymentConfigured(deps))

@@ -1,3 +1,4 @@
+import { createOriginGuard } from './origin-guard.js';
 import { describe, it, expect, vi } from 'vitest';
 import { Hono } from 'hono';
 import {
@@ -31,6 +32,7 @@ describe('participant notification settings routes', () => {
       deps: { participantNotificationSettings: repo } as unknown as ApiDeps,
       requireMember: createMemberGuard(async () => ctx),
       resolvePublicContext: async () => null,
+      originGuard: createOriginGuard({}),
       mode: 'cloud',
       communityOrganizationId: undefined,
     });
