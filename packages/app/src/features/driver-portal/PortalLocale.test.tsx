@@ -154,6 +154,14 @@ it('translates payment controls and formats money using the selected locale', as
   expect(container.textContent).toContain('Resume payment');
   expect(container.textContent).toContain('Cancel payment');
   expect(container.textContent).toContain('Payment reference');
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  const copyIban = container.querySelector<HTMLButtonElement>(
+    'button[aria-label="Copy IBAN"]',
+  )!;
+  await act(async () => copyIban.click());
+  expect(writeText).toHaveBeenCalledWith('DE123');
+  expect(copyIban.textContent).toBe('Copied');
 });
 
 it('translates closed-portal erasure copy and its success notice', async () => {

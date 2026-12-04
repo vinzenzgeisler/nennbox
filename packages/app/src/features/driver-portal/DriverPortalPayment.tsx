@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { usePortalLocale } from './PortalLocale.js';
 import { Button } from '@nennbox/ui';
 import {
@@ -24,6 +25,32 @@ async function startCheckout(): Promise<string> {
       ? new CheckoutStartError(error.status)
       : error;
   }
+}
+
+/** Copies one bank detail on its own; banking apps read pasted fields more reliably than a combined block. */
+function CopyableValue({ label, value }: { label: string; value: string }) {
+  const { t } = usePortalLocale();
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd className="driver-portal-copy">
+        <span>{value}</span>
+        <Button
+          variant="text"
+          aria-label={t.copyField.replace('{field}', label)}
+          onClick={() => {
+            void navigator.clipboard
+              ?.writeText(value)
+              .then(() => setCopied(true))
+              .catch(() => setCopied(false));
+          }}
+        >
+          {copied ? t.copied : t.copy}
+        </Button>
+      </dd>
+    </>
+  );
 }
 
 /** Payment state of the driver: pay now or later, resume or cancel an open online payment, bank details. */
@@ -105,26 +132,15 @@ export function DriverPortalPayment({
         </>
       )}
       <dl>
-        <dt>{t.paymentReference}</dt>
-        <dd>{payment.paymentReference}</dd>
+        <CopyableValue
+          label={t.paymentReference}
+          value={payment.paymentReference}
+        />
         {payment.accountName && (
-          <>
-            <dt>{t.recipient}</dt>
-            <dd>{payment.accountName}</dd>
-          </>
+          <CopyableValue label={t.recipient} value={payment.accountName} />
         )}
-        {payment.iban && (
-          <>
-            <dt>{t.iban}</dt>
-            <dd>{payment.iban}</dd>
-          </>
-        )}
-        {payment.bic && (
-          <>
-            <dt>{t.bic}</dt>
-            <dd>{payment.bic}</dd>
-          </>
-        )}
+        {payment.iban && <CopyableValue label={t.iban} value={payment.iban} />}
+        {payment.bic && <CopyableValue label={t.bic} value={payment.bic} />}
       </dl>
     </section>
   );

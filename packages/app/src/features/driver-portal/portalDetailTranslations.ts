@@ -49,6 +49,9 @@ export const portalDetailTranslations = {
     recipient: 'Empfänger',
     iban: 'IBAN',
     bic: 'BIC',
+    copyField: '{field} kopieren',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
     healthDeleted: 'Deine Gesundheitsdaten wurden gelöscht.',
     healthDeleteError:
       'Die Gesundheitsdaten konnten nicht gelöscht werden. Bitte versuche es erneut oder wende dich an das Nennbüro.',
@@ -147,6 +150,9 @@ export const portalDetailTranslations = {
     recipient: 'Recipient',
     iban: 'IBAN',
     bic: 'BIC',
+    copyField: 'Copy {field}',
+    copy: 'Copy',
+    copied: 'Copied',
     healthDeleted: 'Your health data has been deleted.',
     healthDeleteError:
       'Your health data could not be deleted. Please try again or contact the entry office.',
