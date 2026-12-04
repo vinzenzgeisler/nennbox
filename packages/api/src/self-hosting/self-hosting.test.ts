@@ -28,8 +28,11 @@ function api(
   return {
     ...testDeps({
       config: { deploymentMode: 'community', organizationId: orgId },
-      organizations: { getById: async () => org },
-      events: { listByOrganization: async () => [] },
+      organizations: { getById: async () => org, update: async () => org },
+      events: {
+        listByOrganization: async () => [],
+        getById: async () => null,
+      },
       authenticator: {
         authenticate: async () => ({ issuer: 'test', subject: 'user' }),
       },
