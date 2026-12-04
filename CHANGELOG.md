@@ -98,6 +98,10 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Community-Demo:** Beispiel-Unterlagen lassen sich als lesbare PDF öffnen und
+  zeigen Teilnehmer, Veranstaltung und Demo-Hinweis. Ein erneuter Seed repariert
+  alte defekte Platzhalter, ohne neuere oder eigene Uploads zu ersetzen (#265).
+
 - **Ablauf:** Verbindliche Revisions- und Vorschauprüfung verhindert veraltete
   Aktivierungen, auch bei gleicher Nennungsanzahl. Unveränderte historische
   Standardabläufe werden revisionssicher von „Angenommen“ auf „Zugelassen“
