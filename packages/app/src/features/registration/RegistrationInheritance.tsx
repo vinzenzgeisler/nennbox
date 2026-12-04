@@ -6,6 +6,7 @@ const areas = [
   ['welcomeText', 'Begrüßung'],
   ['organizerNotice', 'Hinweise des Veranstalters'],
   ['fields', 'Formularfelder'],
+  ['changeRights', 'Änderungsrechte'],
   ['payments', 'Zahlungsarten'],
   ['customFields', 'Eigene Felder'],
   ['features', 'Veranstaltungsoptionen'],

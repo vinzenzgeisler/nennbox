@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { healthChangeKeys, type RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';
 import { entryChangeRequests } from './schema/entry-change.js';
@@ -44,7 +44,6 @@ export function createDriverPortalHealth(
             and(
               eq(entries.organizationId, ctx.organizationId),
               eq(entries.registrationGroupId, entry.groupId),
-              isNull(entries.deletedAt),
             ),
           );
         const ids = mates.map((mate) => mate.id);
@@ -73,9 +72,21 @@ export function createDriverPortalHealth(
             sql`, `,
           )})`,
         );
+        // Remove values from older decision mails too, including already delivered outbox rows.
+        await tx.execute(sql`update email_outbox set variables = variables ||
+          '{"oldValue":"–","newValue":"–","reason":""}'::jsonb
+          where organization_id = ${ctx.organizationId} and idempotency_key in (
+            select 'change-request-decided:' || id::text from entry_change_request
+            where organization_id = ${ctx.organizationId}
+              and entry_id in (${sql.join(
+                ids.map((id) => sql`${id}`),
+                sql`, `,
+              )})
+              and field_key in ('bloodGroup', 'emergencyContact'))`);
         await tx
           .update(entryChangeRequests)
           .set({
+            decisionReason: null,
             oldValue: null,
             newValue: null,
             status: sql`case when ${entryChangeRequests.status} = 'pending' then 'withdrawn' else ${entryChangeRequests.status} end`,

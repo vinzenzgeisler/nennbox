@@ -4,6 +4,7 @@ import { AccountSettings } from '../team/AccountSettings.js';
 import { AdminModules } from '../modules/AdminModules.js';
 import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
 import { EventDocumentSettings } from '../event-documents/EventDocumentSettings.js';
+import { RegistrationConsentSettings } from '../registration/RegistrationConsentSettings.js';
 import { EventSetup } from '../event-setup/EventSetup.js';
 
 type Props = {
@@ -60,11 +61,12 @@ export function SettingsViews(props: Props) {
       onNavigate={navigate}
       canManageModules={props.canManageModules}
     >
+      <RegistrationFormSettings eventId={eventId} />
       <EventDocumentSettings
         eventId={eventId}
         onSaved={props.onDocumentsSaved}
       />
-      <RegistrationFormSettings eventId={eventId} />
+      <RegistrationConsentSettings eventId={eventId} />
     </AccountSettings>
   );
 }

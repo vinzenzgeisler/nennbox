@@ -1,12 +1,16 @@
 import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
   patchForChange,
+  healthChangeKeys,
+  readChangeValue,
+  sameChangeValue,
   type ChangeRightKey,
   type ChangeValue,
   type EntryChange,
   type EntryChangeRepository,
 } from '@nennbox/core';
 import type { Database } from './database.js';
+import { hasHealthConsent, lockChangeSource } from './entry-change-context.js';
 import { createEntryDetailRepository } from './entry-detail.js';
 import { queueChangeDecisionMail } from './entry-change-mail.js';
 import { entryChangeRequests } from './schema/entry-change.js';
@@ -179,6 +183,23 @@ export function createEntryChangeRepository(
       if (!ctx.permissions.has('entry:write')) throw new Error('Forbidden');
       if (!actor.trim()) throw new Error('Actor is required');
       return db.transaction(async (tx) => {
+        const [reference] = await tx
+          .select({ entryId: entryChangeRequests.entryId })
+          .from(entryChangeRequests)
+          .where(
+            and(
+              eq(entryChangeRequests.organizationId, ctx.organizationId),
+              eq(entryChangeRequests.id, changeId),
+            ),
+          )
+          .limit(1);
+        if (!reference) return { result: 'not_found' as const };
+        const locked = await lockChangeSource(
+          tx,
+          ctx.organizationId,
+          reference.entryId,
+        );
+        if (!locked) return { result: 'not_found' as const };
         const [row] = await tx
           .select()
           .from(entryChangeRequests)
@@ -195,6 +216,23 @@ export function createEntryChangeRepository(
           return { result: 'already_decided' as const };
         const key = row.fieldKey as ChangeRightKey;
         if (decision.accept) {
+          if (
+            !sameChangeValue(
+              row.oldValue as ChangeValue,
+              readChangeValue(key, locked.source),
+            )
+          )
+            return { result: 'stale' as const };
+          const clearing =
+            row.newValue === null ||
+            (typeof row.newValue === 'object' &&
+              (row.newValue as { name?: unknown }).name === null);
+          if (
+            healthChangeKeys.includes(key) &&
+            !clearing &&
+            !(await hasHealthConsent(tx, ctx.organizationId, locked.groupId))
+          )
+            return { result: 'consent' as const };
           // The change goes through the same write path as the office's own edit, in this
           // transaction, so acceptance and the changed data stand or fall together.
           const target = patchForChange(key, row.newValue as ChangeValue);

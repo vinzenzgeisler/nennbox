@@ -1,3 +1,10 @@
+import type {
+  ChangeRightKey,
+  ChangeValue,
+  EntryChange,
+  FieldChangeRight,
+} from '@nennbox/contracts';
+
 export type Document = {
   key: string;
   name: string;
@@ -17,6 +24,7 @@ export type Entry = {
   startNumber: string | null;
   vehicle: string;
   documents: Document[];
+  values?: Partial<Record<ChangeRightKey, ChangeValue>>;
 };
 export type View = {
   eventName: string;
@@ -36,6 +44,14 @@ export type View = {
     iban: string | null;
     bic: string | null;
   } | null;
-  editableFields: string[];
-  contact: Record<string, string | null> | null;
+  changeRights?: Partial<Record<ChangeRightKey, FieldChangeRight>>;
+  healthConsent?: boolean;
+  changes?: EntryChange[];
+};
+
+export type PortalChanges = Partial<Record<ChangeRightKey, ChangeValue>>;
+export type PortalChangeActions = {
+  save: (entryId: string, changes: PortalChanges) => Promise<boolean>;
+  withdraw: (entryId: string, changeId: string) => Promise<void>;
+  deleteHealth: (entryId: string) => Promise<boolean>;
 };

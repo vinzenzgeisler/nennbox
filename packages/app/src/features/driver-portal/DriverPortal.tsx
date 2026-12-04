@@ -3,6 +3,7 @@ import { Banner, Button, Dialog, Field, Wordmark } from '@nennbox/ui';
 import { DriverPortalReady } from './DriverPortalReady.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
+import { usePortalChangeActions } from './usePortalChangeActions.js';
 
 import {
   json,
@@ -100,21 +101,11 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
       setWorking(false);
     }
   };
-  const save = async (entryId: string, fields: Record<string, string>) => {
-    setWorking(true);
-    setNotice('');
-    try {
-      await json(`${portalUrl}/entries/${entryId}`, 'PATCH', { fields });
-      await refresh();
-      setNotice('Deine Angaben wurden gespeichert.');
-      return true;
-    } catch {
-      setNotice('Deine Angaben konnten nicht gespeichert werden.');
-      return false;
-    } finally {
-      setWorking(false);
-    }
-  };
+  const changeActions = usePortalChangeActions({
+    refresh,
+    setWorking,
+    setNotice,
+  });
   const withdraw = async () => {
     if (!withdrawId) return;
     setWorking(true);
@@ -226,7 +217,7 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
             view={view}
             working={working}
             upload={upload}
-            save={save}
+            changeActions={changeActions}
             pay={pay}
             checkoutOpen={checkoutOpen}
             cancelPayment={cancelPayment}

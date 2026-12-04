@@ -75,7 +75,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it('places payment methods, refund rules and their inheritance under Veranstalter und Zahlung, preserving field edits across navigation', async () => {
+it('keeps payments in setup without a duplicate form-field editor', async () => {
   await navigate('Veranstalter und Zahlung');
   const organizer = container.querySelector('#event-setup-organizer')!;
   expect(organizer.closest('[hidden]')).toBeNull();
@@ -89,22 +89,12 @@ it('places payment methods, refund rules and their inheritance under Veranstalte
     'Zahlungsarten und Erstattungsregel von Organisation übernehmen',
   );
 
-  await navigate('Formularfelder');
-  const fields = container.querySelector('#event-setup-form-fields')!;
-  expect(fields.textContent).not.toContain('Zahlungsarten');
-  expect(fields.textContent).not.toContain('automatisch erstatten');
-  expect(organizer.closest('[hidden]')).not.toBeNull();
-  await act(async () =>
-    fields
-      .querySelector<HTMLInputElement>(
-        '[role="radiogroup"][aria-label="Blutgruppe"] input[value="required"]',
-      )!
-      .click(),
-  );
-  await act(async () => button('Änderungen speichern').click());
-  expect(patch.fields).toEqual({ bloodGroup: { state: 'required' } });
-
-  await navigate('Veranstalter und Zahlung');
+  expect(container.querySelector('#event-setup-form-fields')).toBeNull();
+  expect(
+    [...container.querySelectorAll('nav a')].some(
+      (node) => node.textContent === 'Formularfelder',
+    ),
+  ).toBe(false);
   const labelled = (text: (label: string) => boolean) =>
     [...organizer.querySelectorAll('label')]
       .find((label) => text(label.textContent ?? ''))!
@@ -118,15 +108,8 @@ it('places payment methods, refund rules and their inheritance under Veranstalte
     ).click(),
   );
   await act(async () => button('Zahlungseinstellungen speichern').click());
-  expect(patch.fields).toEqual({ bloodGroup: { state: 'required' } });
+  expect(patch.fields).toBeUndefined();
   expect(patch.payments?.onlineMethods).toEqual(['card']);
 
-  await navigate('Formularfelder');
-  expect(
-    container.querySelector<HTMLInputElement>(
-      '#event-setup-form-fields [aria-label="Blutgruppe"] input[value="required"]',
-    )?.checked,
-  ).toBe(true);
-  await act(async () => button('Änderungen speichern').click());
-  expect(patch.payments?.onlineMethods).toEqual(['card']);
+  expect(container.textContent).toContain('Einstellungen → Nennformular');
 });

@@ -164,22 +164,24 @@ export function EventSetupForm({
             </AppButton>
           </AppSection>
         </section>
-        <section id="event-setup-terms" className="nb-app-anchor">
-          <AppSection title="Teilnahmebedingungen">
-            <AppTextarea
-              label="Text der Bedingungen"
-              rows={7}
-              value={draft.terms}
-              onChange={(event) =>
-                setDraft((current) => ({
-                  ...current,
-                  terms: event.target.value,
-                }))
-              }
-              hint="Für einen Entwurf optional. Vor dem Öffnen der Nennung müssen verwendbare Teilnahmebedingungen hinterlegt sein."
-            />
-          </AppSection>
-        </section>
+        {!draft.id && (
+          <section id="event-setup-terms" className="nb-app-anchor">
+            <AppSection title="Teilnahmebedingungen">
+              <AppTextarea
+                label="Text der Bedingungen"
+                rows={7}
+                value={draft.terms}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    terms: event.target.value,
+                  }))
+                }
+                hint="Für einen Entwurf optional. Vor dem Öffnen der Nennung müssen verwendbare Teilnahmebedingungen hinterlegt sein."
+              />
+            </AppSection>
+          </section>
+        )}
         <EventOrganizerFields
           draft={draft}
           setDraft={setDraft}

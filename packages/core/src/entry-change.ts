@@ -112,12 +112,14 @@ export function checkChange(
   stateOf: (key: ChangeRightKey) => 'required' | 'optional' | 'hidden' | null,
 ): ChangeCheck {
   const state = stateOf(key);
-  if (state === 'hidden') return { ok: false, reason: 'hidden' };
   const parsed = parseChangeValue(key, raw);
   if (!parsed.ok) return { ok: false, reason: 'invalid' };
   const empty =
     parsed.value === null ||
     (typeof parsed.value === 'object' && parsed.value.name === null);
+  if (empty && healthChangeKeys.includes(key))
+    return { ok: true, value: parsed.value };
+  if (state === 'hidden') return { ok: false, reason: 'hidden' };
   if (empty && (state === 'required' || alwaysFilled.includes(key)))
     return { ok: false, reason: 'required' };
   return { ok: true, value: parsed.value };
@@ -169,7 +171,14 @@ export interface EntryChangeRepository {
     actor: string,
   ): Promise<
     | { result: 'decided'; change: EntryChange }
-    | { result: 'not_found' | 'already_decided' | 'person_shared' }
+    | {
+        result:
+          | 'not_found'
+          | 'already_decided'
+          | 'person_shared'
+          | 'stale'
+          | 'consent';
+      }
   >;
 }
 

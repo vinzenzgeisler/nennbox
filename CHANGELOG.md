@@ -19,6 +19,12 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Nennformular und Änderungsrechte:** Eine zentrale Formular-Einstellung bündelt
+  Felder, Optionen, Unterlagen und Einwilligungen. Teilnehmende ändern freigegebene
+  Angaben selbst oder beantragen die Freigabe beim Büro; Entscheidungen erscheinen
+  im Verlauf und werden per Status-Mail mitgeteilt. Gesundheitsangaben benötigen
+  Einwilligung und können im Fahrerportal jederzeit gelöscht werden (Refs #14, #21, #250).
+
 - **Ablauf-Designer:** Geführte Schritte, gültige Vorlagen, Status-Mailvorlagen und
   gruppierte Navigation („Exporte“ heißt jetzt „Dokumente“); Aktivierungen zeigen die Auswirkungen auf bestehende
   Nennungen und protokollieren die atomare Umstellung (#262).

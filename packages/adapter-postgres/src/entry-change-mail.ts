@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import {
   changeFieldLabels,
+  healthChangeKeys,
   formatChangeValue,
   type ChangeRightKey,
   type ChangeValue,
@@ -96,9 +97,15 @@ export async function queueChangeDecisionMail(
             ? 'declined'
             : 'abgelehnt',
         fieldLabel: label,
-        oldValue: formatChangeValue(change.fieldKey, change.oldValue),
-        newValue: formatChangeValue(change.fieldKey, change.newValue),
-        reason: decision.reason ?? '',
+        oldValue: healthChangeKeys.includes(change.fieldKey)
+          ? '–'
+          : formatChangeValue(change.fieldKey, change.oldValue),
+        newValue: healthChangeKeys.includes(change.fieldKey)
+          ? '–'
+          : formatChangeValue(change.fieldKey, change.newValue),
+        reason: healthChangeKeys.includes(change.fieldKey)
+          ? ''
+          : (decision.reason ?? ''),
       },
     },
     tx,

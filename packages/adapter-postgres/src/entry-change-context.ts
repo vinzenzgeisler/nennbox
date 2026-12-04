@@ -53,8 +53,9 @@ export async function loadChangeSource(
   db: Reader,
   organizationId: string,
   entryId: string,
+  lock = false,
 ): Promise<ChangeSource | null> {
-  const [row] = await db
+  const query = db
     .select({
       firstName: people.firstName,
       lastName: people.lastName,
@@ -108,6 +109,7 @@ export async function loadChangeSource(
       ),
     )
     .limit(1);
+  const [row] = await (lock ? query.for('update') : query);
   return row ?? null;
 }
 
@@ -148,4 +150,37 @@ export async function hasHealthConsent(
     )
     .limit(1);
   return Boolean(row);
+}
+
+/** Lock entry then group before request rows, matching the office edit lock order. */
+export async function lockChangeSource(
+  db: Reader,
+  organizationId: string,
+  entryId: string,
+) {
+  const [entry] = await db
+    .select({ groupId: entries.registrationGroupId })
+    .from(entries)
+    .where(
+      and(
+        eq(entries.organizationId, organizationId),
+        eq(entries.id, entryId),
+        sql`${entries.deletedAt} is null`,
+      ),
+    )
+    .for('update')
+    .limit(1);
+  if (!entry) return null;
+  await db
+    .select({ id: registrationGroups.id })
+    .from(registrationGroups)
+    .where(
+      and(
+        eq(registrationGroups.organizationId, organizationId),
+        eq(registrationGroups.id, entry.groupId),
+      ),
+    )
+    .for('update');
+  const source = await loadChangeSource(db, organizationId, entryId, true);
+  return source ? { groupId: entry.groupId, source } : null;
 }

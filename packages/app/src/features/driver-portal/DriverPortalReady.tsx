@@ -1,16 +1,9 @@
-import { useState } from 'react';
-import { Banner, Button, Field, FileUpload, FormSection } from '@nennbox/ui';
-import type { Entry, View } from './driverPortalTypes.js';
+import { Banner, Button, FileUpload } from '@nennbox/ui';
+import type { View } from './driverPortalTypes.js';
 import { DriverPortalPayment } from './DriverPortalPayment.js';
-const labels: Record<string, string> = {
-  phone: 'Telefon',
-  street: 'Straße',
-  postalCode: 'Postleitzahl',
-  city: 'Ort',
-  emergencyContactName: 'Notfallkontakt',
-  emergencyContactPhone: 'Telefon Notfallkontakt',
-  licenseNumber: 'Lizenznummer',
-};
+import { isHealthField } from './portalChangeFields.js';
+import { DriverPortalChanges } from './DriverPortalChanges.js';
+import type { PortalChangeActions } from './driverPortalTypes.js';
 const statusLabels: Record<string, string> = {
   pending: 'In Prüfung',
   accepted: 'Zugelassen',
@@ -22,7 +15,7 @@ export function DriverPortalReady({
   view,
   working,
   upload,
-  save,
+  changeActions,
   pay,
   checkoutOpen,
   cancelPayment,
@@ -32,19 +25,17 @@ export function DriverPortalReady({
   view: View;
   working: boolean;
   upload: (entryId: string, typeKey: string, file: File) => Promise<void>;
-  save: (entryId: string, fields: Record<string, string>) => Promise<boolean>;
+  changeActions: PortalChangeActions;
   pay: () => Promise<void>;
   checkoutOpen: boolean;
   cancelPayment: () => Promise<void>;
   setWithdrawId: (id: string) => void;
   onLogout: () => void;
 }) {
-  const [changes, setChanges] = useState<Record<string, string>>({});
-  const values = { ...view.contact, ...changes };
-  const changedFields = Object.fromEntries(
-    view.editableFields
-      .filter((key) => (values[key] ?? '') !== (view.contact?.[key] ?? ''))
-      .map((key) => [key, values[key] ?? '']),
+  const pending = (view.changes ?? []).filter(
+    (change) =>
+      change.status === 'pending' &&
+      (!isHealthField(change.fieldKey) || view.healthConsent === true),
   );
   const missing = view.entries.flatMap((entry) =>
     entry.documents
@@ -73,6 +64,17 @@ export function DriverPortalReady({
           title="Deine Unterlagen sind auf dem aktuellen Stand"
         >
           Du siehst hier alle Änderungen zu deiner Nennung.
+        </Banner>
+      )}
+      {pending.length > 0 && (
+        <Banner
+          tone="warning"
+          title={`${pending.length} Änderung(en) warten auf Freigabe`}
+        >
+          Bis zur Entscheidung des Nennbüros gelten die bisherigen Angaben.
+          <a href={`#entry-${pending[0]!.entryId}`}>
+            Änderungsanträge ansehen →
+          </a>
         </Banner>
       )}
       <div className="driver-portal-grid">
@@ -162,30 +164,12 @@ export function DriverPortalReady({
                   Für diese Veranstaltung sind keine Unterlagen angefordert.
                 </p>
               )}
-              {view.editableFields.length > 0 &&
-                entry.statusCategory !== 'withdrawn' && (
-                  <CorrectionForm
-                    entry={entry}
-                    fields={view.editableFields}
-                    values={values}
-                    onChange={(key, value) =>
-                      setChanges((previous) => ({ ...previous, [key]: value }))
-                    }
-                    changes={changedFields}
-                    working={working}
-                    onSave={async (entryId, fields) => {
-                      if (await save(entryId, fields)) {
-                        setChanges((previous) =>
-                          Object.fromEntries(
-                            Object.entries(previous).filter(
-                              ([key, value]) => value !== fields[key],
-                            ),
-                          ),
-                        );
-                      }
-                    }}
-                  />
-                )}
+              <DriverPortalChanges
+                entry={entry}
+                view={view}
+                working={working}
+                actions={changeActions}
+              />
               {entry.statusCategory !== 'withdrawn' && (
                 <Button variant="text" onClick={() => setWithdrawId(entry.id)}>
                   Nennung zurückziehen
@@ -232,53 +216,5 @@ export function DriverPortalReady({
         Abmelden
       </Button>
     </>
-  );
-}
-function CorrectionForm({
-  entry,
-  fields,
-  values,
-  changes,
-  onChange,
-  working,
-  onSave,
-}: {
-  entry: Entry;
-  fields: string[];
-  values: Record<string, string | null>;
-  changes: Record<string, string>;
-  onChange: (key: string, value: string) => void;
-  working: boolean;
-  onSave: (entryId: string, fields: Record<string, string>) => Promise<void>;
-}) {
-  return (
-    <FormSection
-      title="Angaben korrigieren"
-      description="Diese Felder hat der Veranstalter für Änderungen freigegeben."
-      variant="registration"
-    >
-      <form
-        className="driver-portal-correction"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (Object.keys(changes).length) void onSave(entry.id, changes);
-        }}
-      >
-        {fields.map((key) => (
-          <Field
-            key={key}
-            label={labels[key] ?? key}
-            value={values[key] ?? ''}
-            onChange={(event) => onChange(key, event.target.value)}
-          />
-        ))}
-        <Button
-          type="submit"
-          disabled={working || !Object.keys(changes).length}
-        >
-          Änderungen speichern
-        </Button>
-      </form>
-    </FormSection>
   );
 }

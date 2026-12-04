@@ -107,15 +107,7 @@ async function exercise(existing: SetupConsent[], saved: SetupConsent[]) {
     select.value = event.id;
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  const terms = required(container.querySelector('textarea'), 'terms textarea');
-  await act(async () => {
-    required(
-      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')
-        ?.set,
-      'textarea value setter',
-    ).call(terms, '');
-    terms.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  expect(container.querySelector('#event-setup-terms')).toBeNull();
   const open = required(
     [
       ...container.querySelectorAll<HTMLButtonElement>('button[type="submit"]'),
@@ -123,6 +115,14 @@ async function exercise(existing: SetupConsent[], saved: SetupConsent[]) {
     'open button',
   );
   await act(async () => open.click());
+  expect(
+    vi
+      .mocked(adminFetch)
+      .mock.calls.filter(
+        ([url, init]) =>
+          String(url).endsWith('/consents') && init?.method === 'PUT',
+      ),
+  ).toHaveLength(0);
   return { transitions, text: container.textContent ?? '' };
 }
 describe('event setup saved participation terms', () => {
@@ -135,14 +135,14 @@ describe('event setup saved participation terms', () => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
   });
-  it('shows the server readiness error after deleting the last German term', async () => {
+  it('shows server readiness errors without overwriting externally managed consents', async () => {
     const result = await exercise([german], []);
     expect(result.transitions).toBe(1);
     expect(result.text).toContain(
       'Zum Öffnen müssen veröffentlichte Teilnahmebedingungen hinterlegt sein.',
     );
   });
-  it('opens when the saved snapshot retains usable English participation terms', async () => {
+  it('opens using current persisted consents even if setup loaded an older snapshot', async () => {
     const result = await exercise([german, english], [english]);
     expect(result.transitions).toBe(1);
     expect(result.text).toContain(
