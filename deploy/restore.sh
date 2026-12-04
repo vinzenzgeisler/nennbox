@@ -19,7 +19,7 @@ config_file="${NENNBOX_ENV_FILE:-.env}"
 compose=("${docker_cmd[@]}" compose --env-file "$config_file")
 if [[ ! -f "$config_file" && -f "$source_dir/env" ]]; then cp "$source_dir/env" "$config_file"; chmod 600 "$config_file"; fi
 # Resolve the actual volume name, including a project name supplied in .env.
-"${compose[@]}" create --no-deps postgres >/dev/null
+"${compose[@]}" create postgres >/dev/null
 postgres_id=$("${compose[@]}" ps -aq postgres)
 postgres_volume=$("${docker_cmd[@]}" inspect --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$postgres_id")
 [[ -n "$postgres_volume" ]] || { echo "No database volume found; aborting." >&2; exit 1; }
