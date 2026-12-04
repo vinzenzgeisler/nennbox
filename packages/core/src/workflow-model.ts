@@ -41,6 +41,8 @@ export interface EntryWorkflowStatus {
   readonly category: EntryWorkflowCategory;
   /** Fixed NENNBOX semantic; optional only for old persisted workflow revisions. */
   readonly meaning?: EntryStatusMeaning;
+  /** Participant mail template selected when entering this status. */
+  readonly notificationTemplate?: 'accepted' | 'rejected';
 }
 
 export interface EntryWorkflowTransition {

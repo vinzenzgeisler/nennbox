@@ -159,17 +159,24 @@ export function createEntryTransitionMethod(
             transition === 'acceptance' &&
             workflow?.notification &&
             !redirectedToWaitlist
-          )
-            await queueWorkflowStatusMail(
-              db,
-              tx,
-              ctx,
-              id,
-              row,
-              { ...workflow, notification: workflow.notification },
-              fromStatus,
-              toStatus,
-            );
+          ) {
+            if (workflow.notification.templateKey)
+              await queueEntryNotification(tx, ctx.organizationId, id, {
+                templateKey: workflow.notification.templateKey,
+                idempotencyKey: `entry-status:${audit!.id}`,
+              });
+            else
+              await queueWorkflowStatusMail(
+                db,
+                tx,
+                ctx,
+                id,
+                row,
+                { ...workflow, notification: workflow.notification },
+                fromStatus,
+                toStatus,
+              );
+          }
           // Category semantics remain stable when clubs rename their workflow statuses.
           // An explicitly configured status notification replaces the category default.
           else if (transition === 'acceptance' && !redirectedToWaitlist) {
