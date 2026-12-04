@@ -59,7 +59,18 @@ const form = (fields: Record<string, { state: string }>, legacy = false) => ({
       closed: false,
     },
   ],
-  consents: [term, { ...term, language: 'en' as const, text: 'Terms' }],
+  consents: [
+    term,
+    { ...term, language: 'en' as const, text: 'Terms' },
+    { ...term, key: 'health', text: 'Gesundheitsdaten', required: false },
+    {
+      ...term,
+      key: 'health',
+      language: 'en' as const,
+      text: 'Health data',
+      required: false,
+    },
+  ],
   registrationSettings: {
     sharedContactEmail: 'allowed',
     minimumAge: null,
@@ -192,7 +203,7 @@ const draftWith = (
       spareVehicleRegistration: '',
     },
   ],
-  accepted: { 'terms:v1:de': true },
+  accepted: { 'terms:v1:de': true, 'health:v1:de': true },
   customAnswers: {},
   ...patch,
 });
