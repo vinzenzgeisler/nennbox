@@ -1,7 +1,7 @@
 # NENNBOX Community: Selbstbetrieb-Kurzanleitung
 
 Diese Anleitung startet den lokalen Community-Stack aus einem frischen Checkout.
-Sie ist eine Entwicklungs-/Evaluierungsinstallation (HTTP und Mailpit), keine gehärtete öffentliche Produktionsumgebung. Benötigt werden Git,
+Sie ist eine Entwicklungs-/Evaluierungsinstallation (HTTP und Mailpit), keine gehärtete öffentliche Produktionsumgebung. Was Community 1.0 umfasst, steht im [README](../../README.md#was-ist-in-community-10); alle Einstellungen in der [Konfigurationsreferenz](configuration.md). Benötigt werden Git,
 Node.js 24, npm 11, Docker mit Compose v2 und Bash.
 
 ## Start
@@ -33,6 +33,17 @@ E-Mail-Code an. Das Token steht in `.community-local/config.json`
 (`node scripts/community-config.mjs --setup-token`); die Datei enthält Schlüssel und
 darf nicht weitergegeben werden. Weitere Personen lädst du unter
 **Einstellungen › Team** ein; sie brauchen keinen Zugang vom Betreiber.
+
+## Echte Mails, Zahlung und Betrieb
+
+- **Mail:** Mailpit fängt alles lokal ab. Für echte Mails verwendet man einen externen
+  SMTP-Anbieter (Vereinspostfach oder z. B. Brevo); ein eigener Mailserver ist nicht
+  vorgesehen. Variablen: [Konfigurationsreferenz, Mail](configuration.md#mail).
+- **Online-Zahlung:** Stripe-Schlüssel, Webhook und Testmodus beschreibt die
+  [Stripe-Anleitung](stripe-payments.md).
+- **Externe Anmeldung (optional, Legacy):** Die eingebaute Anmeldung ist der
+  Standard. Ein bestehender OIDC-Anbieter ist weiter möglich, siehe
+  [Konfigurationsreferenz](configuration.md#externer-oidc-anbieter-optional-legacy).
 
 ## Veranstaltung und erste Nennung
 
