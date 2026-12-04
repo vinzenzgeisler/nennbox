@@ -130,7 +130,12 @@ export function useDriverPortalAccess() {
   }, [refresh]);
   useEffect(() => {
     void retry();
-    const openLink = () => void retry();
+    // Plain in-page anchors (#section) only scroll; the portal reloads solely
+    // when the hash carries a new access link.
+    const openLink = () => {
+      const token = new URLSearchParams(location.hash.slice(1)).get('token');
+      if (token && token !== redeemed.current) void retry();
+    };
     window.addEventListener('hashchange', openLink);
     return () => window.removeEventListener('hashchange', openLink);
   }, [retry]);

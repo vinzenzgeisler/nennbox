@@ -7,6 +7,7 @@ import { DriverPortalReady } from './DriverPortalReady.js';
 import { DriverPortalRequestSent } from './DriverPortalRequestSent.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
+import type { NoticeTone } from './driverPortalTypes.js';
 import { usePortalChangeActions } from './usePortalChangeActions.js';
 
 import {
@@ -36,11 +37,20 @@ export function DriverPortalContent({
     erasureEntryId,
     setErasureEntryId,
   } = useDriverPortalAccess();
-  const [notice, setNotice] = useState(() => {
+  const [noticeState, setNoticeState] = useState<{
+    message: string;
+    tone: NoticeTone;
+  }>(() => {
     const result = new URLSearchParams(location.search).get('payment');
-    if (result === 'success' || result === 'return') return t.paymentThanks;
-    return result === 'cancelled' ? t.paymentCancelled : '';
+    if (result === 'success' || result === 'return')
+      return { message: t.paymentThanks, tone: 'success' };
+    return result === 'cancelled'
+      ? { message: t.paymentCancelled, tone: 'error' }
+      : { message: '', tone: 'success' };
   });
+  const notice = noticeState.message;
+  const setNotice = (message: string, tone: NoticeTone = 'success') =>
+    setNoticeState({ message, tone });
   const [working, setWorking] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
@@ -70,7 +80,7 @@ export function DriverPortalContent({
       await refresh();
       setNotice(t.cancelSuccess);
     } catch {
-      setNotice(t.cancelError);
+      setNotice(t.cancelError, 'error');
     } finally {
       setWorking(false);
     }
@@ -86,7 +96,7 @@ export function DriverPortalContent({
       });
       setPhase('sent');
     } catch {
-      setNotice(t.requestError);
+      setNotice(t.requestError, 'error');
     } finally {
       setWorking(false);
     }
@@ -106,7 +116,7 @@ export function DriverPortalContent({
       await refresh();
       setNotice(t.uploadSuccess);
     } catch {
-      setNotice(t.uploadError);
+      setNotice(t.uploadError, 'error');
     } finally {
       setWorking(false);
     }
@@ -132,7 +142,7 @@ export function DriverPortalContent({
       }
       setNotice(t.withdrawSuccess);
     } catch {
-      setNotice(t.withdrawError);
+      setNotice(t.withdrawError, 'error');
     } finally {
       setWorking(false);
       setWithdrawId(null);
@@ -178,19 +188,7 @@ export function DriverPortalContent({
         </div>
       </div>
       <div className="driver-portal-content">
-        {notice && (
-          <Banner
-            tone={
-              notice.includes('konnte') ||
-              notice.includes('nicht geklappt') ||
-              notice.includes('nicht abgeschlossen')
-                ? 'error'
-                : 'success'
-            }
-          >
-            {notice}
-          </Banner>
-        )}
+        {notice && <Banner tone={noticeState.tone}>{notice}</Banner>}
         {phase === 'loading' && <p role="status">{t.loading}</p>}
         {phase === 'error' && (
           <Banner tone="error" title={t.technicalError}>

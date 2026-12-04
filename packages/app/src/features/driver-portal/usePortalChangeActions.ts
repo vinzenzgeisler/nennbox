@@ -1,6 +1,6 @@
 import { usePortalLocale } from './PortalLocale.js';
 import { json, portalUrl } from './useDriverPortalAccess.js';
-import type { PortalChangeActions } from './driverPortalTypes.js';
+import type { NoticeTone, PortalChangeActions } from './driverPortalTypes.js';
 
 export function usePortalChangeActions({
   refresh,
@@ -9,7 +9,7 @@ export function usePortalChangeActions({
 }: {
   refresh: () => Promise<void>;
   setWorking: (value: boolean) => void;
-  setNotice: (value: string) => void;
+  setNotice: (value: string, tone?: NoticeTone) => void;
 }): PortalChangeActions {
   const { t } = usePortalLocale();
   const changeAction = async (
@@ -26,7 +26,7 @@ export function usePortalChangeActions({
       setNotice(message);
       return true;
     } catch {
-      setNotice(t.actionError);
+      setNotice(t.actionError, 'error');
       return false;
     } finally {
       setWorking(false);
@@ -46,7 +46,7 @@ export function usePortalChangeActions({
         );
         return true;
       } catch {
-        setNotice(t.saveError);
+        setNotice(t.saveError, 'error');
         return false;
       } finally {
         setWorking(false);

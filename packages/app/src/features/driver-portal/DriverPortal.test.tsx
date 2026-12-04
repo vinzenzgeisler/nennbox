@@ -125,6 +125,31 @@ describe('DriverPortal access', () => {
       expect(container.querySelector('input[type="email"]')).not.toBeNull();
     },
   );
+  it('ignores in-page anchors but opens a new access link from the hash', async () => {
+    fetchMock
+      .mockResolvedValueOnce(response({}))
+      .mockResolvedValueOnce(response(view));
+    await render();
+    expect(container.textContent).toContain('Testfahrt');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      history.replaceState(null, '', '/fahrer#aenderungen');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain('Testfahrt');
+    fetchMock
+      .mockResolvedValueOnce(response({}))
+      .mockResolvedValueOnce(response(view));
+    await act(async () => {
+      history.replaceState(null, '', '/fahrer#token=second-link');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(JSON.parse(String(fetchMock.mock.calls[2]![1]!.body))).toEqual({
+      token: 'second-link',
+    });
+  });
   it('shows the request form directly when the first visit has no session', async () => {
     history.replaceState(null, '', '/fahrer');
     fetchMock.mockResolvedValueOnce(
@@ -297,6 +322,22 @@ describe('driver portal payment', () => {
     );
     await click('Zahlung abbrechen');
     expect(text()).toContain('Die Zahlung konnte nicht abgebrochen werden');
+  });
+
+  it('renders an English failure notice with the error tone and a success notice without it', async () => {
+    history.replaceState(null, '', '/fahrer?lang=en#token=original-link');
+    portal({ checkoutPending: true });
+    await render();
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/payment/cancel')
+        ? response({ error: 'Unavailable' }, 503)
+        : response({ ...view, payment: { ...payment, checkoutPending: true } }),
+    );
+    await click('Cancel payment');
+    const banner = container.querySelector('.nb-banner')!;
+    expect(banner.textContent).toContain('Payment could not be cancelled');
+    expect(banner.classList.contains('nb-banner-error')).toBe(true);
+    expect(banner.getAttribute('role')).toBe('alert');
   });
 
   it('hides the pay button when the event has no online payment', async () => {

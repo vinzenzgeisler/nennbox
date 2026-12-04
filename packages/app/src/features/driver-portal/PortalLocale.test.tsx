@@ -199,5 +199,6 @@ it('uses English notices for change action success and failure', async () => {
   await act(async () => container.querySelector('button')!.click());
   expect(setNotice).toHaveBeenLastCalledWith(
     'Your details could not be saved. Please check your input and editing permissions.',
+    'error',
   );
 });

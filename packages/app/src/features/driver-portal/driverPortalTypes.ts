@@ -59,3 +59,5 @@ export type PortalChangeActions = {
   withdraw: (entryId: string, changeId: string) => Promise<void>;
   deleteHealth: (entryId: string) => Promise<boolean>;
 };
+
+export type NoticeTone = 'success' | 'error';
