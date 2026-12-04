@@ -23,7 +23,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   Felder, Optionen, Unterlagen und Einwilligungen. Teilnehmende ändern freigegebene
   Angaben selbst oder beantragen die Freigabe beim Büro; Entscheidungen erscheinen
   im Verlauf und werden per Status-Mail mitgeteilt. Gesundheitsangaben benötigen
-  Einwilligung und können im Fahrerportal jederzeit gelöscht werden (Refs #14, #21, #250).
+  Einwilligung und können im Fahrerportal jederzeit gelöscht werden (#264; Refs #14, #21, #250).
 
 - **Ablauf-Designer:** Geführte Schritte, gültige Vorlagen, Status-Mailvorlagen und
   gruppierte Navigation („Exporte“ heißt jetzt „Dokumente“); Aktivierungen zeigen die Auswirkungen auf bestehende

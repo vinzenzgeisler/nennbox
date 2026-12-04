@@ -31,7 +31,9 @@ The office sees pending requests in the daily overview and entry detail.
 ## Health data
 
 Blood group and emergency contact are collected only with recorded `health`
-consent. Participants can delete health data independently of field rights,
+consent. Saved drafts also require acceptance of the current event health-consent
+version; without it the server strips health values before persistence.
+Participants can delete health data independently of field rights,
 including after withdrawal. The deletion clears the registration group's values,
 redacts their audit values and stored request values, and withdraws pending
 health requests for all starts in that registration group.
