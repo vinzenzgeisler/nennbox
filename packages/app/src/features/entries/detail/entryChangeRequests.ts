@@ -72,8 +72,12 @@ export async function decideEntryChange(
           ? 'Diese Änderungsanfrage wurde nicht gefunden. Bitte aktualisieren.'
           : code === 'already_decided'
             ? 'Diese Anfrage wurde inzwischen entschieden oder zurückgezogen. Bitte aktualisieren.'
-            : code === 'person_shared'
-              ? 'Diese Person wird in mehreren Nennungen verwendet. Ihre Stammdaten können hier nicht geändert werden.'
-              : 'Die Entscheidung konnte nicht gespeichert werden. Bitte aktualisiere die Anfragen, bevor du es erneut versuchst.',
+            : code === 'stale'
+              ? 'Die Angabe wurde inzwischen geändert. Bitte lehne die veraltete Anfrage ab und kläre den aktuellen Wert mit dem Teilnehmer.'
+              : code === 'consent'
+                ? 'Die Einwilligung für diese Gesundheitsangabe fehlt. Die Anfrage kann nicht übernommen werden.'
+                : code === 'person_shared'
+                  ? 'Diese Person wird in mehreren Nennungen verwendet. Ihre Stammdaten können hier nicht geändert werden.'
+                  : 'Die Entscheidung konnte nicht gespeichert werden. Bitte aktualisiere die Anfragen, bevor du es erneut versuchst.',
   );
 }

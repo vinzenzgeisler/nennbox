@@ -92,14 +92,16 @@ describe.skipIf(!url)('registration contact and vehicle fields', () => {
             endsOn: '2030-06-02',
             status: 'open',
             registrationFormConfig: config,
-            consentTerms: ['participation', 'photos'].map((key, index) => ({
-              key,
-              version: '1',
-              language: 'de' as const,
-              text: text(key),
-              hash: hash(key),
-              required: index === 0,
-            })),
+            consentTerms: ['participation', 'photos', 'health'].map(
+              (key, index) => ({
+                key,
+                version: '1',
+                language: 'de' as const,
+                text: text(key),
+                hash: hash(key),
+                required: index === 0,
+              }),
+            ),
           })
           .returning();
         const [klass] = await db
@@ -161,6 +163,12 @@ describe.skipIf(!url)('registration contact and vehicle fields', () => {
             key: 'photos',
             version: '1',
             hash: hash('photos'),
+            accepted: true as const,
+          },
+          {
+            key: 'health',
+            version: '1',
+            hash: hash('health'),
             accepted: true as const,
           },
         ],

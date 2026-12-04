@@ -1308,6 +1308,18 @@ describe.skipIf(!databaseUrl)(
         (await request(a, 'GET', '/public/driver-portal', undefined, cookie))
           .status,
       ).toBe(200);
+      expect(
+        (
+          await call(
+            a,
+            'PUT',
+            `/admin/events/${seed.eventId}/registration-form-config`,
+            {
+              changeRights: { phone: 'locked', city: 'locked' },
+            },
+          )
+        ).status,
+      ).toBe(200);
       const foreignId = foreign!.id;
       expect(
         (
@@ -1315,7 +1327,7 @@ describe.skipIf(!databaseUrl)(
             a,
             'PATCH',
             `/public/driver-portal/entries/${foreignId}`,
-            { fields: { phone: '123' } },
+            { changes: { phone: '123' } },
             cookie,
           )
         ).status,
@@ -1337,18 +1349,18 @@ describe.skipIf(!databaseUrl)(
             a,
             'PATCH',
             `/public/driver-portal/entries/${seed.entryId}`,
-            { fields: { phone: '123' } },
+            { changes: { phone: '123' } },
             cookie,
           )
         ).status,
-      ).toBe(404);
+      ).toBe(422);
       expect(
         (
           await call(
             a,
             'PUT',
-            `/admin/events/${seed.eventId}/driver-portal-fields`,
-            { fields: ['phone'] },
+            `/admin/events/${seed.eventId}/registration-form-config`,
+            { changeRights: { phone: 'free', city: 'locked' } },
           )
         ).status,
       ).toBe(200);
@@ -1358,7 +1370,7 @@ describe.skipIf(!databaseUrl)(
             a,
             'PATCH',
             `/public/driver-portal/entries/${seed.entryId}`,
-            { fields: { phone: '123' } },
+            { changes: { phone: '123' } },
             cookie,
           )
         ).status,
@@ -1369,11 +1381,11 @@ describe.skipIf(!databaseUrl)(
             a,
             'PATCH',
             `/public/driver-portal/entries/${seed.entryId}`,
-            { fields: { city: 'Elsewhere' } },
+            { changes: { city: 'Elsewhere' } },
             cookie,
           )
         ).status,
-      ).toBe(404);
+      ).toBe(422);
       const uploaded = await request(
         a,
         'POST',
