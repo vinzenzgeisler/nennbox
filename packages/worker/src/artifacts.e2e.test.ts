@@ -167,7 +167,7 @@ describe('artifact PDF end-to-end', () => {
         }),
       },
       memberships: {
-        resolvePermissions: async () => new Set(['entry:read']),
+        resolvePermissions: async () => new Set(['entry:read', 'entry:print']),
       } as never,
       artifactJobs: repos as never,
       objectStorage: storage as never,

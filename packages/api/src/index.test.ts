@@ -1260,7 +1260,8 @@ describe('entry confirmation artifact routes', () => {
           }),
         },
         memberships: {
-          resolvePermissions: async () => new Set(['entry:read']),
+          resolvePermissions: async () =>
+            new Set(['entry:read', 'entry:print']),
         },
         entryConfirmations: {
           getByGroup: async (_ctx, event, group) => {

@@ -29,7 +29,7 @@ single-line; every delivery includes plain text, with a fallback for legacy
 HTML-only templates. Existing text copies remain unchanged.
 
 Organization `imprintUrl` and `privacyUrl` are additive optional API fields
-(migration 0063). Only configured legal links are displayed; destinations
+(migration 0065). Only configured legal links are displayed; destinations
 are never inferred from a website. Organization contact and event organizer
 address populate the club footer. The current organization editor does not
 yet expose those legal-link fields. Deployment/team mail does not inherit

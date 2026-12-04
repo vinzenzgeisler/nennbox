@@ -1,3 +1,4 @@
+import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useState } from 'react';
 import { useEntryWarnings } from './warnings/useEntryWarnings.js';
@@ -25,6 +26,7 @@ import { AdminEntryListStatus } from './AdminEntryListStatus.js';
 
 type Selection = { eventId: string; ids: Set<string> };
 type Props = {
+  printFilters?: EntryQuery;
   onQuickAction?: OnEntryQuickAction | undefined;
   canMessage?: boolean | undefined;
   preview?: ReactNode;
@@ -218,6 +220,14 @@ export function AdminEntryList(props: Props) {
         />
       }
     >
+      <div className="nb-entry-print-actions">
+        <PrintDocuments
+          key={eventId}
+          eventId={eventId}
+          filters={props.printFilters ?? draft}
+          selectedIds={[...selectedIds]}
+        />
+      </div>
       <TabPanel
         id={tabs.some((tab) => tab.id === selectedTab) ? selectedTab : 'all'}
       >

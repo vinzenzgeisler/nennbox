@@ -21,6 +21,10 @@ export function completionStates(entry: Entry) {
     dimension('payment'),
     docs,
     dimension('technical_inspection'),
-    dimension('waiver'),
+    entry.waiverReceived === undefined
+      ? dimension('waiver')
+      : entry.waiverReceived
+        ? ('done' as const)
+        : ('missing' as const),
   ];
 }

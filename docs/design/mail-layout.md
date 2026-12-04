@@ -36,7 +36,7 @@ URLs. Missing/unsupported logos leave the readable club name. Team invitations
 and deployment sign-in codes always use NENNBOX identity and racing green.
 
 The club footer uses organization name, contact email, event organizer address,
-and the explicit organization `imprintUrl`/`privacyUrl` fields (migration 0063).
+and the explicit organization `imprintUrl`/`privacyUrl` fields (migration 0065).
 Missing legal links are omitted rather than guessed from a website. These links
 can be managed through the organization API. Plain-text content and actionable
 URLs retain their existing copy; HTML-only legacy templates get a text fallback.
