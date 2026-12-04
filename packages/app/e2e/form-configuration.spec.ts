@@ -245,7 +245,7 @@ test('form settings → participant requests a change → office accepts with ma
     })
     .toBe('accepted');
   await guest.reload();
-  await expect(guest.getByText('Lancia Delta', { exact: true })).toBeVisible();
+  await expect(guest.getByText('Rallye · Lancia Delta', { exact: true })).toBeVisible();
   await detail.getByRole('tab', { name: /^Verlauf/ }).click();
   await expect(
     detail.getByText('Änderung übernommen: Modell', { exact: false }),
