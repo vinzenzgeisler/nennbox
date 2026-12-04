@@ -59,3 +59,34 @@ BEGIN
   END LOOP;
 END $$;--> statement-breakpoint
 DROP TABLE event_driver_portal_field;
+--> statement-breakpoint
+-- Health data only with consent: an event that already asks for the emergency contact or the blood
+-- group gets the optional "health" consent text (both languages), so running registrations keep
+-- working and the form can collect the consent. The change is journaled in the terms audit.
+DO $$
+DECLARE
+  source record;
+  next_terms jsonb;
+  de_text constant text := 'Ich willige ein, dass meine Gesundheitsangaben (Blutgruppe) und mein Notfallkontakt zur Absicherung der Veranstaltung gespeichert und im Notfall an Rettungsdienst und Veranstalter weitergegeben werden. Ich kann diese Angaben jederzeit selbst löschen und die Einwilligung widerrufen.';
+  en_text constant text := 'I consent to my health details (blood group) and my emergency contact being stored to keep the event safe and passed on to emergency services and the organizer in an emergency. I can delete these details myself at any time and withdraw my consent.';
+BEGIN
+  FOR source IN
+    SELECT e.organization_id, e.id AS event_id, coalesce(e.consent_terms, '[]'::jsonb) AS terms
+    FROM event e JOIN organization o ON o.id = e.organization_id
+    WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements(coalesce(e.consent_terms, '[]'::jsonb)) t WHERE t ->> 'key' = 'health')
+      AND (
+        coalesce(e.registration_form_config -> 'fields' -> 'emergencyContact' ->> 'state', o.registration_form_config -> 'fields' -> 'emergencyContact' ->> 'state', 'optional') <> 'hidden'
+        OR coalesce(e.registration_form_config -> 'fields' -> 'bloodGroup' ->> 'state', o.registration_form_config -> 'fields' -> 'bloodGroup' ->> 'state', 'hidden') <> 'hidden'
+      )
+    FOR UPDATE OF e
+  LOOP
+    next_terms := source.terms || jsonb_build_array(
+      jsonb_build_object('key', 'health', 'version', '1', 'language', 'de', 'text', de_text,
+        'hash', encode(sha256(convert_to(de_text, 'UTF8')), 'hex'), 'required', false),
+      jsonb_build_object('key', 'health', 'version', '1', 'language', 'en', 'text', en_text,
+        'hash', encode(sha256(convert_to(en_text, 'UTF8')), 'hex'), 'required', false));
+    INSERT INTO event_consent_terms_audit (organization_id, event_id, actor, before_terms, after_terms)
+    VALUES (source.organization_id, source.event_id, 'migration:0067_entry_change_requests', source.terms, next_terms);
+    UPDATE event SET consent_terms = next_terms WHERE organization_id = source.organization_id AND id = source.event_id;
+  END LOOP;
+END $$;
