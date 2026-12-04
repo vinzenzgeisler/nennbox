@@ -100,7 +100,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 - **Navigation:** Die linke Seitenleiste bleibt auf Desktop und Tablet beim Scrollen
   fixiert und ist immer so hoch wie das Fenster, auch auf langen Seiten wie
-  Einstellungen (#PR).
+  Einstellungen (#266).
 - **Community-Demo:** Beispiel-Unterlagen lassen sich als lesbare PDF öffnen und
   zeigen Teilnehmer, Veranstaltung und Demo-Hinweis. Ein erneuter Seed repariert
   alte defekte Platzhalter, ohne neuere oder eigene Uploads zu ersetzen (#265).
