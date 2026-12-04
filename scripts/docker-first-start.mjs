@@ -53,6 +53,29 @@ const page = await context.newPage();
 mkdirSync('test-results/docker', { recursive: true });
 try {
   await page.goto('/setup');
+  await expect(
+    page.getByRole('heading', { name: 'Ersteinrichtung', exact: true }),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: 'test-results/docker/setup-mobile.png',
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'English', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'First-time setup', exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: 'test-results/docker/setup-en.png',
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Deutsch', exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page
     .getByLabel('Einrichtungscode')
     .fill(new URLSearchParams(token.slice(1)).get('token'));
@@ -70,7 +93,7 @@ try {
           const message = await (
             await fetch('http://127.0.0.1:18025/api/v1/message/' + mail.ID)
           ).json();
-          code = message.Text?.match(/\\b(\\d{6})\\b/)?.[1];
+          code = message.Text?.match(/\b(\d{6})\b/)?.[1];
           if (code) return true;
         }
         return false;

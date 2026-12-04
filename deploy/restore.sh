@@ -14,7 +14,7 @@ if [[ "${NENNBOX_RESTORE_CONFIRM:-}" != "yes" ]]; then
   [[ "$answer" == "restore" ]] || { echo "Aborted."; exit 1; }
 fi
 docker_cmd=(docker)
-docker info >/dev/null 2>&1 || docker_cmd=(sudo -n docker)
+docker info >/dev/null 2>&1 || docker_cmd=(sudo -n --preserve-env=COMPOSE_FILE,COMPOSE_PROFILES,COMPOSE_PROJECT_NAME,NENNBOX_ENV_FILE docker)
 config_file="${NENNBOX_ENV_FILE:-.env}"
 compose=("${docker_cmd[@]}" compose --env-file "$config_file")
 if [[ ! -f "$config_file" && -f "$source_dir/env" ]]; then cp "$source_dir/env" "$config_file"; chmod 600 "$config_file"; fi

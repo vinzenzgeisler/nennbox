@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { createRequestContext, organizationId } from '@nennbox/core';
 import type { Database } from './database.js';
 import { organizations, events, eventClasses } from './schema/organization.js';
@@ -13,15 +13,14 @@ export function workbasketSeed(db: Database) {
   const suffix = crypto.randomUUID();
   const created: string[] = [];
   const seed = async (label: string) => {
-    const [org] = await db
-      .insert(organizations)
-      .values({
-        slug: label + suffix,
-        name: label,
-        timezone: 'Europe/Berlin',
-        locale: 'de',
-      })
-      .returning();
+    // Migration tests also seed older schemas: use only the stable identity
+    // columns, not today's ORM-wide insert/returning projection.
+    const {
+      rows: [org],
+    } = await db.execute<{ id: string }>(sql`
+      INSERT INTO organization (slug, name, timezone, locale)
+      VALUES (${label + suffix}, ${label}, 'Europe/Berlin', 'de') RETURNING id
+    `);
     created.push(org!.id);
     const [event] = await db
       .insert(events)

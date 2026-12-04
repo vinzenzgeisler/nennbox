@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 target="${1:-backups/$(date +%Y%m%d-%H%M%S)}"
 docker_cmd=(docker)
-docker info >/dev/null 2>&1 || docker_cmd=(sudo -n docker)
+docker info >/dev/null 2>&1 || docker_cmd=(sudo -n --preserve-env=COMPOSE_FILE,COMPOSE_PROFILES,COMPOSE_PROJECT_NAME,NENNBOX_ENV_FILE docker)
 config_file="${NENNBOX_ENV_FILE:-.env}"
 compose=("${docker_cmd[@]}" compose --env-file "$config_file")
 mkdir -p "$target"

@@ -22,7 +22,7 @@ NENNBOX_WEB_IMAGE=nennbox-smoke-web
 NENNBOX_VERSION=$COMPOSE_PROJECT_NAME
 EOF
 docker_cmd=(docker)
-docker info >/dev/null 2>&1 || docker_cmd=(sudo -n docker)
+docker info >/dev/null 2>&1 || docker_cmd=(sudo -n --preserve-env=COMPOSE_FILE,COMPOSE_PROFILES,COMPOSE_PROJECT_NAME,NENNBOX_ENV_FILE docker)
 compose=("${docker_cmd[@]}" compose --project-name "$COMPOSE_PROJECT_NAME" --env-file "$NENNBOX_ENV_FILE" -f docker-compose.yml -f deploy/compose.smoke.yml --profile dev)
 cleanup() {
   result=$?
