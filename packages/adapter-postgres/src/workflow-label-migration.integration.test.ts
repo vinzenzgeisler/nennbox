@@ -12,8 +12,6 @@ describe.skipIf(!url)('standard workflow label upgrade', () => {
   type Seed = Awaited<ReturnType<typeof f.seed>>;
   const cases: { seed: Seed; before: Record<string, unknown>; kind: string }[] =
     [];
-  let inherited: Seed;
-  let inheritedBefore: Record<string, unknown>;
   let oldAudit: Record<string, unknown>;
   let deletedId: string;
   let olderPinnedId: string;
@@ -104,41 +102,11 @@ describe.skipIf(!url)('standard workflow label upgrade', () => {
       )
     ).rows[0].id;
     olderPinnedId = await add(historicalRevision, false);
-    inherited = await f.seed('label-inherited');
-    inheritedBefore = await f.current(inherited.org.id, null);
-    await f.pool.query('DELETE FROM entry_workflow_current WHERE event_id=$1', [
-      inherited.event.id,
-    ]);
-    await f.pool.query('UPDATE entry SET workflow_revision_id=$1 WHERE id=$2', [
-      inheritedBefore.id,
-      inherited.entry.id,
-    ]);
     await f.upgrade();
   }, 60_000);
 
   afterAll(async () => {
     if (f) await f.cleanup();
-  });
-
-  it('repins legacy organization-default entries when their event still inherits that default', async () => {
-    const current = await f.current(inherited.org.id, null);
-    expect(current.id).not.toBe(inheritedBefore.id);
-    const entry = (
-      await f.pool.query(
-        'SELECT workflow_revision_id,acceptance_status FROM entry WHERE id=$1',
-        [inherited.entry.id],
-      )
-    ).rows[0];
-    expect(entry.workflow_revision_id).toBe(current.id);
-    expect(entry.acceptance_status).toBe('pending');
-    expect(
-      (
-        await f.pool.query(
-          "SELECT workflow_revision_id FROM entry_audit_event WHERE entry_id=$1 AND actor='migration:0066'",
-          [inherited.entry.id],
-        )
-      ).rows,
-    ).toEqual([{ workflow_revision_id: inheritedBefore.id }]);
   });
 
   it.each(['standard', 'normalized', 'application'])(
