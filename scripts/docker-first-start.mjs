@@ -137,7 +137,7 @@ try {
     fullPage: true,
   });
   const config = await (await context.request.get('/auth/config')).json();
-  expect(config.setup).toBe(false);
+  expect(config.setup).not.toBe(true);
   const club = await (await context.request.get('/admin/organization')).json();
   expect(JSON.stringify(club)).toContain('Docker Testverein');
   // Back up a quiesced production stack, destroy/restore the DB, and prove

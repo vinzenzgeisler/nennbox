@@ -15,6 +15,7 @@ export type SetupCopy = {
   stepsDone: string;
   steps: [string, string, string, string];
   clubTitle: string;
+  clubLoading: string;
   clubLead: string;
   clubName: string;
   clubNameHint: string;
@@ -51,6 +52,7 @@ export const setupCopy: Record<AuthLocale, SetupCopy> = {
     stepsDone: 'erledigt',
     steps: ['Einrichtungscode', 'Administrator', 'Verein', 'E-Mail-Versand'],
     clubTitle: 'Dein Verein',
+    clubLoading: 'Vereinsdaten werden geladen…',
     clubLead:
       'Diese Angaben stehen später in Mails und Dokumenten. Du kannst sie jederzeit in den Einstellungen ändern.',
     clubName: 'Name des Vereins',
@@ -110,6 +112,7 @@ export const setupCopy: Record<AuthLocale, SetupCopy> = {
     stepsDone: 'done',
     steps: ['Setup code', 'Administrator', 'Club', 'Email delivery'],
     clubTitle: 'Your club',
+    clubLoading: 'Loading club details…',
     clubLead:
       'These details appear in emails and documents later. You can change them in Settings at any time.',
     clubName: 'Club name',

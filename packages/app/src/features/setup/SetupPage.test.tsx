@@ -162,6 +162,27 @@ async function signIn() {
 describe('first-start assistant after the account exists', () => {
   beforeEach(() => window.sessionStorage.clear());
 
+  it('waits for saved club details before allowing edits', async () => {
+    let resolveClub!: (response: Response) => void;
+    client.adminFetch.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        resolveClub = resolve;
+      }),
+    );
+    await signIn();
+    expect(container.querySelector('[role=status]')?.textContent).toContain(
+      'Vereinsdaten werden geladen',
+    );
+    expect(container.querySelector('input[name=club-name]')).toBeNull();
+    await act(async () => resolveClub(json({ name: 'Alter Verein' })));
+    const name = container.querySelector<HTMLInputElement>(
+      'input[name=club-name]',
+    )!;
+    expect(name.value).toBe('Alter Verein');
+    await act(async () => setValue(name, 'Neuer Verein'));
+    expect(name.value).toBe('Neuer Verein');
+  });
+
   it('asks for the club details, validates them and stores them', async () => {
     client.adminFetch.mockImplementation(async (_url, init?: RequestInit) =>
       init?.method === 'PATCH'

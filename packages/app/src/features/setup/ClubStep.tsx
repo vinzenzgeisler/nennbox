@@ -29,12 +29,15 @@ export function ClubStep({
 }) {
   const [details, setDetails] = useState<ClubDetails>(empty);
   const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [touched, setTouched] = useState(false);
   useEffect(() => {
     let active = true;
     void loadClub().then((club) => {
-      if (active && club) setDetails(club);
+      if (!active) return;
+      if (club) setDetails(club);
+      setLoaded(true);
     });
     return () => {
       active = false;
@@ -62,6 +65,8 @@ export function ClubStep({
     else setFailed(true);
     setBusy(false);
   }
+
+  if (!loaded) return <p role="status">{copy.clubLoading}</p>;
 
   return (
     <form className="nb-signin-form" noValidate onSubmit={submit}>
