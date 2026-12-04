@@ -36,6 +36,7 @@ const smtp =
         host: mailConfig.SMTP_HOST ?? '',
         port: mailConfig.SMTP_PORT ?? 0,
         secure: mailConfig.SMTP_SECURE === 'true',
+        allowInsecure: mailConfig.SMTP_ALLOW_INSECURE === 'true',
         from: mailConfig.SMTP_FROM ?? '',
         ...(mailConfig.SMTP_USER
           ? {

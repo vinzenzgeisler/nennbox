@@ -61,6 +61,7 @@ const smtp =
         host: config.SMTP_HOST,
         port: config.SMTP_PORT ?? 0,
         secure: config.SMTP_SECURE === 'true',
+        allowInsecure: config.SMTP_ALLOW_INSECURE === 'true',
         from: config.SMTP_FROM,
         ...(config.SMTP_USER
           ? { user: config.SMTP_USER, password: config.SMTP_PASSWORD ?? '' }
