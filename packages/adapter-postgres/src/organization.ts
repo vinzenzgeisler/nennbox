@@ -49,6 +49,7 @@ function mapOrg(r: typeof organizations.$inferSelect): Organization {
     status: r.status as 'active' | 'disabled',
     contactEmail: r.contactEmail,
     websiteUrl: r.websiteUrl,
+    address: r.address,
     imprintUrl: r.imprintUrl,
     privacyUrl: r.privacyUrl,
     timezone: r.timezone,
@@ -76,6 +77,7 @@ export function createOrganizationRepository(
             ? { contactEmail: patch.contactEmail }
             : {}),
           ...('websiteUrl' in patch ? { websiteUrl: patch.websiteUrl } : {}),
+          ...('address' in patch ? { address: patch.address } : {}),
           ...('imprintUrl' in patch ? { imprintUrl: patch.imprintUrl } : {}),
           ...('privacyUrl' in patch ? { privacyUrl: patch.privacyUrl } : {}),
           ...('name' in patch ? { name: patch.name } : {}),

@@ -23,6 +23,7 @@ export async function loadMailBranding(
     .select({
       name: organizations.name,
       contactEmail: organizations.contactEmail,
+      address: organizations.address,
       imprintUrl: organizations.imprintUrl,
       privacyUrl: organizations.privacyUrl,
       config: organizations.registrationFormConfig,
@@ -55,7 +56,7 @@ export async function loadMailBranding(
   const logoObjectId = nonempty(branding.logoLightObjectId);
   const name = nonempty(organization.name);
   const contactEmail = nonempty(organization.contactEmail);
-  const address = nonempty(event?.address);
+  const address = nonempty(event?.address) ?? nonempty(organization.address);
   // Missing legal data is deliberately omitted; website-derived URLs are not legal sources.
   const imprintUrl = nonempty(organization.imprintUrl);
   const privacyUrl = nonempty(organization.privacyUrl);

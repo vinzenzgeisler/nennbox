@@ -44,6 +44,14 @@ const configSchema = z.object({
     }
   }),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  /** Listen address. Loopback by default; the container image sets 0.0.0.0 behind its own network. */
+  HOST: z.string().min(1).default('127.0.0.1'),
+  /** Docker distribution: the public host name Caddy serves. Shown read-only in Settings. */
+  NENNBOX_DOMAIN: z.string().optional(),
+  /** Optional comma-separated public IPv4/IPv6 addresses of this server for the DNS check. */
+  NENNBOX_SERVER_IP: z.string().optional(),
+  /** Optional: connect the domain check here instead of the domain's own address. */
+  NENNBOX_DOMAIN_PROBE_ADDRESS: z.string().optional(),
   TRUSTED_PROXIES: z.string().default(''),
   PUBLIC_REGISTRATION_ORG_LIMIT: z.coerce
     .number()

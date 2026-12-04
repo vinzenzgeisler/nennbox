@@ -160,4 +160,21 @@ export interface EditionApiDeps {
   mountAdditionalRoutes?: (app: Hono, contexts: ContextResolvers) => void;
 }
 
-export type ApiDeps = CoreApiDeps & EditionApiDeps;
+/** Self-hosting helpers: test mail, domain status, instance identity (Docker distribution). */
+export interface SelfHostingDeps {
+  /** Random per-process value; the domain check compares it to prove the domain leads here. */
+  instanceId: string;
+  /** `NENNBOX_DOMAIN`: shown read-only, changed only in the operator's `.env`. */
+  domain?: string | undefined;
+  canonicalBaseUrl?: string | undefined;
+  /** Optional public IPv4/IPv6 addresses of the server (`NENNBOX_SERVER_IP`). */
+  serverAddresses?: readonly string[];
+  /** Connect here instead of the domain's own address (hairpin NAT, tests). */
+  probeAddress?: string | undefined;
+  mailTest?: import('./self-hosting/smtp-test.js').SmtpTestSender;
+  resolver?: import('./self-hosting/domain-check.js').DomainResolver;
+  probe?: import('./self-hosting/domain-check.js').DomainProbe;
+}
+
+export type ApiDeps = CoreApiDeps &
+  EditionApiDeps & { selfHosting?: SelfHostingDeps };

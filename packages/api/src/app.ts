@@ -16,6 +16,7 @@ import { registerEventsRoutes } from './routes/events.js';
 import { registerMessageRoutes } from './routes/messages.js';
 import { registerParticipantNotificationSettingsRoutes } from './routes/participant-notification-settings.js';
 import { registerOrganizationRoutes } from './routes/organization.js';
+import { registerSelfHostingRoutes } from './routes/self-hosting.js';
 import {
   registerPassengerAdminRoutes,
   registerPassengerPublicRoutes,
@@ -128,6 +129,7 @@ export function createApp(deps: ApiDeps) {
     }),
   );
   registerOrganizationRoutes(routes);
+  registerSelfHostingRoutes(routes);
   registerParticipantNotificationSettingsRoutes(routes);
   registerTeamRoutes(routes);
   registerParticipantMemoryAdminRoutes(routes);

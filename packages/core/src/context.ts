@@ -47,6 +47,8 @@ export interface Organization {
   status: 'active' | 'disabled';
   contactEmail: string | null;
   websiteUrl: string | null;
+  /** Postal address of the club; printed in the mail footer and legal notices. */
+  address?: string | null;
   imprintUrl?: string | null;
   privacyUrl?: string | null;
   timezone: string;
@@ -60,6 +62,7 @@ export type OrganizationPatch = Partial<
     | 'name'
     | 'contactEmail'
     | 'websiteUrl'
+    | 'address'
     | 'imprintUrl'
     | 'privacyUrl'
     | 'timezone'

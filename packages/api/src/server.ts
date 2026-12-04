@@ -2,12 +2,16 @@ import { serve } from '@hono/node-server';
 import {
   createDatabase,
   createMembershipRepository,
+  organizations,
   ensureCommunityOrganization,
   getOrganizationMailConfiguration,
   migrate,
 } from '@nennbox/adapter-postgres';
+import { eq } from 'drizzle-orm';
+import { createSmtpDeploymentMailProvider } from '@nennbox/adapter-smtp';
 import { staticCanonicalOrigin } from '@nennbox/core';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { testMailContent } from './self-hosting/smtp-test.js';
 import { loadConfig } from './config.js';
 import {
   createCommunityIdentity,
@@ -17,7 +21,16 @@ import { createProductApi } from './product.js';
 import { createStripePaymentProvider } from '@nennbox/adapter-stripe';
 
 const config = loadConfig(process.env);
-await migrate(config.DATABASE_URL);
+try {
+  await migrate(config.DATABASE_URL);
+} catch (error) {
+  // A failed migration must stop the start cleanly and name the cause without the
+  // connection string; the previous version keeps running (`docker compose up -d`).
+  console.error(
+    `NENNBOX: database migration failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+  );
+  process.exit(1);
+}
 const { db } = await createDatabase(config.DATABASE_URL);
 const organization = await ensureCommunityOrganization(db, {
   slug: config.COMMUNITY_ORGANIZATION_SLUG,
@@ -42,6 +55,18 @@ if (
   );
 }
 const objectStorage = createCommunityObjectStorage(config);
+const smtp =
+  config.MAIL_PROVIDER === 'smtp' && config.SMTP_HOST && config.SMTP_FROM
+    ? createSmtpDeploymentMailProvider({
+        host: config.SMTP_HOST,
+        port: config.SMTP_PORT ?? 0,
+        secure: config.SMTP_SECURE === 'true',
+        from: config.SMTP_FROM,
+        ...(config.SMTP_USER
+          ? { user: config.SMTP_USER, password: config.SMTP_PASSWORD ?? '' }
+          : {}),
+      })
+    : undefined;
 const app = createProductApi({
   ...(config.CANONICAL_BASE_URL
     ? { paymentReturnOrigin: staticCanonicalOrigin(config.CANONICAL_BASE_URL) }
@@ -108,6 +133,37 @@ const app = createProductApi({
       }
     : {}),
   ...(identity ? { oidcClient: identity.oidcClient } : {}),
+  selfHosting: {
+    instanceId: randomUUID(),
+    domain: config.NENNBOX_DOMAIN,
+    canonicalBaseUrl: config.CANONICAL_BASE_URL,
+    serverAddresses: (config.NENNBOX_SERVER_IP ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean),
+    probeAddress: config.NENNBOX_DOMAIN_PROBE_ADDRESS,
+    ...(smtp
+      ? {
+          mailTest: {
+            send: async ({ to, locale }) => {
+              const [current] = await db
+                .select({ name: organizations.name })
+                .from(organizations)
+                .where(eq(organizations.id, organization.id));
+              const content = testMailContent(
+                locale,
+                current?.name ?? organization.name,
+              );
+              await smtp.send({
+                to,
+                ...content,
+                idempotencyKey: randomUUID(),
+              });
+            },
+          },
+        }
+      : {}),
+  },
   rateLimits: {
     TRUSTED_PROXIES: config.TRUSTED_PROXIES,
     PUBLIC_REGISTRATION_ORG_LIMIT: config.PUBLIC_REGISTRATION_ORG_LIMIT,
@@ -116,4 +172,4 @@ const app = createProductApi({
       config.PUBLIC_REGISTRATION_WINDOW_SECONDS,
   },
 });
-serve({ fetch: app.fetch, port: config.PORT, hostname: '127.0.0.1' });
+serve({ fetch: app.fetch, port: config.PORT, hostname: config.HOST });

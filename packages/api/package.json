@@ -15,6 +15,7 @@
     "@nennbox/adapter-oidc": "*",
     "@nennbox/adapter-postgres": "*",
     "@nennbox/adapter-s3": "*",
+    "@nennbox/adapter-smtp": "*",
     "@nennbox/artifacts": "*",
     "@nennbox/contracts": "*",
     "@nennbox/core": "*",
