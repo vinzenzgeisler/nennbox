@@ -139,7 +139,8 @@ apply() { # <backup dir> <stage volume>
   if "${docker_cmd[@]}" volume inspect "$postgres_volume" >/dev/null 2>&1; then
     "${docker_cmd[@]}" volume rm "$postgres_volume" >/dev/null || return 1
   fi
-  "${compose[@]}" run --rm --no-deps -T -u 0 -v "$2:/stage:ro" --entrypoint sh init -c 'find /data -mindepth 1 -delete && cp -a /stage/. /data/' || return 1
+  # As the app user (the stack drops all capabilities, so even root could not delete its files).
+  "${compose[@]}" run --rm --no-deps -T -v "$2:/stage:ro" --entrypoint sh init -c 'find /data -mindepth 1 -delete && cp -a /stage/. /data/' || return 1
   "${compose[@]}" up -d --wait postgres || return 1
   "${compose[@]}" exec -T postgres pg_restore -U nennbox -d nennbox --clean --if-exists --no-owner --exit-on-error < "$1/database.dump" || return 1
   "${compose[@]}" up -d --wait || return 1
