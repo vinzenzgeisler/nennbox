@@ -279,7 +279,7 @@ test('status mail links to the real portal; driver notes and class waitlist posi
       driver.getByRole('heading', { name: eventName, exact: true }),
     ).toBeVisible();
     await expect(driver.locator(`#entry-${first.entryId}`)).toContainText(
-      'Angenommen',
+      'Zugelassen',
     );
     await expect(driver.getByText(publicNote, { exact: true })).toBeVisible();
     await expect(driver.getByText(privateNote, { exact: true })).toHaveCount(0);
