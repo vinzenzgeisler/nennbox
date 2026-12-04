@@ -1,0 +1,116 @@
+# Changelog
+
+Alle nennenswerten Änderungen an NENNBOX stehen in dieser Datei. Das Format folgt
+[Keep a Changelog](https://keepachangelog.com/de/1.1.0/), die Versionierung folgt
+[Semantic Versioning](https://semver.org/lang/de/).
+
+Es gibt noch kein veröffentlichtes Release und kein Git-Tag. „Unreleased“ sammelt
+deshalb alle Änderungen ab der Arbeit an **Community 1.0**
+([#250](https://github.com/vinzenzgeisler/nennbox/issues/250)), beginnend mit
+PR #251. Die Pakete tragen vorläufig die Version `0.1.0`.
+
+**Pflege:** Jeder Pull Request ergänzt „Unreleased“ in Nutzersprache, einen
+Eintrag pro Änderung unter Added, Changed, Fixed, Removed oder Security, mit PR-Nummer.
+Beim Release wird „Unreleased“ in einen Abschnitt mit Version und Datum umbenannt
+und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## [Unreleased]
+
+### Added
+
+- **Online-Zahlung:** Teilnehmende zahlen im Nennformular und im Fahrerportal direkt
+  in eingebettetem Stripe Checkout, ohne Weiterleitung. Lastschrift (auch SEPA) ist
+  ausgeschlossen; die Zahlungsarten lassen sich auf Karte, PayPal und Klarna
+  beschränken. Eine angefangene Zahlung wird fortgesetzt statt doppelt eröffnet.
+  Die Zahlungsfrist (30–1440 Minuten) ist je Organisation und Veranstaltung
+  einstellbar. Einrichtung: [Stripe-Anleitung](docs/self-hosting/stripe-payments.md).
+  ([#251](https://github.com/vinzenzgeisler/nennbox/pull/251))
+- **Nennzeitraum und Lebenszyklus:** Eine Veranstaltung kann einen Beginn und ein
+  Ende der Nennung haben (mit Zeitzone und Sommerzeit). Nach dem Nennschluss nimmt
+  das öffentliche Formular keine Nennungen mehr an. Veranstaltungen lassen sich
+  schließen, wieder öffnen und ausdrücklich abschließen.
+  ([#252](https://github.com/vinzenzgeisler/nennbox/pull/252))
+- **Rückzahlung per Überweisung:** Bereits ausgeführte Rückzahlungen (ganz oder
+  teilweise, mit Buchungsdatum und Notiz) werden als Beleg erfasst. Der Restbetrag
+  wird geprüft; eine Wiederholung bucht nicht doppelt. Nur Admin und Kasse dürfen
+  zurückzahlen. ([#253](https://github.com/vinzenzgeisler/nennbox/pull/253))
+- **Eingebaute Anmeldung:** Anmeldung per E-Mail-Code (sechs Stellen, zehn Minuten
+  gültig) ohne Passwort und ohne externen Identity-Dienst. Der erste Administrator
+  richtet sich über `/setup` mit dem einmaligen `SETUP_TOKEN` und einem Mail-Code
+  ein. Weitere Personen nehmen eine Einladung ohne Zutun des Betreibers an.
+  ([#254](https://github.com/vinzenzgeisler/nennbox/pull/254))
+- **Status-Mails:** Teilnehmende bekommen automatisch Mails bei Zulassung,
+  Ablehnung, Zahlungseingang, Rückzahlung, abgelehnter Unterlage und Nachrücken von
+  der Warteliste, auf Deutsch oder Englisch. Jede Vorlage lässt sich ein- und
+  ausschalten und anpassen (nur Admin). Jede Mail enthält den Link ins Fahrerportal;
+  Gesundheitsdaten stehen nie darin.
+  ([#255](https://github.com/vinzenzgeisler/nennbox/pull/255))
+- **Fahrerportal:** Zeigt Notizen, die für Fahrer sichtbar sind, den Wartelistenplatz
+  mit Klasse und einen verständlichen Status.
+  ([#255](https://github.com/vinzenzgeisler/nennbox/pull/255))
+- **Onboarding:** Die geführte Einrichtung legt eine echte Veranstaltung als
+  geschlossenen Entwurf an (Grunddaten, Nennzeitraum, Klassen, Startgeld,
+  Plätze), speichert Bankdaten und Zahlungseinstellungen und startet für
+  Administratoren automatisch, solange es noch keine Veranstaltung gibt. Eine frühere
+  Veranstaltung dient als Vorlage für die neue (ohne Nennungen).
+  ([#258](https://github.com/vinzenzgeisler/nennbox/pull/258))
+
+### Changed
+
+- **Anmeldung:** Community braucht kein Keycloak mehr. Keycloak ist aus
+  Docker-Compose, Startskript, Restore und Tests entfernt. Ein externer
+  OIDC-Anbieter bleibt als optionaler Altweg (`OIDC_PROVIDER=oidc`) möglich.
+  Bestehende Installationen mit OIDC-Mitgliedschaften werden nicht automatisch
+  umgestellt. ([#254](https://github.com/vinzenzgeisler/nennbox/pull/254))
+- **Warteliste:** Wartelistenplätze erzeugen noch kein Startgeld. Erst das Nachrücken
+  aktiviert den ursprünglichen Tarif.
+  ([#253](https://github.com/vinzenzgeisler/nennbox/pull/253))
+- **CSV-Export:** Deutsche Spaltennamen und Statusbezeichnungen, Beträge mit
+  Komma, UTF-8 mit BOM für Excel.
+  ([#253](https://github.com/vinzenzgeisler/nennbox/pull/253))
+- **Zahlungsübersicht:** Abgesagte oder abgelehnte Nennungsgruppen mit offener
+  Rückzahlung zeigen nicht mehr „Bezahlt“. Zahlungserinnerungen gehen nicht mehr an
+  abgelehnte, abgesagte oder wartende Nennungen.
+  ([#253](https://github.com/vinzenzgeisler/nennbox/pull/253))
+- **Nennungsliste:** Der Warnungsfilter sitzt im Filter-Panel und erscheint als
+  entfernbarer Chip („Mit Warnungen“ bzw. „Ohne Warnungen“).
+  ([#256](https://github.com/vinzenzgeisler/nennbox/pull/256))
+- **Nennformular:** Das Layout folgt der freigegebenen Designvorlage (Schrittleiste,
+  Zusammenfassung, Formularbreite). Auf Tablets erscheint die Zusammenfassung als
+  aufklappbares Blatt. Nennablauf, Entwürfe und Zahlung sind unverändert.
+  ([#257](https://github.com/vinzenzgeisler/nennbox/pull/257))
+- **Einstellungen:** „Nennungsablauf“ steht nicht mehr in der Hauptnavigation,
+  sondern in den Veranstaltungseinstellungen.
+  ([#258](https://github.com/vinzenzgeisler/nennbox/pull/258))
+
+### Fixed
+
+- **Nennungsliste:** Die Auswahl-Checkbox klebt nicht mehr am Vorschaubild, die
+  Sammelleiste ist wieder lesbar (dunkel statt weiß auf weiß), das Suchfeld zeigt
+  nur noch ein Symbol. ([#256](https://github.com/vinzenzgeisler/nennbox/pull/256))
+- **Zahlung:** Die Erstattungs-ID des Providers wird vor der Buchung gesichert;
+  steckengebliebene Erstattungen werden angezeigt.
+  ([#251](https://github.com/vinzenzgeisler/nennbox/pull/251))
+- **Warteliste:** Die fehlende Registrierung der Wartelisten-Migration ist
+  nachgeholt. ([#253](https://github.com/vinzenzgeisler/nennbox/pull/253))
+- **Anmeldung:** Parallele Anfragen eines Browsers erhielten sporadisch einen
+  401-Fehler. ([#254](https://github.com/vinzenzgeisler/nennbox/pull/254))
+- **Rundmail:** Zeilenumbrüche bleiben im Text- und HTML-Teil erhalten.
+  ([#255](https://github.com/vinzenzgeisler/nennbox/pull/255))
+
+### Security
+
+- **Anmeldung:** Mail-Codes werden nur als Hash gespeichert, gelten einmal und
+  erlauben höchstens fünf Versuche. Sessions liegen im `__Host-`-Cookie mit
+  Origin-Prüfung, Ratenbegrenzung je IP und je Adresse. Antworten verraten nicht,
+  ob ein Konto existiert. Rechte ergeben sich nur aus Berechtigungen der
+  Mitgliedschaft. ([#254](https://github.com/vinzenzgeisler/nennbox/pull/254))
+- **Ersteinrichtung:** `/setup` funktioniert nur, solange es noch keine
+  Mitgliedschaft gibt, und braucht das einmalige `SETUP_TOKEN`.
+  ([#254](https://github.com/vinzenzgeisler/nennbox/pull/254))
+- **Zahlung:** Stripe-Schlüssel stehen nie in der Datenbank, nur in der Umgebung
+  oder in Secret-Dateien. Webhooks werden per Signatur geprüft.
+  ([#251](https://github.com/vinzenzgeisler/nennbox/pull/251))
+
+[Unreleased]: https://github.com/vinzenzgeisler/nennbox/commits/main

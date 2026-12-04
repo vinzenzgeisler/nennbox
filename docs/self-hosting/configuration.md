@@ -1,0 +1,131 @@
+# Konfigurationsreferenz (Community)
+
+Alle Einstellungen kommen aus Umgebungsvariablen von **API** und **Worker**. Beide
+brauchen dieselben Werte für Datenbank, Mail, Speicher und Schlüssel. Ungültige
+oder unvollständige Konfiguration bricht den Start mit den Namen der betroffenen
+Variablen ab; Werte erscheinen nie in der Fehlermeldung. Maßgebliche Quellen:
+`packages/api/src/config.ts`, `packages/contracts/src/config.ts` (Mail) und
+`packages/worker/src/server.ts`.
+
+Der lokale Stack (`bash scripts/community-up.sh`) setzt alle nötigen Werte selbst, siehe
+[Quickstart](quickstart.md). Diese Seite ist für den eigenen Betrieb.
+
+Geheimnisse (Schlüssel, Passwörter) gehören nie ins Repository. Die Stripe-Variablen
+lassen sich zusätzlich als `<NAME>_FILE` mit Pfad zu einer Secret-Datei angeben.
+
+## Pflicht
+
+| Variable | Bedeutung |
+| --- | --- |
+| `DEPLOYMENT_MODE` | Für dieses Repository `community`. |
+| `DATABASE_URL` | PostgreSQL-16-Verbindung. |
+| `COMMUNITY_ORGANIZATION_SLUG` | Kürzel der einen Organisation der Installation. |
+| `COMMUNITY_ORGANIZATION_NAME` | Anzeigename der Organisation. |
+| `COMMUNITY_ORGANIZATION_TIMEZONE` | IANA-Zeitzone, z. B. `Europe/Berlin`. |
+| `COMMUNITY_ORGANIZATION_LOCALE` | Sprachkennung, z. B. `de-DE`. |
+| `PORT` | HTTP-Port der API, Standard `3000`. |
+
+## Anmeldung (eingebaut, ADR 0006)
+
+| Variable | Bedeutung |
+| --- | --- |
+| `STAFF_EMAIL_CODE_ENABLED` | `true` schaltet die Anmeldung per Mail-Code ein (Standard `false`). Braucht SMTP, `STAFF_EMAIL_CODE_KEY` und eine sichere `CANONICAL_BASE_URL`. |
+| `STAFF_EMAIL_CODE_KEY` | 64 Hex-Zeichen, geheim. Gleicher Wert für API und Worker. Wer ihn ändert, macht offene Codes ungültig. |
+| `STAFF_EMAIL_CODE_WORKER_ENABLED` | Im **Worker** auf `true`, damit Codes verschickt und abgelaufene aufgeräumt werden. |
+| `SETUP_TOKEN` | Einmaliger Nachweis für den ersten Administrator unter `/setup` (32–200 Zeichen aus `A–Z a–z 0–9 _ -`). Ohne Angabe erzeugt die API beim Start eines und schreibt es ins Log. Wirkungslos, sobald es eine Mitgliedschaft gibt. |
+| `TEAM_INVITATION_TOKEN_KEY` | 64 Hex-Zeichen, geheim. Schützt Einladungslinks (und Mails, die an Einladungs- und Anfrage-Links hängen). Ohne ihn keine Einladungen. Gleicher Wert für API und Worker. |
+| `TEAM_INVITATION_DEFAULT_SECONDS` / `_MINIMUM_SECONDS` / `_MAXIMUM_SECONDS` | Gültigkeit von Einladungen: Standard 604800 (7 Tage), Minimum 3600, Maximum 2592000. |
+
+Die Herkunft `CANONICAL_BASE_URL` muss HTTPS sein; HTTP ist nur für `localhost` und
+`127.0.0.1` erlaubt (lokale Stacks).
+
+### Externer OIDC-Anbieter (optional, Legacy)
+
+Nur nötig, wenn ein bestehender Identity-Dienst weiter genutzt werden soll. Ohne
+`OIDC_PROVIDER=oidc` ist OIDC aus. Keycloak wird nicht mehr mitgeliefert.
+
+| Variable | Bedeutung |
+| --- | --- |
+| `OIDC_PROVIDER` | `disabled` (Standard) oder `oidc`. |
+| `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`, `OIDC_CLIENT_ID`, `OIDC_REDIRECT_URI` | Pflicht bei `oidc`. |
+| `OIDC_BOOTSTRAP_SUBJECT` **oder** `OIDC_BOOTSTRAP_EMAIL` | Genau eine Angabe: wer der erste Administrator ist. |
+
+Rollen- und Gruppen-Claims des Anbieters werden ignoriert; Rechte kommen nur aus der
+Mitgliedschaft in der Datenbank.
+
+## Mail
+
+Produktiv nutzt man einen **externen SMTP-Anbieter**, etwa das vorhandene
+Vereinspostfach oder einen Dienst wie Brevo. Ein eigener Mailserver ist nicht
+vorgesehen. **Mailpit** ist nur für die Entwicklung und den lokalen Stack gedacht: Es
+fängt Mails ab und verschickt nichts.
+
+| Variable | Bedeutung |
+| --- | --- |
+| `MAIL_PROVIDER` | `disabled` (Standard) oder `smtp`. |
+| `SMTP_HOST`, `SMTP_PORT` | Server des Anbieters (z. B. Port 587 oder 465). |
+| `SMTP_SECURE` | `true` für TLS von Verbindungsbeginn an (meist Port 465), sonst `false` (Standard; Port 587 handelt STARTTLS aus, wenn der Server es anbietet). |
+| `SMTP_USER`, `SMTP_PASSWORD` | Zugangsdaten, nur zusammen. |
+| `SMTP_FROM` | Absenderadresse der Installation. Bei Brevo und ähnlichen Diensten muss die Domain beim Anbieter verifiziert sein. |
+| `SMTP_REPLY_TO` | Wird geprüft, hat aber keinen Einfluss auf den Versand. Antwortadresse und Absender je Verein stehen in den Organisationseinstellungen (`mail_from`, `mail_reply_to`). |
+| `CANONICAL_BASE_URL` | Öffentliche Adresse der App ohne Pfad, Query und Zugangsdaten. Grundlage aller Links in Mails. Ohne sie wird keine Mail versendet. |
+| `MAIL_OUTBOX_LEASE_MS` | Nur Worker. Sperrzeit pro Mail im Postausgang, Standard 300000, muss über 90000 liegen. |
+
+Zustellung ist „mindestens einmal“: Stürzt der Worker ab, nachdem der Server die Mail
+angenommen hat, kann sie nach Ablauf der Sperre doppelt gehen. Status-Mails (Zulassung,
+Zahlung, Rückzahlung, …) und die Mail-Codes laufen über denselben Postausgang.
+
+## Online-Zahlung (Stripe)
+
+Alle drei Schlüssel zusammen oder keiner; ein Teil davon ist ein Konfigurationsfehler.
+Schritt für Schritt (Schlüssel, Webhook, Testmodus, Zahlungsarten, Content Security
+Policy): [Stripe-Anleitung](stripe-payments.md). Architektur:
+[Zahlungen](../architecture/payments.md).
+
+| Variable | Bedeutung |
+| --- | --- |
+| `STRIPE_SECRET_KEY` | Geheimer API-Schlüssel (`sk_…`). |
+| `STRIPE_PUBLISHABLE_KEY` | Öffentlicher Schlüssel, muss mit `pk_test_` oder `pk_live_` beginnen. |
+| `STRIPE_WEBHOOK_SECRET` | Signaturgeheimnis des Endpunkts `/webhooks/stripe`. |
+| `STRIPE_API_BASE_URL` | Nur für Tests (z. B. `stripe-mock`). Im Betrieb nicht setzen. |
+| `PAYMENT_REFUND_RETRY_AFTER_MS` | Nur Worker. Wartezeit, bevor unfertige automatische Rückzahlungen wiederholt werden. Standard 600000, mindestens 60000. |
+
+## Dateispeicher (Uploads, Dokumente)
+
+| Variable | Bedeutung |
+| --- | --- |
+| `STORAGE_PROVIDER` | `disabled` (Standard), `local` oder `s3`. Muss in API und Worker gleich sein. |
+| `STORAGE_LOCAL_ROOT` | Pflicht bei `local`: Verzeichnis für Dateien. In das Backup aufnehmen. |
+| `STORAGE_S3_BUCKET` | Pflicht bei `s3`. |
+| `STORAGE_S3_REGION`, `STORAGE_S3_ENDPOINT` | Optional; mit Endpunkt wird für MinIO u. ä. Path-Style verwendet. |
+| `STORAGE_S3_ACCESS_KEY_ID`, `STORAGE_S3_SECRET_ACCESS_KEY` | Nur zusammen; ohne beide gilt die Standard-Anmeldekette der Umgebung. |
+| `REGISTRATION_UPLOAD_RETENTION_DAYS` | Nur Worker. Wie lange Uploads unbestätigter Nennungen liegen bleiben (1–365, Standard 7). |
+
+## Öffentliche Nennung und Proxy
+
+| Variable | Bedeutung |
+| --- | --- |
+| `PUBLIC_REGISTRATION_ORG_LIMIT` | Anfragen pro Fenster, Client und Organisation. Standard 60. |
+| `PUBLIC_REGISTRATION_EVENT_LIMIT` | Anfragen pro Fenster, Client, Organisation und Veranstaltung. Standard 8. |
+| `PUBLIC_REGISTRATION_WINDOW_SECONDS` | Länge des Fensters, Standard 60. |
+| `TRUSTED_PROXIES` | Kommagetrennte IPs/CIDRs von Reverse-Proxys, deren `X-Forwarded-For` vertraut wird. Nur setzen, wenn die API ausschließlich über diese Proxys erreichbar ist. Leer: direkte Adresse. |
+
+Überschreibungen je Organisation und Veranstaltung:
+[öffentliche Nennung](../architecture/public-registration.md#rate-limit-overrides).
+
+## Datenschutz: Teilnehmer-Gedächtnis
+
+Wie lange wiederkehrende Teilnehmende gespeichert bleiben, siehe
+[Datenschutz Teilnehmer-Gedächtnis](../security/participant-memory-privacy.md).
+
+| Variable | Bedeutung |
+| --- | --- |
+| `PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS` | Standard-Aufbewahrung, 365. |
+| `PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS` | Untergrenze für Einstellungen, 30. |
+| `PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS` | Obergrenze für Einstellungen, 1095. |
+
+## Nur für Tests und Entwicklung
+
+`NENNBOX_TEST_DATABASE_URL` (Integrationstests), `NENNBOX_EXPECTED_REPO` (Fork-Prüfung
+von `scripts/validate-repo-identity.sh`) und die `COMMUNITY_*_PORT`-Variablen des
+lokalen Stacks (siehe [Quickstart](quickstart.md)).
