@@ -111,6 +111,10 @@ export async function exerciseBackupRestore({
   expect(readFileSync(`${backup}/SHA256SUMS`, 'utf8')).toBe(sums);
   expect(existsSync(`${backup}.partial`)).toBe(false);
 
+  // Back in production: from here on every failed attempt must leave a running,
+  // fully working installation behind.
+  compose('up', '-d', '--wait', '--wait-timeout', '180');
+
   // Damaged backups: the restore aborts and production keeps running, untouched.
   const truncated = join(tmpdir(), `nennbox-docker-truncated-${process.pid}`);
   cpSync(backup, truncated, { recursive: true });
