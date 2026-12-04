@@ -4,11 +4,16 @@ import {
   createDatabase,
   createEntryDocumentsRepository,
   entries,
+  events,
   people,
 } from '@nennbox/adapter-postgres';
 import { createLocalObjectStorage } from '@nennbox/adapter-local-storage';
 import type { rows as demoRows } from './community-demo-data.js';
 import { demoEmail } from './community-demo-profiles.js';
+import {
+  createDemoDocument,
+  legacyDemoDocumentHash,
+} from './community-demo-pdf.js';
 
 type Db = Awaited<ReturnType<typeof createDatabase>>['db'];
 type Context = Parameters<
@@ -51,6 +56,16 @@ export async function seedDemoDocuments(
   const storageRoot = process.env.STORAGE_LOCAL_ROOT;
   if (!storageRoot) return;
   const storage = createLocalObjectStorage(storageRoot);
+  const [event] = await db
+    .select({ name: events.name })
+    .from(events)
+    .where(
+      and(
+        eq(events.organizationId, ctx.organizationId),
+        eq(events.id, eventId),
+      ),
+    );
+  if (!event) throw new Error('Demo documents: event_not_found');
   const cases = [
     { name: 'Thomas Berger', uploads: [{ key: 'fahrerlizenz', review: true }] },
     {
@@ -91,7 +106,16 @@ export async function seedDemoDocuments(
     const existing = await documents.listByEntry(ctx, entry.id);
     if (!existing.ok) throw new Error(`Demo documents: ${existing.reason}`);
     for (const upload of item.uploads) {
-      if (existing.value.some((record) => record.typeKey === upload.key))
+      const latest = existing.value.find(
+        (record) => record.typeKey === upload.key,
+      );
+      if (
+        latest &&
+        !(
+          latest.uploadedBy === 'demo-seed' &&
+          latest.sha256 === legacyDemoDocumentHash
+        )
+      )
         continue;
       const result = await uploadEntryDocument(
         ctx,
@@ -100,9 +124,7 @@ export async function seedDemoDocuments(
           typeKey: upload.key,
           fileName: `${upload.key}.pdf`,
           contentType: 'application/pdf',
-          body: new TextEncoder().encode(
-            '%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%%EOF',
-          ),
+          body: await createDemoDocument(item.name, upload.key, event.name),
           actor: 'demo-seed',
         },
         { documents, storage },
