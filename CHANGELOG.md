@@ -104,6 +104,11 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Veranstaltung einrichten:** Eingaben warten auf den vollständig geladenen
+  Entwurf; Veranstalter- und Zahlungsangaben gehen beim Öffnen nicht durch eine
+  verspätete Ladeantwort verloren. Englische Teilnahmebedingungen bleiben nach
+  dem Entfernen der deutschen Fassung erhalten (#264).
+
 - **Ablauf:** Verbindliche Revisions- und Vorschauprüfung verhindert veraltete
   Aktivierungen, auch bei gleicher Nennungsanzahl. Unveränderte historische
   Standardabläufe werden revisionssicher von „Angenommen“ auf „Zugelassen“

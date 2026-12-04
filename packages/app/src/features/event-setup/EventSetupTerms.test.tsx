@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act } from 'react';
+import { RegistrationConsentSettings } from '../registration/RegistrationConsentSettings.js';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminFetch } from '../../auth.js';
@@ -62,7 +63,12 @@ function response(data: unknown, status = 200) {
     }),
   );
 }
-async function exercise(existing: SetupConsent[], saved: SetupConsent[]) {
+async function exercise(
+  existing: SetupConsent[],
+  saved: SetupConsent[],
+  edit = false,
+) {
+  let persisted = existing;
   let transitions = 0;
   vi.mocked(adminFetch).mockImplementation(async (input, init) => {
     const url = String(input);
@@ -79,12 +85,14 @@ async function exercise(existing: SetupConsent[], saved: SetupConsent[]) {
       return response(eventClass);
     if (url.endsWith('/pricing') && method === 'GET') return response([price]);
     if (url.endsWith('/consents') && method === 'GET')
-      return response({ terms: existing });
-    if (url.endsWith('/consents') && method === 'PUT')
-      return response({ terms: saved });
+      return response({ terms: persisted });
+    if (url.endsWith('/consents') && method === 'PUT') {
+      persisted = JSON.parse(String(init?.body)).terms;
+      return response({ terms: persisted });
+    }
     if (url.endsWith('/transitions') && method === 'POST') {
       transitions += 1;
-      return saved.some(
+      return persisted.some(
         (term) => term.key === 'participation' && term.text.trim(),
       )
         ? response({ ...event, status: 'open' })
@@ -108,6 +116,29 @@ async function exercise(existing: SetupConsent[], saved: SetupConsent[]) {
     select.dispatchEvent(new Event('change', { bubbles: true }));
   });
   expect(container.querySelector('#event-setup-terms')).toBeNull();
+  if (!edit) persisted = saved; // Another editor published after setup loaded.
+  if (edit) {
+    const editor = document.createElement('div');
+    const editorRoot = createRoot(editor);
+    try {
+      await act(async () =>
+        editorRoot.render(<RegistrationConsentSettings eventId="event-1" />),
+      );
+      const button = (label: string) =>
+        required(
+          [...editor.querySelectorAll('button')].find(
+            (item) => item.textContent === label,
+          ),
+          label,
+        );
+      await act(async () => button('Einwilligung entfernen').click());
+      await act(async () => button('Einwilligungen speichern').click());
+      expect(editor.textContent).toContain('Einwilligungen gespeichert.');
+      expect(persisted).toEqual(saved);
+    } finally {
+      await act(async () => editorRoot.unmount());
+    }
+  }
   const open = required(
     [
       ...container.querySelectorAll<HTMLButtonElement>('button[type="submit"]'),
@@ -122,7 +153,8 @@ async function exercise(existing: SetupConsent[], saved: SetupConsent[]) {
         ([url, init]) =>
           String(url).endsWith('/consents') && init?.method === 'PUT',
       ),
-  ).toHaveLength(0);
+  ).toHaveLength(edit ? 1 : 0);
+  expect(persisted).toEqual(saved);
   return { transitions, text: container.textContent ?? '' };
 }
 describe('event setup saved participation terms', () => {
@@ -134,6 +166,20 @@ describe('event setup saved participation terms', () => {
     container?.remove();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
+  });
+  it('reports server readiness after deleting the last German term in Nennformular', async () => {
+    const result = await exercise([german], [], true);
+    expect(result.transitions).toBe(1);
+    expect(result.text).toContain(
+      'Zum Öffnen müssen veröffentlichte Teilnahmebedingungen hinterlegt sein.',
+    );
+  });
+  it('opens with persisted English terms after removing German terms in Nennformular', async () => {
+    const result = await exercise([german, english], [english], true);
+    expect(result.transitions).toBe(1);
+    expect(result.text).toContain(
+      'Veranstaltung gespeichert und Nennung geöffnet.',
+    );
   });
   it('shows server readiness errors without overwriting externally managed consents', async () => {
     const result = await exercise([german], []);

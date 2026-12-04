@@ -4,6 +4,10 @@ The settings hub's **Nennformular** editor is the single administration surface
 for standard and custom fields, feature options, document types, participation
 terms and consents. Organization defaults and event overrides remain in their
 existing stores. Moving the editors does not copy or reset configuration.
+Existing-event setup never republishes its loaded consent snapshot: opening uses
+current server-side terms, including English-only participation terms after the
+German version is removed in Nennformular. Setup fields stay disabled while the
+saved draft loads or a write is in flight, so delayed loads cannot replace edits.
 
 ## Change rights
 

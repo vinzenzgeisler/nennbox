@@ -250,7 +250,9 @@ test('form settings → participant requests a change → office accepts with ma
   ).toBeVisible();
   await detail.getByRole('tab', { name: /^Verlauf/ }).click();
   await expect(
-    detail.getByText('Änderung übernommen: Modell', { exact: false }),
+    detail
+      .getByRole('tabpanel', { name: 'Verlauf' })
+      .getByText('Änderung übernommen: Modell', { exact: false }),
   ).toBeVisible();
   if (process.env.PORTAL_SCREENSHOT_DIR) {
     mkdirSync(process.env.PORTAL_SCREENSHOT_DIR, { recursive: true });
