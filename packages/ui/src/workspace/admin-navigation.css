@@ -8,6 +8,20 @@
   background: var(--nb-bg-subtle);
   color: var(--nb-fg);
 }
+/* Desktop and tablet: the navigation is exactly one viewport tall and stays put while the page scrolls.
+   It scrolls on its own only when the viewport is shorter than its content. */
+@media (width > 860px) {
+  .nb-admin-nav {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
 .nb-admin-nav-top {
   padding: 4px 8px 14px;
 }

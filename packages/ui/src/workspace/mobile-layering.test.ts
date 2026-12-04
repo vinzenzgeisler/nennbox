@@ -95,3 +95,21 @@ it('lifts floating feedback above the bottom bar on phones', () => {
     /\.nb-admin-workspace \.nb-selection[\s\S]*bottom:\s*calc\(var\(--mobile-nav-clearance\)/,
   );
 });
+
+it('pins the admin navigation to the viewport on desktop and leaves the phone layout alone', () => {
+  const nav = read('workspace/admin-navigation.css').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
+  const desktop =
+    /@media \(width > 860px\) \{\s*\.nb-admin-nav \{([^}]*)\}/.exec(nav)?.[1];
+  expect(desktop).toMatch(/position:\s*sticky/);
+  expect(desktop).toMatch(/top:\s*0\b/);
+  expect(desktop).toMatch(/align-self:\s*start/);
+  expect(desktop).toMatch(/height:\s*100vh;\s*height:\s*100dvh/);
+  expect(desktop).toMatch(/min-height:\s*0/);
+  expect(desktop).toMatch(/overflow-y:\s*auto/);
+  // The base rule must not carry the sticky/viewport sizing, so phones keep the static top bar.
+  const base = /\.nb-admin-nav \{([^}]*)\}/.exec(nav)?.[1];
+  expect(base).not.toMatch(/position:\s*sticky|100dvh|100vh/);
+});
