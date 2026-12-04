@@ -43,6 +43,73 @@ export const registrationFieldKeys = [
   'history',
   'vehicleImage',
 ] as const;
+/**
+ * What a participant may change on their own after submitting: freely, only with
+ * the office's approval (change request), or not at all. The organization decides
+ * per field; the server enforces it (never the portal).
+ */
+export const fieldChangeRights = ['free', 'approval', 'locked'] as const;
+export type FieldChangeRight = (typeof fieldChangeRights)[number];
+export const fieldChangeRightSchema = z.enum(fieldChangeRights);
+/** Fields the participant portal can change; the key names the stored value. */
+export const changeRightKeys = [
+  'firstName',
+  'lastName',
+  'dateOfBirth',
+  'country',
+  'phone',
+  'street',
+  'postalCode',
+  'city',
+  'emergencyContact',
+  'licenseNumber',
+  'bloodGroup',
+  'make',
+  'model',
+  'year',
+  'displacement',
+  'cylinders',
+  'transponderNumber',
+  'vehiclePassNumber',
+  'owner',
+  'history',
+] as const;
+export type ChangeRightKey = (typeof changeRightKeys)[number];
+/** Health data: collected only with consent; the participant can always delete it, whatever its change right. */
+export const healthFieldKeys = ['bloodGroup', 'emergencyContact'] as const;
+const lockedByDefault: readonly string[] = [
+  'firstName',
+  'lastName',
+  'dateOfBirth',
+];
+const freeByDefault: readonly string[] = [
+  'country',
+  'phone',
+  'street',
+  'postalCode',
+  'city',
+  'emergencyContact',
+  'bloodGroup',
+];
+export const defaultFieldChangeRight = (key: string): FieldChangeRight =>
+  lockedByDefault.includes(key)
+    ? 'locked'
+    : freeByDefault.includes(key)
+      ? 'free'
+      : 'approval';
+export const defaultChangeRights = () =>
+  Object.fromEntries(
+    changeRightKeys.map((key) => [key, defaultFieldChangeRight(key)]),
+  ) as Record<ChangeRightKey, FieldChangeRight>;
+const changeRightsWithDefaults = z
+  .preprocess(
+    (value) =>
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? { ...defaultChangeRights(), ...value }
+        : value,
+    z.record(z.enum(changeRightKeys), fieldChangeRightSchema),
+  )
+  .default(defaultChangeRights);
 export const RegistrationCustomFieldSchema = z
   .object({
     key: z.string().regex(/^[a-z][a-z0-9_-]{0,39}$/),
@@ -222,6 +289,7 @@ const registrationFormConfigObject = z
     welcomeText: z.string().max(4000),
     organizerNotice: z.string().max(10000),
     fields: fieldsWithDefaults,
+    changeRights: changeRightsWithDefaults,
     customFields: z.array(RegistrationCustomFieldSchema).max(30),
     payments: PaymentsConfigSchema.default({
       onlineEnabled: false,
@@ -259,6 +327,9 @@ export const RegistrationFormConfigPatchSchema = registrationFormConfigObject
         z.enum(registrationFieldKeys),
         RegistrationFieldConfigSchema,
       )
+      .optional(),
+    changeRights: z
+      .partialRecord(z.enum(changeRightKeys), fieldChangeRightSchema)
       .optional(),
     // No default here: parsing a patch must never invent an override that freezes the organization's payments.
     payments: registrationFormConfigObject.shape.payments
@@ -298,6 +369,7 @@ export const defaultRegistrationFormConfig: RegistrationFormConfig = {
       registrationFieldStateDefaults(key),
     ]),
   ) as RegistrationFormConfig['fields'],
+  changeRights: defaultChangeRights(),
   customFields: [],
   features: { passenger: false, spareVehicle: false, multipleEntries: true },
   payments: { onlineEnabled: false, onlineMethods: [], bankTransfer: true },
@@ -312,6 +384,7 @@ export function mergeRegistrationFormConfig(
     ...override,
     branding: { ...base.branding, ...override.branding },
     fields: { ...base.fields, ...override.fields },
+    changeRights: { ...base.changeRights, ...override.changeRights },
     features: { ...base.features, ...override.features },
     payments: { ...base.payments, ...override.payments },
   });

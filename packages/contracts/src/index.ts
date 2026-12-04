@@ -15,8 +15,16 @@ export {
   defaultRegistrationFormConfig,
   mergeRegistrationFormConfig,
   registrationFieldDefaultState,
+  fieldChangeRights,
+  fieldChangeRightSchema,
+  changeRightKeys,
+  healthFieldKeys,
+  defaultFieldChangeRight,
+  defaultChangeRights,
 } from './registration-config.js';
 export type {
+  ChangeRightKey,
+  FieldChangeRight,
   RegistrationBranding,
   RegistrationCustomField,
   RegistrationFormConfig,
