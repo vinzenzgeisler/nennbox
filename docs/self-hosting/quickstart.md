@@ -1,119 +1,138 @@
-# NENNBOX Community: Selbstbetrieb-Kurzanleitung
+# NENNBOX Community mit Docker betreiben
 
-Diese Anleitung startet den lokalen Community-Stack aus einem frischen Checkout.
-Sie ist eine Entwicklungs-/Evaluierungsinstallation (HTTP und Mailpit), keine gehärtete öffentliche Produktionsumgebung. Was Community 1.0 umfasst, steht im [README](../../README.md#was-ist-in-community-10); alle Einstellungen in der [Konfigurationsreferenz](configuration.md). Benötigt werden Git,
-Node.js 24, npm 11, Docker mit Compose v2 und Bash.
+Diese Anleitung richtet eine Community-Installation für **einen Verein** auf einem
+Server ein: fertige Images, PostgreSQL, API, Worker und Caddy mit automatischem
+HTTPS. Node.js, npm, ein eigener Mailserver und ein Cloud-Konto sind nicht nötig.
+Für einen lokalen Test mit Mailpit und Quellcode-Build verwende stattdessen den
+[lokalen Stack](local-stack.md).
 
-## Start
+## Voraussetzungen
+
+- Ein Linux-Server mit Docker Engine und **Compose v2**, Bash, Git und freiem
+  Speicher für Datenbank, Uploads und Backups. Als Planungsstart für einen kleinen
+  Verein eignen sich 2 CPU-Kerne, 2 GB RAM und 20 GB Speicher; der tatsächliche
+  Bedarf hängt vor allem von Uploads und Datenmenge ab.
+- Eine Domain, etwa `nennbox.verein.example`. Ihr DNS-A-Eintrag zeigt auf die
+  öffentliche IPv4-Adresse des Servers; ein vorhandener AAAA-Eintrag muss auf
+  dessen erreichbare IPv6-Adresse zeigen.
+- Eingehendes TCP **80 und 443**, optional UDP 443 für HTTP/3; ausgehender Zugriff
+  auf die Image-Registry, Zertifikatsdienste und den SMTP-Anbieter.
+  Keine anderen Dienste dürfen die beiden TCP-Ports belegen.
+- Ein externer SMTP-Zugang mit freigegebener Absenderadresse. Login-Codes,
+  Einladungen und Nennbestätigungen brauchen echte Mailzustellung.
+
+Prüfe `docker compose version` und `docker info`. Die Befehle unten laufen auf dem
+Server als Benutzer mit Docker-Zugriff, immer im selben Installationsverzeichnis.
+Bei einer bereits vorhandenen Reverse-Proxy-Installation ist die Port-/TLS-
+Integration separat zu planen; nur die Host-Ports zu ändern macht eine öffentliche
+HTTPS-Adresse noch nicht erreichbar.
+
+## 1. Dateien und Konfiguration
 
 ```bash
 git clone https://github.com/vinzenzgeisler/nennbox.git
 cd nennbox
-git switch main
-git pull --ff-only
-bash scripts/community-up.sh
+cp .env.example .env
+chmod 600 .env
 ```
 
-Beim ersten Start erzeugt das Skript lokale Schlüssel und ein Einrichtungs-Token,
-bereitet PostgreSQL vor, migriert die Datenbank automatisch, baut die Pakete und
-startet API, Worker, App und Mailpit. Es legt die Community-Organisation an; für den
-ersten Administrator ist kein Datenbankzugriff nötig. Lass das Terminal geöffnet.
+Bearbeite `.env` mit einem Editor. Die beiden Pflichtblöcke sind:
 
-| Dienst | Adresse |
-| --- | --- |
-| Admin-App | <http://127.0.0.1:5173/app> |
-| Mailpit (Test-E-Mails) | <http://127.0.0.1:8025> |
-| API Health | <http://127.0.0.1:3000/health> |
+```dotenv
+NENNBOX_DOMAIN=nennbox.verein.example
+SMTP_HOST=smtp.example.org
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=dein-smtp-benutzer
+SMTP_PASSWORD='dein-smtp-passwort'
+SMTP_FROM=anmeldung@verein.example
+```
 
-Öffne zuerst den am Ende der Startausgabe gezeigten **Ersteinrichtungs-Link**
-(`/setup#token=…`), gib deine E-Mail-Adresse ein und danach den sechsstelligen Code
-aus Mailpit. Damit entsteht der erste Administrator; der Link wirkt nur, solange
-noch niemand Mitglied ist. Danach meldest du dich in der App immer mit Adresse und
-E-Mail-Code an. Das Token steht in `.community-local/config.json`
-(`node scripts/community-config.mjs --setup-token`); die Datei enthält Schlüssel und
-darf nicht weitergegeben werden. Weitere Personen lädst du unter
-**Einstellungen › Team** ein; sie brauchen keinen Zugang vom Betreiber.
+Verwende die Daten deines Anbieters; für Port 465 gilt `SMTP_SECURE=true`.
+Die Domain steht **ohne** `https://` und ohne Pfad in der Datei. Einfache
+Anführungszeichen verhindern bei Passwörtern insbesondere die Compose-Auswertung
+von `$`; die Regeln des Compose-`.env`-Formats gelten weiterhin.
 
-## Echte Mails, Zahlung und Betrieb
+Standardmäßig lädt Compose diese beiden Images mit dem Tag `latest`:
 
-- **Mail:** Mailpit fängt alles lokal ab. Für echte Mails verwendet man einen externen
-  SMTP-Anbieter (Vereinspostfach oder z. B. Brevo); ein eigener Mailserver ist nicht
-  vorgesehen. Variablen: [Konfigurationsreferenz, Mail](configuration.md#mail).
-- **Online-Zahlung:** Stripe-Schlüssel, Webhook und Testmodus beschreibt die
-  [Stripe-Anleitung](stripe-payments.md).
-- **Externe Anmeldung (optional, Legacy):** Die eingebaute Anmeldung ist der
-  Standard. Ein bestehender OIDC-Anbieter ist weiter möglich, siehe
-  [Konfigurationsreferenz](configuration.md#externer-oidc-anbieter-optional-legacy).
+- `ghcr.io/vinzenzgeisler/nennbox` (API, Worker und Betriebsbefehle)
+- `ghcr.io/vinzenzgeisler/nennbox-web` (Web-App und Caddy)
 
-## Veranstaltung und erste Nennung
+Für planbare Updates setze `NENNBOX_VERSION` in `.env` auf einen **tatsächlich
+veröffentlichten, in beiden Images vorhandenen** Release-Tag. Die Versionszeile in
+`.env.example` ist ein Beispiel, keine Zusage, dass dieser Tag bereits existiert.
+Nutze Compose-Datei und `deploy/` aus dem dazugehörigen Quellstand.
+Weitere Einstellungen: [Konfigurationsreferenz](configuration.md),
+[Online-Zahlungen mit Stripe](stripe-payments.md).
 
-1. In der Admin-App **Einrichten** öffnen, Name und Zeitraum angeben, mindestens
-eine Klasse und Startgeld festlegen und Teilnahmebedingungen ergänzen.
-2. **Speichern und Nennung öffnen** wählen und den öffentlichen Link öffnen.
-3. Das Teilnehmerformular mit Testdaten absenden. Die Bestätigungsmail erscheint
-   in Mailpit; den darin enthaltenen Link öffnen.
-4. In der Admin-App die Veranstaltung auswählen, Nennung öffnen, Unterlagen prüfen
-   und Zulassung sowie Zahlung erfassen. Der Verlauf dokumentiert die Änderungen.
-
-Alle Daten sind lokal; verwende keine echten personenbezogenen Daten in dieser
-Testinstallation. Dienste lauschen auf Loopback. Die Anmelde-Herkunft erwartet
-`127.0.0.1`, nicht `localhost`.
-
-## Stoppen und fortsetzen
-
-Im Terminal mit dem laufenden Stack `Ctrl+C` drücken. Das PostgreSQL-Volume sowie `.community-local/` bleiben erhalten. Für den nächsten Start
-im Checkout erneut `bash scripts/community-up.sh` ausführen.
-
-## Backup und vollständige Wiederherstellung
-
-Das Backup besteht aus einem PostgreSQL-Custom-Dump und `.community-local`. Letzteres
-enthält die Schlüssel (u. a. für Anmeldecodes und Einladungen) sowie den lokalen
-Upload-Speicher. Sie sind Teil des Backups, damit Einladungen und ausstehende Codes
-nach der Wiederherstellung gültig bleiben. Das Backup enthält vertrauliche Daten und muss verschlüsselt sowie
-zugriffsbeschränkt aufbewahrt werden. Vor dem Backup App und Worker mit `Ctrl+C`
-beenden (PostgreSQL darf laufen):
+## 2. Starten
 
 ```bash
-bash scripts/community-backup.sh backups/community-2026-11-18
+docker compose pull
+docker compose up -d
+docker compose ps -a
 ```
 
-Für einen vollständigen Restore im selben Checkout/Projekt (Standardprojekt
-`nennbox-community`) werden zunächst Container **und beide Compose-Volumes**
-entfernt, die lokalen Dateien aus dem Archiv wiederhergestellt, danach PostgreSQL
-neu angelegt und der Dump eingespielt:
+Beim ersten Start erzeugt `init` die Geheimnisse im Datenvolume, PostgreSQL startet,
+`migrate` führt ausstehende Datenbankmigrationen aus, dann starten API, Worker und
+Caddy. Caddy stellt Zertifikate aus und leitet HTTP auf HTTPS um. Das kann beim
+ersten Mal einige Minuten dauern.
+
+Erwartet: `postgres`, `api`, `worker` und `caddy` laufen und werden gesund;
+`init` und `migrate` enden erfolgreich mit Code 0. Das ist bei diesen beiden
+Einmaldiensten normal. Mailpit startet ohne das Entwicklungsprofil **nicht**.
+PostgreSQL und API veröffentlichen keine eigenen Host-Ports.
+
+Prüfe im Browser `https://nennbox.verein.example/health` und anschließend
+`https://nennbox.verein.example/app`. Bei Problemen:
+[Fehlerbehebung](troubleshooting.md).
+
+## 3. Ersten Administrator und Verein einrichten
+
+Den Einrichtungslink erhältst du mit:
 
 ```bash
-bash scripts/community-restore.sh backups/community-2026-11-18
-bash scripts/community-up.sh
+docker compose exec api node deploy/nennbox-cli.mjs setup-link
 ```
 
-`pg_restore --clean --if-exists` ersetzt Datenbankobjekte; dies ist kein Merge in
-eine bestehende Datenbank. Der Restore löscht die Volumes des angegebenen Compose-
-Projekts. Für Isolation kann `COMPOSE_PROJECT_NAME` auf denselben eindeutigen Wert
-für Backup, Restore und Start gesetzt werden. Für alternative Host-Ports können
-`COMMUNITY_POSTGRES_PORT`, `COMMUNITY_SMTP_PORT`,
-`COMMUNITY_MAILPIT_PORT`, `COMMUNITY_API_PORT` und `COMMUNITY_APP_PORT` gesetzt
-werden; bei abweichenden Ports müssen dieselben Werte und die passende
-`COMMUNITY_APP_URL` für Backup, Restore und Start gelten.
-Verwende niemals den Namen eines anderen laufenden Compose-Projekts. Danach in der
-App anmelden, die gespeicherte Veranstaltung/Nennung öffnen und den Upload aus den
-Unterlagen herunterladen.
+Öffne den ausgegebenen Link **privat** im Browser. Er enthält den Einrichtungscode
+als URL-Fragment. Gib deine E-Mail-Adresse ein und bestätige den sechsstelligen
+Code aus deinem Postfach. Der Assistent führt anschließend durch Vereinsname,
+Anschrift, Impressums-/Datenschutzlinks und einen Test des E-Mail-Versands.
+Kommt schon der Anmeldecode nicht an, lässt sich der Versand mit dem
+Einrichtungscode direkt im Assistenten prüfen.
 
+Der Link wirkt nur, solange es noch keine Mitgliedschaft gibt. Danach erfolgt die
+Anmeldung unter `/app` per E-Mail-Code; weitere Personen werden unter
+**Einstellungen › Team** eingeladen. Schlüssel und Datenbankpasswort musst du
+nicht von Hand erzeugen oder ins Terminal kopieren.
 
-## Upgrade
+## 4. Erste Veranstaltung und Betriebsprüfung
 
-Vor dem Upgrade Backup wie oben erstellen. Im Checkout:
+1. Richte eine Veranstaltung mit Zeitraum, mindestens einer Klasse, Startgeld und
+   Teilnahmebedingungen ein. Speichere sie zunächst als Entwurf.
+2. Prüfe Absender, Vereinskontakt und rechtliche Links in den Einstellungen.
+3. Öffne die Nennung und durchlaufe mit Testdaten den öffentlichen Link,
+   E-Mail-Bestätigung und die Bearbeitung in der Admin-App.
+4. Lade ein Testdokument hoch und wieder herunter; sende eine Teameinladung.
+   Prüfe Stripe bei Nutzung zuerst im [Testmodus](stripe-payments.md).
+5. Erstelle ein [Backup mit Wiederherstellungsprobe](backup-restore.md), bevor
+   echte Nennungen angenommen werden.
+
+## Stoppen, fortsetzen und weiterlesen
 
 ```bash
-git pull --ff-only origin main
-bash scripts/community-up.sh
+docker compose stop
+docker compose up -d
 ```
 
-Der Start baut den aktuellen Quellstand und führt Datenbankmigrationen aus.
-Bewahre den vorherigen Commit sowie ein passendes Backup bis zur erfolgreichen
-Funktionsprüfung auf. Bei Problemen Stack stoppen und nur mit einem konsistenten
-Backup wiederherstellen; ein Downgrade von Schemaänderungen wird nicht zugesichert.
+Die Container laufen nach dem Start im Hintergrund und mit
+`restart: unless-stopped` auch nach einem Serverneustart wieder an, sofern sie
+nicht absichtlich gestoppt wurden. Normales `docker compose down` entfernt
+Container und Netzwerk, behält aber die benannten Volumes. **Kein
+`docker compose down -v`** im laufenden Betrieb: Das löscht die persistenten Daten.
 
-Weitere Hinweise zur lokalen Nutzung stehen im
-[Community-Leitfaden](../getting-started/community-local.md); der vollständige
-Browser-Abnahmenachweis liegt in [`alpha-flow.spec.ts`](../../packages/app/e2e/alpha-flow.spec.ts).
+- [Upgrade und Rückkehr zur vorherigen Version](upgrade.md)
+- [Backup und Wiederherstellung](backup-restore.md)
+- [Fehlerbehebung: DNS, HTTPS, Mail und Dienste](troubleshooting.md)
+- [Alle Einstellungen](configuration.md)

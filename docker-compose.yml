@@ -11,7 +11,7 @@ x-app: &app
   restart: unless-stopped
   init: true
   # .env is the one configuration file; values below only derive or fix what the stack owns.
-  env_file: .env
+  env_file: ${NENNBOX_ENV_FILE:-.env}
   environment: &app-environment
     DEPLOYMENT_MODE: community
     COMMUNITY_ORGANIZATION_SLUG: ${COMMUNITY_ORGANIZATION_SLUG:-community}
@@ -47,6 +47,7 @@ services:
     environment:
       POSTGRES_USER: nennbox
       POSTGRES_DB: nennbox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
       - nennbox-postgres:/var/lib/postgresql/data
       - nennbox-data:/run/nennbox:ro
@@ -64,7 +65,7 @@ services:
   migrate:
     <<: *app
     # Applies pending migrations before API and worker start. A failure stops
-    # `docker compose up` here and leaves the running version untouched.
+    # `docker compose up` here; inspect the error before restarting services.
     command: ['node', 'deploy/nennbox-cli.mjs', 'migrate']
     restart: 'no'
     depends_on:
@@ -99,7 +100,15 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test: ['CMD', 'node', 'deploy/nennbox-cli.mjs', 'healthcheck', 'db']
+      test:
+        [
+          'CMD',
+          '/app/deploy/entrypoint.sh',
+          'node',
+          'deploy/nennbox-cli.mjs',
+          'healthcheck',
+          'db',
+        ]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -110,6 +119,8 @@ services:
     restart: unless-stopped
     environment:
       NENNBOX_DOMAIN: ${NENNBOX_DOMAIN:?Set NENNBOX_DOMAIN in .env (see .env.example)}
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 0
     ports:
       - '${NENNBOX_HTTP_PORT:-80}:80'
       - '${NENNBOX_HTTPS_PORT:-443}:443'

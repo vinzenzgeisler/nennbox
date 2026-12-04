@@ -80,7 +80,7 @@ async function migrate() {
   } catch (error) {
     fail(
       `database migration failed: ${error instanceof Error ? error.message : 'unknown error'}. ` +
-        'The running version was not changed. Restore the backup from before the upgrade if needed.',
+        'API and worker startup was blocked. Restore the backup from before the upgrade if needed.',
     );
   }
   console.log('NENNBOX: database is up to date');

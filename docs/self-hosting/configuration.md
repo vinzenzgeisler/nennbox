@@ -7,11 +7,38 @@ Variablen ab; Werte erscheinen nie in der Fehlermeldung. Maßgebliche Quellen:
 `packages/api/src/config.ts`, `packages/contracts/src/config.ts` (Mail) und
 `packages/worker/src/server.ts`.
 
-Der lokale Stack (`bash scripts/community-up.sh`) setzt alle nötigen Werte selbst, siehe
-[Quickstart](quickstart.md). Diese Seite ist für den eigenen Betrieb.
+Für den [Docker-Stack](quickstart.md) ist `.env` die Konfigurationsdatei.
+Compose setzt `DEPLOYMENT_MODE`, Datenbank-/Speicherdefaults und die gemeinsame
+Proxy-Konfiguration. Der erste Start erzeugt Schlüssel, Datenbankpasswort und
+Einrichtungscode unter `/data/secrets`; der Entrypoint lädt sie für API und
+Worker. Ohne eigene `DATABASE_URL` wird die Verbindung zum internen PostgreSQL
+aus dem erzeugten Passwort gebildet. Ohne eigene `CANONICAL_BASE_URL` gilt
+`https://<NENNBOX_DOMAIN>`. Diese Werte müssen für den Standardstack nicht
+manuell gesetzt werden. Nach Änderungen: `docker compose up -d`.
+
+Der [lokale Quellcode-Stack](local-stack.md) (`bash scripts/community-up.sh`)
+setzt ebenfalls alle nötigen Werte selbst, nutzt aber `.community-local/`
+statt des Docker-Datenvolumes.
 
 Geheimnisse (Schlüssel, Passwörter) gehören nie ins Repository. Die Stripe-Variablen
 lassen sich zusätzlich als `<NAME>_FILE` mit Pfad zu einer Secret-Datei angeben.
+
+## Docker-Betrieb
+
+| Variable | Bedeutung |
+| --- | --- |
+| `NENNBOX_DOMAIN` | Pflicht: öffentlicher Hostname ohne Protokoll/Pfad; DNS muss den Server erreichen. |
+| `NENNBOX_VERSION` | Gemeinsamer Image-Tag für App und Web, Standard `latest`. Im Betrieb einen veröffentlichten Release-Tag pinnen. |
+| `NENNBOX_IMAGE` / `NENNBOX_WEB_IMAGE` | Alternative Image-Repositories (ohne Tag); Standard `ghcr.io/vinzenzgeisler/nennbox` bzw. `ghcr.io/vinzenzgeisler/nennbox-web`. |
+| `NENNBOX_HTTP_PORT` / `NENNBOX_HTTPS_PORT` | Veröffentlichte Host-Ports, Standard 80/443. Öffentliche Erreichbarkeit/Weiterleitung separat sicherstellen. |
+| `NENNBOX_SERVER_IP` | Optional: erwartete öffentliche Server-IP-Adressen, kommasepariert, für den DNS-Vergleich unter Einstellungen › Domain. |
+| `COMPOSE_PROJECT_NAME` | Standardprojekt `nennbox`; für abweichende Projekte konsistent in `.env` setzen oder in der Shell exportieren. |
+
+SMTP ist Pflicht, siehe [Mail](#mail). Lokale Uploads liegen standardmäßig in
+`/data/uploads`; Daten und Geheimnisse müssen [gemeinsam gesichert](backup-restore.md)
+werden. Ein Wert in `.env` überschreibt beim App-Entrypoint den erzeugten
+Schlüssel, rotiert aber nicht automatisch das Passwort einer bestehenden
+PostgreSQL-Datenbank. Erzeugte Geheimnisse im normalen Betrieb nicht ersetzen.
 
 ## Pflicht
 
@@ -128,4 +155,4 @@ Wie lange wiederkehrende Teilnehmende gespeichert bleiben, siehe
 
 `NENNBOX_TEST_DATABASE_URL` (Integrationstests), `NENNBOX_EXPECTED_REPO` (Fork-Prüfung
 von `scripts/validate-repo-identity.sh`) und die `COMMUNITY_*_PORT`-Variablen des
-lokalen Stacks (siehe [Quickstart](quickstart.md)).
+lokalen Stacks (siehe [lokale Anleitung](local-stack.md)).

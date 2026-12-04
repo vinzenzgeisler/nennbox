@@ -13,6 +13,8 @@ http://127.0.0.1:8081 {
 }
 
 {$NENNBOX_DOMAIN} {
+	# Empty in production; CI sets this to "tls internal".
+	{$NENNBOX_TLS_DIRECTIVE}
 	encode zstd gzip
 
 	header {

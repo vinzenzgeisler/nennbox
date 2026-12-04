@@ -1,4 +1,5 @@
 .nb-setup {
+  min-width: 0;
   display: grid;
   gap: var(--nb-space-5);
 }
@@ -11,4 +12,13 @@
 
 .nb-setup-detail code {
   font-family: var(--nb-font-mono);
+}
+
+.nb-setup .nb-steps {
+  flex-wrap: wrap;
+  font-size: var(--nb-text-sm);
+}
+
+.nb-setup > * {
+  min-width: 0;
 }

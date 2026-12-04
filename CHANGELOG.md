@@ -19,6 +19,14 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Selbstbetrieb mit Docker:** Fertige App-/Worker- und Web-Images, PostgreSQL und
+  Caddy mit automatischem HTTPS, erzeugten Geheimnissen und persistenten Uploads.
+  Der [Docker-Quickstart](docs/self-hosting/quickstart.md) beschreibt Einrichtung,
+  [Upgrade](docs/self-hosting/upgrade.md),
+  [Backup/Restore](docs/self-hosting/backup-restore.md) und
+  [Fehlerbehebung](docs/self-hosting/troubleshooting.md).
+  ([#35](https://github.com/vinzenzgeisler/nennbox/issues/35))
+
 - **Ablauf-Designer:** Geführte Schritte, gültige Vorlagen, Status-Mailvorlagen und
   gruppierte Navigation („Exporte“ heißt jetzt „Dokumente“); Aktivierungen zeigen die Auswirkungen auf bestehende
   Nennungen und protokollieren die atomare Umstellung (#262).

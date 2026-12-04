@@ -6,7 +6,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 target="${1:-backups/$(date +%Y%m%d-%H%M%S)}"
-compose=(docker compose)
+docker_cmd=(docker)
+docker info >/dev/null 2>&1 || docker_cmd=(sudo -n docker)
+config_file="${NENNBOX_ENV_FILE:-.env}"
+compose=("${docker_cmd[@]}" compose --env-file "$config_file")
 mkdir -p "$target"
 chmod 700 "$target"
 umask 077
@@ -14,7 +17,7 @@ umask 077
 # The data volume holds uploads and the generated secrets. Read it with the app image.
 "${compose[@]}" run --rm --no-deps -T --entrypoint tar init -czf - -C /data . > "$target/data.tar.gz"
 # .env holds the SMTP password and your own settings.
-if [[ -f .env ]]; then cp .env "$target/env"; fi
+if [[ -f "$config_file" ]]; then cp "$config_file" "$target/env"; fi
 chmod 600 "$target"/*
 echo "Backup written to $target:"
 ls -l "$target"

@@ -52,3 +52,7 @@ CMD ["node", "packages/api/dist/server.js"]
 FROM caddy:${CADDY_VERSION}-alpine AS web
 COPY --from=build /web /srv/www
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
+
+# High ports are not necessary: Docker permits unprivileged low-port binds.
+RUN mkdir -p /data/caddy /config/caddy && chown -R 1000:1000 /data /config
+USER 1000:1000
