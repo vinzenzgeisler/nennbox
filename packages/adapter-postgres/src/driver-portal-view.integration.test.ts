@@ -111,31 +111,27 @@ describe.skipIf(!url)('driver portal participant information', () => {
           actor: 'office',
         },
       ]);
-      await db
-        .insert(eventEntryDocumentTypes)
-        .values({
-          organizationId: a.org.id,
-          eventId: a.event.id,
-          key: 'license',
-          name: 'License',
-          required: true,
-          hint: 'Show both sides',
-        });
-      await db
-        .insert(entryDocuments)
-        .values({
-          organizationId: a.org.id,
-          eventId: a.event.id,
-          entryId: waiter,
-          typeKey: 'license',
-          objectId: randomUUID(),
-          fileName: 'license.pdf',
-          contentType: 'application/pdf',
-          size: 20,
-          sha256: 'a'.repeat(64),
-          uploadedBy: 'driver',
-          validUntil: '2031-01-01',
-        });
+      await db.insert(eventEntryDocumentTypes).values({
+        organizationId: a.org.id,
+        eventId: a.event.id,
+        key: 'license',
+        name: 'License',
+        required: true,
+        hint: 'Show both sides',
+      });
+      await db.insert(entryDocuments).values({
+        organizationId: a.org.id,
+        eventId: a.event.id,
+        entryId: waiter,
+        typeKey: 'license',
+        objectId: randomUUID(),
+        fileName: 'license.pdf',
+        contentType: 'application/pdf',
+        size: 20,
+        sha256: 'a'.repeat(64),
+        uploadedBy: 'driver',
+        validUntil: '2031-01-01',
+      });
       const token = 'a'.repeat(43);
       await db.insert(driverPortalSessions).values({
         organizationId: a.org.id,
