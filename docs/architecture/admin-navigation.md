@@ -2,7 +2,7 @@
 
 The shared shell follows the Y2 menu reference. Its registry has two semantic groups: daily work (Übersicht, Nennungen, Zahlungen, Nachrichten, Dokumente) and Einstellungen. Both groups have visible headings; settings stay at the bottom with the user identity. The selected event remains in the header breadcrumb, never a separate navigation mode.
 
-Dokumente uses the existing exports destination. Payments uses the existing payment-filtered entries view. No event-day mode or placeholder navigation is advertised. Messages and payments require entry:write; settings requires role:admin. Empty groups disappear after permission filtering.
+Dokumente (formerly “Exporte”) uses the existing exports destination. Payments uses the existing payment-filtered entries view. No event-day mode or placeholder navigation is advertised. Messages and payments require entry:write; settings requires role:admin. Empty groups disappear after permission filtering.
 
 Setup and workflow are settings destinations, not permanent sidebar entries. They remain reachable through settings and command search. Modules are available only with the existing module-management permission. Mobile navigation uses the same filtered registry and its existing mobile flags.
 

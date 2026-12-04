@@ -167,7 +167,9 @@ are refused; workflow activation never performs admission/refund side effects.
 Migration 0066 recognizes complete historical standard workflow shapes (including
 normalized variants), appends revisions and journals live-entry repins. Customized
 workflows/labels and historical documents remain unchanged. The organization
-initializer also uses “Zugelassen”.
+initializer also uses “Zugelassen”. Entries are never pinned to organization-default
+revisions (`entry_workflow_revision_fk` requires the entry's own event), so legacy events
+always carry their own version-1 copy and only event revisions need repinning.
 
 A status may select the accepted or rejected mail template. That explicit choice
 takes precedence over transition notify and category defaults, so one transition

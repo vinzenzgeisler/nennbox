@@ -20,7 +20,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 ### Added
 
 - **Ablauf-Designer:** Geführte Schritte, gültige Vorlagen, Status-Mailvorlagen und
-  gruppierte Navigation; Aktivierungen zeigen die Auswirkungen auf bestehende
+  gruppierte Navigation („Exporte“ heißt jetzt „Dokumente“); Aktivierungen zeigen die Auswirkungen auf bestehende
   Nennungen und protokollieren die atomare Umstellung (#262).
 
 - **Online-Zahlung:** Teilnehmende zahlen im Nennformular und im Fahrerportal direkt
