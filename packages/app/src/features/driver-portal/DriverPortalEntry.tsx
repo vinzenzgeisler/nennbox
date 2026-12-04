@@ -31,9 +31,9 @@ export function DriverPortalEntry({
       <div className="driver-portal-entry-heading">
         <h2 id={`entry-title-${entry.id}`}>{entry.driverName}</h2>
         <span className="driver-portal-status">
-          {entry.statusLabelDe ||
+          {(locale === 'de' && entry.statusLabelDe) ||
             t.status[entry.statusCategory as keyof typeof t.status] ||
-            'In Prüfung'}
+            t.status.pending}
         </span>
       </div>
       <p>

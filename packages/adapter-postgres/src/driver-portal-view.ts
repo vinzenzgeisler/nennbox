@@ -11,6 +11,12 @@ import { eventEntryDocumentTypes, entryDocuments } from './schema/documents.js';
 import { emailOutbox } from './mail-schema.js';
 import type { Database } from './database.js';
 import type { createDriverPortalAccess } from './driver-portal-access.js';
+/** Uploaded names are user input: drop control and bidi/format characters before display. */
+export const displayFileName = (name: string) =>
+  name
+    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim() || '–';
 export function createDriverPortalView(
   db: Database,
   session: ReturnType<typeof createDriverPortalAccess>['session'],
@@ -230,7 +236,7 @@ export function createDriverPortalView(
             return {
               ...type,
               status: doc?.status ?? 'missing',
-              fileName: doc?.fileName ?? null,
+              fileName: doc ? displayFileName(doc.fileName) : null,
               uploadedAt: doc?.uploadedAt.toISOString() ?? null,
               validUntil: doc?.validUntil ?? null,
               rejectionReason: doc?.rejectionReason ?? null,

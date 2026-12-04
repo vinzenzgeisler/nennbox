@@ -32,7 +32,7 @@ export function DriverPortalRequestSent({
   return (
     <section className="driver-portal-sent">
       <Banner tone="success" title={t.sent}>
-        {t.sentTo.replace('{email}', email)}
+        {t.sentTo.replace('{email}', () => email)}
       </Banner>
       <p>
         {t.sentSpam}{' '}

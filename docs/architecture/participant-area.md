@@ -39,6 +39,25 @@ Der Client zeigt nach einem Reload nur das Löschangebot, keine Nennungsdaten,
 Zahlung oder Navigation. Das DELETE verwendet das gemeinsame Ratebudget
 (12 je Client/Mandant/Minute), mit Retry-After bei 429 und fail-closed bei
 Limiter-Ausfall. Ablauf, Widerruf und Mandantengrenze bleiben wirksam.
+Beide GET-Routen (`/public/driver-portal`, `…/health-erasure`) teilen sich ein
+Budget von 60 je Client/Mandant/Minute (429 mit Retry-After, fail-closed).
+Die Löschung vermerkt zurückgenommene offene Anträge im Datenverlauf
+(`changeRequest:<Feld>`: pending → withdrawn), auch ohne gespeicherte Werte.
+
+## Sitzung und Abmelden
+
+`POST /public/driver-portal/logout` prüft den Origin (fremd: 403), widerruft die
+vorgelegte Sitzung serverseitig (`revoked_at`, mandantengebunden) und löscht das
+Cookie. Der Vorgang wird in `driver_portal_audit_event` (`logout`, ohne
+personenbezogene Daten) festgehalten. Ein kopierter Cookie-Wert ist danach
+sofort wertlos. Hash-Anker (`#abschnitt`) laden das Portal nicht neu; nur ein
+neuer `#token=…` löst Einlösen und Neuladen aus. Dateinamen werden ohne
+Steuer- und Bidi-Zeichen angezeigt.
+
+Offen (Nachfolger): Die Link-Anforderung (`POST /request`) antwortet einheitlich,
+verarbeitet aber nur bei passender Adresse DB und Outbox – ein theoretisches
+Laufzeitunterschied-Orakel. Eine Angleichung (Dummy-Arbeit oder Entkopplung
+über die Outbox) ist bewusst nicht Teil dieses PR.
 
 ## Sprache und Erweiterungen
 

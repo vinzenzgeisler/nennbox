@@ -7,6 +7,7 @@ import { testDeps, testRegistration } from './testing.js';
 const organization = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const invoiceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const token = 'a'.repeat(43);
+const remote = { incoming: { socket: { remoteAddress: '203.0.113.7' } } };
 const cookie = `driver_portal_session=${token}`;
 
 function makeApp(options: {
@@ -147,23 +148,35 @@ describe('driver portal online payment', () => {
   it('offers online payment only when a provider is configured and a balance is open', async () => {
     const online = makeApp({ online: true });
     const view = await (
-      await online.app.request('/public/driver-portal', {
-        headers: { cookie },
-      })
+      await online.app.request(
+        '/public/driver-portal',
+        {
+          headers: { cookie },
+        },
+        remote,
+      )
     ).json();
     expect(view.payment.onlinePayable).toBe(true);
     const offline = makeApp({ online: false });
     const offlineView = await (
-      await offline.app.request('/public/driver-portal', {
-        headers: { cookie },
-      })
+      await offline.app.request(
+        '/public/driver-portal',
+        {
+          headers: { cookie },
+        },
+        remote,
+      )
     ).json();
     expect(offlineView.payment.onlinePayable).toBe(false);
     const settled = makeApp({ online: true, paidCents: 4200 });
     const settledView = await (
-      await settled.app.request('/public/driver-portal', {
-        headers: { cookie },
-      })
+      await settled.app.request(
+        '/public/driver-portal',
+        {
+          headers: { cookie },
+        },
+        remote,
+      )
     ).json();
     expect(settledView.payment.onlinePayable).toBe(false);
   });
@@ -189,7 +202,11 @@ describe('driver portal online payment', () => {
       paidCents: 1200,
     });
     const view = await (
-      await app.request('/public/driver-portal', { headers: { cookie } })
+      await app.request(
+        '/public/driver-portal',
+        { headers: { cookie } },
+        remote,
+      )
     ).json();
     expect(view.payment.onlinePayable).toBe(true);
     expect(view.payment.paidCents).toBe(1200);
@@ -221,7 +238,11 @@ describe('driver portal online payment', () => {
       disabled: true,
     });
     const view = await (
-      await app.request('/public/driver-portal', { headers: { cookie } })
+      await app.request(
+        '/public/driver-portal',
+        { headers: { cookie } },
+        remote,
+      )
     ).json();
     expect(view.payment.onlinePayable).toBe(false);
     expect((await post(app)).status).toBe(503);
@@ -272,7 +293,11 @@ describe('driver portal online payment', () => {
       pending: true,
     });
     const view = await (
-      await app.request('/public/driver-portal', { headers: { cookie } })
+      await app.request(
+        '/public/driver-portal',
+        { headers: { cookie } },
+        remote,
+      )
     ).json();
     expect(view.payment.checkoutPending).toBe(true);
     const response = await post(app);

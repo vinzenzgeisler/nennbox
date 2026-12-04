@@ -125,7 +125,7 @@ describe.skipIf(!url)('driver portal participant information', () => {
         entryId: waiter,
         typeKey: 'license',
         objectId: randomUUID(),
-        fileName: 'license.pdf',
+        fileName: 'lic\u202Eense\u0007\n.pdf',
         contentType: 'application/pdf',
         size: 20,
         sha256: 'a'.repeat(64),

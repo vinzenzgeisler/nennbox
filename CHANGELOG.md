@@ -25,7 +25,9 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   Nach dem letzten Rückzug funktioniert das reduzierte Löschangebot auch nach
   Neuladen; die Löschung ist gegen zu viele Anfragen begrenzt. Die Link-Anforderung
   bestätigt die Adresse, bietet erneutes Senden nach Wartezeit und Adresswechsel an;
-  Bankangaben der Zahlung lassen sich einzeln kopieren. (Refs #250, #267)
+  Bankangaben der Zahlung lassen sich einzeln kopieren. Abmelden beendet die
+  Sitzung auch serverseitig; Anker innerhalb der Seite laden das Portal nicht mehr neu.
+  (Refs #250, #267)
 
 - **Selbstbetrieb mit Docker:** Fertige App-/Worker- und Web-Images, PostgreSQL und
   Caddy mit automatischem HTTPS, erzeugten Geheimnissen und persistenten Uploads.

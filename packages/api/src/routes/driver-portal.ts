@@ -121,10 +121,18 @@ export function registerDriverPortalRoutes(
     );
     return c.json({ authenticated: true });
   });
-  registerDriverPortalViewRoute(routes, portal, cookieToken);
+  registerDriverPortalViewRoute(routes, portal, cookieToken, (c, org) =>
+    budget(c, org, 'driver-portal-view', 60),
+  );
   registerDriverPortalPaymentRoute(routes, portal, access, sameOrigin);
   app.post('/public/driver-portal/logout', async (c) => {
     noStore(c);
+    if (!sameOrigin(c.req.raw)) return c.json({ error: 'Unavailable' }, 403);
+    // Drop the server-side session, not just the cookie, so a copied cookie
+    // value stops working immediately.
+    const context = await resolvePublicContext(c.req.raw);
+    const token = cookieToken(c.req.raw);
+    if (context && token) await portal.logout(context, token);
     c.header(
       'Set-Cookie',
       `${cookieName}=; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=0`,

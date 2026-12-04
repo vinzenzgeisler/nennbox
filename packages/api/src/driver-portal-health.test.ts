@@ -63,6 +63,7 @@ describe('driver portal erasure scope', () => {
       {
         headers: { cookie },
       },
+      remote,
     );
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('private, no-store');
@@ -93,8 +94,13 @@ describe('driver portal erasure scope', () => {
     expect(f.withdraw).not.toHaveBeenCalled();
     expect(f.ownsEntry).not.toHaveBeenCalled();
     expect(
-      (await f.app.request('/public/driver-portal', { headers: { cookie } }))
-        .status,
+      (
+        await f.app.request(
+          '/public/driver-portal',
+          { headers: { cookie } },
+          remote,
+        )
+      ).status,
     ).toBe(404);
     const missing = await f.app.request('/public/driver-portal/health-erasure');
     expect(missing.status).toBe(404);

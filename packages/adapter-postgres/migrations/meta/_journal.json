@@ -484,6 +484,13 @@
       "when": 1796415293342,
       "tag": "0068_organization_address",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796421288425,
+      "tag": "0069_driver_portal_audit",
+      "breakpoints": true
     }
   ]
 }

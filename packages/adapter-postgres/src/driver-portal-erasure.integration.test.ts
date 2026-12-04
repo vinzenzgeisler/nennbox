@@ -93,4 +93,51 @@ describe.skipIf(!url)('reload-safe health erasure projection', () => {
       await pool.end();
     }
   });
+  it('revokes the presented session on logout, audits it, and never touches another tenant or session', async () => {
+    const { db, pool } = await createDatabase(url!);
+    const s = await seedPaths(db, pool, 'portal-logout');
+    try {
+      const mine = 'l'.repeat(43);
+      const other = 'm'.repeat(43);
+      for (const token of [mine, other])
+        await pool.query(
+          "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour')",
+          [s.org.id, s.event.id, s.group.id, hashPersonalLinkToken(token)],
+        );
+      await s.addEntry('ok-1');
+      const portal = createDriverPortalRepository(
+        db,
+        async () => 'https://example.test',
+      );
+      const foreign = {
+        ...s.ctx,
+        organizationId: crypto.randomUUID() as typeof s.ctx.organizationId,
+      };
+      expect(await portal.logout(foreign, mine)).toBe(false);
+      expect(await portal.session(s.ctx, mine)).not.toBeNull();
+      expect(await portal.logout(s.ctx, 'short')).toBe(false);
+      expect(await portal.logout(s.ctx, mine)).toBe(true);
+      expect(await portal.session(s.ctx, mine)).toBeNull();
+      expect(await portal.view(s.ctx, mine)).toBeNull();
+      expect(await portal.session(s.ctx, other)).not.toBeNull();
+      expect(await portal.logout(s.ctx, mine)).toBe(false);
+      const audit = await pool.query(
+        'SELECT organization_id,registration_group_id,action FROM driver_portal_audit_event',
+      );
+      expect(audit.rows).toEqual([
+        {
+          organization_id: s.org.id,
+          registration_group_id: s.group.id,
+          action: 'logout',
+        },
+      ]);
+    } finally {
+      await pool.query(
+        'DELETE FROM driver_portal_audit_event WHERE organization_id=$1',
+        [s.org.id],
+      );
+      await s.cleanup();
+      await pool.end();
+    }
+  });
 });
