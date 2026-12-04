@@ -1,3 +1,4 @@
+import { createOriginGuard } from './origin-guard.js';
 import { describe, expect, it, vi } from 'vitest';
 import { Hono } from 'hono';
 import {
@@ -53,6 +54,7 @@ function build(
     mode: 'community' as const,
     communityOrganizationId: org,
     resolvePublicContext: async () => null,
+    originGuard: createOriginGuard({}),
     requireMember: async (_request: Request, permission?: string) =>
       permission && !permissions.includes(permission)
         ? {
