@@ -1,6 +1,6 @@
 # Administration navigation
 
-The shared shell follows the Y2 menu reference. Its registry has two semantic groups: daily work (Übersicht, Nennungen, Zahlungen, Nachrichten, Dokumente) and Einstellungen. Group headings are not shown above the first or bottom group; settings stay at the bottom with the user identity. The selected event remains in the header breadcrumb, never a separate navigation mode.
+The shared shell follows the Y2 menu reference. Its registry has two semantic groups: daily work (Übersicht, Nennungen, Zahlungen, Nachrichten, Dokumente) and Einstellungen. Both groups have visible headings; settings stay at the bottom with the user identity. The selected event remains in the header breadcrumb, never a separate navigation mode.
 
 Dokumente uses the existing exports destination. Payments uses the existing payment-filtered entries view. No event-day mode or placeholder navigation is advertised. Messages and payments require entry:write; settings requires role:admin. Empty groups disappear after permission filtering.
 

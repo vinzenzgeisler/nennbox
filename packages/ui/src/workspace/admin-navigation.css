@@ -91,10 +91,6 @@
   font-weight: 500;
   line-height: 1.45;
 }
-.nb-admin-nav-group:first-child h2,
-.nb-admin-nav-group:last-child h2 {
-  display: none;
-}
 .nb-admin-nav-group:last-child {
   margin-top: auto;
   padding-top: 16px;
