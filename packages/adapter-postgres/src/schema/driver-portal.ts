@@ -5,7 +5,10 @@ import {
   text,
   timestamp,
   foreignKey,
+  check,
+  index,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { registrationGroups } from './entries.js';
 
 const accessColumns = () => ({
@@ -52,5 +55,37 @@ export const driverPortalSessions = pgTable(
         registrationGroups.id,
       ],
     }).onDelete('cascade'),
+  ],
+);
+/** Security trail for portal sessions; holds no personal data. */
+export const driverPortalAuditEvents = pgTable(
+  'driver_portal_audit_event',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id').notNull(),
+    eventId: uuid('event_id').notNull(),
+    registrationGroupId: uuid('registration_group_id').notNull(),
+    sessionId: uuid('session_id').notNull(),
+    action: text('action').notNull(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.organizationId, t.eventId, t.registrationGroupId],
+      foreignColumns: [
+        registrationGroups.organizationId,
+        registrationGroups.eventId,
+        registrationGroups.id,
+      ],
+      name: 'driver_portal_audit_group_fk',
+    }).onDelete('cascade'),
+    check('driver_portal_audit_action_check', sql`${t.action} in ('logout')`),
+    index('driver_portal_audit_group_idx').on(
+      t.organizationId,
+      t.registrationGroupId,
+      t.occurredAt,
+    ),
   ],
 );

@@ -125,6 +125,31 @@ describe('DriverPortal access', () => {
       expect(container.querySelector('input[type="email"]')).not.toBeNull();
     },
   );
+  it('ignores in-page anchors but opens a new access link from the hash', async () => {
+    fetchMock
+      .mockResolvedValueOnce(response({}))
+      .mockResolvedValueOnce(response(view));
+    await render();
+    expect(container.textContent).toContain('Testfahrt');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      history.replaceState(null, '', '/fahrer#aenderungen');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain('Testfahrt');
+    fetchMock
+      .mockResolvedValueOnce(response({}))
+      .mockResolvedValueOnce(response(view));
+    await act(async () => {
+      history.replaceState(null, '', '/fahrer#token=second-link');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(JSON.parse(String(fetchMock.mock.calls[2]![1]!.body))).toEqual({
+      token: 'second-link',
+    });
+  });
   it('shows the request form directly when the first visit has no session', async () => {
     history.replaceState(null, '', '/fahrer');
     fetchMock.mockResolvedValueOnce(
@@ -137,6 +162,54 @@ describe('DriverPortal access', () => {
     expect(label).toBeDefined();
     expect(container.querySelector('input[type="email"]')).not.toBeNull();
     expect(container.textContent).not.toContain('Technischer Fehler');
+  });
+});
+
+describe('link request', () => {
+  it('confirms the address, throttles resending and returns to the form', async () => {
+    vi.useFakeTimers();
+    try {
+      history.replaceState(null, '', '/fahrer');
+      fetchMock
+        .mockResolvedValueOnce(response({ error: 'Link unavailable' }, 404))
+        .mockResolvedValueOnce(response({ error: 'Link unavailable' }, 404))
+        .mockResolvedValue(response({ ok: true }, 202));
+      await render();
+      const input = container.querySelector<HTMLInputElement>(
+        'input[type="email"]',
+      )!;
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+          HTMLInputElement.prototype,
+          'value',
+        )!.set!;
+        setter.call(input, 'tom@example.test');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await act(async () =>
+        container
+          .querySelector('form')!
+          .dispatchEvent(
+            new Event('submit', { bubbles: true, cancelable: true }),
+          ),
+      );
+      expect(container.textContent).toContain('tom@example.test');
+      const resend = () =>
+        [...container.querySelectorAll('button')].find((node) =>
+          node.textContent?.startsWith('Erneut schicken in')
+            ? true
+            : node.textContent === 'Link erneut schicken',
+        )!;
+      expect(resend().disabled).toBe(true);
+      expect(resend().textContent).toBe('Erneut schicken in 1:00');
+      await act(async () => vi.advanceTimersByTimeAsync(60_000));
+      expect(resend().textContent).toBe('Link erneut schicken');
+      expect(resend().disabled).toBe(false);
+      await click('versuche es mit einer anderen Adresse');
+      expect(container.querySelector('input[type="email"]')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -251,6 +324,22 @@ describe('driver portal payment', () => {
     expect(text()).toContain('Die Zahlung konnte nicht abgebrochen werden');
   });
 
+  it('renders an English failure notice with the error tone and a success notice without it', async () => {
+    history.replaceState(null, '', '/fahrer?lang=en#token=original-link');
+    portal({ checkoutPending: true });
+    await render();
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/payment/cancel')
+        ? response({ error: 'Unavailable' }, 503)
+        : response({ ...view, payment: { ...payment, checkoutPending: true } }),
+    );
+    await click('Cancel payment');
+    const banner = container.querySelector('.nb-banner')!;
+    expect(banner.textContent).toContain('Payment could not be cancelled');
+    expect(banner.classList.contains('nb-banner-error')).toBe(true);
+    expect(banner.getAttribute('role')).toBe('alert');
+  });
+
   it('hides the pay button when the event has no online payment', async () => {
     portal({ onlinePayable: false });
     await render();
@@ -326,5 +415,25 @@ describe('participant information', () => {
     expect(container.textContent).toContain('Abgemeldet');
     expect(container.textContent).not.toContain('Nennung zurückziehen');
     expect(container.textContent).not.toContain('Angaben korrigieren');
+  });
+});
+
+describe('reduced erasure access after reload', () => {
+  it('loads only the erasure offer, without entry details or payment', async () => {
+    history.replaceState(null, '', '/fahrer');
+    fetchMock
+      .mockResolvedValueOnce(response({}, 404))
+      .mockResolvedValueOnce(
+        response({ healthErasureOnly: true, entries: [{ id: 'one' }] }),
+      );
+    await render();
+    expect(container.textContent).toContain('Gesundheitsdaten löschen');
+    expect(container.textContent).not.toContain('Test Fahrer');
+    expect(container.textContent).not.toContain('Persönlichen Link anfordern');
+    expect(container.querySelector('.driver-portal-nav')).toBeNull();
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/public/driver-portal',
+      '/public/driver-portal/health-erasure',
+    ]);
   });
 });

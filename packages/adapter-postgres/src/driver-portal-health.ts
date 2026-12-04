@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { healthChangeKeys, type RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';
 import { entryChangeRequests } from './schema/entry-change.js';
@@ -11,8 +11,28 @@ const actor = 'driver-portal';
 export function createDriverPortalHealth(
   db: Database,
   ownsEntry: ReturnType<typeof createDriverPortalAccess>['ownsEntry'],
+  session: ReturnType<typeof createDriverPortalAccess>['healthErasureSession'],
 ) {
   return {
+    /** Reload-safe erasure targets only; never returns the ordinary entry projection. */
+    async healthErasureView(ctx: RequestContext, token: string) {
+      const access = await session(ctx, token);
+      if (!access) return null;
+      const targets = await db
+        .select({ id: entries.id })
+        .from(entries)
+        .where(
+          and(
+            eq(entries.organizationId, ctx.organizationId),
+            eq(entries.eventId, access.eventId),
+            eq(entries.registrationGroupId, access.groupId),
+            isNull(entries.deletedAt),
+          ),
+        );
+      return targets.length
+        ? { healthErasureOnly: true as const, entries: targets }
+        : null;
+    },
     /**
      * Deletes the health data of the registration (blood group, emergency contact) and every
      * trace of its values in the data history and in open change requests.
@@ -83,6 +103,22 @@ export function createDriverPortalHealth(
                 sql`, `,
               )})
               and field_key in ('bloodGroup', 'emergencyContact'))`);
+        // Record which pending requests the erasure withdraws, even when no
+        // stored value existed, so the withdrawal leaves an audit trace.
+        const pending = await tx
+          .select({
+            entryId: entryChangeRequests.entryId,
+            fieldKey: entryChangeRequests.fieldKey,
+          })
+          .from(entryChangeRequests)
+          .where(
+            and(
+              eq(entryChangeRequests.organizationId, ctx.organizationId),
+              inArray(entryChangeRequests.entryId, ids),
+              inArray(entryChangeRequests.fieldKey, [...healthChangeKeys]),
+              eq(entryChangeRequests.status, 'pending'),
+            ),
+          );
         await tx
           .update(entryChangeRequests)
           .set({
@@ -100,16 +136,26 @@ export function createDriverPortalHealth(
               inArray(entryChangeRequests.fieldKey, [...healthChangeKeys]),
             ),
           );
-        if (Object.keys(had).length)
-          await tx.insert(entryDataAuditEvents).values(
-            ids.map((id) => ({
-              organizationId: ctx.organizationId,
-              entryId: id,
-              subject: 'driver',
-              changes: had,
-              actor,
-            })),
-          );
+        const events = ids
+          .map((id) => ({
+            organizationId: ctx.organizationId,
+            entryId: id,
+            subject: 'driver' as const,
+            changes: {
+              ...had,
+              ...Object.fromEntries(
+                pending
+                  .filter((request) => request.entryId === id)
+                  .map((request) => [
+                    `changeRequest:${request.fieldKey}`,
+                    { from: 'pending', to: 'withdrawn' },
+                  ]),
+              ),
+            },
+            actor,
+          }))
+          .filter((event) => Object.keys(event.changes).length > 0);
+        if (events.length) await tx.insert(entryDataAuditEvents).values(events);
       });
       return true;
     },

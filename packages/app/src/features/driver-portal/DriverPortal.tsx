@@ -1,9 +1,13 @@
+import { PortalLocaleProvider } from './PortalLocale.js';
+import { portalTranslations } from './portalTranslations.js';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Banner, Button, Dialog, Field, Wordmark } from '@nennbox/ui';
 import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
 import { DriverPortalReady } from './DriverPortalReady.js';
+import { DriverPortalRequestSent } from './DriverPortalRequestSent.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
+import type { NoticeTone } from './driverPortalTypes.js';
 import { usePortalChangeActions } from './usePortalChangeActions.js';
 
 import {
@@ -12,22 +16,44 @@ import {
   useDriverPortalAccess,
 } from './useDriverPortalAccess.js';
 
-export function DriverPortal({ eventSlug }: { eventSlug: string }) {
+export function DriverPortalContent({
+  eventSlug,
+  locale,
+  setLocale,
+}: {
+  eventSlug: string;
+  locale: 'de' | 'en';
+  setLocale: (locale: 'de' | 'en') => void;
+}) {
+  const t = portalTranslations[locale];
   const [email, setEmail] = useState('');
-  const { phase, setPhase, view, setView, refresh, retry } =
-    useDriverPortalAccess();
-  const [notice, setNotice] = useState(() => {
+  const {
+    phase,
+    setPhase,
+    view,
+    setView,
+    refresh,
+    retry,
+    erasureEntryId,
+    setErasureEntryId,
+  } = useDriverPortalAccess();
+  const [noticeState, setNoticeState] = useState<{
+    message: string;
+    tone: NoticeTone;
+  }>(() => {
     const result = new URLSearchParams(location.search).get('payment');
     if (result === 'success' || result === 'return')
-      return 'Danke! Der Zahlungsstand wird aktualisiert, sobald die Zahlung bestätigt ist.';
+      return { message: t.paymentThanks, tone: 'success' };
     return result === 'cancelled'
-      ? 'Die Zahlung wurde nicht abgeschlossen. Du kannst es jederzeit erneut versuchen.'
-      : '';
+      ? { message: t.paymentCancelled, tone: 'error' }
+      : { message: '', tone: 'success' };
   });
+  const notice = noticeState.message;
+  const setNotice = (message: string, tone: NoticeTone = 'success') =>
+    setNoticeState({ message, tone });
   const [working, setWorking] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
-  const [erasureEntryId, setErasureEntryId] = useState<string | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (!params.has('payment')) return;
@@ -52,29 +78,25 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
       await json(`${portalUrl}/payment/cancel`, 'POST', {});
       setCheckoutOpen(false);
       await refresh();
-      setNotice(
-        'Die Online-Zahlung wurde abgebrochen. Du kannst jederzeit später bezahlen, online oder per Überweisung.',
-      );
+      setNotice(t.cancelSuccess);
     } catch {
-      setNotice(
-        'Die Zahlung konnte nicht abgebrochen werden. Falls du schon bezahlt hast, wird der Zahlungsstand gleich aktualisiert.',
-      );
+      setNotice(t.cancelError, 'error');
     } finally {
       setWorking(false);
     }
   };
-  const request = async (event: FormEvent) => {
-    event.preventDefault();
+  const request = async (event?: FormEvent) => {
+    event?.preventDefault();
     setWorking(true);
     try {
       await json(`${portalUrl}/request`, 'POST', {
         eventSlug,
         email,
-        locale: 'de',
+        locale,
       });
       setPhase('sent');
     } catch {
-      setNotice('Das hat nicht geklappt. Bitte versuche es später erneut.');
+      setNotice(t.requestError, 'error');
     } finally {
       setWorking(false);
     }
@@ -92,13 +114,9 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
       );
       if (!response.ok) throw new Error();
       await refresh();
-      setNotice(
-        'Unterlage hochgeladen. Der Veranstalter kann sie jetzt prüfen.',
-      );
+      setNotice(t.uploadSuccess);
     } catch {
-      setNotice(
-        'Die Unterlage konnte nicht hochgeladen werden. Bitte PDF, JPG oder PNG bis 10 MB wählen.',
-      );
+      setNotice(t.uploadError, 'error');
     } finally {
       setWorking(false);
     }
@@ -122,26 +140,42 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
         setErasureEntryId(withdrawId);
         setPhase('invalid');
       }
-      setNotice('Die Nennung wurde zurückgezogen.');
+      setNotice(t.withdrawSuccess);
     } catch {
-      setNotice('Die Nennung konnte nicht zurückgezogen werden.');
+      setNotice(t.withdrawError, 'error');
     } finally {
       setWorking(false);
       setWithdrawId(null);
     }
   };
   return (
-    <div className="driver-portal" lang="de" style={passengerBrandStyle}>
+    <div className="driver-portal" lang={locale} style={passengerBrandStyle}>
       <div className="driver-portal-hero">
         <header className="driver-portal-header">
           <Wordmark variant="on-green" />
-          <span>MEINE NENNUNG</span>
+          <span>{t.header}</span>
+          <div className="driver-portal-languages" aria-label="Language">
+            <Button
+              variant="text"
+              aria-pressed={locale === 'de'}
+              onClick={() => setLocale('de')}
+            >
+              DE
+            </Button>
+            <Button
+              variant="text"
+              aria-pressed={locale === 'en'}
+              onClick={() => setLocale('en')}
+            >
+              EN
+            </Button>
+          </div>
         </header>
         <div className="driver-portal-intro">
-          <p className="driver-portal-eyebrow">DEINE VERANSTALTUNG</p>
+          <p className="driver-portal-eyebrow">{t.event}</p>
           {view && (
             <p className="driver-portal-date">
-              {new Intl.DateTimeFormat('de-DE', {
+              {new Intl.DateTimeFormat(locale === 'de' ? 'de-DE' : 'en-GB', {
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
@@ -149,61 +183,46 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
               }).format(new Date(`${view.startsOn}T00:00:00.000Z`))}
             </p>
           )}
-          <h1>{view?.eventName ?? 'Meine Nennung'}</h1>
-          <p>Alles Wichtige zu deiner Teilnahme an einem Ort.</p>
+          <h1>{view?.eventName ?? t.myEntry}</h1>
+          <p>{t.intro}</p>
         </div>
       </div>
       <div className="driver-portal-content">
-        {notice && (
-          <Banner
-            tone={
-              notice.includes('konnte') ||
-              notice.includes('nicht geklappt') ||
-              notice.includes('nicht abgeschlossen')
-                ? 'error'
-                : 'success'
-            }
-          >
-            {notice}
-          </Banner>
-        )}
-        {phase === 'loading' && (
-          <p role="status">Deine Nennung wird geladen …</p>
-        )}
+        {notice && <Banner tone={noticeState.tone}>{notice}</Banner>}
+        {phase === 'loading' && <p role="status">{t.loading}</p>}
         {phase === 'error' && (
-          <Banner tone="error" title="Technischer Fehler">
-            Deine Nennung konnte nicht geladen werden. Bitte versuche es erneut.
+          <Banner tone="error" title={t.technicalError}>
+            {t.loadError}
             <Button variant="text" onClick={() => void retry()}>
-              Erneut laden
+              {t.retry}
             </Button>
           </Banner>
         )}
         {erasureEntryId && <WithdrawnHealthErasure entryId={erasureEntryId} />}
         {phase === 'invalid' && !erasureEntryId && (
-          <Banner tone="warning" title="Link nicht mehr gültig">
-            Fordere bitte einen neuen Link an.
+          <Banner tone="warning" title={t.invalid}>
+            {t.newLinkHint}
             <Button variant="text" onClick={() => setPhase('request')}>
-              Neuen Link anfordern
+              {t.newLink}
             </Button>
           </Banner>
         )}
         {phase === 'sent' && (
-          <Banner tone="success" title="Bitte prüfe dein Postfach">
-            Falls zu dieser Adresse eine verifizierte Nennung vorliegt, erhältst
-            du jetzt einen Link. Er gilt 30 Minuten und kann einmal verwendet
-            werden.
-          </Banner>
+          <DriverPortalRequestSent
+            locale={locale}
+            email={email}
+            working={working}
+            resend={() => void request()}
+            otherAddress={() => setPhase('request')}
+          />
         )}
         {phase === 'request' && (
           <section className="driver-portal-panel">
-            <h2>Persönlichen Link anfordern</h2>
-            <p>
-              Gib die E-Mail-Adresse ein, mit der deine Nennung bestätigt wurde.
-              Wir senden dir einen sicheren Link.
-            </p>
+            <h2>{t.requestTitle}</h2>
+            <p>{t.requestHint}</p>
             <form onSubmit={(event) => void request(event)}>
               <Field
-                label="E-Mail-Adresse"
+                label={t.email}
                 type="email"
                 autoComplete="email"
                 required
@@ -211,7 +230,7 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
                 onChange={(event) => setEmail(event.target.value)}
               />
               <Button type="submit" disabled={working}>
-                Link per E-Mail erhalten
+                {t.send}
               </Button>
             </form>
           </section>
@@ -237,29 +256,41 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
       </div>
       <Dialog
         open={!!withdrawId}
-        title="Nennung wirklich zurückziehen?"
-        closeLabel="Schließen"
+        title={t.withdrawTitle}
+        closeLabel={t.close}
         onClose={() => setWithdrawId(null)}
         actions={
           <>
             <Button variant="secondary" onClick={() => setWithdrawId(null)}>
-              Behalten
+              {t.keep}
             </Button>
             <Button
               variant="primary"
               disabled={working}
               onClick={() => void withdraw()}
             >
-              Ja, zurückziehen
+              {t.confirmWithdraw}
             </Button>
           </>
         }
       >
-        <p>
-          Diese Nennung wird als zurückgezogen markiert. Das lässt sich hier
-          nicht rückgängig machen.
-        </p>
+        <p>{t.withdrawHint}</p>
       </Dialog>
     </div>
+  );
+}
+
+export function DriverPortal({ eventSlug }: { eventSlug: string }) {
+  const [locale, setLocale] = useState<'de' | 'en'>(() =>
+    new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de',
+  );
+  return (
+    <PortalLocaleProvider locale={locale}>
+      <DriverPortalContent
+        eventSlug={eventSlug}
+        locale={locale}
+        setLocale={setLocale}
+      />
+    </PortalLocaleProvider>
   );
 }

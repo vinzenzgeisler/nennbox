@@ -106,4 +106,30 @@ describe.skipIf(!url)('portal privacy scope', () => {
     );
     expect(await portal.deleteHealthData(s.ctx, token, entry)).toBe(false);
   });
+  it('audits the withdrawal of pending health requests even without stored health values', async () => {
+    const { pool, s, entry, portal } = await fixture();
+    await pool.query(
+      `INSERT INTO entry_change_request(organization_id,event_id,entry_id,field_key,old_value,new_value,requested_by)
+       VALUES($1,$2,$3,'bloodGroup','"0+"','"A+"','driver-portal')`,
+      [s.org.id, s.event.id, entry],
+    );
+    expect(await portal.deleteHealthData(s.ctx, token, entry)).toBe(true);
+    const request = await pool.query(
+      'SELECT status FROM entry_change_request WHERE entry_id=$1',
+      [entry],
+    );
+    expect(request.rows[0].status).toBe('withdrawn');
+    const audit = await pool.query(
+      'SELECT changes,actor FROM entry_data_audit_event WHERE entry_id=$1',
+      [entry],
+    );
+    expect(audit.rows).toEqual([
+      {
+        changes: {
+          'changeRequest:bloodGroup': { from: 'pending', to: 'withdrawn' },
+        },
+        actor: 'driver-portal',
+      },
+    ]);
+  });
 });

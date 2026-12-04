@@ -10,6 +10,7 @@ import {
   hashPersonalLinkToken,
 } from './personal-link-token.js';
 import {
+  driverPortalAuditEvents,
   driverPortalLinks,
   driverPortalSessions,
 } from './schema/driver-portal.js';
@@ -32,6 +33,7 @@ export function createDriverPortalAccess(
     const [row] = await db
       .select({
         groupId: driverPortalSessions.registrationGroupId,
+        healthErasureOnly: driverPortalSessions.healthErasureOnly,
         eventId: driverPortalSessions.eventId,
       })
       .from(driverPortalSessions)
@@ -85,11 +87,46 @@ export function createDriverPortalAccess(
   };
   return {
     session,
+    healthErasureSession: async (ctx: RequestContext, token: string) => {
+      const access = await tokenSession(ctx, token, false);
+      return access?.healthErasureOnly ? access : null;
+    },
     ownsEntry: (ctx: RequestContext, token: string, entryId: string) =>
       owned(ctx, token, entryId, true),
     // Withdrawal denies ordinary portal access; this scope only authorizes erasure.
     ownsHealthEntry: (ctx: RequestContext, token: string, entryId: string) =>
       owned(ctx, token, entryId, false),
+    /** Revokes the presented session of this tenant and records it; unknown or already dead tokens are a no-op. */
+    async logout(ctx: RequestContext, token: string) {
+      if (!/^[A-Za-z0-9_-]{40,64}$/.test(token)) return false;
+      return db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(driverPortalSessions)
+          .set({ revokedAt: new Date() })
+          .where(
+            and(
+              eq(driverPortalSessions.organizationId, ctx.organizationId),
+              eq(driverPortalSessions.tokenHash, hashPersonalLinkToken(token)),
+              isNull(driverPortalSessions.revokedAt),
+              sql`${driverPortalSessions.expiresAt} > now()`,
+            ),
+          )
+          .returning({
+            id: driverPortalSessions.id,
+            eventId: driverPortalSessions.eventId,
+            groupId: driverPortalSessions.registrationGroupId,
+          });
+        if (!row) return false;
+        await tx.insert(driverPortalAuditEvents).values({
+          organizationId: ctx.organizationId,
+          eventId: row.eventId,
+          registrationGroupId: row.groupId,
+          sessionId: row.id,
+          action: 'logout',
+        });
+        return true;
+      });
+    },
     async request(
       ctx: RequestContext,
       eventSlug: string,

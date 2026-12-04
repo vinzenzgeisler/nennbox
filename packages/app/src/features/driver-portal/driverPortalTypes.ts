@@ -6,6 +6,10 @@ import type {
 } from '@nennbox/contracts';
 
 export type Document = {
+  hint?: string | null;
+  fileName?: string | null;
+  uploadedAt?: string | null;
+  validUntil?: string | null;
   key: string;
   name: string;
   required: boolean;
@@ -55,3 +59,5 @@ export type PortalChangeActions = {
   withdraw: (entryId: string, changeId: string) => Promise<void>;
   deleteHealth: (entryId: string) => Promise<boolean>;
 };
+
+export type NoticeTone = 'success' | 'error';
