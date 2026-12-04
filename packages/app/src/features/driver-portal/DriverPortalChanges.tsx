@@ -1,3 +1,4 @@
+import { usePortalLocale } from './PortalLocale.js';
 import { DriverPortalChangeRequests } from './DriverPortalChangeRequests.js';
 import { useState } from 'react';
 import {
@@ -22,17 +23,7 @@ import type {
   PortalChanges,
   PortalChangeActions,
 } from './driverPortalTypes.js';
-import {
-  isHealthField,
-  numericFields,
-  portalFieldLabels,
-} from './portalChangeFields.js';
-
-const rightLabels = {
-  free: 'Frei änderbar',
-  approval: 'Freigabe nötig',
-  locked: 'Gesperrt',
-};
+import { isHealthField, numericFields } from './portalChangeFields.js';
 
 export function DriverPortalChanges({
   entry,
@@ -45,6 +36,7 @@ export function DriverPortalChanges({
   working: boolean;
   actions: PortalChangeActions;
 }) {
+  const { t } = usePortalLocale();
   const [draft, setDraft] = useState<PortalChanges>({});
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -75,9 +67,9 @@ export function DriverPortalChanges({
     <>
       {fields.length > 0 && (
         <FormSection
-          title={editable ? 'Angaben korrigieren' : 'Deine Angaben'}
+          title={editable ? t.correctDetails : t.yourDetails}
           variant="registration"
-          description="Frei änderbare Angaben gelten sofort. Bei Freigabe nötig entscheidet das Nennbüro; bis dahin gilt der bisherige Wert."
+          description={t.correctionDescription}
         >
           <form
             className="driver-portal-correction"
@@ -90,7 +82,10 @@ export function DriverPortalChanges({
               );
               if (invalid) {
                 setError(
-                  `Bitte prüfe das Feld ${portalFieldLabels[invalid[0] as ChangeRightKey]}.`,
+                  t.checkField.replace(
+                    '{field}',
+                    t.fieldLabels[invalid[0] as ChangeRightKey],
+                  ),
                 );
                 return;
               }
@@ -107,27 +102,27 @@ export function DriverPortalChanges({
                 draft[key] === undefined
                   ? (entry.values?.[key] ?? null)
                   : draft[key]!;
-              const label = portalFieldLabels[key];
+              const label = t.fieldLabels[key];
               const props = {
                 disabled,
                 readOnly: right === 'locked',
                 hint:
                   right === 'approval'
-                    ? 'Das Nennbüro prüft deine Änderung.'
+                    ? t.approvalHint
                     : right === 'locked'
-                      ? 'Bitte wende dich für Änderungen an das Nennbüro.'
-                      : 'Wird direkt gespeichert.',
+                      ? t.lockedHint
+                      : t.freeHint,
               };
               return (
                 <div key={key} className="driver-portal-change-field">
                   <span className="driver-portal-right" data-right={right}>
-                    {rightLabels[right]}
+                    {t.rightLabels[right]}
                   </span>
                   {key === 'emergencyContact' ? (
                     <fieldset disabled={disabled}>
                       <legend>{label}</legend>
                       <Field
-                        label="Name Notfallkontakt"
+                        label={t.emergencyName}
                         value={
                           typeof value === 'object' && value
                             ? (value.name ?? '')
@@ -144,7 +139,7 @@ export function DriverPortalChanges({
                         }
                       />
                       <Field
-                        label="Telefon Notfallkontakt"
+                        label={t.emergencyPhone}
                         type="tel"
                         value={
                           typeof value === 'object' && value
@@ -172,7 +167,7 @@ export function DriverPortalChanges({
                         update(key, event.target.value || null)
                       }
                     >
-                      <option value="">Keine Angabe</option>
+                      <option value="">{t.notGiven}</option>
                       {BLOOD_GROUPS.map((group) => (
                         <option key={group} value={group}>
                           {group}
@@ -224,7 +219,7 @@ export function DriverPortalChanges({
                   type="submit"
                   disabled={working || !Object.keys(changes).length}
                 >
-                  Änderungen speichern
+                  {t.saveChanges}
                 </Button>
               )}
           </form>
@@ -235,25 +230,23 @@ export function DriverPortalChanges({
         working={working}
         withdraw={(id) => actions.withdraw(entry.id, id)}
       />
-      <section aria-label="Gesundheitsdaten">
-        <h3>Gesundheitsdaten</h3>
+      <section aria-label={t.healthData}>
+        <h3>{t.healthData}</h3>
         <p>
-          {view.healthConsent === true
-            ? 'Blutgruppe und Notfallkontakt werden mit deiner Einwilligung gespeichert. Du kannst diese Daten jederzeit löschen, auch bei gesperrten Feldern oder einer zurückgezogenen Nennung.'
-            : 'Ohne Einwilligung werden hier keine Gesundheitsdaten angezeigt oder zur Bearbeitung angeboten.'}
+          {view.healthConsent === true ? t.healthConsent : t.healthNoConsent}
         </p>
         <Button
           variant="text"
           disabled={working}
           onClick={() => setConfirmDelete(true)}
         >
-          Gesundheitsdaten löschen
+          {t.deleteHealth}
         </Button>
       </section>
       <Dialog
         open={confirmDelete}
-        title="Gesundheitsdaten wirklich löschen?"
-        closeLabel="Schließen"
+        title={t.deleteHealthTitle}
+        closeLabel={t.close}
         onClose={() => setConfirmDelete(false)}
         actions={
           <>
@@ -262,7 +255,7 @@ export function DriverPortalChanges({
               disabled={working}
               onClick={() => setConfirmDelete(false)}
             >
-              Behalten
+              {t.keep}
             </Button>
             <Button
               disabled={working}
@@ -281,16 +274,12 @@ export function DriverPortalChanges({
                 });
               }}
             >
-              Ja, Gesundheitsdaten löschen
+              {t.confirmDeleteHealth}
             </Button>
           </>
         }
       >
-        <p>
-          Blutgruppe und Notfallkontakt werden für alle Nennungen dieser
-          Anmeldung gelöscht, auch aus der Änderungshistorie. Offene Anträge zu
-          diesen Daten werden zurückgenommen. Die Nennungen bleiben bestehen.
-        </p>
+        <p>{t.deleteHealthDescription}</p>
       </Dialog>
     </>
   );

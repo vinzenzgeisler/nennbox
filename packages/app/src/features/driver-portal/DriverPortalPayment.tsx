@@ -1,5 +1,5 @@
+import { usePortalLocale } from './PortalLocale.js';
 import { Button } from '@nennbox/ui';
-import { formatMoney } from '../../format.js';
 import {
   CheckoutStartError,
   EmbeddedCheckout,
@@ -44,54 +44,53 @@ export function DriverPortalPayment({
   checkoutOpen: boolean;
   cancelPayment: () => Promise<void>;
 }) {
+  const { locale, t } = usePortalLocale();
+  const formatMoney = (cents: number, currency: string) =>
+    new Intl.NumberFormat(locale === 'de' ? 'de-DE' : 'en-GB', {
+      style: 'currency',
+      currency,
+    }).format(cents / 100);
   const open = payment.totalCents - payment.paidCents;
   // Nothing is owed and nothing was paid: there is no claim, so neither
-  // "Bezahlt" nor a payment reference or bank details make sense.
+  // a paid status nor a payment reference or bank details make sense.
   if (payment.totalCents === 0 && payment.paidCents === 0)
     return (
       <section className="driver-portal-panel">
-        <p className="driver-portal-eyebrow">ZAHLUNG</p>
-        <h2>Keine Zahlung fällig</h2>
-        {waitlisted && (
-          <p>Keine Zahlung fällig, solange du auf der Warteliste stehst.</p>
-        )}
+        <p className="driver-portal-eyebrow">{t.payment}</p>
+        <h2>{t.noPaymentDue}</h2>
+        {waitlisted && <p>{t.waitlistedPayment}</p>}
       </section>
     );
   return (
     <section className="driver-portal-panel">
-      <p className="driver-portal-eyebrow">ZAHLUNG</p>
+      <p className="driver-portal-eyebrow">{t.payment}</p>
       <h2>
         {payment.status === 'paid'
-          ? 'Bezahlt'
+          ? t.paid
           : payment.status === 'partially_paid'
-            ? 'Teilweise bezahlt'
-            : 'Noch offen'}
+            ? t.partiallyPaid
+            : t.outstanding}
       </h2>
       <p className="driver-portal-amount">
         {formatMoney(payment.totalCents, payment.currency)}
       </p>
       {payment.paidCents > 0 && payment.status !== 'paid' && (
-        <p>Noch offen: {formatMoney(open, payment.currency)}</p>
+        <p>
+          {t.outstandingAmount} {formatMoney(open, payment.currency)}
+        </p>
       )}
       {payment.onlinePayable && (
         <>
-          {payment.checkoutPending && (
-            <p>
-              Eine Online-Zahlung wurde begonnen, aber noch nicht abgeschlossen.
-              Du kannst sie fortsetzen oder abbrechen und später bezahlen.
-            </p>
-          )}
+          {payment.checkoutPending && <p>{t.checkoutPending}</p>}
           {checkoutOpen ? (
             <EmbeddedCheckout
               configUrl={`${portalUrl}/payment/config`}
-              locale="de"
+              locale={locale}
               startCheckout={startCheckout}
             />
           ) : (
             <Button disabled={working} onClick={() => void pay()}>
-              {payment.checkoutPending
-                ? 'Zahlung fortsetzen'
-                : 'Jetzt online bezahlen'}
+              {payment.checkoutPending ? t.resumePayment : t.payOnline}
             </Button>
           )}
           {payment.checkoutPending && (
@@ -100,29 +99,29 @@ export function DriverPortalPayment({
               disabled={working}
               onClick={() => void cancelPayment()}
             >
-              Zahlung abbrechen
+              {t.cancelPayment}
             </Button>
           )}
         </>
       )}
       <dl>
-        <dt>Verwendungszweck</dt>
+        <dt>{t.paymentReference}</dt>
         <dd>{payment.paymentReference}</dd>
         {payment.accountName && (
           <>
-            <dt>Empfänger</dt>
+            <dt>{t.recipient}</dt>
             <dd>{payment.accountName}</dd>
           </>
         )}
         {payment.iban && (
           <>
-            <dt>IBAN</dt>
+            <dt>{t.iban}</dt>
             <dd>{payment.iban}</dd>
           </>
         )}
         {payment.bic && (
           <>
-            <dt>BIC</dt>
+            <dt>{t.bic}</dt>
             <dd>{payment.bic}</dd>
           </>
         )}
