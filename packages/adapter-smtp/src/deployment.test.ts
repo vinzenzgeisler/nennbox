@@ -81,6 +81,26 @@ describe('deployment authentication SMTP port (mocked transport, no network)', (
       message: 'Mail delivery failed',
     });
   });
+  it('requires STARTTLS on port 587 so a stripped upgrade cannot expose credentials', () => {
+    createSmtpDeploymentMailProvider(config);
+    expect(createTransport).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        secure: false,
+        requireTLS: true,
+        tls: { minVersion: 'TLSv1.2' },
+      }),
+    );
+  });
+  it('does not demand STARTTLS on implicit TLS, or when plain SMTP is explicitly allowed for Mailpit', () => {
+    createSmtpDeploymentMailProvider({ ...config, port: 465, secure: true });
+    expect(createTransport).toHaveBeenLastCalledWith(
+      expect.objectContaining({ secure: true, requireTLS: false }),
+    );
+    createSmtpDeploymentMailProvider({ ...config, allowInsecure: true });
+    expect(createTransport).toHaveBeenLastCalledWith(
+      expect.objectContaining({ secure: false, requireTLS: false }),
+    );
+  });
   it('requires explicit complete configuration', () => {
     expect(() =>
       createSmtpDeploymentMailProvider({ ...config, user: 'user' }),

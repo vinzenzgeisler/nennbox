@@ -1,0 +1,17 @@
+# CI only: loopback ports and local certificates; never mount over a live stack.
+services:
+  init:
+    build:
+      context: .
+      target: app
+  caddy:
+    build:
+      context: .
+      target: web
+    environment:
+      NENNBOX_TLS_DIRECTIVE: tls internal
+    ports: !override
+      - '127.0.0.1:18443:443'
+  mailpit:
+    ports: !override
+      - '127.0.0.1:18025:8025'

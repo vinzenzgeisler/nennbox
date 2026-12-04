@@ -5,12 +5,26 @@ export const mailConfigSchema = z.object({
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
   SMTP_SECURE: z.enum(['true', 'false']).default('false'),
+  /** Development only: allow SMTP without STARTTLS, and only towards a local host (Mailpit). */
+  SMTP_ALLOW_INSECURE: z.enum(['true', 'false']).default('false'),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().optional(),
   SMTP_REPLY_TO: z.string().optional(),
   CANONICAL_BASE_URL: z.string().optional(),
 });
+
+/** Hosts where unencrypted SMTP is acceptable: the Mailpit service and loopback. */
+export function isLocalSmtpHost(host: string): boolean {
+  const name = host.trim().toLowerCase();
+  return (
+    name === 'mailpit' ||
+    name === 'localhost' ||
+    name === '::1' ||
+    name === '[::1]' ||
+    /^127(\.\d{1,3}){3}$/.test(name)
+  );
+}
 
 export function validateMailConfig(env: Record<string, string | undefined>) {
   const parsed = mailConfigSchema.safeParse(env);
@@ -39,6 +53,13 @@ export function validateMailConfig(env: Record<string, string | undefined>) {
       'Invalid configuration variables: SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_REPLY_TO, SMTP_USER, SMTP_PASSWORD',
     );
   }
+  // Plain SMTP would expose credentials; it is only ever accepted towards a local catcher.
+  if (
+    config.MAIL_PROVIDER === 'smtp' &&
+    config.SMTP_ALLOW_INSECURE === 'true' &&
+    !isLocalSmtpHost(config.SMTP_HOST ?? '')
+  )
+    throw new Error('Invalid configuration variables: SMTP_ALLOW_INSECURE');
   if (config.CANONICAL_BASE_URL) {
     try {
       const url = new URL(config.CANONICAL_BASE_URL);

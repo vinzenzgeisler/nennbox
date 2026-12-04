@@ -9,6 +9,7 @@ import {
 } from '@nennbox/ui';
 import { TeamView } from './TeamView.js';
 import { EventPaymentSettings } from '../event-setup/EventPaymentSettings.js';
+import { DomainSettings } from '../domain/DomainSettings.js';
 
 export function AccountSettings({
   children,
@@ -44,6 +45,7 @@ export function AccountSettings({
             { id: 'payments', label: 'Zahlungsarten' },
             { id: 'team', label: 'Team' },
             { id: 'notifications', label: 'E-Mail-Vorlagen' },
+            { id: 'domain', label: 'Domain' },
           ]}
           activeId={section}
           onSelect={setSection}
@@ -92,6 +94,11 @@ export function AccountSettings({
                 description="Texte der Mails an Teilnehmende"
                 onClick={() => setSection('notifications')}
               />
+              <AppSettingsCard
+                title="Domain"
+                description="Adresse, DNS und HTTPS-Zertifikat prüfen"
+                onClick={() => setSection('domain')}
+              />
               {canManageModules && onNavigate && (
                 <AppSettingsCard
                   title="Module"
@@ -106,6 +113,8 @@ export function AccountSettings({
         <TeamView />
       ) : section === 'notifications' ? (
         <ParticipantNotificationSettings />
+      ) : section === 'domain' ? (
+        <DomainSettings />
       ) : section === 'payments' ? (
         eventId ? (
           <EventPaymentSettings key={eventId} eventId={eventId} />

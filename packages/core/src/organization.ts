@@ -30,6 +30,12 @@ function validatePatch(patch: OrganizationPatch): void {
       throw new Error('Invalid website URL');
     }
   }
+  if (
+    'address' in patch &&
+    patch.address !== null &&
+    (typeof patch.address !== 'string' || patch.address.length > 500)
+  )
+    throw new Error('Invalid address');
   for (const key of ['imprintUrl', 'privacyUrl'] as const) {
     const value = patch[key];
     if (value === undefined || value === null) continue;

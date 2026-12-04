@@ -75,6 +75,11 @@ export async function claimFirstAdministrator(
   const code = await latestSignInCode(email, requested);
   await page.getByLabel('Sechsstelliger Code').fill(code);
   await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
+  const clubName = page.getByLabel('Name des Vereins');
+  await clubName.waitFor();
+  if (!(await clubName.inputValue())) await clubName.fill('NENNBOX');
+  await page.getByRole('button', { name: 'Speichern und weiter' }).click();
+  await page.getByRole('button', { name: 'Trotzdem weiter' }).click();
 }
 
 /** Administrator session established once by global setup (see global-setup.ts). */

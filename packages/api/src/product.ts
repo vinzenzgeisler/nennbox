@@ -63,7 +63,12 @@ import { createApp } from './app.js';
 import type { RegistrationRateLimiter } from './rate-limit.js';
 import { timingModule } from './timing-module.js';
 import { installTimingRoutes } from './timing.js';
-import type { ApiDeps, Authenticator, ContextResolvers } from './types.js';
+import type {
+  ApiDeps,
+  Authenticator,
+  ContextResolvers,
+  SelfHostingDeps,
+} from './types.js';
 
 /** One fixed, server-configured organization; members authenticate through OIDC. */
 export interface CommunityEdition {
@@ -113,6 +118,8 @@ export interface ProductApiOptions {
   readonly paymentReturnOrigin?: CanonicalOrigin;
   readonly entitlements?: ModuleEntitlements;
   readonly oidcClient?: ApiDeps['oidcClient'];
+  /** Docker distribution: test mail, domain status, instance identity. */
+  readonly selfHosting?: SelfHostingDeps;
   readonly rateLimits?: Pick<
     ApiDeps['config'],
     | 'TRUSTED_PROXIES'
@@ -302,5 +309,6 @@ export function createProductApi(options: ProductApiOptions): Hono {
         ? ['mail.delivery']
         : [],
     ...(options.oidcClient ? { oidcClient: options.oidcClient } : {}),
+    ...(options.selfHosting ? { selfHosting: options.selfHosting } : {}),
   });
 }

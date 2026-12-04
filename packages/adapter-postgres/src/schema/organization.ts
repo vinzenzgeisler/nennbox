@@ -25,6 +25,7 @@ export const organizations = pgTable(
     mailFrom: text('mail_from'),
     mailReplyTo: text('mail_reply_to'),
     websiteUrl: text('website_url'),
+    address: text('address'),
     imprintUrl: text('imprint_url'),
     privacyUrl: text('privacy_url'),
     timezone: text('timezone').notNull(),

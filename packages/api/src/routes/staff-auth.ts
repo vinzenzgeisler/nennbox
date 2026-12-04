@@ -28,6 +28,7 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
     const isAuth =
       c.req.path.startsWith('/auth/email-code/') ||
       c.req.path === '/auth/setup' ||
+      c.req.path.startsWith('/auth/setup/') ||
       c.req.path === '/auth/logout';
     if (isAuth) c.header('Cache-Control', 'no-store');
     const cookieWrite =

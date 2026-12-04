@@ -21,7 +21,7 @@ export function EmailCodeSignIn({
   title?: string;
   subtitle?: string;
   emailHint?: string;
-  onAuthenticated: () => void;
+  onAuthenticated: (email: string) => void;
 }) {
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
@@ -64,7 +64,7 @@ export function EmailCodeSignIn({
     if (!/^\d{6}$/.test(code)) return setError(copy.codeInvalid);
     void guarded(async () => {
       const result = await auth.verifyEmailCode(email.trim(), code);
-      if (result === 'authenticated') return onAuthenticated();
+      if (result === 'authenticated') return onAuthenticated(email.trim());
       setError(copy.codeInvalid);
     });
   };

@@ -2,7 +2,7 @@
 
 NENNBOX is an event registration and management application.
 This public repository contains the shared product core, contracts, API, worker, UI,
-and adapters, plus a runnable **Community local stack**. **Community 1.0** (the first
+and adapters, plus a **Community Docker stack** for self-hosting and a local test stack. **Community 1.0** (the first
 productive version, [#250](https://github.com/vinzenzgeisler/nennbox/issues/250)) is
 in progress: see [Was ist in Community 1.0](#was-ist-in-community-10). The repository
 is not yet a Cloud platform. Cloud infrastructure,
@@ -31,6 +31,18 @@ The following documents form the baseline:
 - [Tenant resource inventory and isolation-test contract](docs/security/tenant-resource-inventory.md)
 - [Machine-readable tenant resource inventory v1](docs/security/tenant-resource-inventory.v1.json)
 
+## Community selbst hosten (Docker)
+
+Fertige Images, PostgreSQL, API, Worker und Caddy mit automatischem HTTPS:
+Der [Docker-Quickstart](docs/self-hosting/quickstart.md) führt von Domain und
+SMTP-Zugang bis zum ersten Administrator. Auf dem Server werden Docker mit
+Compose v2, Bash und die Betriebsdateien benötigt, kein Node.js oder npm.
+
+- [Upgrade](docs/self-hosting/upgrade.md)
+- [Backup und Wiederherstellung](docs/self-hosting/backup-restore.md)
+- [Fehlerbehebung](docs/self-hosting/troubleshooting.md)
+- [Lokaler Test mit Mailpit und Quellcode-Build](docs/self-hosting/local-stack.md)
+
 ## Was ist in Community 1.0
 
 Community 1.0 ist die erste produktive Version für einen Verein pro Installation
@@ -52,7 +64,7 @@ Community 1.0 ist die erste produktive Version für einen Verein pro Installatio
 - **Mail:** Bestätigungen und Status-Mails (Zulassung, Ablehnung, Zahlung,
   Rückzahlung, abgelehnte Unterlage, Nachrücken) über einen externen SMTP-Anbieter,
   Rundmail.
-- **Betrieb:** Lokaler Docker-Stack, Backup und Restore, Upgrade-Weg,
+- **Betrieb:** Docker-Stack mit HTTPS, lokalem Upload-Speicher, Backup und Restore, Upgrade-Weg,
   [Konfigurationsreferenz](docs/self-hosting/configuration.md).
 
 **Nicht Teil von Community 1.0:** Cloud/Mandantenbetrieb, ein eigener Mailserver,
@@ -62,9 +74,8 @@ Themes ([#202](https://github.com/vinzenzgeisler/nennbox/issues/202)),
 Teilnehmer-Gedächtnis in der Oberfläche
 ([#195](https://github.com/vinzenzgeisler/nennbox/issues/195)) und die
 Domänen-Module für Zeitnahme, Lizenzen oder Helfer. Der offene Funktionsabgleich
-steht in [#146](https://github.com/vinzenzgeisler/nennbox/issues/146). Ein fertiger
-Betriebsweg mit HTTPS und Reverse-Proxy ist noch nicht beschrieben
-([#44](https://github.com/vinzenzgeisler/nennbox/issues/44)).
+steht in [#146](https://github.com/vinzenzgeisler/nennbox/issues/146). Der Betriebsweg mit HTTPS und Reverse-Proxy steht im
+[Docker-Quickstart](docs/self-hosting/quickstart.md).
 
 ## Status language
 
@@ -146,7 +157,7 @@ hat, aber bevor der Erfolg gespeichert ist, kann sie doppelt versendet werden.
 
 ### NENNBOX jetzt lokal nutzen (Community, lokaler Stack)
 
-Eine eigenständige Anleitung für Selbstbetrieb, Backup/Restore und Upgrade steht im [Self-Hosting-Quickstart](docs/self-hosting/quickstart.md), alle Umgebungsvariablen in der [Konfigurationsreferenz](docs/self-hosting/configuration.md).
+Für diesen Quellcode-Teststack gibt es eine [lokale Anleitung](docs/self-hosting/local-stack.md) mit Backup/Restore und Upgrade. Für den Serverbetrieb mit fertigen Images und HTTPS verwende den [Docker-Quickstart](docs/self-hosting/quickstart.md); alle Umgebungsvariablen stehen in der [Konfigurationsreferenz](docs/self-hosting/configuration.md).
 
 **Voraussetzungen:** Git, **Node.js 24**, **npm 11** (siehe `packageManager`),
 **Docker mit Compose v2** und eine Bash-Umgebung (Linux, macOS oder WSL2).

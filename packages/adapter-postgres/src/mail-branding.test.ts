@@ -26,6 +26,14 @@ const organization = (config: unknown = null) => [
 ];
 
 describe('mail branding SQL contract (scripted pg only)', () => {
+  it('falls back to the club address when the event has none', async () => {
+    const row = [...organization(), 'Vereinsweg 1, 12345 Ort'];
+    const f = fixture([[row], [[null, null]]]);
+    expect(
+      await f.repository.branding({ organizationId: tenant }, eventId),
+    ).toMatchObject({ address: 'Vereinsweg 1, 12345 Ort' });
+  });
+
   it('merges event branding over club defaults and reads club legal sources', async () => {
     const row = organization({
       branding: { primaryColor: '#112233', logoLightObjectId: orgLogo },

@@ -12,3 +12,9 @@ test-results/
 .workbasket-evidence/
 
 examples/print/
+
+# Self-hosting configuration and backups contain credentials and personal data.
+.env
+.env.*
+!.env.example
+backups/

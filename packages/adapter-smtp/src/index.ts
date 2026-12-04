@@ -10,6 +10,12 @@ export interface SmtpConfig {
   readonly host: string;
   readonly port: number;
   readonly secure: boolean;
+  /**
+   * Development only (Mailpit): permit a connection without STARTTLS. Without
+   * this flag every non-implicit-TLS connection must upgrade via STARTTLS, so a
+   * network attacker cannot strip it and read the credentials.
+   */
+  readonly allowInsecure?: boolean;
   readonly user?: string;
   readonly password?: string;
   readonly from: string;
@@ -42,6 +48,9 @@ export function createSmtpDeploymentMailProvider(
     host: config.host,
     port: config.port,
     secure: config.secure,
+    // STARTTLS is mandatory unless the operator opted into plain SMTP for development.
+    requireTLS: !config.secure && config.allowInsecure !== true,
+    tls: { minVersion: 'TLSv1.2' },
     connectionTimeout: 30_000,
     greetingTimeout: 30_000,
     socketTimeout: 30_000,

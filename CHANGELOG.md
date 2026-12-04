@@ -19,6 +19,13 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Selbstbetrieb mit Docker:** Fertige App-/Worker- und Web-Images, PostgreSQL und
+  Caddy mit automatischem HTTPS, erzeugten Geheimnissen und persistenten Uploads.
+  Der [Docker-Quickstart](docs/self-hosting/quickstart.md) beschreibt Einrichtung,
+  [Upgrade](docs/self-hosting/upgrade.md),
+  [Backup/Restore](docs/self-hosting/backup-restore.md) und
+  [Fehlerbehebung](docs/self-hosting/troubleshooting.md).
+  ([#35](https://github.com/vinzenzgeisler/nennbox/issues/35))
 - **Nennformular und Änderungsrechte:** Eine zentrale Formular-Einstellung bündelt
   Felder, Optionen, Unterlagen und Einwilligungen. Teilnehmende ändern freigegebene
   Angaben selbst oder beantragen die Freigabe beim Büro; Entscheidungen erscheinen
@@ -147,5 +154,30 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - **Zahlung:** Stripe-Schlüssel stehen nie in der Datenbank, nur in der Umgebung
   oder in Secret-Dateien. Webhooks werden per Signatur geprüft.
   ([#251](https://github.com/vinzenzgeisler/nennbox/pull/251))
+- **Docker-Backup und -Restore:** Ein Backup wird zuerst in ein `.partial`-Verzeichnis
+  geschrieben, geprüft (Dump lesbar, Archiv lesbar, Prüfsummen, Manifest mit
+  Schema-Stand) und erst dann atomar umbenannt; ein vorhandenes Backup wird nie
+  überschrieben. Der Restore prüft das Backup vollständig, lädt es zur Probe in
+  Wegwerf-Container, sichert den aktuellen Zustand nach `backups/pre-restore-…`,
+  verlangt die Eingabe des Projektnamens und stellt bei einem Fehler den
+  gesicherten Zustand wieder her. Optional verschlüsselt `age` die Backups.
+  Vorher konnte ein beschädigtes Backup die Produktionsdaten zerstören.
+  ([#263](https://github.com/vinzenzgeisler/nennbox/pull/263))
+- **Docker-Härtung:** Container ohne Linux-Capabilities und mit `no-new-privileges`
+  (API, Worker und Caddy zusätzlich mit schreibgeschütztem Root-Dateisystem),
+  Basis-Images per Digest gepinnt, Caddy mit fester Adresse, der die API allein
+  vertraut (`NENNBOX_SUBNET`/`NENNBOX_CADDY_IP` einstellbar), Upload-Limit,
+  Timeouts und `Permissions-Policy` am Rand, leere Geheimnis-Dateien werden
+  neu erzeugt.
+  ([#263](https://github.com/vinzenzgeisler/nennbox/pull/263))
+- **Mail:** SMTP auf Port 587 verlangt STARTTLS (TLS 1.2+); fehlt es, wird nicht
+  gesendet, statt Zugangsdaten im Klartext zu übertragen. Für Mailpit in der
+  Entwicklung gibt es `SMTP_ALLOW_INSECURE=true`, nur für `mailpit`, `localhost`
+  und Loopback zulässig.
+  ([#263](https://github.com/vinzenzgeisler/nennbox/pull/263))
+- **Release-Veröffentlichung:** Images werden nur für einen exakten
+  `vX.Y.Z`-Tag auf `main` mit grüner CI (inkl. Docker- und Community-Smoke)
+  gebaut; die Actions sind per Commit-SHA gepinnt, Dependabot hält Images und Actions
+  aktuell. ([#263](https://github.com/vinzenzgeisler/nennbox/pull/263))
 
 [Unreleased]: https://github.com/vinzenzgeisler/nennbox/commits/main

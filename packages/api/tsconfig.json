@@ -21,6 +21,9 @@
       "path": "../adapter-s3"
     },
     {
+      "path": "../adapter-smtp"
+    },
+    {
       "path": "../artifacts"
     },
     {
