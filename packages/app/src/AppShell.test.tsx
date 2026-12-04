@@ -22,14 +22,19 @@ describe('AppShell', () => {
       ),
     );
     expect(APP_NAVIGATION_REGISTRY.map((group) => group.label)).toEqual([
-      'Veranstaltung',
-      'Konto',
+      'Tägliche Arbeit',
+      'Einstellungen',
     ]);
     expect(
-      container.querySelector('[aria-label="Veranstaltung"]'),
+      container.querySelector('[aria-label="Tägliche Arbeit"]'),
     ).toBeTruthy();
     expect(container.querySelector('[aria-label="Nennungsablauf"]')).toBeNull();
     expect(container.querySelector('[aria-label="Einrichten"]')).toBeNull();
+    expect(container.querySelector('[aria-label="Dokumente"]')).toBeTruthy();
+    expect(container.querySelector('[aria-label="Exporte"]')).toBeNull();
+    expect(
+      container.querySelector('[aria-label="Veranstaltungsmodus"]'),
+    ).toBeNull();
     expect(container.querySelector('[aria-label="Zahlungen"]')).toBeTruthy();
     expect(container.querySelector('[aria-label="Nachrichten"]')?.tagName).toBe(
       'BUTTON',

@@ -211,3 +211,31 @@ it('renders status and transition rows inside a gap-free compact list', () => {
       0,
     );
 });
+
+it('guides selection with inline explanations and keeps technical settings secondary', () => {
+  mount();
+  expect(host.textContent).toContain('Erst nach der Prüfung und Bestätigung');
+  const first = host.querySelector<HTMLButtonElement>(
+    '[aria-label="Status 1 bearbeiten"]',
+  )!;
+  const second = host.querySelector<HTMLButtonElement>(
+    '[aria-label="Status 2 bearbeiten"]',
+  )!;
+  act(() => first.click());
+  expect(first.getAttribute('aria-expanded')).toBe('true');
+  const content = document.getElementById(
+    first.getAttribute('aria-controls')!,
+  )!;
+  expect(content.textContent).toContain(
+    'Meist genügt es, die Bezeichnung anzupassen',
+  );
+  const advanced = content.querySelector('details')!;
+  expect(advanced.open).toBe(false);
+  expect(
+    advanced.querySelector('[aria-label="Status 1 Schlüssel"]'),
+  ).not.toBeNull();
+  act(() => second.click());
+  expect(first.getAttribute('aria-expanded')).toBe('false');
+  expect(second.getAttribute('aria-expanded')).toBe('true');
+  expect(host.querySelectorAll('.nb-workflow-steps')).toHaveLength(2);
+});

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import './workflow-editor.css';
 import {
   AppButton,
   AppEmptyState,
@@ -63,6 +64,11 @@ export function WorkflowEditor({
         {revision?.version ?? 'nicht verfügbar'}
       </AppValueRow>
 
+      <p>
+        Beginne mit einer Vorlage, passe Status und erlaubte Statusänderungen an
+        und spiele den Ablauf mit einer Probenennung durch. Erst nach der
+        Prüfung und Bestätigung wird dein Entwurf aktiv.
+      </p>
       <WorkflowTemplates onSelect={updateWorkflow} />
       <WorkflowStatusesEditor
         workflow={workflow}

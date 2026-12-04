@@ -3,7 +3,7 @@ import type { IconName } from '@nennbox/ui';
 export type View = keyof typeof VIEW_TITLES;
 export const VIEW_TITLES = {
   overview: 'Übersicht',
-  exports: 'Exporte',
+  exports: 'Dokumente',
   payments: 'Zahlungen',
   entries: 'Nennungen',
   workflow: 'Nennungsablauf',
@@ -24,17 +24,17 @@ export const APP_NAVIGATION_REGISTRY: Array<{
   items: NavItem[];
 }> = [
   {
-    label: 'Veranstaltung',
+    label: 'Tägliche Arbeit',
     items: [
       { id: 'overview', label: 'Übersicht', icon: 'overview' },
       { id: 'entries', label: 'Nennungen', icon: 'list' },
       { id: 'payments', label: 'Zahlungen', icon: 'payment' },
       { id: 'messages', label: 'Nachrichten', icon: 'mail' },
-      { id: 'exports', label: 'Exporte', icon: 'export', mobile: false },
+      { id: 'exports', label: 'Dokumente', icon: 'export', mobile: false },
     ],
   },
   {
-    label: 'Konto',
+    label: 'Einstellungen',
     items: [
       {
         id: 'account',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   AppButton,
   AppGrid,
@@ -32,109 +32,129 @@ export function WorkflowStatusesEditor({
   return (
     <AppSection
       title="Nennungsstatus"
-      description="Lege die sichtbaren Status und ihre Bedeutung fest."
+      description="Wähle links einen Status. Rechts legst du fest, welchen Namen Teilnehmende sehen und was er für die Zulassung bedeutet."
     >
-      <div className="nb-app-editor-list">
-        {workflow.statuses.map((status, index) => (
-          <AppEditorRow
-            key={status.id ?? status.key}
-            label={'Status ' + (index + 1) + ' bearbeiten'}
-            preview={
-              <AppWorkflowPill
-                label={status.labels.de || status.key}
-                color={status.color}
-              />
-            }
-            description={
-              categories.find(([value]) => value === status.category)?.[1] ?? ''
-            }
-            open={expanded === index}
-            onToggle={() => setExpanded(expanded === index ? null : index)}
-          >
-            <AppGrid>
-              <AppTextInput
-                label="Interner Schlüssel"
-                aria-label={'Status ' + (index + 1) + ' Schlüssel'}
-                value={status.key}
-                onChange={(event) =>
-                  updateStatus(index, { key: event.target.value })
-                }
-              />
-              <AppTextInput
-                label="Deutsche Bezeichnung"
-                aria-label={'Status ' + (index + 1) + ' Bezeichnung'}
-                value={status.labels.de}
-                onChange={(event) =>
-                  updateStatus(index, {
-                    labels: { ...status.labels, de: event.target.value },
-                  })
-                }
-              />
-              <AppTextInput
-                label="Englische Bezeichnung"
-                aria-label={'Status ' + (index + 1) + ' englische Bezeichnung'}
-                value={status.labels.en}
-                onChange={(event) =>
-                  updateStatus(index, {
-                    labels: { ...status.labels, en: event.target.value },
-                  })
-                }
-              />
-              <AppTextInput
-                label="Statusfarbe"
-                aria-label={'Status ' + (index + 1) + ' Farbe'}
-                type="color"
-                value={
-                  /^#[0-9a-f]{6}$/i.test(status.color)
-                    ? status.color
-                    : '#000000'
-                }
-                onChange={(event) =>
-                  updateStatus(index, { color: event.target.value })
-                }
-              />
-              <AppSelect
-                label="Bedeutung"
-                aria-label={'Status ' + (index + 1) + ' Bedeutung'}
-                value={status.category}
-                onChange={(event) =>
-                  updateStatus(index, { category: event.target.value })
-                }
-              >
-                {categories.map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </AppSelect>
-            </AppGrid>
-            <WorkflowRemoveButton
-              confirmation={{
-                title: 'Status entfernen?',
-                message:
-                  'Der Status und alle zugehörigen Übergänge werden entfernt.',
-                reasonLabel: 'Grund',
-                cancelLabel: 'Abbrechen',
-                confirmLabel: 'Status entfernen',
-                closeLabel: 'Dialog schließen',
-              }}
-              onConfirm={() => {
-                setExpanded(null);
-                updateWorkflow({
-                  ...workflow,
-                  statuses: workflow.statuses.filter((_, i) => i !== index),
-                  transitions: workflow.transitions.filter(
-                    (edge) =>
-                      edge.from !== (status.id ?? status.key) &&
-                      edge.to !== (status.id ?? status.key),
-                  ),
-                });
-              }}
+      <div
+        className="nb-workflow-steps"
+        style={
+          {
+            '--workflow-rows': Math.max(1, workflow.statuses.length),
+          } as CSSProperties
+        }
+      >
+        <div className="nb-app-editor-list">
+          {workflow.statuses.map((status, index) => (
+            <AppEditorRow
+              key={status.id ?? status.key}
+              label={'Status ' + (index + 1) + ' bearbeiten'}
+              preview={
+                <AppWorkflowPill
+                  label={status.labels.de || status.key}
+                  color={status.color}
+                />
+              }
+              description={
+                categories.find(([value]) => value === status.category)?.[1] ??
+                ''
+              }
+              open={expanded === index}
+              onToggle={() => setExpanded(expanded === index ? null : index)}
             >
-              Status entfernen
-            </WorkflowRemoveButton>
-          </AppEditorRow>
-        ))}
+              <h3>{status.labels.de || status.key}</h3>
+              <p>
+                Dieser Name erscheint beim Nennbüro und bei den Teilnehmenden.
+                Meist genügt es, die Bezeichnung anzupassen.
+              </p>
+              <AppGrid>
+                <AppTextInput
+                  label="Deutsche Bezeichnung"
+                  aria-label={'Status ' + (index + 1) + ' Bezeichnung'}
+                  value={status.labels.de}
+                  onChange={(event) =>
+                    updateStatus(index, {
+                      labels: { ...status.labels, de: event.target.value },
+                    })
+                  }
+                />
+                <AppTextInput
+                  label="Englische Bezeichnung"
+                  aria-label={
+                    'Status ' + (index + 1) + ' englische Bezeichnung'
+                  }
+                  value={status.labels.en}
+                  onChange={(event) =>
+                    updateStatus(index, {
+                      labels: { ...status.labels, en: event.target.value },
+                    })
+                  }
+                />
+                <AppTextInput
+                  label="Statusfarbe"
+                  aria-label={'Status ' + (index + 1) + ' Farbe'}
+                  type="color"
+                  value={
+                    /^#[0-9a-f]{6}$/i.test(status.color)
+                      ? status.color
+                      : '#000000'
+                  }
+                  onChange={(event) =>
+                    updateStatus(index, { color: event.target.value })
+                  }
+                />
+                <AppSelect
+                  label="Bedeutung"
+                  aria-label={'Status ' + (index + 1) + ' Bedeutung'}
+                  value={status.category}
+                  onChange={(event) =>
+                    updateStatus(index, { category: event.target.value })
+                  }
+                >
+                  {categories.map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </AppSelect>
+              </AppGrid>
+              <details>
+                <summary>Erweiterte Einstellungen</summary>{' '}
+                <AppTextInput
+                  label="Interner Schlüssel"
+                  aria-label={'Status ' + (index + 1) + ' Schlüssel'}
+                  value={status.key}
+                  onChange={(event) =>
+                    updateStatus(index, { key: event.target.value })
+                  }
+                />
+              </details>
+              <WorkflowRemoveButton
+                confirmation={{
+                  title: 'Status entfernen?',
+                  message:
+                    'Der Status und alle zugehörigen Übergänge werden entfernt.',
+                  reasonLabel: 'Grund',
+                  cancelLabel: 'Abbrechen',
+                  confirmLabel: 'Status entfernen',
+                  closeLabel: 'Dialog schließen',
+                }}
+                onConfirm={() => {
+                  setExpanded(null);
+                  updateWorkflow({
+                    ...workflow,
+                    statuses: workflow.statuses.filter((_, i) => i !== index),
+                    transitions: workflow.transitions.filter(
+                      (edge) =>
+                        edge.from !== (status.id ?? status.key) &&
+                        edge.to !== (status.id ?? status.key),
+                    ),
+                  });
+                }}
+              >
+                Status entfernen
+              </WorkflowRemoveButton>
+            </AppEditorRow>
+          ))}
+        </div>
       </div>
       <AppButton
         onClick={() => {

@@ -15,13 +15,13 @@ export const workflowTemplates = [
     key: 'simple',
     title: 'Einfacher Ablauf',
     description: 'Das Nennbüro entscheidet direkt über die Zulassung.',
-    path: 'Eingang → Zugelassen oder Abgelehnt',
+    path: 'Eingang → Zugelassen, Warteliste oder Abgelehnt',
   },
   {
     key: 'selection',
     title: 'Mit Vorauswahl',
     description: 'Erst prüfen, dann auswählen – zum Beispiel beim Bergrennen.',
-    path: 'Eingang → In Prüfung → Zugelassen oder Abgelehnt',
+    path: 'Eingang → In Prüfung → Zugelassen, Warteliste oder Abgelehnt',
   },
   {
     key: 'waitlist',
@@ -47,18 +47,14 @@ export function templateWorkflow(template: string): Workflow {
           ),
         ]
       : []),
-    ...(template === 'waitlist'
-      ? [
-          status(
-            'waitlisted',
-            'Warteliste',
-            'Waitlisted',
-            'waitlisted',
-            '#a16207',
-            'in_progress',
-          ),
-        ]
-      : []),
+    status(
+      'waitlisted',
+      'Warteliste',
+      'Waitlisted',
+      'waitlisted',
+      '#a16207',
+      'in_progress',
+    ),
     status('accepted', 'Zugelassen', 'Accepted', 'accepted', '#15803d', 'done'),
     status(
       'rejected',
@@ -85,22 +81,19 @@ export function templateWorkflow(template: string): Workflow {
       ...(template === 'selection'
         ? [{ from: 'pending', to: 'review', reasonRequired: false }]
         : []),
-      ...[
-        'accepted',
-        'rejected',
-        ...(template === 'waitlist' ? ['waitlisted'] : []),
-      ].map((to) => ({
+      ...(template === 'waitlist'
+        ? ['waitlisted']
+        : ['accepted', 'rejected', 'waitlisted']
+      ).map((to) => ({
         from: decision,
         to,
         reasonRequired: to === 'rejected',
       })),
-      ...(template === 'waitlist'
-        ? ['accepted', 'rejected'].map((to) => ({
-            from: 'waitlisted',
-            to,
-            reasonRequired: to === 'rejected',
-          }))
-        : []),
+      ...['accepted', 'rejected'].map((to) => ({
+        from: 'waitlisted',
+        to,
+        reasonRequired: to === 'rejected',
+      })),
       ...statuses
         .filter((s) => s.key !== 'withdrawn')
         .map((s) => ({ from: s.key, to: 'withdrawn', reasonRequired: true })),
