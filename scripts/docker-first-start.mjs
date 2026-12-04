@@ -59,7 +59,9 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
+      () =>
+        globalThis.document.documentElement.scrollWidth <=
+        globalThis.innerWidth,
     ),
   ).toBe(true);
   await page.screenshot({
