@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end proof: isolated Community stack -> seed -> backup -> destroy volumes -> restore -> verify login and upload download.
+# Optional arguments are forwarded to Playwright (for example --workers=2 on small hosts).
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -87,6 +88,6 @@ export NENNBOX_SETUP_TOKEN="$(node scripts/community-config.mjs --setup-token)"
 export NENNBOX_API_URL="http://127.0.0.1:$COMMUNITY_API_PORT"
 export NENNBOX_APP_URL="$COMMUNITY_APP_URL"
 export NENNBOX_MAILPIT_URL="http://127.0.0.1:$COMMUNITY_MAILPIT_PORT"
-npx playwright test --config packages/app/playwright.config.ts
+npx playwright test --config packages/app/playwright.config.ts "$@"
 
 echo 'Community backup/restore proof passed: first-administrator setup, registration submissions, and uploaded-document download verified.'

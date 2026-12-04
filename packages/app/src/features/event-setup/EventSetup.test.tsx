@@ -104,7 +104,7 @@ describe('event setup', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the form fields as their own view instead of below the event form', async () => {
+  it('directs form editing to the unified settings hub instead of exposing a duplicate editor', async () => {
     vi.mocked(adminFetch).mockImplementation(async (input) =>
       String(input) === '/admin/events' ? json([]) : json({ recipient: null }),
     );
@@ -117,16 +117,16 @@ describe('event setup', () => {
     expect(eventView?.hidden).toBe(false);
     expect(container.querySelector('#event-setup-form-fields')).toBeNull();
 
-    const link = [...container.querySelectorAll<HTMLElement>('nav a')].find(
-      (anchor) => anchor.textContent?.includes('Formularfelder'),
-    );
-    await act(async () => required(link, 'Formularfelder link').click());
-
-    expect(eventView?.hidden).toBe(true);
     expect(
-      container.querySelectorAll('#event-setup-form-fields h2'),
-    ).toHaveLength(1);
-    expect(container.textContent).toContain('zuerst als Entwurf');
+      [...container.querySelectorAll('nav a')].some((anchor) =>
+        anchor.textContent?.includes('Formularfelder'),
+      ),
+    ).toBe(false);
+    expect(container.textContent).toContain('Einstellungen → Nennformular');
+    // Initial creation can still include terms in the atomic setup request.
+    expect(
+      container.querySelector('#event-setup-terms textarea'),
+    ).not.toBeNull();
   });
 
   it('does not bind a selected event id when loading the draft fails', async () => {

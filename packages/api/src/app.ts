@@ -5,6 +5,7 @@ import { registerTeamRoutes } from './routes/team.js';
 import { registerParticipantMemoryRoutes } from './routes/participant-memory.js';
 import { registerParticipantMemoryAdminRoutes } from './routes/participant-memory-admin.js';
 import { registerDriverPortalRoutes } from './routes/driver-portal.js';
+import { registerEntryChangeRoutes } from './routes/entry-changes.js';
 import { Hono } from 'hono';
 import { isSecureStaffOrigin } from '@nennbox/core';
 import { requestBodyLimit } from './request-body-limit.js';
@@ -135,6 +136,7 @@ export function createApp(deps: ApiDeps) {
   registerParticipantMemoryAdminRoutes(routes);
   registerEventsRoutes(routes);
   registerEntriesRoutes(routes);
+  registerEntryChangeRoutes(routes);
   registerPassengerAdminRoutes(routes);
   registerMessageRoutes(routes);
   registerPaymentsRoutes(routes);

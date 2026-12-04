@@ -41,7 +41,7 @@ export function AccountSettings({
         <AppSettingsNav
           items={[
             { id: 'overview', label: 'Alle Einstellungen' },
-            { id: 'registration', label: 'Nennung und Unterlagen' },
+            { id: 'registration', label: 'Nennformular' },
             { id: 'payments', label: 'Zahlungsarten' },
             { id: 'team', label: 'Team' },
             { id: 'notifications', label: 'E-Mail-Vorlagen' },
@@ -69,8 +69,8 @@ export function AccountSettings({
                   />
                 ))}
               <AppSettingsCard
-                title="Nennformular und Unterlagen"
-                description="Welche Felder gefragt werden, welche Unterlagen nötig sind"
+                title="Nennformular"
+                description="Felder, Änderungsrechte, Optionen, Unterlagen und Einwilligungen"
                 onClick={() => setSection('registration')}
               />
               {eventId && (

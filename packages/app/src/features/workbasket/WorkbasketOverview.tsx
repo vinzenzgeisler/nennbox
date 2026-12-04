@@ -1,5 +1,7 @@
+import { useSessionPermission } from '../shell/SessionPermissions.js';
+import { loadEntryChangeTasks } from './workbasketEntryChanges.js';
 import './workbasket.css';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AppActions,
   AppButton,
@@ -27,11 +29,32 @@ export function WorkbasketOverview({
   onOpenEntry: (id: string) => void | Promise<void>;
   onOpenClass: (classId: string) => void;
 }) {
+  const canReadEntries = useSessionPermission('entry:read');
   const load = useCallback(
-    (signal: AbortSignal) => loadWorkbasket(eventId, signal),
-    [eventId],
+    async (signal: AbortSignal) => {
+      const [basket, changes] = await Promise.all([
+        loadWorkbasket(eventId, signal),
+        canReadEntries
+          ? loadEntryChangeTasks(eventId, signal)
+          : Promise.resolve([]),
+      ]);
+      const counts: Record<string, number> = {
+        ...basket.counts,
+        entryChanges: changes.length,
+      };
+      return {
+        ...basket,
+        tasks: [...basket.tasks, ...changes],
+        counts,
+      };
+    },
+    [eventId, canReadEntries],
   );
   const { state, reload } = useRemoteResource(load);
+  useEffect(() => {
+    window.addEventListener('nennbox:entries-changed', reload);
+    return () => window.removeEventListener('nennbox:entries-changed', reload);
+  }, [reload]);
   const [openError, setOpenError] = useState('');
   const [opening, setOpening] = useState(false);
   async function openTask(task: WorkbasketTask, entryId = task.entryId) {

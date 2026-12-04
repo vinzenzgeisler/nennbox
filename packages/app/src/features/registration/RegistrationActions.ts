@@ -103,7 +103,15 @@ export function createRegistrationActions(
         ...(asked(payload!.registrationFormConfig, 'country') && values.country
           ? { country: values.country }
           : {}),
-        ...contactPayload(values, payload!.registrationFormConfig),
+        ...contactPayload(
+          values,
+          payload!.registrationFormConfig,
+          payload!.consents.some(
+            (item) =>
+              item.key === 'health' &&
+              accepted[`${item.key}:${item.version}:${item.language}`] === true,
+          ),
+        ),
         ...(guardianRequired
           ? {
               guardianName: values.guardianName,

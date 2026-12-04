@@ -1216,6 +1216,42 @@
           "name": "rolls back challenge, budgets, outbox and audit when mail enqueue fails"
         }
       ]
+    },
+    {
+      "id": "entry_change_request",
+      "kind": "table",
+      "tenantKey": "organization_id from verified RequestContext",
+      "isolation": "Portal ownership plus organization-scoped entry/request queries; office permissions checked before access",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/entry-change-requests.integration.test.ts",
+          "name": "never shows or decides another organization's requests"
+        }
+      ]
+    },
+    {
+      "id": "admin-entry-change-decision",
+      "kind": "route",
+      "tenantKey": "organization_id from verified RequestContext",
+      "isolation": "Portal ownership plus organization-scoped entry/request queries; office permissions checked before access",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/entry-change-requests.integration.test.ts",
+          "name": "never shows or decides another organization's requests"
+        }
+      ]
+    },
+    {
+      "id": "participant-entry-change",
+      "kind": "route",
+      "tenantKey": "organization_id from verified RequestContext",
+      "isolation": "Portal ownership plus organization-scoped entry/request queries; office permissions checked before access",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/entry-change-requests.integration.test.ts",
+          "name": "never shows or decides another organization's requests"
+        }
+      ]
     }
   ]
 }

@@ -46,6 +46,14 @@ export async function createRegistrationGroup(args: {
   );
   if ('error' in matched) throw new RegistrationUnavailable(matched.error);
   const selectedTerms = matched.terms;
+  // Health data (blood group, emergency contact) is stored only with the participant's own consent.
+  const givesHealthData = [
+    payload.person.bloodGroup,
+    payload.person.emergencyContactName,
+    payload.person.emergencyContactPhone,
+  ].some((value) => typeof value === 'string' && value.trim() !== '');
+  if (givesHealthData && !selectedTerms.some((term) => term.key === 'health'))
+    throw new RegistrationUnavailable('health-consent-required');
   const [priorGroup] = await tx
     .select({ id: registrationGroups.id })
     .from(registrationGroups)

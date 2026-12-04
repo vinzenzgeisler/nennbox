@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Banner, Button, Dialog, Field, Wordmark } from '@nennbox/ui';
+import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
 import { DriverPortalReady } from './DriverPortalReady.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
+import { usePortalChangeActions } from './usePortalChangeActions.js';
 
 import {
   json,
@@ -25,6 +27,7 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
   const [working, setWorking] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
+  const [erasureEntryId, setErasureEntryId] = useState<string | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (!params.has('payment')) return;
@@ -100,21 +103,11 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
       setWorking(false);
     }
   };
-  const save = async (entryId: string, fields: Record<string, string>) => {
-    setWorking(true);
-    setNotice('');
-    try {
-      await json(`${portalUrl}/entries/${entryId}`, 'PATCH', { fields });
-      await refresh();
-      setNotice('Deine Angaben wurden gespeichert.');
-      return true;
-    } catch {
-      setNotice('Deine Angaben konnten nicht gespeichert werden.');
-      return false;
-    } finally {
-      setWorking(false);
-    }
-  };
+  const changeActions = usePortalChangeActions({
+    refresh,
+    setWorking,
+    setNotice,
+  });
   const withdraw = async () => {
     if (!withdrawId) return;
     setWorking(true);
@@ -126,7 +119,8 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
         await refresh();
       } catch {
         setView(null);
-        setPhase('error');
+        setErasureEntryId(withdrawId);
+        setPhase('invalid');
       }
       setNotice('Die Nennung wurde zurückgezogen.');
     } catch {
@@ -184,7 +178,8 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
             </Button>
           </Banner>
         )}
-        {phase === 'invalid' && (
+        {erasureEntryId && <WithdrawnHealthErasure entryId={erasureEntryId} />}
+        {phase === 'invalid' && !erasureEntryId && (
           <Banner tone="warning" title="Link nicht mehr gültig">
             Fordere bitte einen neuen Link an.
             <Button variant="text" onClick={() => setPhase('request')}>
@@ -226,7 +221,7 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
             view={view}
             working={working}
             upload={upload}
-            save={save}
+            changeActions={changeActions}
             pay={pay}
             checkoutOpen={checkoutOpen}
             cancelPayment={cancelPayment}

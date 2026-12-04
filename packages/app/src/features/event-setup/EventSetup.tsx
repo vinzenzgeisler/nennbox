@@ -16,14 +16,13 @@ import { EventSetupPreview } from './EventSetupPreview.js';
 import { loadRecipient } from './eventRecipientApi.js';
 import { setupError } from './eventSetupState.js';
 import { useEventSetup } from './useEventSetup.js';
-import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
 import { EventSetupForm } from './EventSetupForm.js';
 import { DriverPortalSettings } from './DriverPortalSettings.js';
 import { NumberAndWaitlistSettings } from './NumberAndWaitlistSettings.js';
 import { validateDraft } from './validateDraft.js';
 import { RecipientRemovalDialog } from './RecipientRemovalDialog.js';
 
-type SetupView = 'event' | 'fields' | 'portal' | 'numbers' | 'workflow';
+type SetupView = 'event' | 'portal' | 'numbers' | 'workflow';
 
 const sections: Array<{ id: string; label: string; view: SetupView }> = [
   { id: 'event-setup-event', label: 'Veranstaltung', view: 'event' },
@@ -39,7 +38,6 @@ const sections: Array<{ id: string; label: string; view: SetupView }> = [
     label: 'Anreise und Fahrerlager',
     view: 'event',
   },
-  { id: 'event-setup-form-fields', label: 'Formularfelder', view: 'fields' },
   { id: 'event-setup-driver-portal', label: 'Fahrer-Portal', view: 'portal' },
   {
     id: 'event-setup-numbers',
@@ -145,7 +143,10 @@ export function EventSetup({
           navigation={
             <AppSettingsNav
               navRef={navRef}
-              items={sections}
+              items={sections.filter(
+                (section) =>
+                  section.id !== 'event-setup-terms' || !setup.draft.id,
+              )}
               activeId={activeId}
               onSelect={(id) => {
                 const section = sections.find((item) => item.id === id)!;
@@ -182,8 +183,10 @@ export function EventSetup({
             <div className="nb-app-stack" hidden={view !== 'event'}>
               <div className="nb-event-setup-head">
                 <p>
-                  Veranstaltungsdaten, Klassen und Teilnahmebedingungen an einem
-                  Ort einrichten. Vor dem Öffnen prüfen wir die Pflichtangaben.
+                  Veranstaltungsdaten und Klassen einrichten. Formularfelder,
+                  Unterlagen und Teilnahmebedingungen findest du unter
+                  Einstellungen → Nennformular. Vor dem Öffnen prüfen wir die
+                  Pflichtangaben.
                 </p>
                 <AppButton
                   type="button"
@@ -251,22 +254,6 @@ export function EventSetup({
                   <AppEmptyState
                     title="Fahrer-Portal"
                     description="Speichere die Veranstaltung zuerst als Entwurf, dann legst du die korrigierbaren Felder fest."
-                  />
-                )}
-              </section>
-            )}
-            {view === 'fields' && (
-              <section id="event-setup-form-fields">
-                {setup.draft.id ? (
-                  <RegistrationFormSettings
-                    key={setup.draft.id}
-                    eventId={setup.draft.id}
-                    embedded
-                  />
-                ) : (
-                  <AppEmptyState
-                    title="Formularfelder"
-                    description="Speichere die Veranstaltung zuerst als Entwurf, dann legst du hier die Formularfelder fest."
                   />
                 )}
               </section>

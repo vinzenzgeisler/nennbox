@@ -8,6 +8,7 @@ import {
   createEntryAdminActionsRepository,
   createEntryConfirmationRepository,
   createEntryDetailRepository,
+  createEntryChangeRepository,
   createEntryDocumentsRepository,
   createEntryExportRepository,
   createEntryRepository,
@@ -279,6 +280,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
         }
       : {}),
     entryDetails: createEntryDetailRepository(db),
+    entryChanges: createEntryChangeRepository(db),
     entryAdminActions: createEntryAdminActionsRepository(db),
     paymentRecipients: createPaymentRecipientRepository(db),
     pricing: createEventClassPricingRepository(db),

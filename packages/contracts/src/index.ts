@@ -16,6 +16,18 @@ export {
   mergeRegistrationFormConfig,
   registrationFieldDefaultState,
 } from './registration-config.js';
+export {
+  fieldChangeRights,
+  fieldChangeRightSchema,
+  changeRightKeys,
+  healthFieldKeys,
+  defaultFieldChangeRight,
+  defaultChangeRights,
+} from './registration-change-rights.js';
+export type {
+  ChangeRightKey,
+  FieldChangeRight,
+} from './registration-change-rights.js';
 export type {
   RegistrationBranding,
   RegistrationCustomField,
@@ -45,6 +57,21 @@ export {
   EntryVehicleUpdateRequest,
   EntryMessagesResponse,
 } from './entry-detail.js';
+export {
+  changeValueSchemas,
+  parseChangeValue,
+  EntryChangeSubmitRequest,
+  EntryChangeDecisionRequest,
+  EntryChangeSchema,
+  EntryChangeStatusSchema,
+  entryChangeStatuses,
+} from './entry-change.js';
+export type {
+  ChangeValue,
+  EmergencyContactValue,
+  EntryChange,
+  EntryChangeStatus,
+} from './entry-change.js';
 export type {
   EntryStatusDimensionConfig,
   EntryWorkflowCategory,
