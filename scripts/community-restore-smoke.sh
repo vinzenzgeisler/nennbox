@@ -69,7 +69,7 @@ export DATABASE_URL="postgres://nennbox:nennbox-local@127.0.0.1:$COMMUNITY_POSTG
 export DEPLOYMENT_MODE=community COMMUNITY_ORGANIZATION_SLUG=community COMMUNITY_ORGANIZATION_NAME=NENNBOX
 export COMMUNITY_ORGANIZATION_TIMEZONE=Europe/Berlin COMMUNITY_ORGANIZATION_LOCALE=de
 export CANONICAL_BASE_URL="$COMMUNITY_APP_URL"
-export MAIL_PROVIDER=smtp SMTP_HOST=127.0.0.1 SMTP_PORT="$COMMUNITY_SMTP_PORT" SMTP_FROM=noreply@nennbox.local
+export MAIL_PROVIDER=smtp SMTP_HOST=127.0.0.1 SMTP_ALLOW_INSECURE=true SMTP_PORT="$COMMUNITY_SMTP_PORT" SMTP_FROM=noreply@nennbox.local
 export STORAGE_PROVIDER=local STORAGE_LOCAL_ROOT="$PWD/.community-local/uploads"
 COMMUNITY_DEMO_SEED=I_UNDERSTAND npm run community:demo-seed >"$logs/demo-seed.log" 2>&1 || { cat "$logs/demo-seed.log" >&2; exit 1; }
 [[ -n "$(find .community-local/uploads -type f -print -quit)" ]] || { echo 'Demo seed did not create local uploads.' >&2; exit 1; }

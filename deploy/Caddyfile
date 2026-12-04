@@ -4,6 +4,14 @@
 {
 	# Operators never need the admin API; keep it off.
 	admin off
+	# Slow clients (Slowloris) must not hold connections open indefinitely.
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 120s
+			idle 2m
+		}
+	}
 }
 
 # Plain-HTTP health endpoint for the container healthcheck; never published.
@@ -22,12 +30,17 @@ http://127.0.0.1:8081 {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 	}
 
 	# Everything the API answers; any other path belongs to the web app.
 	@api path /admin /admin/* /public /public/* /runtime /runtime/* /health /health/* /webhooks /webhooks/* /auth/config /auth/email-code/* /auth/identity /auth/logout /auth/setup /auth/setup/* /auth/session /auth/invitations/redeem
 	handle @api {
+		# The API allows up to 7 MB for uploads; larger bodies never reach it.
+		request_body {
+			max_size 8MB
+		}
 		reverse_proxy api:3000
 	}
 

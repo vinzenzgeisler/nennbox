@@ -2,10 +2,10 @@
 # NENNBOX Community: two small images from one build.
 #   nennbox      API, worker, migrations and the first-start helper (Node, non-root)
 #   nennbox-web  Caddy with the built web app (automatic HTTPS)
-ARG NODE_VERSION=24
-ARG CADDY_VERSION=2.10
+# Base images are pinned by digest (multi-arch index) so a rebuild cannot silently pick up
+# a different image; Dependabot proposes updates (.github/dependabot.yml).
 
-FROM node:${NODE_VERSION}-bookworm-slim AS build
+FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS build
 WORKDIR /app
 # Manifests first: the dependency layer is reused until a lockfile or manifest changes.
 COPY package.json package-lock.json ./
@@ -34,7 +34,7 @@ RUN mv packages/app/dist /web \
  && find packages -path '*/dist/*' \( -name '*.test.*' -o -name '*.map' -o -name '*.tsbuildinfo' \) -delete \
  && rm -rf packages/app/dist packages/*/tsconfig*.json packages/*/*.config.ts
 
-FROM node:${NODE_VERSION}-bookworm-slim AS app
+FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS app
 ENV NODE_ENV=production
 WORKDIR /app
 RUN mkdir -p /data/secrets /data/uploads && chown -R node:node /data
@@ -49,7 +49,7 @@ ENV HOST=0.0.0.0 PORT=3000 NENNBOX_DATA_DIR=/data
 ENTRYPOINT ["/app/deploy/entrypoint.sh"]
 CMD ["node", "packages/api/dist/server.js"]
 
-FROM caddy:${CADDY_VERSION}-alpine AS web
+FROM caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d AS web
 COPY --from=build /web /srv/www
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 

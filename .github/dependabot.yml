@@ -1,0 +1,12 @@
+# Keeps pinned Docker base images (Dockerfile, docker-compose.yml) and GitHub Actions
+# (commit-SHA pins) current. Updates arrive as pull requests; nothing merges itself.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -35,7 +35,7 @@ SETUP_TOKEN="$(node scripts/community-config.mjs --setup-token)"
 export CANONICAL_BASE_URL="$COMMUNITY_APP_URL"
 export TEAM_INVITATION_TOKEN_KEY
 TEAM_INVITATION_TOKEN_KEY="$(node scripts/community-config.mjs --invitation-key)"
-export MAIL_PROVIDER=smtp SMTP_HOST=127.0.0.1 SMTP_PORT="$COMMUNITY_SMTP_PORT"
+export MAIL_PROVIDER=smtp SMTP_HOST=127.0.0.1 SMTP_ALLOW_INSECURE=true SMTP_PORT="$COMMUNITY_SMTP_PORT"
 export SMTP_FROM='noreply@nennbox.local'
 export STORAGE_PROVIDER=local STORAGE_LOCAL_ROOT="$PWD/.community-local/uploads"
 mkdir -p "$STORAGE_LOCAL_ROOT"

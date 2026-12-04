@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { exerciseBackupRestore } from './docker-backup-restore.mjs';
 
 const docker = JSON.parse(process.env.NENNBOX_SMOKE_COMPOSE);
 const link = execFileSync(
@@ -42,7 +43,8 @@ const secretFingerprint = () =>
 `,
   );
 const originalSecrets = secretFingerprint();
-const backup = mkdtempSync(join(tmpdir(), 'nennbox-docker-backup-'));
+const backupRoot = mkdtempSync(join(tmpdir(), 'nennbox-docker-backup-'));
+const backup = join(backupRoot, 'backup');
 const browser = await chromium.launch();
 const context = await browser.newContext({
   baseURL: 'https://localhost:18443',
@@ -151,24 +153,14 @@ try {
     "require('node:fs').writeFileSync('/data/uploads/smoke.txt', 'persistent upload')",
   );
   compose('stop', 'caddy', 'api', 'worker');
-  const operationsEnv = {
-    ...process.env,
-    COMPOSE_FILE: 'docker-compose.yml:deploy/compose.smoke.yml',
-    COMPOSE_PROFILES: 'dev',
-    NENNBOX_RESTORE_CONFIRM: 'yes',
-  };
-  execFileSync('bash', ['deploy/backup.sh', backup], { env: operationsEnv });
-  execFileSync('bash', ['deploy/restore.sh', backup], {
-    env: operationsEnv,
-    timeout: 240000,
+  await exerciseBackupRestore({
+    docker,
+    compose,
+    context,
+    secretFingerprint,
+    originalSecrets,
+    backup,
   });
-  expect(secretFingerprint()).toBe(originalSecrets);
-  expect(compose('exec', '-T', 'api', 'cat', '/data/uploads/smoke.txt')).toBe(
-    'persistent upload',
-  );
-  const restored = await context.request.get('/admin/organization');
-  expect(restored.ok()).toBe(true);
-  expect(JSON.stringify(await restored.json())).toContain('Docker Testverein');
   console.log(
     'Docker first start, onboarding, backup/restore and secret persistence passed.',
   );
@@ -180,5 +172,5 @@ try {
   throw error;
 } finally {
   await browser.close();
-  rmSync(backup, { recursive: true, force: true });
+  rmSync(backupRoot, { recursive: true, force: true });
 }

@@ -40,7 +40,9 @@ const organization = await ensureCommunityOrganization(db, {
 });
 const identity = await createCommunityIdentity(config);
 // First start: the operator proves ownership with a setup token (ADR 0006 §4).
-// It lives in memory only and stops working once any membership exists.
+// With SETUP_TOKEN set (always so in the Docker distribution) it is the generated secret
+// from the data volume; otherwise a random value kept in memory. Either way it stops
+// working once any membership exists.
 let setupToken: string | undefined;
 if (
   config.STAFF_EMAIL_CODE_ENABLED === 'true' &&

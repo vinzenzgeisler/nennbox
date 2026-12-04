@@ -5,8 +5,8 @@
 **/*.tsbuildinfo
 coverage
 backups
-.env
-.env.*
+**/.env
+**/.env.*
 !.env.example
 .community-local
 .community-local-*

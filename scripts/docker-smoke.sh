@@ -16,6 +16,7 @@ CANONICAL_BASE_URL=https://localhost:18443
 SMTP_HOST=mailpit
 SMTP_PORT=1025
 SMTP_SECURE=false
+SMTP_ALLOW_INSECURE=true
 SMTP_FROM=nennbox@example.org
 NENNBOX_IMAGE=nennbox-smoke-app
 NENNBOX_WEB_IMAGE=nennbox-smoke-web
@@ -39,6 +40,8 @@ trap 'exit 143' TERM
 "${compose[@]}" up -d --wait --wait-timeout 180
 curl --fail --silent --insecure https://localhost:18443/health
 export NENNBOX_SMOKE_COMPOSE
+# The encrypted-backup round trip needs the age tool (CI installs it).
+if command -v age >/dev/null && command -v age-keygen >/dev/null; then export NENNBOX_SMOKE_AGE=1; fi
 NENNBOX_SMOKE_COMPOSE=$(node -e 'console.log(JSON.stringify(process.argv.slice(1)))' "${compose[@]}")
 node scripts/docker-first-start.mjs
 # A repeated deployment preserves generated secrets and existing administrator.

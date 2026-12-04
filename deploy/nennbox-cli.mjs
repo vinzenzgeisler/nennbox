@@ -10,6 +10,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -39,11 +40,15 @@ function initSecrets() {
     // A value from .env replaces the generated one; do not create a second source of truth.
     if (process.env[name]) continue;
     const file = join(secretsDir, name);
-    if (existsSync(file)) {
+    // An empty file is the leftover of an interrupted run; it is not a secret.
+    if (existsSync(file) && readFileSync(file, 'utf8').trim() !== '') {
       chmodSync(file, 0o600);
       continue;
     }
-    writeFileSync(file, generate(), { mode: 0o600, flag: 'wx' });
+    // Write elsewhere, then rename: the secret appears complete or not at all.
+    const temporary = `${file}.${process.pid}.tmp`;
+    writeFileSync(temporary, generate(), { mode: 0o600, flag: 'wx' });
+    renameSync(temporary, file);
     created.push(name);
   }
   console.log(
