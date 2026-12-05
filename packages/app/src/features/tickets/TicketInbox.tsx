@@ -1,0 +1,188 @@
+import { useEffect, useState } from 'react';
+import { Button, SelectField } from '@nennbox/ui';
+import {
+  loadTicket,
+  loadTickets,
+  ticketChanged,
+  type Ticket,
+  type TicketFilters,
+} from './ticketsApi.js';
+import { ticketTranslations } from './ticketTranslations.js';
+import { TicketConversation } from './TicketConversation.js';
+import { TicketCreate } from './TicketCreate.js';
+import './tickets.css';
+
+export function TicketInbox({
+  portal = false,
+  eventId,
+  groupId,
+  entryId,
+  locale = 'de',
+  writable = true,
+  entries,
+}: {
+  portal?: boolean;
+  eventId?: string;
+  groupId?: string;
+  entryId?: string;
+  locale?: 'de' | 'en';
+  writable?: boolean;
+  entries?: { id: string; label: string }[];
+}) {
+  const t = ticketTranslations[locale];
+  const [filters, setFilters] = useState<TicketFilters>({
+    ...(eventId ? { eventId } : {}),
+    ...(groupId ? { group: groupId } : {}),
+    ...(entryId ? { entry: entryId } : {}),
+  });
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const requestKey = JSON.stringify([portal, filters, selectedId, revision]);
+  const [result, setResult] = useState<{
+    key: string;
+    items?: Ticket[];
+    selected?: Ticket;
+    error?: boolean;
+  } | null>(null);
+  const current = result?.key === requestKey ? result : null;
+  const items = current?.items ?? null;
+  const selected = current?.selected ?? null;
+  const error = current?.error ?? false;
+  useEffect(() => {
+    const controller = new AbortController();
+    const read = selectedId
+      ? loadTicket(portal, selectedId, controller.signal).then((value) => {
+          if (!controller.signal.aborted) {
+            setResult({ key: requestKey, selected: value });
+            if (!portal) ticketChanged();
+          }
+        })
+      : loadTickets(portal, filters, controller.signal).then((value) => {
+          if (!controller.signal.aborted)
+            setResult({ key: requestKey, items: value });
+        });
+    void read.catch(() => {
+      if (!controller.signal.aborted)
+        setResult({ key: requestKey, error: true });
+    });
+    return () => controller.abort();
+  }, [portal, filters, selectedId, requestKey]);
+  const refresh = async () => {
+    setRevision((value) => value + 1);
+    if (!portal) ticketChanged();
+  };
+  return (
+    <section className="nb-tickets" aria-label={portal ? t.title : t.inbox}>
+      <h2>{portal ? t.title : t.inbox}</h2>
+      {portal && <p>{t.intro}</p>}
+      <div className="nb-ticket-actions">
+        {(selectedId || creating) && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setSelectedId(null);
+              setCreating(false);
+            }}
+          >
+            {t.back}
+          </Button>
+        )}
+        {!creating && !selectedId && writable && (
+          <Button onClick={() => setCreating(true)}>{t.new}</Button>
+        )}
+        {!creating && (
+          <Button variant="secondary" onClick={() => void refresh()}>
+            {t.refresh}
+          </Button>
+        )}
+      </div>
+      {!portal && !selectedId && !creating && (
+        <div className="nb-ticket-filters">
+          <SelectField
+            label={t.status}
+            value={filters.status ?? ''}
+            onChange={(event) =>
+              setFilters((current) => ({
+                ...current,
+                status: event.target.value,
+              }))
+            }
+          >
+            <option value="">{t.all}</option>
+            {(['open', 'waiting_participant', 'resolved'] as const).map(
+              (status) => (
+                <option key={status} value={status}>
+                  {t[status]}
+                </option>
+              ),
+            )}
+          </SelectField>
+        </div>
+      )}
+      {error && (
+        <div role="alert">
+          <p>{t.error}</p>
+          <Button variant="secondary" onClick={() => void refresh()}>
+            {t.retry}
+          </Button>
+        </div>
+      )}
+      {creating ? (
+        <TicketCreate
+          portal={portal}
+          t={t}
+          {...(eventId ? { eventId } : {})}
+          {...(groupId ? { groupId } : {})}
+          {...(entryId ? { entryId } : {})}
+          {...(entries ? { entries } : {})}
+          onCreated={async (id) => {
+            setCreating(false);
+            setSelectedId(id);
+            await refresh();
+          }}
+        />
+      ) : selectedId ? (
+        selected ? (
+          <TicketConversation
+            key={selected.id}
+            ticket={selected}
+            portal={portal}
+            locale={locale}
+            writable={writable}
+            t={t}
+            onSaved={refresh}
+          />
+        ) : (
+          !error && <p role="status">{t.loading}</p>
+        )
+      ) : items === null ? (
+        !error && <p role="status">{t.loading}</p>
+      ) : items.length === 0 ? (
+        <p>{t.empty}</p>
+      ) : (
+        <ul className="nb-ticket-list">
+          {items.map((ticket) => (
+            <li key={ticket.id}>
+              <Button variant="text" onClick={() => setSelectedId(ticket.id)}>
+                {ticket.subject}
+              </Button>
+              <span>
+                {(ticket.unreadCount ?? 0) > 0 && (
+                  <strong>{ticket.unreadCount} · </strong>
+                )}
+                {t[ticket.status]}
+                {!portal && <> · {ticket.participantEmail}</>}
+              </span>
+              <time dateTime={ticket.updatedAt}>
+                {new Date(ticket.updatedAt).toLocaleString(
+                  locale === 'de' ? 'de-DE' : 'en-GB',
+                )}
+              </time>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

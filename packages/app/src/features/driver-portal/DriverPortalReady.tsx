@@ -1,3 +1,4 @@
+import { PortalTickets } from '../tickets/PortalTickets.js';
 import { Banner, Button } from '@nennbox/ui';
 import type { View } from './driverPortalTypes.js';
 import { DriverPortalPayment } from './DriverPortalPayment.js';
@@ -97,6 +98,9 @@ export function DriverPortalReady({
               cancelPayment={cancelPayment}
             />
           )}
+          <section className="driver-portal-panel">
+            <PortalTickets entries={view.entries} />
+          </section>
           <section className="driver-portal-panel" id="portal-messages">
             <p className="driver-portal-eyebrow">{t.messages}</p>
             <h2>{t.organiser}</h2>

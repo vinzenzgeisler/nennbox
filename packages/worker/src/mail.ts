@@ -1,3 +1,4 @@
+import { sourceMailReplyAddress, ticketReplyAddress } from '@nennbox/core';
 import { renderMailLayout, type MailBranding } from './mail-layout.js';
 import { deriveTeamInvitationToken } from '@nennbox/adapter-postgres';
 import {
@@ -57,6 +58,7 @@ export const mailTemplateContracts = {
     'driverNote',
   ],
   'message-campaign': ['subject', 'body'],
+  'ticket-message': ['subject', 'body', 'ticketId'],
   'passenger-link': ['recipientName', 'driverName', 'eventName', 'linkUrl'],
   'driver-portal-link': ['recipientName', 'eventName', 'linkUrl'],
   'change-request-decided': [
@@ -163,6 +165,10 @@ const defaultCopy = {
       text: 'Hello {{recipientName}}, your entry status for {{eventName}} is now {{statusLabelEn}} ({{statusKey}}). {{driverNote}}',
       html: '<p>Hello {{recipientName}},</p><p>Your entry status for {{eventName}} is now {{statusLabelEn}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p>',
     },
+  },
+  'ticket-message': {
+    de: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
+    en: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
   },
   'message-campaign': {
     de: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
@@ -323,6 +329,7 @@ export function defaultMailTemplate(
 
 export interface MailOutboxRecord {
   id: string;
+  registrationGroupId?: string | null;
   organizationId: string;
   eventId: string | null;
   templateKey: MailTemplateKey;
@@ -460,6 +467,7 @@ export function createMailOutboxTask(deps: {
   mail: MailProvider;
   canonicalOrigin: CanonicalOrigin;
   invitationTokenKey?: string;
+  ticketReplies?: { key: string; domain: string };
   storage?: ObjectStorageProvider;
 }) {
   return async (payload: unknown, helpers: { job: { id: string } }) => {
@@ -612,7 +620,29 @@ export function createMailOutboxTask(deps: {
             return claimed ? { ...claimed, variables, attachments } : null;
           },
         },
-        mail: deps.mail,
+        mail:
+          (row.templateKey === 'ticket-message' || row.registrationGroupId) &&
+          deps.ticketReplies
+            ? {
+                ...deps.mail,
+                send: (message) =>
+                  deps.mail.send({
+                    ...message,
+                    replyTo:
+                      row.templateKey === 'ticket-message'
+                        ? ticketReplyAddress({
+                            ...deps.ticketReplies!,
+                            organizationId: ctx.organizationId,
+                            ticketId: row.variables.ticketId ?? '',
+                          })
+                        : sourceMailReplyAddress({
+                            ...deps.ticketReplies!,
+                            organizationId: ctx.organizationId,
+                            outboxId: row.id,
+                          }),
+                  }),
+              }
+            : deps.mail,
       },
     });
   };

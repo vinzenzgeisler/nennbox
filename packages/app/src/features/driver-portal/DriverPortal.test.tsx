@@ -38,7 +38,15 @@ const response = (body: unknown, status = 200) =>
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.stubGlobal('fetch', fetchMock);
+  // Ticket requests must not consume portal-session fixtures.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: RequestInfo | URL, init?: RequestInit) =>
+      String(url).startsWith('/public/driver-portal/tickets')
+        ? Promise.resolve(response({ tickets: [] }))
+        : fetchMock(url, init),
+    ),
+  );
   fetchMock.mockReset();
   history.replaceState(null, '', '/fahrer#token=original-link');
   container = document.createElement('div');
@@ -431,6 +439,11 @@ describe('reduced erasure access after reload', () => {
     expect(container.textContent).not.toContain('Test Fahrer');
     expect(container.textContent).not.toContain('Persönlichen Link anfordern');
     expect(container.querySelector('.driver-portal-nav')).toBeNull();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.some(([url]) => String(url).includes('/tickets')),
+    ).toBe(false);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       '/public/driver-portal',
       '/public/driver-portal/health-erasure',

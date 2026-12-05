@@ -6,6 +6,8 @@ export function pushEntryEvent(id: string) {
     url.searchParams.set('eventId', id);
     for (const key of [
       'search',
+      'entry',
+      'group',
       'classId',
       'acceptanceStatus',
       'verificationStatus',

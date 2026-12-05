@@ -13,7 +13,11 @@ import { readStorageConfiguration } from './community-storage.js';
 import { parseRegistrationUploadRetentionDays } from './registration-upload-cleanup.js';
 import { parseParticipantMemoryRetention } from './participant-memory-cleanup.js';
 
+import { readTicketMailConfig } from './ticket-mail-config.js';
+import { startTicketMailRuntime } from './ticket-mail-runtime.js';
+
 const env = process.env;
+const ticketMail = readTicketMailConfig(env);
 if (
   env.TEAM_INVITATION_TOKEN_KEY &&
   !/^[a-f0-9]{64}$/i.test(env.TEAM_INVITATION_TOKEN_KEY)
@@ -111,9 +115,26 @@ async function readEdition(): Promise<ProductWorkerEdition> {
   return { deploymentMode: 'community', organizationId: organization.id };
 }
 
+const edition = await readEdition();
+const ticketOrganizationId = ticketMail
+  ? edition.deploymentMode === 'community'
+    ? edition.organizationId
+    : ticketMail.organizationId
+  : undefined;
+if (
+  ticketMail &&
+  (!ticketOrganizationId ||
+    (edition.deploymentMode === 'community' &&
+      ticketMail.organizationId &&
+      ticketMail.organizationId !== ticketOrganizationId))
+)
+  throw new Error(
+    'TICKET_IMAP_ORGANIZATION_ID must match an active mailbox tenant',
+  );
+
 const { taskList } = createProductWorker({
   db,
-  edition: await readEdition(),
+  edition,
   ...(canonicalBaseUrl
     ? { canonicalOrigin: staticCanonicalOrigin(canonicalBaseUrl) }
     : {}),
@@ -136,6 +157,14 @@ const { taskList } = createProductWorker({
           provider: smtp,
           canonicalOrigin: staticCanonicalOrigin(canonicalBaseUrl),
           leaseMs,
+          ...(ticketMail
+            ? {
+                ticketReplies: {
+                  key: ticketMail.key,
+                  domain: ticketMail.domain,
+                },
+              }
+            : {}),
           ...(env.TEAM_INVITATION_TOKEN_KEY
             ? { invitationTokenKey: env.TEAM_INVITATION_TOKEN_KEY }
             : {}),
@@ -165,7 +194,12 @@ const runner = await run({
   taskList,
   crontab: crontab.join('\n'),
 });
+const ticketRuntime =
+  ticketMail && ticketOrganizationId
+    ? startTicketMailRuntime(db, ticketMail, ticketOrganizationId)
+    : undefined;
 const stop = async () => {
+  await ticketRuntime?.stop();
   await runner.stop();
   await pool.end();
 };
