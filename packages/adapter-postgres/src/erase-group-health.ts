@@ -87,6 +87,22 @@ export async function eraseGroupHealthData(
                 sql`, `,
               )})
               and field_key in ('bloodGroup', 'emergencyContact'))`);
+  // Record which pending requests the erasure withdraws, even when no
+  // stored value existed, so the withdrawal leaves an audit trace.
+  const pending = await tx
+    .select({
+      entryId: entryChangeRequests.entryId,
+      fieldKey: entryChangeRequests.fieldKey,
+    })
+    .from(entryChangeRequests)
+    .where(
+      and(
+        eq(entryChangeRequests.organizationId, organizationId),
+        inArray(entryChangeRequests.entryId, ids),
+        inArray(entryChangeRequests.fieldKey, [...healthChangeKeys]),
+        eq(entryChangeRequests.status, 'pending'),
+      ),
+    );
   await tx
     .update(entryChangeRequests)
     .set({
@@ -104,14 +120,24 @@ export async function eraseGroupHealthData(
         inArray(entryChangeRequests.fieldKey, [...healthChangeKeys]),
       ),
     );
-  if (Object.keys(had).length)
-    await tx.insert(entryDataAuditEvents).values(
-      ids.map((id) => ({
-        organizationId: organizationId,
-        entryId: id,
-        subject: 'driver',
-        changes: had,
-        actor,
-      })),
-    );
+  const events = ids
+    .map((id) => ({
+      organizationId: organizationId,
+      entryId: id,
+      subject: 'driver' as const,
+      changes: {
+        ...had,
+        ...Object.fromEntries(
+          pending
+            .filter((request) => request.entryId === id)
+            .map((request) => [
+              `changeRequest:${request.fieldKey}`,
+              { from: 'pending', to: 'withdrawn' },
+            ]),
+        ),
+      },
+      actor,
+    }))
+    .filter((event) => Object.keys(event.changes).length > 0);
+  if (events.length) await tx.insert(entryDataAuditEvents).values(events);
 }

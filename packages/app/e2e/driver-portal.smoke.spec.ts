@@ -14,20 +14,58 @@ const shots = process.env.PORTAL_SCREENSHOT_DIR;
 async function shoot(page: Page, name: string) {
   if (!shots) return;
   mkdirSync(shots, { recursive: true });
-  const original = page.viewportSize();
-  for (const [width, height] of [
-    [390, 844],
-    [1440, 900],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    await page.screenshot({
+  for (const width of [1440, 1024, 390]) {
+    const context = await page
+      .context()
+      .browser()!
+      .newContext({
+        storageState: await page.context().storageState(),
+        viewport: { width, height: 900 },
+        isMobile: width === 390,
+        hasTouch: width === 390,
+        locale: 'de-DE',
+      });
+    const screen = await context.newPage();
+    await screen.goto(page.url());
+    await screen.getByRole('heading', { level: 1 }).waitFor();
+    await expect(screen.getByText('Deine Nennung wird geladen …')).toBeHidden();
+    await screen.screenshot({
       path: `${shots}/${name}-${width}.png`,
-      fullPage: false,
+      fullPage: true,
       animations: 'disabled',
-      timeout: 30_000,
     });
+    expect(
+      await screen.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    for (const id of [
+      'portal-tasks',
+      'portal-starts',
+      'portal-data',
+      'portal-payment',
+      'portal-messages',
+    ]) {
+      const target = screen.locator(`#${id}`);
+      if (await target.count()) {
+        await target.scrollIntoViewIfNeeded();
+        await screen.screenshot({
+          path: `${shots}/${name}-${id}-${width}.png`,
+          animations: 'disabled',
+        });
+      }
+    }
+    const edit = screen.locator('.driver-portal-edit').first();
+    if (await edit.count()) {
+      await edit.locator('summary').click();
+      await edit.scrollIntoViewIfNeeded();
+      await screen.screenshot({
+        path: `${shots}/${name}-changes-${width}.png`,
+        animations: 'disabled',
+      });
+    }
+    await context.close();
   }
-  if (original) await page.setViewportSize(original);
 }
 async function mailTo(
   request: APIRequestContext,
@@ -198,6 +236,17 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   await guest.getByLabel('E-Mail-Adresse').fill(address);
   await guest.getByRole('button', { name: 'Link per E-Mail erhalten' }).click();
   await expect(guest.getByText('Bitte prüfe dein Postfach')).toBeVisible();
+  await expect(guest.getByText(address).first()).toBeVisible();
+  await expect(
+    guest.getByRole('button', { name: /Erneut schicken in/ }),
+  ).toBeDisabled();
+  if (shots) {
+    for (const width of [1440, 1024, 390]) {
+      await guest.setViewportSize({ width, height: 900 });
+      await guest.screenshot({ path: `${shots}/request-sent-${width}.png` });
+    }
+    await guest.setViewportSize({ width: 1280, height: 720 });
+  }
   const link = linkIn(
     await mailTo(request, address, '/my-entry#token='),
     '/my-entry#token=',
@@ -247,5 +296,41 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   });
   await expect(documents.getByText('Fahrzeugschein')).toBeVisible();
   await expect(documents.getByText('Hochgeladen')).toBeVisible();
+  await guest.getByRole('button', { name: 'EN', exact: true }).click();
+  await expect(
+    guest.getByRole('heading', { name: 'Your entries', exact: true }),
+  ).toBeVisible();
+  await guest.getByRole('button', { name: 'DE', exact: true }).click();
+  await guest
+    .getByRole('button', { name: 'Nennung zurückziehen', exact: true })
+    .click();
+  const withdrawDialog = guest.getByRole('dialog');
+  await expect(withdrawDialog).toContainText(
+    'Weitere Nennungen bleiben bestehen',
+  );
+  await withdrawDialog
+    .getByRole('button', { name: 'Ja, zurückziehen', exact: true })
+    .click();
+  await expect(
+    guest.getByRole('button', {
+      name: 'Gesundheitsdaten löschen',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await guest.reload();
+  await expect(
+    guest.getByRole('button', {
+      name: 'Gesundheitsdaten löschen',
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(guest.locator('.driver-portal-nav')).toHaveCount(0);
+  await shoot(guest, 'erasure-only-reloaded');
+  await guest
+    .getByRole('button', { name: 'Gesundheitsdaten löschen', exact: true })
+    .click();
+  await expect(guest.locator('p[role="status"]')).toContainText(
+    'Deine Gesundheitsdaten wurden gelöscht.',
+  );
   await guestContext.close();
 });

@@ -21,6 +21,15 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 - **Abschließen und Archivieren:** Veranstaltungen nach ihrem Ende abschließen, schreibgeschützt archivieren, im Archivfilter finden und als Vorlage verwenden. Sichere endgültige Löschung nur ohne Rechnungen und mit Namensbestätigung.
 - **Verbindliche Löschfristen:** Vorschau und Vereinsfrist von 3–36 Monaten (Standard zwölf), Gesundheitsdaten nach 14 Tagen, automatische Anonymisierung und wiederholbare Dateilöschung mit getrennten gesetzlichen Aufbewahrungen.
+- **Teilnehmerbereich:** Aufgabenorientierte Übersicht mit Starts, Unterlagen, Zahlung,
+  Daten und Veranstalternachrichten. Deutsche und englische Oberfläche, vorhandene
+  Feldrechte und Freigabeanträge sowie Gesundheitslöschung bleiben direkt erreichbar.
+  Nach dem letzten Rückzug funktioniert das reduzierte Löschangebot auch nach
+  Neuladen; die Löschung ist gegen zu viele Anfragen begrenzt. Die Link-Anforderung
+  bestätigt die Adresse, bietet erneutes Senden nach Wartezeit und Adresswechsel an;
+  Bankangaben der Zahlung lassen sich einzeln kopieren. Abmelden beendet die
+  Sitzung auch serverseitig; Anker innerhalb der Seite laden das Portal nicht mehr neu.
+  (Refs #250, #267)
 
 - **Selbstbetrieb mit Docker:** Fertige App-/Worker- und Web-Images, PostgreSQL und
   Caddy mit automatischem HTTPS, erzeugten Geheimnissen und persistenten Uploads.
@@ -114,6 +123,15 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Persönlicher Link und Teilnehmerzugang hinter HTTPS-Proxy:** Hinter einem
+  TLS-beendenden Proxy (Caddy im Docker-Stack, Vorschau-Umgebungen) lehnte die
+  Origin-Prüfung der öffentlichen Portal-Routen den https-Origin des Browsers ab,
+  weil die API nur die weitergereichte http-Anfrage sah; der persönliche Link
+  meldete „Link nicht verfügbar“. Eine gemeinsame, getestete Prüfung vergleicht
+  jetzt mit `CANONICAL_BASE_URL`; ohne sie zählen `X-Forwarded-Proto/-Host` nur von
+  Proxys aus `TRUSTED_PROXIES`. Die Sitzungs-Cookies tragen hinter dem Proxy nun
+  auch `Secure`. Betrifft Fahrerportal (Link anfordern, einlösen, abmelden,
+  Änderungen, Dokumente, Zahlung) und Teilnehmergedächtnis ([#279](https://github.com/vinzenzgeisler/nennbox/pull/279)).
 - **Navigation:** Die linke Seitenleiste bleibt auf Desktop und Tablet beim Scrollen
   fixiert und ist immer so hoch wie das Fenster, auch auf langen Seiten wie
   Einstellungen (#266).

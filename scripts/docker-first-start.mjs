@@ -142,6 +142,34 @@ try {
   expect(config.setup).not.toBe(true);
   const club = await (await context.request.get('/admin/organization')).json();
   expect(JSON.stringify(club)).toContain('Docker Testverein');
+  // Caddy ends TLS and forwards plain HTTP: the browser's https Origin must still
+  // count as same-origin for the cookie-bound public routes (personal link, portal).
+  const portalPost = (path, body) =>
+    page.evaluate(
+      async ([target, payload]) => {
+        const response = await fetch(target, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        return response.status;
+      },
+      [path, body],
+    );
+  expect(
+    await portalPost('/public/driver-portal/request', {
+      eventSlug: 'no-such-event',
+      email: 'driver@example.org',
+    }),
+  ).toBe(200);
+  expect(
+    (
+      await context.request.post('/public/driver-portal/request', {
+        headers: { origin: 'https://evil.example' },
+        data: { eventSlug: 'no-such-event', email: 'driver@example.org' },
+      })
+    ).status(),
+  ).toBe(403);
   // Back up a quiesced production stack, destroy/restore the DB, and prove
   // that the club, administrator session, uploaded bytes and secrets survive.
   compose(

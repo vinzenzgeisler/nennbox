@@ -194,6 +194,7 @@ test('form settings → participant requests a change → office accepts with ma
     guest.getByRole('heading', { name: 'Portal Rallye' }),
   ).toBeVisible();
   expect(guest.url()).not.toContain('token=');
+  await guest.locator('.driver-portal-edit summary').click();
   await guest.getByLabel('Modell', { exact: true }).fill('Delta');
   await guest.getByLabel('Telefon', { exact: true }).fill('+49 171 1234567');
   await guest
@@ -256,7 +257,7 @@ test('form settings → participant requests a change → office accepts with ma
   ).toBeVisible();
   if (process.env.PORTAL_SCREENSHOT_DIR) {
     mkdirSync(process.env.PORTAL_SCREENSHOT_DIR, { recursive: true });
-    for (const width of [390, 1440]) {
+    for (const width of [390, 1024, 1440]) {
       await guest.setViewportSize({ width, height: 900 });
       await guest.screenshot({
         path: `${process.env.PORTAL_SCREENSHOT_DIR}/changes-${width}.png`,

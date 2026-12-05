@@ -4,7 +4,7 @@ import { settleRefundAfterCancellation } from './refund-settlement.js';
 import { uploadEntryDocument, ENTRY_DOCUMENT_MAX_BYTES } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
 import { registerDriverPortalPaymentRoute } from './driver-portal-payment.js';
-import { onlinePaymentConfigured } from './invoice-checkout.js';
+import { registerDriverPortalViewRoute } from './driver-portal-view.js';
 import type {
   ApiRoutesContext,
   PublicRegistrationRouteDeps,
@@ -30,17 +30,14 @@ const cookieToken = (request: Request) => {
 };
 const noStore = (c: { header(name: string, value: string): void }) =>
   c.header('Cache-Control', 'private, no-store');
-const sameOrigin = (request: Request) => {
-  const origin = request.headers.get('origin');
-  return !origin || origin === new URL(request.url).origin;
-};
 
 /** Accountless access, always resolved against the verified request tenant. */
 export function registerDriverPortalRoutes(
   routes: ApiRoutesContext,
   registration: PublicRegistrationRouteDeps,
 ): void {
-  const { app, deps, resolvePublicContext } = routes;
+  const { app, deps, resolvePublicContext, originGuard } = routes;
+  const sameOrigin = originGuard.sameOrigin;
   const portal = deps.driverPortal;
   if (!portal) return;
   const budget = async (
@@ -71,7 +68,7 @@ export function registerDriverPortalRoutes(
   };
   app.post('/public/driver-portal/request', async (c) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw)) return c.json({ error: 'Unavailable' }, 403);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Unavailable' }, 403);
     const context = await resolvePublicContext(c.req.raw);
     if (!context) return c.json({ accepted: true });
     const blocked = await budget(
@@ -97,7 +94,7 @@ export function registerDriverPortalRoutes(
   });
   app.post('/public/driver-portal/redeem', async (c) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw))
+    if (!(await sameOrigin(c)))
       return c.json({ error: 'Link unavailable' }, 404);
     const context = await resolvePublicContext(c.req.raw);
     if (!context) return c.json({ error: 'Link unavailable' }, 404);
@@ -117,44 +114,22 @@ export function registerDriverPortalRoutes(
     if (!token) return c.json({ error: 'Link unavailable' }, 404);
     c.header(
       'Set-Cookie',
-      `${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=3600${new URL(c.req.url).protocol === 'https:' ? '; Secure' : ''}`,
+      `${cookieName}=${token}; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=3600${(await originGuard.isSecure(c)) ? '; Secure' : ''}`,
     );
     return c.json({ authenticated: true });
   });
-  app.get('/public/driver-portal', async (c) => {
-    noStore(c);
-    const current = await access(c.req.raw);
-    const view = current
-      ? await portal.view(current.context, current.token)
-      : null;
-    if (!view) return c.json({ error: 'Link unavailable' }, 404);
-    // Online payment follows the event's own setting: switched off, no button.
-    const checkout =
-      current &&
-      view.payment &&
-      onlinePaymentConfigured(deps) &&
-      deps.checkoutRepository
-        ? await deps.checkoutRepository.get(
-            current.context,
-            view.payment.invoiceId,
-          )
-        : null;
-    return c.json({
-      ...view,
-      payment: view.payment && {
-        ...view.payment,
-        onlinePayable:
-          Boolean(checkout?.onlineEnabled) &&
-          view.payment.status !== 'paid' &&
-          view.payment.status !== 'cancelled' &&
-          view.payment.totalCents > view.payment.paidCents,
-        checkoutPending: Boolean(checkout?.pendingSession),
-      },
-    });
-  });
-  registerDriverPortalPaymentRoute(routes, portal, access, sameOrigin);
+  registerDriverPortalViewRoute(routes, portal, cookieToken, (c, org) =>
+    budget(c, org, 'driver-portal-view', 60),
+  );
+  registerDriverPortalPaymentRoute(routes, portal, access);
   app.post('/public/driver-portal/logout', async (c) => {
     noStore(c);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Unavailable' }, 403);
+    // Drop the server-side session, not just the cookie, so a copied cookie
+    // value stops working immediately.
+    const context = await resolvePublicContext(c.req.raw);
+    const token = cookieToken(c.req.raw);
+    if (context && token) await portal.logout(context, token);
     c.header(
       'Set-Cookie',
       `${cookieName}=; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=0`,
@@ -163,7 +138,7 @@ export function registerDriverPortalRoutes(
   });
   app.patch('/public/driver-portal/entries/:entryId', async (c) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Not found' }, 404);
     const current = await access(c.req.raw);
     const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
     const parsed = EntryChangeSubmitRequest.safeParse(
@@ -193,7 +168,7 @@ export function registerDriverPortalRoutes(
     '/public/driver-portal/entries/:entryId/changes/:changeId/withdraw',
     async (c) => {
       noStore(c);
-      if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+      if (!(await sameOrigin(c))) return c.json({ error: 'Not found' }, 404);
       const current = await access(c.req.raw);
       const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
       const changeId = z.string().uuid().safeParse(c.req.param('changeId'));
@@ -214,12 +189,19 @@ export function registerDriverPortalRoutes(
     '/public/driver-portal/entries/:entryId/health-data',
     async (c) => {
       noStore(c);
-      if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+      if (!(await sameOrigin(c))) return c.json({ error: 'Not found' }, 404);
       const context = await resolvePublicContext(c.req.raw);
       const token = cookieToken(c.req.raw);
       const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
       if (!context || !token || !entryId.success)
         return c.json({ error: 'Not found' }, 404);
+      const blocked = await budget(
+        c,
+        context.organizationId,
+        'driver-portal-health-delete',
+        12,
+      );
+      if (blocked) return c.json({ error: 'Unavailable' }, blocked);
       return (await portal.deleteHealthData(context, token, entryId.data))
         ? c.json({ deleted: true })
         : c.json({ error: 'Not found' }, 404);
@@ -227,7 +209,7 @@ export function registerDriverPortalRoutes(
   );
   app.post('/public/driver-portal/entries/:entryId/withdraw', async (c) => {
     noStore(c);
-    if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Not found' }, 404);
     const current = await access(c.req.raw);
     const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
     if (!current || !entryId.success)
@@ -251,7 +233,7 @@ export function registerDriverPortalRoutes(
   if (deps.objectStorage)
     app.post('/public/driver-portal/entries/:entryId/documents', async (c) => {
       noStore(c);
-      if (!sameOrigin(c.req.raw)) return c.json({ error: 'Not found' }, 404);
+      if (!(await sameOrigin(c))) return c.json({ error: 'Not found' }, 404);
       const current = await access(c.req.raw);
       const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
       if (!current || !entryId.success)

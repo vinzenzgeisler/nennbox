@@ -97,7 +97,7 @@ fängt Mails ab und verschickt nichts.
 | `SMTP_USER`, `SMTP_PASSWORD` | Zugangsdaten, nur zusammen. |
 | `SMTP_FROM` | Absenderadresse der Installation. Bei Brevo und ähnlichen Diensten muss die Domain beim Anbieter verifiziert sein. |
 | `SMTP_REPLY_TO` | Wird geprüft, hat aber keinen Einfluss auf den Versand. Antwortadresse und Absender je Verein stehen in den Organisationseinstellungen (`mail_from`, `mail_reply_to`). |
-| `CANONICAL_BASE_URL` | Öffentliche Adresse der App ohne Pfad, Query und Zugangsdaten. Grundlage aller Links in Mails. Ohne sie wird keine Mail versendet. |
+| `CANONICAL_BASE_URL` | Öffentliche Adresse der App ohne Pfad, Query und Zugangsdaten. Grundlage aller Links in Mails und der Origin-Prüfung der öffentlichen Seiten (persönlicher Link, Teilnehmerbereich). **Hinter einem TLS-beendenden Reverse-Proxy erforderlich** (`https://<Domain>`); der Docker-Stack setzt sie selbst. Ohne sie wird keine Mail versendet. |
 | `MAIL_OUTBOX_LEASE_MS` | Nur Worker. Sperrzeit pro Mail im Postausgang, Standard 300000, muss über 90000 liegen. |
 
 Zustellung ist „mindestens einmal“: Stürzt der Worker ab, nachdem der Server die Mail
@@ -137,7 +137,7 @@ Policy): [Stripe-Anleitung](stripe-payments.md). Architektur:
 | `PUBLIC_REGISTRATION_ORG_LIMIT` | Anfragen pro Fenster, Client und Organisation. Standard 60. |
 | `PUBLIC_REGISTRATION_EVENT_LIMIT` | Anfragen pro Fenster, Client, Organisation und Veranstaltung. Standard 8. |
 | `PUBLIC_REGISTRATION_WINDOW_SECONDS` | Länge des Fensters, Standard 60. |
-| `TRUSTED_PROXIES` | Kommagetrennte IPs/CIDRs von Reverse-Proxys, deren `X-Forwarded-For` vertraut wird. Nur setzen, wenn die API ausschließlich über diese Proxys erreichbar ist. Leer: direkte Adresse. |
+| `TRUSTED_PROXIES` | Kommagetrennte IPs/CIDRs von Reverse-Proxys, deren `X-Forwarded-For` vertraut wird. Nur setzen, wenn die API ausschließlich über diese Proxys erreichbar ist. Leer: direkte Adresse. Nur von diesen Proxys werden zusätzlich `X-Forwarded-Proto` und `X-Forwarded-Host` ausgewertet (relevant für die Origin-Prüfung, wenn keine `CANONICAL_BASE_URL` gesetzt ist); von allen anderen Absendern werden sie ignoriert. |
 
 Überschreibungen je Organisation und Veranstaltung:
 [öffentliche Nennung](../architecture/public-registration.md#rate-limit-overrides).

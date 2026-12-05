@@ -7,6 +7,7 @@ import {
 import type { ApiDeps } from '../types.js';
 import type { PublicRegistrationService } from '../services.js';
 import type { MemberGuardResult } from './guard.js';
+import type { OriginGuard } from '../origin-guard.js';
 
 export interface ApiRoutesContext {
   app: Hono;
@@ -17,6 +18,8 @@ export interface ApiRoutesContext {
     request: Request,
     permission?: string,
   ): Promise<MemberGuardResult>;
+  /** Shared same-origin guard for public cookie routes; see origin-guard.ts. */
+  originGuard: OriginGuard;
   mode: DeploymentMode;
   communityOrganizationId: string | undefined;
 }

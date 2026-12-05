@@ -1,5 +1,6 @@
+import { usePortalLocale } from './PortalLocale.js';
 import { json, portalUrl } from './useDriverPortalAccess.js';
-import type { PortalChangeActions } from './driverPortalTypes.js';
+import type { NoticeTone, PortalChangeActions } from './driverPortalTypes.js';
 
 export function usePortalChangeActions({
   refresh,
@@ -8,8 +9,9 @@ export function usePortalChangeActions({
 }: {
   refresh: () => Promise<void>;
   setWorking: (value: boolean) => void;
-  setNotice: (value: string) => void;
+  setNotice: (value: string, tone?: NoticeTone) => void;
 }): PortalChangeActions {
+  const { t } = usePortalLocale();
   const changeAction = async (
     entryId: string,
     path: string,
@@ -24,9 +26,7 @@ export function usePortalChangeActions({
       setNotice(message);
       return true;
     } catch {
-      setNotice(
-        'Die Aktion konnte nicht abgeschlossen werden. Bitte lade den aktuellen Stand erneut.',
-      );
+      setNotice(t.actionError, 'error');
       return false;
     } finally {
       setWorking(false);
@@ -42,15 +42,11 @@ export function usePortalChangeActions({
         });
         await refresh();
         setNotice(
-          result.requested?.length
-            ? 'Deine Änderungen wurden eingereicht. Frei änderbare Angaben sind gespeichert; Freigaben prüft das Nennbüro. Bis dahin gilt der bisherige Wert.'
-            : 'Deine Angaben wurden gespeichert.',
+          result.requested?.length ? t.changesRequested : t.detailsSaved,
         );
         return true;
       } catch {
-        setNotice(
-          'Deine Angaben konnten nicht gespeichert werden. Bitte prüfe die Eingaben und die Änderungsrechte.',
-        );
+        setNotice(t.saveError, 'error');
         return false;
       } finally {
         setWorking(false);
@@ -61,15 +57,10 @@ export function usePortalChangeActions({
         entryId,
         `changes/${changeId}/withdraw`,
         'POST',
-        'Der Änderungsantrag wurde zurückgenommen.',
+        t.requestWithdrawn,
       );
     },
     deleteHealth: (entryId) =>
-      changeAction(
-        entryId,
-        'health-data',
-        'DELETE',
-        'Deine Gesundheitsdaten wurden gelöscht.',
-      ),
+      changeAction(entryId, 'health-data', 'DELETE', t.healthDeleted),
   };
 }
