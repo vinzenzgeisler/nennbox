@@ -25,6 +25,50 @@ export function assertParticipantMemoryRetention(
     throw new Error('Invalid participant memory retention bounds');
   return value;
 }
+/**
+ * Deployment configuration may be too small or too large for the statutory
+ * bounds (365–1095 days). Instead of refusing to start, every value is clamped
+ * into the bounds and each correction is reported (callers log the warnings).
+ * Non-integers remain configuration errors.
+ */
+export function clampParticipantMemoryRetention(
+  raw: ParticipantMemoryRetention,
+  names: Record<keyof ParticipantMemoryRetention, string> = {
+    defaultDays: 'defaultDays',
+    minimumDays: 'minimumDays',
+    maximumDays: 'maximumDays',
+  },
+): { bounds: ParticipantMemoryRetention; warnings: string[] } {
+  const floor = defaultParticipantMemoryRetention.minimumDays;
+  const ceiling = defaultParticipantMemoryRetention.maximumDays;
+  const warnings: string[] = [];
+  const fit = (
+    key: keyof ParticipantMemoryRetention,
+    low: number,
+    high: number,
+  ) => {
+    const value = raw[key];
+    if (!Number.isSafeInteger(value) || value < 1)
+      throw new Error(`${names[key]} must be a positive integer`);
+    const fitted = Math.min(Math.max(value, low), high);
+    if (fitted !== value)
+      warnings.push(
+        `${names[key]}=${value} is outside ${low}–${high} days and was set to ${fitted}`,
+      );
+    return fitted;
+  };
+  const minimumDays = fit('minimumDays', floor, ceiling);
+  const maximumDays = fit('maximumDays', minimumDays, ceiling);
+  const defaultDays = fit('defaultDays', minimumDays, maximumDays);
+  return {
+    bounds: assertParticipantMemoryRetention({
+      defaultDays,
+      minimumDays,
+      maximumDays,
+    }),
+    warnings,
+  };
+}
 /** Retention actually applied: the organization's choice, otherwise the default, always inside the bounds. */
 export function effectiveParticipantMemoryRetentionDays(
   chosen: number | null | undefined,
@@ -44,6 +88,19 @@ export const participantMemoryConsentTerms = {
     en: 'I consent to this club storing my own non-health driver details, the vehicles I named, valid documents from my entries so that I can reuse them in later entries independently of individual event retention. Health data and third-party data are not stored. Data is deleted after 12 to 36 months of inactivity (default: 24 months). No data of other people is stored. I can withdraw this consent and have the data deleted at any time; existing entries are not affected.',
   },
 } as const;
+
+/**
+ * Wordings whose consents are still honored. The current wording only narrows
+ * the stored scope (no health data, no third-party data), so an open consent
+ * given under the preceding wording keeps covering the remaining processing.
+ * New consents are always recorded under the current version.
+ */
+export const participantMemoryHonoredWordingVersions: readonly string[] = [
+  participantMemoryConsentTerms.version,
+  '2026-11-27.2',
+];
+export const isHonoredParticipantMemoryWording = (version: string) =>
+  participantMemoryHonoredWordingVersions.includes(version);
 
 export type ParticipantMemoryBounds = ParticipantMemoryRetention;
 

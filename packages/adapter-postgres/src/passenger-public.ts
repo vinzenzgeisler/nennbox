@@ -1,3 +1,4 @@
+import { lockEventShared } from './event-write-guard.js';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import {
   normalizeEmail,
@@ -145,6 +146,10 @@ export function createPassengerPublicRepository(
     complete: async (ctx, token, language, details, consents) =>
       db.transaction(async (tx) => {
         const now = new Date();
+        // Lock order: event (share) first, then link/passenger rows.
+        const [peek] = await openLink(tx, ctx, token).limit(1);
+        if (!peek || peek.eventStatus === 'archived') return 'unavailable';
+        await lockEventShared(tx, ctx.organizationId, peek.passenger.eventId);
         const [row] = await openLink(tx, ctx, token)
           .for('update', { of: [entryPassengerLinks, entryPassengers] })
           .limit(1);

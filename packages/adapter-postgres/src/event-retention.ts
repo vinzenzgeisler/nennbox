@@ -1,3 +1,4 @@
+import { enableArchiveSystemOp } from './archive-system-op.js';
 import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { sql } from 'drizzle-orm';
 import {
@@ -74,9 +75,7 @@ export function createEventRetentionRepository(
     /** Transactional tenant/event claim; crash rolls back the complete phase. */
     async erase(ctx: Scope, eventId: string) {
       return db.transaction(async (tx) => {
-        await tx.execute(
-          sql`select set_config('app.event_maintenance', 'on', true)`,
-        );
+        await enableArchiveSystemOp(tx);
         const claim =
           await tx.execute(sql`select id from event where organization_id = ${ctx.organizationId}
           and id = ${eventId}

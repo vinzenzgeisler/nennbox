@@ -1,3 +1,4 @@
+import { enableArchiveSystemOp } from './archive-system-op.js';
 import { sql } from 'drizzle-orm';
 import type { TransactionDatabase, Database } from './database.js';
 
@@ -24,7 +25,7 @@ export async function retainAccountingIdentity(
 /** Legal identity/correspondence expiry is independent of participant-phase discovery. */
 export async function expireLegalPersonalData(db: Database, org: string) {
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.event_maintenance','on',true)`);
+    await enableArchiveSystemOp(tx);
     // Use invoice year, not snapshot existence or the worker's participant phase.
     // January 1 of year + 11 ends ten full following calendar years (UTC).
     const expired = sql`select id from invoice where organization_id = ${org}

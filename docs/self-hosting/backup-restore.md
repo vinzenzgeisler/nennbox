@@ -192,3 +192,11 @@ Prüfe anschließend Mailzustellung und gegebenenfalls Zahlungsintegration.
 Bestehende Administratoren bleiben erhalten; ein neues Setup ist nicht nötig.
 Erst danach den Betrieb freigeben. Bei Fehlern:
 [Fehlerbehebung](troubleshooting.md).
+
+## Update mit Migration 0072/0073
+
+Vor dem Update ein Backup anlegen: Migration 0072 löscht unwiderruflich
+Gesundheitsdaten und Beifahrer aus den Teilnehmer-Memory-Kopien sowie die
+Memory-Daten von Einwilligungen, die keiner eindeutigen Person zugeordnet werden
+können (diese müssen neu einwilligen). Es gibt keine Down-Migration; die
+Wiederherstellung erfolgt aus dem Backup.

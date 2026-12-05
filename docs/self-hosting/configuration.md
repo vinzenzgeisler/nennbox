@@ -149,9 +149,9 @@ Wie lange wiederkehrende Teilnehmende gespeichert bleiben, siehe
 
 | Variable | Bedeutung |
 | --- | --- |
-| `PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS` | Standard-Inaktivitätsfrist 730 Tage (24 Monate); nur 365–1095 Tage. |
-| `PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS` | Untergrenze für Einstellungen, 365 Tage (12 Monate); nicht unterschreitbar. |
-| `PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS` | Obergrenze für Einstellungen, 1095 Tage (36 Monate); nicht überschreitbar. |
+| `PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS` | Standard-Inaktivitätsfrist 730 Tage (24 Monate); nur 365–1095 Tage; Werte außerhalb werden beim Start auf die Grenze gesetzt und im Log gemeldet (kein Startabbruch). |
+| `PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS` | Untergrenze für Einstellungen, 365 Tage (12 Monate); kleinere Werte werden auf 365 gesetzt (Warnung im Log). |
+| `PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS` | Obergrenze für Einstellungen, 1095 Tage (36 Monate); größere Werte werden auf 1095 gesetzt (Warnung im Log). |
 
 ## Nur für Tests und Entwicklung
 

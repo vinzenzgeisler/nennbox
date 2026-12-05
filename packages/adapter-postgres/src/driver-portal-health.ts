@@ -1,3 +1,4 @@
+import { lockEventShared } from './event-write-guard.js';
 import { and, eq, isNull } from 'drizzle-orm';
 import { entries } from './schema/entries.js';
 import type { RequestContext } from '@nennbox/core';
@@ -42,9 +43,17 @@ export function createDriverPortalHealth(
     ) {
       const entry = await ownsEntry(ctx, token, entryId);
       if (!entry) return false;
-      await db.transaction((tx) =>
-        eraseGroupHealthData(tx, ctx.organizationId, entry.groupId, actor),
-      );
+      await db.transaction(async (tx) => {
+        // Lock order: event (share) first. Erasure itself is a system operation
+        // and stays possible on archived events.
+        await lockEventShared(tx, ctx.organizationId, entry.eventId);
+        await eraseGroupHealthData(
+          tx,
+          ctx.organizationId,
+          entry.groupId,
+          actor,
+        );
+      });
       return true;
     },
   };

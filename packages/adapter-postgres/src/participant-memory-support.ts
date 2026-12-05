@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import {
   defaultParticipantMemoryRetention,
   effectiveParticipantMemoryRetentionDays,
-  participantMemoryConsentTerms,
+  isHonoredParticipantMemoryWording,
   type ParticipantMemoryRetention,
 } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
@@ -147,7 +147,7 @@ export async function activeConsent(
   );
   return row &&
     row.lastUsedAt > cutoff &&
-    row.wordingVersion === participantMemoryConsentTerms.version
+    isHonoredParticipantMemoryWording(row.wordingVersion)
     ? row
     : null;
 }

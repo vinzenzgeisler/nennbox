@@ -256,7 +256,8 @@ describe.skipIf(!url)('PostgreSQL payment checkout repository', () => {
       const rows = await db
         .select()
         .from(invoicePayments)
-        .where(eq(invoicePayments.invoiceId, invoice!.id));
+        .where(eq(invoicePayments.invoiceId, invoice!.id))
+        .orderBy(invoicePayments.occurredAt, invoicePayments.id);
       const audit = await db
         .select()
         .from(invoicePaymentAuditEvents)

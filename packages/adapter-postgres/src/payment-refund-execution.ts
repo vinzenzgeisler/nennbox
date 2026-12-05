@@ -1,4 +1,3 @@
-import { lockWritableInvoiceEvent } from './event-write-guard.js';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -70,17 +69,10 @@ export async function withRefundExecution<T>(
         ),
       )
       .limit(1);
-    if (
-      !target ||
-      !(await lockWritableInvoiceEvent(
-        claim,
-        ctx.organizationId,
-        target.invoiceId,
-      ))
-    )
-      return null;
-    // The event SHARE lock is held across provider I/O so archival cannot overtake it.
-    // Do not hold the invoice lock across network I/O: other operations may
+    if (!target) return null;
+    // Refunds are accounting and stay executable and bookable after archival, so
+    // no event lock is taken at all: nothing event-level is held across provider I/O.
+    // Do not hold the invoice lock across network I/O either: other operations may
     // legitimately reserve the remainder while this refund is executing.
     const token = randomUUID();
     const executable = await db.transaction(async (tx) => {

@@ -108,11 +108,20 @@ describe('participant memory retention configuration', () => {
         PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS: '800',
       }),
     ).toMatchObject({ defaultDays: 500, maximumDays: 800 });
-    expect(() =>
-      parseParticipantMemoryRetention({
-        PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: '10',
-      }),
-    ).toThrow();
+    // Out-of-range values never prevent the start: they are clamped and reported.
+    const warnings: string[] = [];
+    expect(
+      parseParticipantMemoryRetention(
+        {
+          PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: '10',
+          PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS: '30',
+          PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS: '9999',
+        },
+        (message) => warnings.push(message),
+      ),
+    ).toEqual({ defaultDays: 365, minimumDays: 365, maximumDays: 1095 });
+    expect(warnings).toHaveLength(3);
+    expect(warnings.join(' ')).toContain('MINIMUM_DAYS=30');
     expect(() =>
       parseParticipantMemoryRetention({
         PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS: 'abc',

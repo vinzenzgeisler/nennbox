@@ -128,6 +128,13 @@ describe.skipIf(!url)('archive identity mutation serialization', () => {
     'retention_accounting_identity',
     'workbasket_cache',
     'workbasket_invalidation',
+    // Accounting continues on archived events (late provider payments, refunds).
+    'invoice_payment',
+    'invoice_payment_audit_event',
+    'payment_checkout_session',
+    'payment_provider_event',
+    'payment_refund_intent',
+    'payment_refund_reservation',
   ]);
 
   it('guards every event-owned table except the documented bookkeeping set', async () => {
@@ -146,7 +153,7 @@ describe.skipIf(!url)('archive identity mutation serialization', () => {
           AND NOT EXISTS (
             SELECT 1 FROM pg_trigger g
             WHERE g.tgrelid = (quote_ident(c.table_schema) || '.' || quote_ident(c.table_name))::regclass
-              AND g.tgname = 'archive_read_only')
+              AND g.tgname LIKE 'archive_read_only%')
         ORDER BY 1`);
       const unguarded = rows
         .map((r) => r.table_name)
@@ -154,7 +161,7 @@ describe.skipIf(!url)('archive identity mutation serialization', () => {
       expect(unguarded).toEqual([]);
       const { rows: stale } = await db.execute<{ table_name: string }>(sql`
         SELECT tgrelid::regclass::text AS table_name FROM pg_trigger
-        WHERE tgname = 'archive_read_only' AND NOT tgisinternal
+        WHERE tgname LIKE 'archive_read_only%' AND NOT tgisinternal
           AND tgrelid::regclass::text IN (${sql.join(
             [...writableAfterArchive].map((t) => sql`${t}`),
             sql`, `,
@@ -162,7 +169,7 @@ describe.skipIf(!url)('archive identity mutation serialization', () => {
       expect(stale).toEqual([]);
       const { rows: identity } = await db.execute<{ table_name: string }>(sql`
         SELECT tgrelid::regclass::text AS table_name FROM pg_trigger
-        WHERE tgname = 'archive_read_only' AND tgrelid::regclass::text IN ('person','vehicle')
+        WHERE tgname LIKE 'archive_read_only%' AND tgrelid::regclass::text IN ('person','vehicle')
         ORDER BY 1`);
       expect(identity.map((r) => r.table_name)).toEqual(['person', 'vehicle']);
     } finally {

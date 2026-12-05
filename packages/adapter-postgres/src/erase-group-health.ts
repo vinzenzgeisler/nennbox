@@ -1,3 +1,4 @@
+import { enableArchiveSystemOp } from './archive-system-op.js';
 import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { healthChangeKeys } from '@nennbox/core';
@@ -33,7 +34,7 @@ export async function eraseGroupHealthData(
     sql`select id from registration_group where organization_id = ${organizationId} and id = ${groupId} for update`,
   );
   await reconcileMemory?.();
-  await tx.execute(sql`select set_config('app.event_maintenance', 'on', true)`);
+  await enableArchiveSystemOp(tx);
   const mates = await tx
     .select({ id: entries.id })
     .from(entries)

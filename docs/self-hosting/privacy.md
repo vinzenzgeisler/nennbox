@@ -20,6 +20,13 @@ Fristen prüfen und dokumentieren.
   bleiben Blutgruppe und andere Gesundheitsdaten nie über die Gesundheitsfrist.
   Einwilligung der Kontaktperson ersetzt keine Einwilligung von Beifahrern oder
   Notfallkontakten.
+  Bestehende Einwilligungen (Wortlaut 2026-11-27.2) bleiben gültig, wenn sie in der
+  Migration eindeutig genau einer Person der Organisation zugeordnet werden
+  konnten; Blutgruppe, Notfallkontakt und Beifahrer wurden dabei unwiderruflich
+  gelöscht. Einwilligungen ohne eindeutige Person (Adresse von mehreren Personen
+  genutzt, Person gelöscht) wurden mit ihren Memory-Daten gelöscht und müssen neu
+  erteilt werden. Konfigurierte Fristen unter 365 oder über 1095 Tagen werden beim
+  Start auf diese Grenzen gesetzt und im Log gemeldet.
 - Rechnungen und Zahlungsbelege werden zehn volle Kalenderjahre nach Ende des
   Ausstellungsjahrs aufbewahrt (Ausstellung 2026: Löschung der Identitäts- und
   Providerbezüge am 1. Januar 2037). Der erforderliche Zahlernachweis ist der
@@ -31,6 +38,9 @@ Fristen prüfen und dokumentieren.
   Ausstellungszustand lässt sich nicht nachträglich beweisen und muss nötigenfalls
   anhand externer Belege geprüft werden. Provider-IDs, Zahlungsreferenzen und
   Abgleichschlüssel haben dieselbe Höchstfrist; anonyme Beträge dürfen bleiben.
+- Archivierte Veranstaltungen sind für Betriebsdaten schreibgeschützt; die
+  Buchhaltung bleibt aktiv, damit nachträgliche Zahlungen und Erstattungen
+  gebucht werden können. Für Aufbewahrung und Löschung ändert das nichts.
 - Geschäftliche Finanzkorrespondenz wird sechs volle Kalenderjahre nach Ende
   des Versandjahrs aufbewahrt (Versand 2026: Ablauf am 1. Januar 2033).
   Zulässig sind nur Betrag, Währung, Daten, Rechnungs-/Referenznummer,

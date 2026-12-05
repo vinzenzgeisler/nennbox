@@ -13,6 +13,8 @@ import {
 } from './schema/provider-payments.js';
 import { queuePaymentReceivedMail } from './payment-mail.js';
 import { countActiveEntries } from './entry-group-activity.js';
+import { events } from './schema/organization.js';
+import { eventLifecycleAudit } from './schema/event-lifecycle-audit.js';
 
 const sumLedger = (
   tx: TransactionDatabase,
@@ -171,5 +173,31 @@ export async function applyProviderEventInTransaction(
           : eq(checkoutSessions.status, 'checkout_pending'),
       ),
     );
+  // Archived events are read-only for operational data but accounting continues:
+  // money that arrives later is booked and leaves a trace for the office.
+  if (event.type === 'succeeded') {
+    const [owner] = await tx
+      .select({ status: events.status })
+      .from(events)
+      .where(
+        and(
+          eq(events.organizationId, event.organizationId),
+          eq(events.id, invoice.eventId),
+        ),
+      );
+    if (owner?.status === 'archived')
+      await tx.insert(eventLifecycleAudit).values({
+        organizationId: event.organizationId,
+        eventId: invoice.eventId,
+        action: 'late_payment_booked',
+        actor: 'stripe:webhook',
+        details: {
+          invoiceId: invoice.id,
+          amountCents: event.amountCents,
+          currency: event.currency.toLowerCase(),
+          amountMismatch: mismatch,
+        },
+      });
+  }
   return mismatch ? 'applied_with_mismatch' : 'applied';
 }

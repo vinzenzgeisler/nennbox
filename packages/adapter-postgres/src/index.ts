@@ -150,3 +150,4 @@ export * from './event-retention-schema.js';
 export * from './event-retention.js';
 export { retentionAccountingIdentity } from './schema/retention-accounting.js';
 export { expireLegalPersonalData } from './retention-accounting.js';
+export { enableArchiveSystemOp } from './archive-system-op.js';

@@ -5,6 +5,7 @@ import {
 } from '@nennbox/adapter-postgres';
 import {
   assertParticipantMemoryRetention,
+  clampParticipantMemoryRetention,
   defaultParticipantMemoryRetention,
   type ParticipantMemoryRetention,
 } from '@nennbox/core';
@@ -50,6 +51,8 @@ export function createParticipantMemoryCleanupTask(deps: {
 /** Same three variables as the API, so both sides clamp to identical bounds. */
 export function parseParticipantMemoryRetention(
   env: Record<string, string | undefined>,
+  warn: (message: string) => void = (message) =>
+    console.warn(`NENNBOX: ${message}`),
 ): ParticipantMemoryRetention {
   const read = (name: string, fallback: number) => {
     const raw = env[name];
@@ -59,18 +62,28 @@ export function parseParticipantMemoryRetention(
       throw new Error(`${name} must be a positive integer`);
     return value;
   };
-  return assertParticipantMemoryRetention({
-    defaultDays: read(
-      'PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS',
-      defaultParticipantMemoryRetention.defaultDays,
-    ),
-    minimumDays: read(
-      'PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS',
-      defaultParticipantMemoryRetention.minimumDays,
-    ),
-    maximumDays: read(
-      'PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS',
-      defaultParticipantMemoryRetention.maximumDays,
-    ),
-  });
+  // Out-of-range values are clamped (never fatal); see clampParticipantMemoryRetention.
+  const { bounds, warnings } = clampParticipantMemoryRetention(
+    {
+      defaultDays: read(
+        'PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS',
+        defaultParticipantMemoryRetention.defaultDays,
+      ),
+      minimumDays: read(
+        'PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS',
+        defaultParticipantMemoryRetention.minimumDays,
+      ),
+      maximumDays: read(
+        'PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS',
+        defaultParticipantMemoryRetention.maximumDays,
+      ),
+    },
+    {
+      defaultDays: 'PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS',
+      minimumDays: 'PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS',
+      maximumDays: 'PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS',
+    },
+  );
+  for (const message of warnings) warn(message);
+  return bounds;
 }

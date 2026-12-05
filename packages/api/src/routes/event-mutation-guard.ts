@@ -15,16 +15,16 @@ export function eventMutationTarget(
   if (request.method === 'DELETE' && /^\/admin\/events\/[^/]+$/.test(path))
     return null;
   if (/\/(entries\.csv|print-documents|preview)$/.test(path)) return null;
+  // Accounting (invoice payments, refunds, corrections) continues on archived
+  // events: /admin/invoices/* and /admin/payments/* are deliberately not guarded.
   const match =
-    /^\/admin\/(events|entries|invoices|payments|entry-changes|message-campaigns)\/([^/]+)/.exec(
+    /^\/admin\/(events|entries|entry-changes|message-campaigns)\/([^/]+)/.exec(
       path,
     );
   if (!match) return null;
   const kinds = {
     events: 'event',
     entries: 'entry',
-    invoices: 'invoice',
-    payments: 'payment',
     'entry-changes': 'change',
     'message-campaigns': 'campaign',
   } as const;

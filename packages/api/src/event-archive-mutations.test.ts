@@ -46,7 +46,7 @@ describe('archived operational HTTP mutation inventory', () => {
     for (const route of app.routes) {
       if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(route.method)) continue;
       if (
-        !/^\/admin\/(events|entries|invoices|payments|entry-changes|message-campaigns)\/:/.test(
+        !/^\/admin\/(events|entries|entry-changes|message-campaigns)\/:/.test(
           route.path,
         )
       )
@@ -70,6 +70,31 @@ describe('archived operational HTTP mutation inventory', () => {
     }
     expect(tested.size).toBeGreaterThan(35);
     expect(resolve).toHaveBeenCalledTimes(tested.size);
+  });
+
+  it('keeps accounting routes (payments, refunds, corrections) available on archived events', async () => {
+    const { app, resolve } = fixture();
+    const tested = new Set<string>();
+    for (const route of app.routes) {
+      if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(route.method)) continue;
+      if (!/^\/admin\/(invoices|payments)\/:/.test(route.path)) continue;
+      const path = route.path.replace(/:[^/]+/g, id);
+      tested.add(`${route.method} ${path}`);
+      expect(
+        eventMutationTarget(
+          new Request(`http://localhost${path}`, { method: route.method }),
+        ),
+        path,
+      ).toBeNull();
+    }
+    expect(tested.size).toBeGreaterThanOrEqual(6);
+    // No archive preflight ran for any accounting route.
+    expect(resolve).not.toHaveBeenCalled();
+    const response = await app.request(
+      `http://localhost/admin/invoices/${id}/refund-reservations/k/reconcile`,
+      { method: 'POST' },
+    );
+    expect(response.status).not.toBe(409);
   });
 
   it('rejects all authenticated operational portal mutations, before storage or payment effects', async () => {

@@ -4,7 +4,19 @@ A closed event can be completed only after its end date. Completed events can be
 
 ## Write boundaries
 
-Core event/class operations reject archive edits. PostgreSQL guards reject ordinary writes to event-owned operational data. Event row locks serialize archival with those writes. Server-owned erasure and hard deletion set a transaction-local maintenance context; HTTP bodies cannot set it. Export metadata and append-only evidence are not operational edits.
+Core event/class operations reject archive edits. PostgreSQL guards reject ordinary writes to event-owned operational data. Event row locks serialize archival with those writes. Export metadata and append-only evidence are not operational edits.
+
+**Statement-level guard.** The guard is an `AFTER` statement trigger with transition tables (`install_archive_guard(table)`): it resolves the distinct set of owning events of all touched rows and takes one ordered `FOR SHARE` per event, so bulk inserts (e.g. campaign recipients) do not pay a lookup per row. New event-owned tables must call `install_archive_guard`; the inventory test fails otherwise.
+
+**System operations.** Retention, hard deletion, tenant purge and person soft-delete bypass the guard with a transaction-local setting (`enableArchiveSystemOp`, `set_config(..., true)`). Only adapter system paths call it; no request-controlled code path does, and it never outlives the transaction.
+
+**Accounting continues.** Operational data is read-only, accounting is not: `invoice_payment`, its audit, checkout sessions, provider events, refund intents/reservations are not guarded, and an archived invoice may change only its payment-derived `status`/`paid_at`. Provider webhooks, manual payments, refunds and corrections are bookable on archived events (HTTP routes `/admin/invoices/*`, `/admin/payments/*` are exempt from the archive preflight). A late provider payment writes an `event_lifecycle_audit` row `late_payment_booked`. Starting a new online checkout on an archived event is rejected.
+
+**Driver portal.** Requests and redemption on archived events are no-ops answered exactly like unknown addresses/links (decided before any write). Revoking a session/link (`revoked_at` only) and the logout audit row are exempt from the guard because they are security operations.
+
+## Lock order
+
+One order everywhere: **event row (`FOR SHARE`, via `event-write-guard.ts`) first, then invoice, then entry/group/passenger rows.** Retention takes the event (`FOR NO KEY UPDATE`) first as well. Writers that start from an entry/group/token resolve the event with a plain read and lock it before their first row lock (`lockWritableEventOfEntry`, `lockWritableEventOfGroup`, `lockEventShared`). The event lock is never held across external (provider) I/O: refund execution takes no event lock at all (accounting is exempt from the archive). A child-first writer (entry lock, then an event guard) deadlocks with retention (`40P01`); `event-lock-order.integration.test.ts` reproduces that and verifies the converted writers. `retryOnConflict` remains the safety net.
 
 ## Mandatory retention
 

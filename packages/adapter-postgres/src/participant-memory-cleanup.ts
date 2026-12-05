@@ -1,7 +1,7 @@
 import { and, eq, lt, sql } from 'drizzle-orm';
 import {
   effectiveParticipantMemoryRetentionDays,
-  participantMemoryConsentTerms,
+  isHonoredParticipantMemoryWording,
   type ParticipantMemoryRetention,
 } from '@nennbox/core';
 import type { Database } from './database.js';
@@ -89,7 +89,7 @@ export function createParticipantMemoryCleanup(
             );
           if (
             !consent ||
-            consent.wordingVersion !== participantMemoryConsentTerms.version ||
+            !isHonoredParticipantMemoryWording(consent.wordingVersion) ||
             consent.lastUsedAt <= cutoff
           )
             removed += await purgeParticipantData(tx, organizationId, email);

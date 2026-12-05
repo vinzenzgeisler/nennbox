@@ -6,6 +6,34 @@ ALTER TABLE participant_memory_consent ADD COLUMN owner_person_id uuid;
 ALTER TABLE participant_memory_consent ADD COLUMN last_used_at timestamptz NOT NULL DEFAULT now();
 UPDATE participant_memory_consent SET last_used_at = granted_at;
 --> statement-breakpoint
+-- Existing open consents keep working where their person is unambiguous: the
+-- consent belongs to exactly one identified (non-deleted) person of the same
+-- organization whose own address it is. Everything else cannot be linked to a
+-- person and is closed together with its stored copies (ambiguous address shared
+-- by several persons, or no person at all). Only these are purged.
+UPDATE participant_memory_consent c SET owner_person_id = o.person_id
+FROM (
+  SELECT c2.id AS consent_id, (array_agg(p.id))[1] AS person_id
+  FROM participant_memory_consent c2
+  JOIN person p ON p.organization_id = c2.organization_id AND p.deleted_at IS NULL
+    AND lower(trim(coalesce(p.email_normalized, p.email))) = c2.email
+  WHERE c2.revoked_at IS NULL
+  GROUP BY c2.id HAVING count(*) = 1
+) o
+WHERE o.consent_id = c.id;
+--> statement-breakpoint
+DELETE FROM participant_memory_profile d USING participant_memory_consent c
+  WHERE c.revoked_at IS NULL AND c.owner_person_id IS NULL
+    AND d.organization_id = c.organization_id AND d.email = c.email;
+DELETE FROM participant_memory_vehicle d USING participant_memory_consent c
+  WHERE c.revoked_at IS NULL AND c.owner_person_id IS NULL
+    AND d.organization_id = c.organization_id AND d.email = c.email;
+DELETE FROM participant_memory_document d USING participant_memory_consent c
+  WHERE c.revoked_at IS NULL AND c.owner_person_id IS NULL
+    AND d.organization_id = c.organization_id AND d.email = c.email;
+UPDATE participant_memory_consent SET revoked_at = now(), revoked_reason = 'superseded', email = NULL
+  WHERE revoked_at IS NULL AND owner_person_id IS NULL;
+--> statement-breakpoint
 -- Existing snapshots cannot be retroactively certified as issuance-time evidence.
 ALTER TABLE retention_accounting_identity ADD COLUMN IF NOT EXISTS captured_at timestamptz NOT NULL DEFAULT now();
 ALTER TABLE retention_accounting_identity ADD COLUMN IF NOT EXISTS capture_source text NOT NULL DEFAULT 'legacy-backfill';

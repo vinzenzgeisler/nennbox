@@ -1,3 +1,4 @@
+import { enableArchiveSystemOp } from './archive-system-op.js';
 import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
@@ -46,9 +47,7 @@ export async function deletePersistedEvent(
     );
     if (accounting.rows.length)
       throw new Error('Accounting records prevent event deletion');
-    await tx.execute(
-      sql`select set_config('app.event_maintenance', 'on', true)`,
-    );
+    await enableArchiveSystemOp(tx);
     const reconcileMemory = await prepareEventMemoryErasure(
       tx,
       ctx.organizationId,
