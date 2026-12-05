@@ -1348,6 +1348,54 @@
           "name": "resumes failed object deletion without restoring PII, and never handles another tenant"
         }
       ]
+    },
+    {
+      "id": "tickets-tables",
+      "kind": "table",
+      "tenantKey": "organization_id / server-verified organizationId",
+      "isolation": "Composite tenant/event/group foreign keys; explicit ticket permissions; portal projection excludes internal notes; event archive and participant erasure guards",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/tickets.integration.test.ts",
+          "name": "scopes tenants/groups, hides internal notes/audit, tracks unread and reopens resolved tickets"
+        }
+      ]
+    },
+    {
+      "id": "tickets-http",
+      "kind": "route",
+      "tenantKey": "organization_id / server-verified organizationId",
+      "isolation": "Member ticket permissions or ordinary portal session; server-bound organization/event/group; origin and rate limiting",
+      "negativeTests": [
+        {
+          "file": "packages/api/src/tickets.test.ts",
+          "name": "binds participant email, event, group and author on create"
+        }
+      ]
+    },
+    {
+      "id": "ticket-mail-inbound",
+      "kind": "job-payload",
+      "tenantKey": "organization_id / server-verified organizationId",
+      "isolation": "Explicit configured tenant; signed routes and matched/authenticated sender; Message-ID leases and fenced atomic publication",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/ticket-inbound.integration.test.ts",
+          "name": "publishes once, fences old claims, parks spoofed senders and isolates tenants"
+        }
+      ]
+    },
+    {
+      "id": "ticket-mail-reply-config",
+      "kind": "config",
+      "tenantKey": "organization_id / server-verified organizationId",
+      "isolation": "Optional external mailbox with required TLS and secret credentials; tenant-owned reply routing",
+      "negativeTests": [
+        {
+          "file": "packages/worker/src/ticket-mail.test.ts",
+          "name": "is optional but fails closed for partial configuration"
+        }
+      ]
     }
   ]
 }

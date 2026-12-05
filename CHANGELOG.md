@@ -24,6 +24,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Fragen als Tickets:** Teilnehmende stellen Fragen direkt bei ihrer Nennung; das Nennbüro beantwortet sie im gemeinsamen Posteingang, ergänzt interne Notizen und ordnet Zuständigkeit und Bearbeitungsstatus zu. Antworten nutzen den Vereinsabsender und das gemeinsame Mail-Layout. Optional liest ein externes IMAP-Postfach Mail-Antworten ein; ohne IMAP bleiben Unterhaltungen in der App verfügbar. Tickets unterliegen dem Archivschreibschutz und der Teilnehmer-Löschfrist. (Refs #43, #250)
+
 - **Vereinsdaten in den Einstellungen:** Unter Einstellungen → Vereinsdaten lassen sich Vereinsname, Anschrift sowie Links zu Impressum und Datenschutz jederzeit ändern (nur Administratoren, Deutsch und Englisch). Die Anschrift steht in der Fußzeile aller folgenden Mails; eine eigene Veranstalteranschrift einer Veranstaltung hat weiter Vorrang. Jede Änderung der Vereinsdaten wird mit Person, Zeitpunkt sowie altem und neuem Wert protokolliert. (#277)
 - **Abschließen und Archivieren:** Veranstaltungen nach ihrem Ende abschließen, schreibgeschützt archivieren, im Archivfilter finden und als Vorlage verwenden. Sichere endgültige Löschung nur ohne Rechnungen und mit Namensbestätigung. (#280)
 - **Verbindliche Löschfristen:** Vorschau und Vereinsfrist von 3–36 Monaten (Standard zwölf), Gesundheitsdaten nach 14 Tagen, automatische Anonymisierung und wiederholbare Dateilöschung mit getrennten gesetzlichen Aufbewahrungen. (#280)

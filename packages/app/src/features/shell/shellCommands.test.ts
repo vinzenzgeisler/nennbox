@@ -31,6 +31,7 @@ describe('shellCommands', () => {
       ['Springen zu', 'Nennungen'],
       ['Springen zu', 'Zahlungen'],
       ['Springen zu', 'Nachrichten'],
+      ['Springen zu', 'Tickets'],
       ['Springen zu', 'Dokumente'],
       ['Springen zu', 'Veranstaltung wechseln'],
     ]);

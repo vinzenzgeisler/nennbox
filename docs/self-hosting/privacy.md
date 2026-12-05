@@ -27,6 +27,11 @@ Fristen prüfen und dokumentieren.
   genutzt, Person gelöscht) wurden mit ihren Memory-Daten gelöscht und müssen neu
   erteilt werden. Konfigurierte Fristen unter 365 oder über 1095 Tagen werden beim
   Start auf diese Grenzen gesetzt und im Log gemeldet.
+- Tickets (Fragen und Antworten, interne Notizen) gehören zu den Teilnehmerdaten
+  der Veranstaltung und werden zusammen mit ihnen
+  mit der Fristlöschung entfernt. Geparkte, nicht zuordenbare Eingangsmails (Absender,
+  Betreff, Text) werden nach 30 Tagen geleert. Archivierte Veranstaltungen
+  nehmen keine neuen Ticketnachrichten an.
 - Rechnungen und Zahlungsbelege werden zehn volle Kalenderjahre nach Ende des
   Ausstellungsjahrs aufbewahrt (Ausstellung 2026: Löschung der Identitäts- und
   Providerbezüge am 1. Januar 2037). Der erforderliche Zahlernachweis ist der

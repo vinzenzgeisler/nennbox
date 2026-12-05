@@ -78,7 +78,10 @@ export function AppShell({
   const [commandOpen, setCommandOpen] = useState(false);
   useCommandShortcut(() => setCommandOpen((open) => !open));
   const [selection, setSelection] = useState<{ view: View; revision: number }>({
-    view: /\/tickets\/?$/.test(location.pathname) ? 'tickets' : initialView,
+    view:
+      typeof location !== 'undefined' && /\/tickets\/?$/.test(location.pathname)
+        ? 'tickets'
+        : initialView,
     revision: 0,
   });
   const view =
