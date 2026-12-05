@@ -189,6 +189,9 @@ describe.skipIf(!url)('archive and hard-deletion safety', () => {
           sql`select set_config('app.event_maintenance','on',true)`,
         );
         for (const id of orgs) {
+          await tx
+            .delete(emailOutbox)
+            .where(eq(emailOutbox.organizationId, id));
           await tx.delete(events).where(eq(events.organizationId, id));
           await tx.delete(organizations).where(eq(organizations.id, id));
         }

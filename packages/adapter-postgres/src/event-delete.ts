@@ -56,6 +56,15 @@ export async function deletePersistedEvent(
       union select organization_id, object_id from registration_form_upload where organization_id = ${ctx.organizationId} and event_id = ${eventId}
       on conflict (organization_id, object_id) do nothing
     `);
+    await tx.execute(sql`insert into registration_upload_cleanup(organization_id,object_id)
+      select organization_id,(ref->>'objectId')::uuid from email_outbox,jsonb_array_elements(attachment_refs) ref
+      where organization_id = ${ctx.organizationId} and event_id = ${eventId} on conflict do nothing`);
+    await tx.execute(
+      sql`delete from message_campaign where organization_id = ${ctx.organizationId} and event_id = ${eventId}`,
+    );
+    await tx.execute(
+      sql`delete from email_outbox where organization_id = ${ctx.organizationId} and event_id = ${eventId}`,
+    );
     await tx.insert(eventLifecycleAudit).values({
       organizationId: ctx.organizationId,
       eventId,
