@@ -73,6 +73,11 @@ export interface ProductWorkerOptions {
     readonly canonicalOrigin: CanonicalOrigin;
     readonly leaseMs: number;
     readonly invitationTokenKey?: string;
+    readonly ticketReplies?: {
+      key: string;
+      domain: string;
+      organizationId: string;
+    };
   };
   /** Online payment provider; without it no refund retry job is registered. */
   readonly payments?: {
@@ -209,6 +214,7 @@ export function createProductWorker(
     ? {
         mail_outbox: createMailOutboxTask({
           ...tenant,
+          ...(mail.ticketReplies ? { ticketReplies: mail.ticketReplies } : {}),
           repository: createMailOutboxRepository(db, {
             leaseMs: mail.leaseMs,
           }),

@@ -1,4 +1,7 @@
 import { registerLegalTextRoutes } from './routes/legal-texts.js';
+import { ticketFailure } from './routes/ticket-failure.js';
+import { registerTicketRoutes } from './routes/tickets.js';
+import { registerTicketMailboxRoutes } from './routes/ticket-mailbox.js';
 import { guardEventMutations } from './routes/event-mutation-guard.js';
 import { registerStaffAuthRoutes } from './routes/staff-auth.js';
 import { isStaffSetupOpen } from './routes/staff-setup.js';
@@ -108,6 +111,10 @@ export function createApp(deps: ApiDeps) {
   app.onError((error, c) => {
     if (error instanceof ArchivedEventError)
       return c.json({ error: 'Archived event is read-only' }, 409);
+    if (/^\/(admin|public\/driver-portal)\/tickets(?:\/|$)/.test(c.req.path)) {
+      const failure = ticketFailure(c, error);
+      if (failure) return failure;
+    }
     deps.logger.error('Request failed', { errorName: error.name });
     return c.json({ error: 'Internal Server Error' }, 500);
   });
@@ -137,6 +144,7 @@ export function createApp(deps: ApiDeps) {
         deps.publicRegistration.rateLimiter,
       )
     : undefined;
+  registerTicketRoutes(routes, registration);
   registerStaffAuthRoutes(routes);
   registerRuntimeBootstrapRoute(routes);
   app.get('/auth/config', async (c) =>
@@ -148,6 +156,7 @@ export function createApp(deps: ApiDeps) {
   );
   registerOrganizationRoutes(routes);
   registerLegalTextRoutes(routes);
+  registerTicketMailboxRoutes(routes);
   registerSelfHostingRoutes(routes);
   registerParticipantNotificationSettingsRoutes(routes);
   registerTeamRoutes(routes);

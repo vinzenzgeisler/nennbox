@@ -158,3 +158,8 @@ export type {
   LegalTextRuntimeContext,
 } from './legal-texts.js';
 export { organizationLegalTexts } from './legal-text-schema.js';
+export { createPostgresTicketRepository } from './tickets.js';
+export { createTicketMailboxRepository } from './ticket-mailbox.js';
+
+export { createTicketInboundRepository } from './ticket-inbound.js';
+export { enqueueTicketReplyMail } from './ticket-outbound.js';

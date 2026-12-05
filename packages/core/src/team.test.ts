@@ -9,6 +9,8 @@ const read = [
 ];
 const writes = {
   admin: [
+    'ticket:read',
+    'ticket:write',
     'organization:update',
     'event:write',
     'class:write',
@@ -20,7 +22,13 @@ const writes = {
     'timing:correct',
     'timing:publish',
   ],
-  office: ['entry:write', 'entry:inspect', 'entry:print'],
+  office: [
+    'entry:write',
+    'entry:inspect',
+    'entry:print',
+    'ticket:read',
+    'ticket:write',
+  ],
   cashier: ['payment:write'],
   scrutineer: ['entry:inspect'],
   viewer: [],

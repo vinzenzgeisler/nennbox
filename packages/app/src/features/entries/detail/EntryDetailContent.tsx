@@ -58,6 +58,7 @@ export function EntryDetailContent({
   setPending: (pending: Pending) => void;
 }) {
   const canWrite = useSessionPermission('entry:write');
+  const canReadTickets = useSessionPermission('ticket:read');
   return (
     <>
       {error && !pending && <Banner tone="error">{error}</Banner>}
@@ -144,6 +145,15 @@ export function EntryDetailContent({
       )}
       {tab === 'messages' && (
         <>
+          {canReadTickets && (
+            <p>
+              <a
+                href={`/app/tickets?eventId=${encodeURIComponent(entry.eventId)}&entry=${encodeURIComponent(entry.id)}`}
+              >
+                Tickets zu dieser Nennung öffnen
+              </a>
+            </p>
+          )}
           <EntryMessagesSection
             messages={messages.items}
             failed={messages.failed}

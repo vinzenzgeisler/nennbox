@@ -74,12 +74,11 @@ export function registerLegalTextRoutes({
     );
     c.header('Cache-Control', 'no-store');
     c.header('X-Content-Type-Options', 'nosniff');
-    return document
+    return document?.adopted
       ? c.json({
           kind: document.kind,
-          templateVersion:
-            document.adopted?.templateVersion ?? document.templateVersion,
-          text: document.adopted?.text ?? document.suggestedText,
+          templateVersion: document.adopted.templateVersion,
+          text: document.adopted.text,
         })
       : c.json({ error: 'Not found' }, 404);
   });

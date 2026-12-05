@@ -25,6 +25,8 @@ export interface LegalTemplateContext {
   smtpProvider?: string | null;
   hostingOperator?: string | null;
   stripeEnabled?: boolean;
+  imapHost?: string;
+  imapMailbox?: string;
   participantRetentionMonths?: number;
   language?: 'de' | 'en';
 }

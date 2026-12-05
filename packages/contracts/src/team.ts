@@ -5,6 +5,8 @@ export const teamRoles = {
     label: 'Administrator',
     description: 'Verwaltet alles, auch Team, Einstellungen und Zahlungen.',
     permissions: [
+      'ticket:read',
+      'ticket:write',
       'organization:update',
       'event:write',
       'class:write',
@@ -21,7 +23,13 @@ export const teamRoles = {
     label: 'Nennbüro',
     description:
       'Bearbeitet Nennungen, lässt zu, prüft Unterlagen und Abnahme und schreibt Nachrichten – ohne Zahlungen und Einstellungen.',
-    permissions: ['entry:write', 'entry:inspect', 'entry:print'],
+    permissions: [
+      'entry:write',
+      'entry:inspect',
+      'entry:print',
+      'ticket:read',
+      'ticket:write',
+    ],
   },
   cashier: {
     label: 'Kasse',

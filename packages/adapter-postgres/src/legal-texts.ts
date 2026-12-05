@@ -18,6 +18,8 @@ export interface LegalTextRuntimeContext {
   smtpProvider?: string;
   hostingOperator?: string;
   stripeEnabled?: boolean;
+  imapHost?: string;
+  imapMailbox?: string;
 }
 const adoptedView = (row: typeof organizationLegalTexts.$inferSelect) => ({
   id: row.id,
@@ -98,6 +100,12 @@ export function createLegalTextRepository(
       hostingOperator:
         runtime.hostingOperator ?? 'Betreiber dieser Nennbox-Installation',
       participantRetentionMonths: org.participantRetentionMonths,
+      ...(runtime.imapHost
+        ? {
+            imapHost: runtime.imapHost,
+            imapMailbox: runtime.imapMailbox ?? 'INBOX',
+          }
+        : {}),
     };
     const adopted = await activeLegalTexts(db, ctx.organizationId);
     return {

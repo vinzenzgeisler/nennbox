@@ -27,6 +27,14 @@ Fristen prüfen und dokumentieren.
   genutzt, Person gelöscht) wurden mit ihren Memory-Daten gelöscht und müssen neu
   erteilt werden. Konfigurierte Fristen unter 365 oder über 1095 Tagen werden beim
   Start auf diese Grenzen gesetzt und im Log gemeldet.
+- Tickets (Fragen und Antworten, interne Notizen) gehören zu den Teilnehmerdaten
+  der Veranstaltung und werden zusammen mit ihnen
+  mit der Fristlöschung entfernt. Die Gesundheitsdaten-Löschung einer Anmeldung
+  erfasst Ticket-Texte **nicht**; Teilnehmende werden im Fragenformular gebeten,
+  keine Gesundheitsdaten zu schicken, da Ticket-Texte auch per E-Mail zugestellt
+  werden. Geparkte, nicht zuordenbare oder fehlerhafte Eingangsmails (Absender,
+  Betreff, Text) und alle Eingangsdatensätze werden nach 30 Tagen gelöscht. Archivierte Veranstaltungen
+  nehmen keine neuen Ticketnachrichten an.
 - Rechnungen und Zahlungsbelege werden zehn volle Kalenderjahre nach Ende des
   Ausstellungsjahrs aufbewahrt (Ausstellung 2026: Löschung der Identitäts- und
   Providerbezüge am 1. Januar 2037). Der erforderliche Zahlernachweis ist der
@@ -102,7 +110,7 @@ Die Übernahme speichert eine eigene unveränderliche Fassung. Spätere Änderun
 von Vereinsdaten oder der mitgelieferten Vorlagen überschreiben diese nicht.
 Eine neue Vorlagenversion wird als verfügbares Update angezeigt; die Organisation
 prüft und übernimmt sie ausdrücklich. Eigene Freitexte werden als Text, nicht als
-HTML gerendert. Platzhalter müssen vor Veröffentlichung aufgelöst sein.
+HTML gerendert. Öffentliche Rechtstextseiten zeigen ausschließlich ausdrücklich übernommene Fassungen; unveröffentlichte Entwürfe liefern 404. Platzhalter müssen vor Veröffentlichung aufgelöst sein.
 Anmeldungsnachweise speichern die akzeptierte Fassung mit Wortlaut, Version,
 SHA-256 und Sprache; die Referenz umfasst die eindeutige Organisationsfassung.
 Ein geänderter Text erfordert eine neue Übernahme und bei offenen Formularen eine
@@ -124,3 +132,5 @@ Die neue Gesundheits-/Memory-Ergänzung und die Anpassung an die NENNBOX-Fristen
 sind keine unverändert übernommene juristische Freigabe. Die vorhandenen
 englischen Ausgangstexte werden strukturell getrennt gehalten; eigene deutsche
 Organisationsfassungen werden niemals automatisch übersetzt.
+
+Die API übernimmt `TICKET_IMAP_HOST` und optional `TICKET_IMAP_MAILBOX` (Standard `INBOX`) aus derselben Installation in den Datenschutzvorschlag. Zugangsdaten werden nie in Rechtstexte übernommen. Ticketnachrichten folgen der Teilnehmerfrist; geparkte Eingangsmails und Verarbeitungsdatensätze der 30-Tage-Frist.

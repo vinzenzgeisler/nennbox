@@ -1,6 +1,8 @@
 import { createLegalTextRepository } from '@nennbox/adapter-postgres';
 import type { Hono } from 'hono';
 import {
+  createPostgresTicketRepository,
+  createTicketMailboxRepository,
   createStaffEmailCodeCrypto,
   createStaffEmailCodeStore,
   createStaffSessionRepository,
@@ -222,6 +224,8 @@ export function createProductApi(options: ProductApiOptions): Hono {
       : {}),
     config: { ...edit.config, ...options.rateLimits },
     logger: options.logger ?? consoleLogger,
+    tickets: createPostgresTicketRepository(db),
+    ticketMailbox: createTicketMailboxRepository(db),
     organizations: createOrganizationRepository(db),
     legalTexts: createLegalTextRepository(db, {
       ...options.legalTextContext,

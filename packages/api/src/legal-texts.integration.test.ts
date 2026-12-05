@@ -100,6 +100,10 @@ describe.skipIf(!url)(
           ['privacy', '   ', legalTemplateVersion],
         ])
           expect((await adopt(kind!, text!, version!)).status).toBe(400);
+        expect(
+          (await app.request('https://a.test/public/legal-texts/privacy'))
+            .status,
+        ).toBe(404);
         const first = await adopt('privacy', '<script>literal text</script>');
         expect(first.status).toBe(201);
         const original = await first.json();

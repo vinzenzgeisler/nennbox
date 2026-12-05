@@ -1,0 +1,3 @@
+# Fehlalarm: SQL-Zuweisung "claim_token=excluded.claim_token" (Spaltenname, kein Geheimnis);
+# in Folgecommit umformuliert, bleibt aber in der Historie von 32a6737.
+32a67373c4743bf74d35ef7ddb245b61e99ed382:packages/adapter-postgres/src/ticket-inbound.ts:generic-api-key:20

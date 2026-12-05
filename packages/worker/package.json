@@ -10,15 +10,17 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@nennbox/adapter-local-storage": "*",
     "@nennbox/adapter-postgres": "*",
+    "@nennbox/adapter-s3": "*",
     "@nennbox/adapter-smtp": "*",
+    "@nennbox/adapter-stripe": "*",
+    "@nennbox/artifacts": "*",
     "@nennbox/contracts": "*",
     "@nennbox/core": "*",
     "graphile-worker": "^0.16.6",
-    "@nennbox/artifacts": "*",
-    "@nennbox/adapter-local-storage": "*",
-    "@nennbox/adapter-s3": "*",
-    "@nennbox/adapter-stripe": "*"
+    "imapflow": "^2.12.2",
+    "mailparser": "^3.15.2"
   },
   "files": [
     "dist"

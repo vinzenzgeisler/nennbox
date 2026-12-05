@@ -49,6 +49,16 @@ describe('legal templates', () => {
     expect(text).toContain('sechs volle Kalenderjahre');
     expect(text).toContain('Host AG');
     expect(text).toContain('Mail AG');
+    expect(text).toContain('30 Tagen');
+    expect(text).toContain('Rechnungsempfängers');
+    expect(text).toContain('nicht umgeschrieben');
+    expect(
+      renderLegalTemplate('privacy', {
+        ...c,
+        imapHost: 'imap.club.test',
+        imapMailbox: 'Replies',
+      }),
+    ).toContain('imap.club.test, Postfach Replies');
     expect(text).not.toContain('Stripe');
     expect(
       renderLegalTemplate('privacy', { ...c, stripeEnabled: true }),

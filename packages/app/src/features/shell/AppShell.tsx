@@ -1,3 +1,4 @@
+import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
 import { ShellEventPicker, type EventOption } from './ShellEventPicker.js';
 import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
@@ -81,7 +82,10 @@ export function AppShell({
       typeof window !== 'undefined' &&
       window.location.hash.startsWith('#legal-texts')
         ? 'account'
-        : initialView,
+        : typeof location !== 'undefined' &&
+            /\/tickets\/?$/.test(location.pathname)
+          ? 'tickets'
+          : initialView,
     revision: 0,
   });
   useEffect(() => {
@@ -102,15 +106,21 @@ export function AppShell({
   const requestedView =
     messageEntryId && view === 'entries' ? 'messages' : view;
   const canWrite = permissions.includes('entry:write');
+  const unreadTickets = useUnreadTickets(
+    activeEvent,
+    permissions.includes('ticket:read'),
+  );
   const canAdmin = permissions.includes('role:admin');
   const allowed = (id: View) =>
-    ['account', 'setup', 'workflow'].includes(id)
-      ? canAdmin
-      : id === 'messages' || id === 'payments'
-        ? canWrite
-        : id === 'modules'
-          ? canManageModules
-          : true;
+    id === 'tickets'
+      ? permissions.includes('ticket:read')
+      : ['account', 'setup', 'workflow'].includes(id)
+        ? canAdmin
+        : id === 'messages' || id === 'payments'
+          ? canWrite
+          : id === 'modules'
+            ? canManageModules
+            : true;
   const currentView = allowed(requestedView) ? requestedView : 'entries';
   const navigationGroups = APP_NAVIGATION_REGISTRY.map((group) => ({
     ...group,
@@ -154,6 +164,13 @@ export function AppShell({
       const url = new URL(window.location.href);
       url.hash = '';
       window.history.replaceState(window.history.state, '', url);
+    }
+    if (id === 'tickets') {
+      const query = new URLSearchParams(location.search);
+      if (activeEvent) query.set('eventId', activeEvent);
+      history.pushState(null, '', '/app/tickets?' + query.toString());
+    } else if (/\/tickets\/?$/.test(location.pathname)) {
+      history.pushState(null, '', '/app' + location.search);
     }
     onClearMessageSelection?.();
     const item = navigationItems.find((entry) => entry.id === id);
@@ -229,6 +246,9 @@ export function AppShell({
               items: group.items.map((item) => ({
                 ...item,
                 ...(item.id === 'entries' ? { count: entryCount } : {}),
+                ...(item.id === 'tickets' && unreadTickets !== null
+                  ? { count: unreadTickets }
+                  : {}),
               })),
             }))}
             current={settingsView ? 'account' : currentView}

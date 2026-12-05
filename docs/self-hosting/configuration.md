@@ -104,6 +104,38 @@ Zustellung ist „mindestens einmal“: Stürzt der Worker ab, nachdem der Serve
 angenommen hat, kann sie nach Ablauf der Sperre doppelt gehen. Status-Mails (Zulassung,
 Zahlung, Rückzahlung, …) und die Mail-Codes laufen über denselben Postausgang.
 
+## Ticket-Antworten per IMAP (optional)
+
+Ohne die folgenden Variablen bleibt der Maileingang aus; Tickets im Portal und
+Büro funktionieren weiterhin. Der Worker liest ein **externes** Postfach, kein
+zusätzlicher Mailserver wird installiert. Bei Teilkonfiguration bricht er ab.
+Die bestehende SMTP-Konfiguration bleibt für ausgehende Antworten erforderlich.
+
+| Variable | Bedeutung |
+| --- | --- |
+| `TICKET_IMAP_HOST`, `TICKET_IMAP_PORT` | Pflicht bei Aktivierung: externer Mailserver und Port. |
+| `TICKET_IMAP_TLS` | Explizit `true` für direktes TLS (meist 993), `false` für **verpflichtendes STARTTLS**. Zertifikatsprüfung bleibt an; kein Klartextmodus. |
+| `TICKET_IMAP_USER`, `TICKET_IMAP_PASSWORD` | Pflicht: eigener Postfachzugang; Passwort alternativ als `TICKET_IMAP_PASSWORD_FILE`. |
+| `TICKET_IMAP_MAILBOX` | Ordner, Standard `INBOX`. Nur ungelesene Nachrichten werden verarbeitet. |
+| `TICKET_IMAP_POLL_INTERVAL_MS` | Abstand nach jedem Durchlauf, Standard 60000; erlaubt 10000–3600000. Pro Durchlauf höchstens 50 Mails. |
+| `TICKET_IMAP_AUTHSERV_ID` | Pflicht bei aktiviertem IMAP: die Kennung (authserv-id), die der empfangende Mailserver am Anfang seines `Authentication-Results`-Headers schreibt (z. B. `mx.example.org`). Nur dieser Header zählt, und nur sein eigenes `dmarc=`-Ergebnis. Der Anbieter muss gefälschte Header mit dieser Kennung entfernen und DMARC prüfen. Ohne bestätigten Absender wird die Mail nicht in die Unterhaltung übernommen, sondern zur Prüfung im Büro geparkt. |
+| `TICKET_IMAP_ORGANIZATION_ID` | Cloud: UUID des Postfachmandanten. Community: optional, muss dem konfigurierten Verein entsprechen. Signierte Antwortadressen werden nur für diesen Mandanten vergeben; andere Mandanten behalten ihre normale Antwortadresse. |
+| `TICKET_REPLY_DOMAIN` | Pflicht: eigene Antwortdomain; der Anbieter muss alle `t+…`- und `m+…`-Empfänger dieser Domain im Postfach zustellen (Catch-all/entsprechende Alias-Regel). Nicht mit der SMTP-Absenderdomain verwechseln. |
+| `TICKET_REPLY_KEY` | Pflicht: 64 zufällige Hex-Zeichen, geheim; alternativ `TICKET_REPLY_KEY_FILE`. Rotation macht bisher versandte Antwortadressen ungültig. |
+
+Compose reicht diese Werte aus `.env` an den Worker durch. Secret-Dateien müssen
+im Container lesbar sein (z. B. unter `/data/secrets`). Keine Werte in Logs oder
+Repository ablegen. Ein verlorener/abgewiesener DMARC-Nachweis (z. B. Weiterleitung)
+führt zur internen Prüfung, nicht zur Veröffentlichung. Ungültige Antworten,
+HTML ohne Klartext und Anhänge werden ebenfalls nicht übernommen; Größenlimit
+256 KiB roh und 32 KiB Klartext. Eine einzelne fehlerhafte Mail blockiert das
+Postfach nie: Sie wird als „nicht verarbeitet“ vermerkt, als gelesen markiert, und
+der Durchlauf geht weiter. Das Büro sieht geparkte und fehlerhafte Mails mit
+Absender, Betreff und bereinigtem Text unter „Nicht zugeordnete E-Mails“ und kann
+sie einem Ticket zuordnen oder verwerfen. Alle Eingangsdatensätze werden nach
+30 Tagen gelöscht, wenn der Worker läuft. Mit aktivem IMAP ersetzt die signierte
+Antwortadresse die Antwortadresse des Vereins bei allen Mails an Anmeldegruppen. Details: [Ticket-Mail](../architecture/ticket-mail.md).
+
 ## Online-Zahlung (Stripe)
 
 Alle drei Schlüssel zusammen oder keiner; ein Teil davon ist ein Konfigurationsfehler.
