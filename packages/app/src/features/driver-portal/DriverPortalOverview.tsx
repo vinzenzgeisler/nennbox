@@ -1,3 +1,4 @@
+import { LegalLinks } from '../legal/PublicLegalText.js';
 import type { ChangeRightKey } from '@nennbox/contracts';
 import { displayChangeValue, isHealthField } from './portalChangeFields.js';
 import type { View } from './driverPortalTypes.js';
@@ -101,6 +102,7 @@ export function DriverPortalOverview({
         <h2>{t.data}</h2>
         <h3>{t.privacy}</h3>
         <p>{t.privacyHint}</p>
+        <LegalLinks locale={locale} />
         <ul>
           {view.entries.map((entry) => (
             <li key={entry.id}>

@@ -73,6 +73,10 @@ const smtp =
       })
     : undefined;
 const app = createProductApi({
+  legalTextContext: {
+    smtpProvider: config.SMTP_HOST ?? 'Nicht konfiguriert',
+    hostingOperator: organization.name,
+  },
   ...(config.CANONICAL_BASE_URL
     ? { paymentReturnOrigin: staticCanonicalOrigin(config.CANONICAL_BASE_URL) }
     : {}),

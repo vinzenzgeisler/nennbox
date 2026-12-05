@@ -13,7 +13,7 @@ import type { RequestContext } from '@nennbox/core';
 import { eventClassPricingRules } from './schema/billing.js';
 import { emailTemplateVersions } from './mail-schema.js';
 import { vehicles, entries } from './schema/entries.js';
-import { consentEvidence } from './schema/forms.js';
+import { persistConsentEvidence } from './registration-consent-evidence.js';
 import { persistRegistrationVerificationToken } from './registration-verification-token.js';
 import { eventClasses } from './schema/organization.js';
 import { publicEntrySubmissions } from './schema/public-registration.js';
@@ -239,17 +239,17 @@ export async function persistRegistrationSubmission(args: {
   const invoice = snapshot
     ? await invoiceRepo.issue(ctx, event.id, groupId, snapshot, tx)
     : null;
-  for (const term of selectedTerms)
-    await tx.insert(consentEvidence).values({
+  await persistConsentEvidence(
+    tx,
+    {
       organizationId: ctx.organizationId,
       eventId: event.id,
-      registrationGroupId: groupId,
-      textKey: term.key,
-      textVersion: term.version,
+      groupId,
       language: payload.language,
-      textHash: term.hash,
-      acceptedAt: receivedAt,
-    });
+      receivedAt,
+    },
+    selectedTerms,
+  );
   await persistRegistrationVerificationToken(tx, {
     organizationId: ctx.organizationId,
     eventId: event.id,

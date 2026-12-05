@@ -100,6 +100,8 @@ export const consentEvidence = pgTable(
     textVersion: text('text_version').notNull(),
     language: text('language').notNull(),
     textHash: text('text_hash').notNull(),
+    textSnapshot: text('text_snapshot'),
+    requiredSnapshot: jsonb('required_snapshot').$type<boolean | null>(),
     acceptedAt: timestamp('accepted_at', { withTimezone: true }).notNull(),
   },
   (t) => [

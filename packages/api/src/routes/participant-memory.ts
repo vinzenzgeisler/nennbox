@@ -197,7 +197,10 @@ export function registerParticipantMemoryRoutes(
     if (!view) return c.json({ error: 'Not available' }, 404);
     return c.json({
       ...view,
-      consent: { ...view.consent, terms: participantMemoryConsentTerms.text },
+      consent: {
+        ...view.consent,
+        terms: view.consent.terms ?? participantMemoryConsentTerms.text,
+      },
     });
   });
   app.post('/public/participant-memory/take', async (c) => {

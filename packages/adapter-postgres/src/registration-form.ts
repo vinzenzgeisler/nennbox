@@ -1,3 +1,4 @@
+import { registrationLegalTerms } from './legal-texts.js';
 import type { RequestContext } from '@nennbox/core';
 import { organizations, events, eventClasses } from './schema/organization.js';
 import { eq, and } from 'drizzle-orm';
@@ -127,7 +128,11 @@ export function createRegistrationFormMethods(
           earlyBirdDeadline: rule.earlyBirdDeadline?.toISOString() ?? null,
           earlyBirdDiscountCents: rule.earlyBirdDiscountCents,
         })),
-        consents: event.consentTerms,
+        consents: await registrationLegalTerms(
+          db,
+          ctx.organizationId,
+          event.consentTerms,
+        ),
         registrationSettings: organization?.registrationSettings ?? {
           sharedContactEmail: 'allowed',
           minimumAge: null,

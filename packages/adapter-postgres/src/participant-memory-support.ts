@@ -1,8 +1,11 @@
+import {
+  currentMemoryTerms,
+  honorsMemoryVersion,
+} from './participant-memory-terms.js';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   defaultParticipantMemoryRetention,
   effectiveParticipantMemoryRetentionDays,
-  isHonoredParticipantMemoryWording,
   type ParticipantMemoryRetention,
 } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
@@ -147,7 +150,10 @@ export async function activeConsent(
   );
   return row &&
     row.lastUsedAt > cutoff &&
-    isHonoredParticipantMemoryWording(row.wordingVersion)
+    honorsMemoryVersion(
+      await currentMemoryTerms(tx, organizationId),
+      row.wordingVersion,
+    )
     ? row
     : null;
 }

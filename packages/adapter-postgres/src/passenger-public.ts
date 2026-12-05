@@ -1,3 +1,4 @@
+import { registrationLegalTerms } from './legal-texts.js';
 import { lockEventShared } from './event-write-guard.js';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import {
@@ -132,7 +133,13 @@ export function createPassengerPublicRepository(
           emergencyContactName: passenger.emergencyContactName,
           emergencyContactPhone: passenger.emergencyContactPhone,
         },
-        terms: row.consentTerms.map((term) => ({
+        terms: (
+          await registrationLegalTerms(
+            db,
+            ctx.organizationId,
+            row.consentTerms as ConsentTerm[],
+          )
+        ).map((term) => ({
           key: term.key,
           version: term.version,
           language: term.language,
@@ -165,7 +172,11 @@ export function createPassengerPublicRepository(
         )
           return 'guardian_required';
         const matched = matchAcceptedTerms(
-          row.consentTerms as ConsentTerm[],
+          await registrationLegalTerms(
+            tx,
+            ctx.organizationId,
+            row.consentTerms as ConsentTerm[],
+          ),
           consents,
           language,
         );
@@ -212,6 +223,8 @@ export function createPassengerPublicRepository(
               textVersion: term.version,
               language,
               textHash: term.hash,
+              textSnapshot: term.text,
+              requiredSnapshot: term.required !== false,
               acceptedAt: now,
             })),
           );

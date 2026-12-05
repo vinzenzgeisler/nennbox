@@ -1,3 +1,4 @@
+import { registerLegalTextRoutes } from './routes/legal-texts.js';
 import { guardEventMutations } from './routes/event-mutation-guard.js';
 import { registerStaffAuthRoutes } from './routes/staff-auth.js';
 import { isStaffSetupOpen } from './routes/staff-setup.js';
@@ -146,6 +147,7 @@ export function createApp(deps: ApiDeps) {
     }),
   );
   registerOrganizationRoutes(routes);
+  registerLegalTextRoutes(routes);
   registerSelfHostingRoutes(routes);
   registerParticipantNotificationSettingsRoutes(routes);
   registerTeamRoutes(routes);

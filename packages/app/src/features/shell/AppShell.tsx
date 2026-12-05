@@ -4,7 +4,7 @@ import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { usePaletteEntries } from './usePaletteEntries.js';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AdminNavigation,
   AppButton,
@@ -77,9 +77,22 @@ export function AppShell({
   const [commandOpen, setCommandOpen] = useState(false);
   useCommandShortcut(() => setCommandOpen((open) => !open));
   const [selection, setSelection] = useState<{ view: View; revision: number }>({
-    view: initialView,
+    view: window.location.hash.startsWith('#legal-texts')
+      ? 'account'
+      : initialView,
     revision: 0,
   });
+  useEffect(() => {
+    const openLegal = () => {
+      if (window.location.hash.startsWith('#legal-texts'))
+        setSelection({
+          view: 'account',
+          revision: entriesNavigationRevision ?? 0,
+        });
+    };
+    window.addEventListener('hashchange', openLegal);
+    return () => window.removeEventListener('hashchange', openLegal);
+  }, [entriesNavigationRevision]);
   const view =
     (entriesNavigationRevision ?? 0) > selection.revision
       ? 'entries'
@@ -135,6 +148,11 @@ export function AppShell({
         : [],
     );
   const navigate = (id: string) => {
+    if (window.location.hash.startsWith('#legal-texts')) {
+      const url = new URL(window.location.href);
+      url.hash = '';
+      window.history.replaceState(window.history.state, '', url);
+    }
     onClearMessageSelection?.();
     const item = navigationItems.find((entry) => entry.id === id);
     if (item)

@@ -80,8 +80,8 @@ export function renderLegalTemplate(
       break;
     case 'memory':
       text = en
-        ? `I separately consent to ${name} storing my own non-medical profile and vehicle data to prefill future registrations. This purpose is separate from processing a particular event. Data are deleted on withdrawal or, by default, after 24 months without use (the configured period applies). Health data, passenger data and emergency contacts are not included.\n\n${withdraw}`
-        : `Ich willige gesondert ein, dass ${name} meine eigenen nichtmedizinischen Profil- und Fahrzeugdaten zum Vorausfüllen künftiger Anmeldungen speichert. Dieser Zweck ist von der Abwicklung einer einzelnen Veranstaltung getrennt. Löschung bei Widerruf oder standardmäßig nach 24 Monaten ohne Nutzung (maßgeblich ist die eingestellte Frist). Gesundheitsdaten, Beifahrerdaten und Notfallkontakte sind nicht enthalten.\n\n${withdraw}`;
+        ? `I separately consent to ${name} storing my own non-medical profile and vehicle data and my valid participation documents to prefill future registrations. This purpose is separate from processing a particular event. Data are deleted on withdrawal or, by default, after 24 months without use (the configured period applies). Health data, passenger data and emergency contacts are not included.\n\n${withdraw}`
+        : `Ich willige gesondert ein, dass ${name} meine eigenen nichtmedizinischen Profil- und Fahrzeugdaten sowie meine gültigen Teilnahmeunterlagen zum Vorausfüllen künftiger Anmeldungen speichert. Dieser Zweck ist von der Abwicklung einer einzelnen Veranstaltung getrennt. Löschung bei Widerruf oder standardmäßig nach 24 Monaten ohne Nutzung (maßgeblich ist die eingestellte Frist). Gesundheitsdaten, Beifahrerdaten und Notfallkontakte sind nicht enthalten.\n\n${withdraw}`;
       break;
     case 'waiver':
       text = (

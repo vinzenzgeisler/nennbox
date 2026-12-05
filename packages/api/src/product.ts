@@ -1,3 +1,4 @@
+import { createLegalTextRepository } from '@nennbox/adapter-postgres';
 import type { Hono } from 'hono';
 import {
   createStaffEmailCodeCrypto,
@@ -120,6 +121,7 @@ export interface ProductApiOptions {
   readonly entitlements?: ModuleEntitlements;
   readonly oidcClient?: ApiDeps['oidcClient'];
   /** Docker distribution: test mail, domain status, instance identity. */
+  readonly legalTextContext?: import('@nennbox/adapter-postgres').LegalTextRuntimeContext;
   readonly selfHosting?: SelfHostingDeps;
   readonly rateLimits?: Pick<
     ApiDeps['config'],
@@ -221,6 +223,10 @@ export function createProductApi(options: ProductApiOptions): Hono {
     config: { ...edit.config, ...options.rateLimits },
     logger: options.logger ?? consoleLogger,
     organizations: createOrganizationRepository(db),
+    legalTexts: createLegalTextRepository(db, {
+      ...options.legalTextContext,
+      stripeEnabled: Boolean(options.paymentProvider),
+    }),
     events: createEventRepository(db),
     eventRetention: createEventRetentionRepository(db),
     eventSetup: createEventSetupRepository(db),

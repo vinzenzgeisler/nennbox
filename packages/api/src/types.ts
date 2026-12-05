@@ -143,6 +143,7 @@ export interface EditionApiDeps {
   publicRegistration?: PublicRegistrationModule;
   passengers?: PassengerModule;
   driverPortal?: DriverPortalRepository;
+  legalTexts?: import('@nennbox/adapter-postgres').LegalTextRepository;
   participantMemory?: import('@nennbox/core').ParticipantMemoryRepository;
   authenticator?: Authenticator;
   memberships?: MembershipRepository;

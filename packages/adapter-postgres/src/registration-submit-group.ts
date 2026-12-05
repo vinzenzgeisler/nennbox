@@ -1,3 +1,4 @@
+import { registrationLegalTerms } from './legal-texts.js';
 import {
   RegistrationUnavailable,
   mapRegistrationContactDetails,
@@ -40,7 +41,11 @@ export async function createRegistrationGroup(args: {
     receivedAt,
   } = args;
   const matched = matchAcceptedTerms(
-    event.consentTerms ?? [],
+    await registrationLegalTerms(
+      tx,
+      ctx.organizationId,
+      event.consentTerms ?? [],
+    ),
     payload.consents,
     payload.language,
   );
