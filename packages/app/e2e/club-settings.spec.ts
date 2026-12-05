@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
 
-// Changes the shared club row, so it runs in the serial "destructive" project and restores it.
+// Edits the shared club address and restores it; nothing else reads that value, so it runs with the shared-data specs.
 for (const width of [1440, 1024, 390]) {
   test(`club address is editable in settings at ${width}px`, async ({
     browser,
