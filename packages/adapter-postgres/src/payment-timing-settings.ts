@@ -1,14 +1,22 @@
 import { and, eq, sql } from 'drizzle-orm';
-import {
-  defaultPaymentTimingSettings,
-  type PaymentTimingSettings,
-} from '@nennbox/contracts';
+import type { PaymentTimingSettings } from '@nennbox/contracts';
 import type { RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';
 import { lockWritableEvent } from './event-write-guard.js';
 import { eventPaymentAudit, eventPaymentSettings } from './schema/billing.js';
 
 type Row = typeof eventPaymentSettings.$inferSelect;
+
+/** Same values as the column defaults of migration 0078 (and `defaultPaymentTimingSettings` in the contract). */
+const defaultPaymentTimingSettings: PaymentTimingSettings = {
+  invoiceBasis: 'admission',
+  dueDays: 14,
+  dueCap: 'registration_close',
+  remindersAutomatic: false,
+  reminderLevels: 2,
+  reminderFirstDays: 5,
+  reminderSecondDays: 10,
+};
 
 export function timingFromRow(row: Row | undefined): PaymentTimingSettings {
   if (!row) return { ...defaultPaymentTimingSettings };
