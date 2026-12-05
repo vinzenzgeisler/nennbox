@@ -79,7 +79,7 @@ describe.skipIf(!url)('participant memory: deletion chain', () => {
     expect(await count(t.org.id)).toEqual({
       profile: 1,
       vehicle: 1,
-      passenger: 1,
+      passenger: 0,
       document: 1,
     });
     return { fx, t, reg, doc, s };
@@ -165,7 +165,7 @@ describe.skipIf(!url)('participant memory: deletion chain', () => {
     expect(await count(t.org.id)).toEqual({
       profile: 1,
       vehicle: 1,
-      passenger: 1,
+      passenger: 0,
       document: 1,
     });
   });
@@ -216,7 +216,7 @@ describe.skipIf(!url)('participant memory: deletion chain', () => {
     expect(
       await s.memory.eraseParticipant(admin, ` ${email.toUpperCase()} `),
     ).toEqual({
-      removed: 4,
+      removed: 3,
     });
     // Gone for this person, untouched for the second person and for the other club.
     expect(await count(t.org.id)).toMatchObject({ profile: 1, vehicle: 1 });
@@ -232,7 +232,7 @@ describe.skipIf(!url)('participant memory: deletion chain', () => {
       .where(eq(participantMemoryAudit.organizationId, t.org.id));
     expect(audit).toMatchObject({
       action: 'erased',
-      removedRows: 4,
+      removedRows: 3,
       emailHash: participantMemoryEmailHash(tokenKey, t.org.id, email),
       actorIssuer: 'https://id.example.test',
     });
@@ -309,15 +309,15 @@ describe.skipIf(!url)('participant memory: deletion chain', () => {
       .where(eq(participantMemoryAudit.organizationId, t.org.id));
     await handle.db
       .update(participantMemoryConsents)
-      .set({ grantedAt: sql`now() - interval '400 days'` })
+      .set({ lastUsedAt: sql`now() - interval '800 days'` })
       .where(eq(participantMemoryConsents.organizationId, t.org.id));
     await handle.db.delete(participantMemoryProfiles);
     await handle.db.delete(participantMemoryVehicles);
     await handle.db.delete(participantMemoryPassengers);
     await handle.db.delete(participantMemoryDocuments);
     const cleanup = createParticipantMemoryCleanup(handle.db, {
-      defaultDays: 365,
-      minimumDays: 30,
+      defaultDays: 730,
+      minimumDays: 365,
       maximumDays: 1095,
     });
     expect((await cleanup.cleanupOrganization(t.org.id)).consentsClosed).toBe(

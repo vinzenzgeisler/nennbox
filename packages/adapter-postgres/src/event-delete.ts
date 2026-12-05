@@ -1,3 +1,4 @@
+import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import type { RequestContext } from '@nennbox/core';
@@ -48,6 +49,11 @@ export async function deletePersistedEvent(
     await tx.execute(
       sql`select set_config('app.event_maintenance', 'on', true)`,
     );
+    const reconcileMemory = await prepareEventMemoryErasure(
+      tx,
+      ctx.organizationId,
+      eventId,
+    );
     // Durable object tombstones survive event cascades and retry storage failures.
     await tx.execute(sql`
       insert into registration_upload_cleanup (organization_id, object_id)
@@ -92,6 +98,7 @@ export async function deletePersistedEvent(
       await tx.execute(sql`update vehicle v set make = '[erased]',model = '[erased]',year = null,registration = null,vin = null,image_url = null,vehicle_type = null,displacement_cc = null,cylinders = null,transponder_number = null,vehicle_pass_number = null,owner_name = null,history = null,deleted_at = now(),deletion_reason = 'event-deleted'
       where organization_id = ${ctx.organizationId} and id = ${vehicle.id}
       and not exists(select 1 from entry e where e.organization_id = v.organization_id and (e.vehicle_id = v.id or e.spare_vehicle_id = v.id))`);
+    await reconcileMemory();
     return true;
   });
 }

@@ -92,11 +92,14 @@ describe.skipIf(!url)('participant memory: scoped to the person', () => {
       make: 'BMW',
       event: 'next',
     });
-    const s = await signedIn(t);
+    const s = await fx.enableAndSignIn(t, email);
+    expect(await s.memory.grantConsent(s.ctx, s.identity!, version)).toBe(
+      false,
+    );
     const all = await stored(t.org.id);
     expect(Object.values(all).flat()).toHaveLength(0);
     expect(await s.memory.view(s.ctx, s.identity!, slug)).toMatchObject({
-      consent: { granted: true },
+      consent: { granted: false },
       offer: null,
     });
     expect(
@@ -122,13 +125,17 @@ describe.skipIf(!url)('participant memory: scoped to the person', () => {
       make: 'BMW',
       event: 'next',
     });
-    const s = await signedIn(t);
+    const s = await fx.enableAndSignIn(t, email);
+    expect(await s.memory.grantConsent(s.ctx, s.identity!, version)).toBe(
+      false,
+    );
     expect((await stored(t.org.id)).profiles).toHaveLength(0);
     await createPersonRepository(handle.db).softDelete(
       publicContext(t.org.id),
       other.person.id,
       'Löschbegehren Art. 17',
     );
+    expect(await s.memory.grantConsent(s.ctx, s.identity!, version)).toBe(true);
     const after = await stored(t.org.id);
     expect(after.profiles).toHaveLength(1);
     expect(after.profiles[0]).toMatchObject({ firstName: 'Manager' });
@@ -188,34 +195,15 @@ describe.skipIf(!url)('participant memory: scoped to the person', () => {
     ).not.toMatch(/Kind|Kart|KIND-999999/);
   });
 
-  it('a co-driver is kept as a pointer: name and e-mail, no personal data of the third party', async () => {
+  it('a co-driver without own memory consent is never copied', async () => {
     const fx = f();
     const t = await fx.tenant('Beifahrer');
     await fx.registration(t, { email, passenger: true });
     const s = await signedIn(t);
-    const [row] = (await stored(t.org.id)).passengers;
-    expect(row).toMatchObject({
-      firstName: 'Pat',
-      lastName: 'Beifahrer',
-      passengerEmail: 'pat@example.test',
-    });
-    expect(Object.keys(row!).sort()).toEqual(
-      [
-        'capturedAt',
-        'email',
-        'firstName',
-        'lastName',
-        'organizationId',
-        'passengerEmail',
-      ].sort(),
-    );
-    expect(JSON.stringify(row)).not.toContain('+49170999');
-    const offer = (await s.memory.view(s.ctx, s.identity!, slug))!.offer!;
-    expect(offer.passenger.map((field) => field.key).sort()).toEqual([
-      'email',
-      'firstName',
-      'lastName',
-    ]);
+    expect((await stored(t.org.id)).passengers).toHaveLength(0);
+    expect(
+      (await s.memory.view(s.ctx, s.identity!, slug))!.offer!.passenger,
+    ).toEqual([]);
   });
 
   it('only entries inside the retention period are captured, and consenting again does not prolong old data', async () => {

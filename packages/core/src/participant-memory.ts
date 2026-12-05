@@ -7,8 +7,8 @@ export interface ParticipantMemoryRetention {
   maximumDays: number;
 }
 export const defaultParticipantMemoryRetention: ParticipantMemoryRetention = {
-  defaultDays: 365,
-  minimumDays: 30,
+  defaultDays: 730,
+  minimumDays: 365,
   maximumDays: 1095,
 };
 export function assertParticipantMemoryRetention(
@@ -17,7 +17,8 @@ export function assertParticipantMemoryRetention(
   const { minimumDays, defaultDays, maximumDays } = value;
   if (
     ![minimumDays, defaultDays, maximumDays].every(Number.isSafeInteger) ||
-    minimumDays < 1 ||
+    minimumDays < 365 ||
+    maximumDays > 1095 ||
     defaultDays < minimumDays ||
     maximumDays < defaultDays
   )
@@ -29,16 +30,18 @@ export function effectiveParticipantMemoryRetentionDays(
   chosen: number | null | undefined,
   bounds: ParticipantMemoryRetention,
 ): number {
-  const days = chosen ?? bounds.defaultDays;
+  assertParticipantMemoryRetention(bounds);
+  const days =
+    chosen == null || !Number.isFinite(chosen) ? bounds.defaultDays : chosen;
   return Math.min(Math.max(days, bounds.minimumDays), bounds.maximumDays);
 }
 
 /** Versioned wording the participant consents to; a change of text needs a new version. */
 export const participantMemoryConsentTerms = {
-  version: '2026-11-27.2',
+  version: '2026-12-05.1',
   text: {
-    de: 'Ich willige ein, dass dieser Verein meine eigenen Fahrerdaten, die von mir genannten Fahrzeuge, Name und E-Mail meines Beifahrers als Verweis sowie gültige Unterlagen aus meinen Nennungen speichert, damit ich sie bei späteren Nennungen übernehmen kann. Daten anderer Personen werden nicht gespeichert. Ich kann die Einwilligung jederzeit widerrufen und die Daten löschen lassen; bestehende Nennungen bleiben davon unberührt.',
-    en: 'I consent to this club storing my own driver details, the vehicles I named, the name and e-mail of my co-driver as a reference, and valid documents from my entries so that I can reuse them in later entries. No data of other people is stored. I can withdraw this consent and have the data deleted at any time; existing entries are not affected.',
+    de: 'Ich willige ein, dass dieser Verein meine eigenen nicht gesundheitsbezogenen Fahrerdaten, die von mir genannten Fahrzeuge, gültige Unterlagen aus meinen Nennungen speichert, damit ich sie unabhängig von der Aufbewahrung einzelner Veranstaltungen bei späteren Nennungen übernehmen kann. Gesundheitsdaten und Daten Dritter werden nicht gespeichert. Die Daten werden nach 12 bis 36 Monaten ohne Nutzung gelöscht (Standard: 24 Monate). Daten anderer Personen werden nicht gespeichert. Ich kann die Einwilligung jederzeit widerrufen und die Daten löschen lassen; bestehende Nennungen bleiben davon unberührt.',
+    en: 'I consent to this club storing my own non-health driver details, the vehicles I named, valid documents from my entries so that I can reuse them in later entries independently of individual event retention. Health data and third-party data are not stored. Data is deleted after 12 to 36 months of inactivity (default: 24 months). No data of other people is stored. I can withdraw this consent and have the data deleted at any time; existing entries are not affected.',
   },
 } as const;
 

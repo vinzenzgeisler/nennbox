@@ -1,23 +1,12 @@
 import { sql } from 'drizzle-orm';
 import type { TransactionDatabase, Database } from './database.js';
 
-/** Keep only the payer identity required to substantiate an accounting record. */
+/** Scrub operational annotations; payer proof was captured atomically at invoice issuance. */
 export async function retainAccountingIdentity(
   tx: TransactionDatabase,
   org: string,
   event: string,
 ) {
-  await tx.execute(sql`
-    insert into retention_accounting_identity (organization_id,invoice_id,name,street,postal_code,city,retain_until)
-    select i.organization_id,i.id,p.first_name || ' ' || p.last_name,g.street,g.postal_code,g.city,
-      date_trunc('year',i.created_at at time zone 'UTC') at time zone 'UTC' + interval '11 years'
-    from invoice i
-    join registration_group g on g.organization_id = i.organization_id and g.id = i.registration_group_id
-    join person p on p.organization_id = g.organization_id and p.id = g.person_id
-    where i.organization_id = ${org} and i.event_id = ${event}
-      and i.created_at >= date_trunc('year',now() at time zone 'UTC') at time zone 'UTC' - interval '10 years'
-    on conflict do nothing
-  `);
   const invoices = sql`select id from invoice where organization_id = ${org} and event_id = ${event}`;
   await tx.execute(sql`update invoice_payment set actor = 'retention',reason = '[erased]'
     where organization_id = ${org} and invoice_id in (${invoices})`);
@@ -34,10 +23,38 @@ export async function retainAccountingIdentity(
 
 /** Legal identity/correspondence expiry is independent of participant-phase discovery. */
 export async function expireLegalPersonalData(db: Database, org: string) {
-  await db.execute(
-    sql`delete from retention_accounting_identity where organization_id = ${org} and retain_until <= now()`,
-  );
-  await db.execute(
-    sql`delete from event_retention_correspondence where organization_id = ${org} and retain_until <= now()`,
-  );
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.event_maintenance','on',true)`);
+    // Use invoice year, not snapshot existence or the worker's participant phase.
+    // January 1 of year + 11 ends ten full following calendar years (UTC).
+    const expired = sql`select id from invoice where organization_id = ${org}
+      and ((date_trunc('year',created_at at time zone 'UTC')
+        + interval '11 years') at time zone 'UTC') <= now()`;
+    // Provider bridges are identifiable, not anonymous ledger facts. Delete their
+    // operational envelopes; retain amounts/statuses only in the invoice ledger.
+    for (const table of [
+      'payment_checkout_session',
+      'payment_provider_event',
+      'payment_refund_reservation',
+      'payment_refund_intent',
+    ]) {
+      await tx.execute(sql`delete from ${sql.identifier(table)}
+        where organization_id = ${org} and invoice_id in (${expired})`);
+    }
+    await tx.execute(sql`update invoice_payment set provider_payment_id = null,
+      provider_refund_id = null, actor = 'retention', reason = '[erased]'
+      where organization_id = ${org} and invoice_id in (${expired})`);
+    await tx.execute(sql`update invoice_payment_audit_event set actor = 'retention', reason = '[erased]'
+      where organization_id = ${org} and payment_id in
+        (select id from invoice_payment where organization_id = ${org} and invoice_id in (${expired}))`);
+    // The original reference can be supplied to a provider/bank to find a payer.
+    // A row-local replacement preserves NOT NULL/unique constraints without that bridge.
+    await tx.execute(sql`update invoice set payment_reference = 'retention:' || id::text
+      where organization_id = ${org} and id in (${expired})
+        and payment_reference <> 'retention:' || id::text`);
+    await tx.execute(sql`delete from retention_accounting_identity
+      where organization_id = ${org} and retain_until <= now()`);
+    await tx.execute(sql`delete from event_retention_correspondence
+      where organization_id = ${org} and retain_until <= now()`);
+  });
 }

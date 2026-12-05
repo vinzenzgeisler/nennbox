@@ -40,7 +40,7 @@ export const participantMemorySettings = pgTable(
   (t) => [
     check(
       'participant_memory_setting_retention_check',
-      sql`${t.retentionDays} is null or ${t.retentionDays} > 0`,
+      sql`${t.retentionDays} is null or ${t.retentionDays} between 365 and 1095`,
     ),
   ],
 );
@@ -55,6 +55,10 @@ export const participantMemoryConsents = pgTable(
     email: text('email'),
     /** Organization-bound HMAC of the address (same key as the invitation tokens). */
     emailHash: text('email_hash'),
+    ownerPersonId: uuid('owner_person_id'),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     wordingVersion: text('wording_version').notNull(),
     wordingHash: text('wording_hash').notNull(),
     grantedAt: timestamp('granted_at', { withTimezone: true })

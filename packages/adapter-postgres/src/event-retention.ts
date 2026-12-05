@@ -1,3 +1,4 @@
+import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { sql } from 'drizzle-orm';
 import {
   assertParticipantRetentionMonths,
@@ -92,6 +93,11 @@ export function createEventRetentionRepository(
         const today = day.rows[0]!.day;
         await tx.execute(sql`insert into event_retention_state(organization_id,event_id)
           values (${org},${eventId}) on conflict do nothing`);
+        const reconcileMemory =
+          (!plan.healthErasedAt && today >= plan.healthDeleteOn) ||
+          (!plan.erasedAt && today >= plan.participantDeleteOn)
+            ? await prepareEventMemoryErasure(tx, org, eventId)
+            : null;
         if (!plan.healthErasedAt && today >= plan.healthDeleteOn) {
           await tx.execute(sql`insert into event_lifecycle_audit(organization_id,event_id,action,actor,details)
             values (${org},${eventId},'health_erased','system-retention',${JSON.stringify({ healthGroups: plan.counts.healthGroups })}::jsonb)`);
@@ -100,7 +106,9 @@ export function createEventRetentionRepository(
           }>(sql`select id from registration_group
             where organization_id = ${org} and event_id = ${eventId} order by id`);
           for (const group of groups.rows)
-            await eraseGroupHealthData(tx, org, group.id);
+            await eraseGroupHealthData(tx, org, group.id, 'retention', {
+              memoryPrepared: true,
+            });
           await tx.execute(sql`update entry_passenger set emergency_contact_name = null, emergency_contact_phone = null
             where organization_id = ${org} and event_id = ${eventId}`);
           // Draft blobs may contain arbitrary custom health fields; expire the whole draft.
@@ -117,6 +125,7 @@ export function createEventRetentionRepository(
           await tx.execute(sql`update event_retention_state set erased_at = ${now()}
             where organization_id = ${org} and event_id = ${eventId}`);
         }
+        await reconcileMemory?.();
         return plan;
       });
     },

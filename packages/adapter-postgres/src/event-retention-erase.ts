@@ -25,10 +25,17 @@ export async function eraseEventParticipants(
   await tx.execute(sql`
     insert into event_retention_correspondence
       (organization_id,event_id,source_id,recipient,template_key,variables,sent_at,retain_until)
-    select organization_id,event_id,id,recipient,template_key,variables,sent_at,
-      date_trunc('year',sent_at) + interval '7 years'
+    select organization_id,event_id,id,recipient,template_key,
+      jsonb_strip_nulls(jsonb_build_object(
+        'amount', case when jsonb_typeof(variables->'amount') = 'string' then variables->'amount' end,
+        'paymentReference', case when jsonb_typeof(variables->'paymentReference') = 'string' then variables->'paymentReference' end,
+        'recipientName', case when jsonb_typeof(variables->'recipientName') = 'string' then variables->'recipientName' end,
+        'eventName', case when jsonb_typeof(variables->'eventName') = 'string' then variables->'eventName' end
+      )),sent_at,
+      (date_trunc('year',sent_at at time zone 'UTC') + interval '7 years') at time zone 'UTC'
     from email_outbox where ${scope} and sent_at is not null
       and template_key in ('payment-received','refund')
+      and (date_trunc('year',sent_at at time zone 'UTC') + interval '7 years') at time zone 'UTC' > now()
     on conflict do nothing
   `);
   // Campaign references must disappear before their outbox FK target.
@@ -120,5 +127,9 @@ export async function eraseEventParticipants(
   await tx.execute(sql`update entry set deleted_at = coalesce(deleted_at,now()),
     deletion_reason = 'event-retention',status_hints = '{}'
     where ${scope}`);
+  // Invalidations only signal future readers; remove the identifying projection now.
+  // Hold the cache row lock until commit so concurrent readers cannot republish old data.
+  await tx.execute(sql`delete from workbasket_cache where ${scope}`);
+  await tx.execute(sql`delete from workbasket_invalidation where ${scope}`);
   // No invoice/payment/provider rows are deleted: statutory accounting minimum is ten years.
 }

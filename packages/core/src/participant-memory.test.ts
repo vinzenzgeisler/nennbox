@@ -9,14 +9,14 @@ import {
 describe('participant memory retention', () => {
   const bounds = defaultParticipantMemoryRetention;
   it('uses the default and clamps the organization choice into the bounds', () => {
-    expect(effectiveParticipantMemoryRetentionDays(null, bounds)).toBe(365);
+    expect(effectiveParticipantMemoryRetentionDays(null, bounds)).toBe(730);
     expect(effectiveParticipantMemoryRetentionDays(undefined, bounds)).toBe(
-      365,
+      730,
     );
-    expect(effectiveParticipantMemoryRetentionDays(90, bounds)).toBe(90);
+    expect(effectiveParticipantMemoryRetentionDays(90, bounds)).toBe(365);
     // Bounds tightened after a value was stored: the stricter limit wins.
     expect(effectiveParticipantMemoryRetentionDays(2000, bounds)).toBe(1095);
-    expect(effectiveParticipantMemoryRetentionDays(1, bounds)).toBe(30);
+    expect(effectiveParticipantMemoryRetentionDays(1, bounds)).toBe(365);
   });
   it('rejects inconsistent bounds', () => {
     expect(() =>

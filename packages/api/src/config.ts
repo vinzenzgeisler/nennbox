@@ -101,17 +101,20 @@ const configSchema = z.object({
   PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: z.coerce
     .number()
     .int()
-    .positive()
-    .default(365),
+    .min(365)
+    .max(1095)
+    .default(730),
   PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS: z.coerce
     .number()
     .int()
-    .positive()
-    .default(30),
+    .min(365)
+    .max(1095)
+    .default(365),
   PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS: z.coerce
     .number()
     .int()
-    .positive()
+    .min(365)
+    .max(1095)
     .default(1095),
   OIDC_PROVIDER: z.enum(['disabled', 'oidc']).default('disabled'),
   OIDC_ISSUER_URL: z.string().optional(),

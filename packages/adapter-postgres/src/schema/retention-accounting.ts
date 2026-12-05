@@ -18,6 +18,11 @@ export const retentionAccountingIdentity = pgTable(
     street: text('street'),
     postalCode: text('postal_code'),
     city: text('city'),
+    // Issuance snapshots must never be refreshed from mutable participant details.
+    capturedAt: timestamp('captured_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    captureSource: text('capture_source').notNull().default('issuance'),
     retainUntil: timestamp('retain_until', { withTimezone: true }).notNull(),
   },
   (t) => [

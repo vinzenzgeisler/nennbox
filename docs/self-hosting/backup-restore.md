@@ -117,6 +117,9 @@ Wiederherstellung, nicht nur das Vorhandensein der Dateien. Notiere daneben
 Quellstand, Image-Tag und Digests der passenden Version. Backups enthalten
 personenbezogene Daten: Beachte Löschfristen.
 
+Datenschutzfristen, Backup-Ablauf und S3-Versionen: siehe
+[Datenschutz und Löschbetrieb](privacy.md).
+
 ## Wiederherstellen
 
 **Der Restore ersetzt Datenbank, lokale Uploads und erzeugte Geheimnisse. Er

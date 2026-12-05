@@ -4,6 +4,7 @@ import type { Database } from './database.js';
 export interface RegistrationUploadCleanupObject {
   readonly organizationId: string;
   readonly objectId: string;
+  readonly claimToken: string;
 }
 
 /**
@@ -53,7 +54,7 @@ export function createRegistrationUploadCleanupRepository(db: Database) {
           SELECT organization_id, object_id
           FROM registration_upload_cleanup q
           WHERE organization_id = ${organizationId}
-            AND (claimed_until IS NULL OR claimed_until < now())
+            AND (claimed_until IS NULL OR claimed_until <= now())
             AND NOT EXISTS (SELECT 1 FROM entry_document d WHERE d.organization_id = q.organization_id AND d.object_id = q.object_id)
             AND NOT EXISTS (SELECT 1 FROM registration_form_upload u WHERE u.organization_id = q.organization_id AND u.object_id = q.object_id)
             AND NOT EXISTS (SELECT 1 FROM participant_memory_document m WHERE m.organization_id = q.organization_id AND m.object_id = q.object_id)
@@ -63,28 +64,40 @@ export function createRegistrationUploadCleanupRepository(db: Database) {
           FOR UPDATE SKIP LOCKED
         )
         UPDATE registration_upload_cleanup cleanup
-        SET claimed_until = now() + (${leaseMs}::text || ' milliseconds')::interval
+        SET claimed_until = now() + (${leaseMs}::text || ' milliseconds')::interval,
+          claim_token = gen_random_uuid()
         FROM candidates
         WHERE cleanup.organization_id = candidates.organization_id
           AND cleanup.object_id = candidates.object_id
         RETURNING cleanup.organization_id AS "organizationId",
-          cleanup.object_id AS "objectId"
+          cleanup.object_id AS "objectId",
+          cleanup.claim_token AS "claimToken"
       `);
       return claimed.rows as unknown as RegistrationUploadCleanupObject[];
     },
 
-    complete: async (organizationId: string, objectId: string) => {
+    complete: async (
+      organizationId: string,
+      objectId: string,
+      claimToken: string,
+    ) => {
       await db.execute(sql`
         DELETE FROM registration_upload_cleanup
         WHERE organization_id = ${organizationId} AND object_id = ${objectId}
+          AND claim_token = ${claimToken} AND claimed_until > now()
       `);
     },
 
-    release: async (organizationId: string, objectId: string) => {
+    release: async (
+      organizationId: string,
+      objectId: string,
+      claimToken: string,
+    ) => {
       await db.execute(sql`
         UPDATE registration_upload_cleanup
-        SET claimed_until = NULL
+        SET claimed_until = NULL, claim_token = NULL
         WHERE organization_id = ${organizationId} AND object_id = ${objectId}
+          AND claim_token = ${claimToken} AND claimed_until > now()
       `);
     },
   };

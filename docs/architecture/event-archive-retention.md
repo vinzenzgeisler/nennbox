@@ -18,7 +18,7 @@ The shared health eraser redacts group health, pending/decided requests, history
 
 After the personal deadline, contacts, addresses, licences, custom answers, drafts, passenger data, portal credentials, documents, messages and data-change values are removed. Expired entries are detached onto anonymous people/vehicles. Original records still needed by another event remain unchanged; orphan originals are redacted. Audits retain pseudonymous references without participant values. Physical files and email attachments are queued for resumable deletion.
 
-Invoices, payment postings and provider reconciliation references remain. Before anonymization, only payer name/address is isolated in a restricted accounting identity store, retained ten years from year end. No operational participant API reads it. Sent financial correspondence is isolated for six years from year end. The worker expires both legal personal-data stores independently of participant discovery. Health data is never a legal accounting exception; numeric ledgers remain after identity expiry.
+Invoices and numeric payment postings remain. Payer name/address comes from the immutable invoice-recipient snapshot taken at issuance and is isolated in a restricted accounting identity store, retained ten years from year end. Linkable provider identifiers and payment references expire on that same schedule. No operational participant API reads it. Sent financial correspondence is isolated for six years from year end with an explicit financial-variable whitelist; health and free-text reasons are excluded. The worker expires both legal personal-data stores independently of participant discovery. Health data is never a legal accounting exception; numeric ledgers remain after identity expiry.
 
 ## Exports and hard deletion
 
@@ -28,4 +28,4 @@ Hard deletion requires an administrator and the exact persisted event name. The 
 
 ## Boundaries
 
-This covers the Community event portion of #17, not organization-wide encrypted exports/offboarding, provider offboarding or backup rewriting. Backups expire through the operator's protected backup policy. Rerun retention before exposing a restored installation. Independent data-protection review is required before landing.
+This covers the Community event portion of #17, not organization-wide encrypted exports/offboarding, provider offboarding or backup rewriting. Backups expire through the operator's protected backup policy. Rerun retention before exposing a restored installation. Legal assumptions and backup/version expiry procedures are documented in [self-hosting privacy](../self-hosting/privacy.md). Independent data-protection review is required before landing.

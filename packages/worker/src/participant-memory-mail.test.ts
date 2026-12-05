@@ -98,16 +98,16 @@ describe('participant memory mails', () => {
 describe('participant memory retention configuration', () => {
   it('uses documented defaults and validates ordering', () => {
     expect(parseParticipantMemoryRetention({})).toEqual({
-      defaultDays: 365,
-      minimumDays: 30,
+      defaultDays: 730,
+      minimumDays: 365,
       maximumDays: 1095,
     });
     expect(
       parseParticipantMemoryRetention({
-        PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: '90',
-        PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS: '180',
+        PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: '500',
+        PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS: '800',
       }),
-    ).toMatchObject({ defaultDays: 90, maximumDays: 180 });
+    ).toMatchObject({ defaultDays: 500, maximumDays: 800 });
     expect(() =>
       parseParticipantMemoryRetention({
         PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: '10',

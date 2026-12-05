@@ -1,3 +1,4 @@
+import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { healthChangeKeys } from '@nennbox/core';
 import { entryChangeRequests } from './schema/entry-change.js';
@@ -11,6 +12,7 @@ export async function eraseGroupHealthData(
   organizationId: string,
   groupId: string,
   actor = 'retention',
+  options: { memoryPrepared?: boolean } = {},
 ) {
   const [group] = await tx
     .select()
@@ -21,9 +23,16 @@ export async function eraseGroupHealthData(
         eq(registrationGroups.id, groupId),
       ),
     )
-    .for('update')
     .limit(1);
   if (!group) return;
+  // Event retention prepares every affected address once before its group loop.
+  const reconcileMemory = options.memoryPrepared
+    ? null
+    : await prepareEventMemoryErasure(tx, organizationId, group.eventId);
+  await tx.execute(
+    sql`select id from registration_group where organization_id = ${organizationId} and id = ${groupId} for update`,
+  );
+  await reconcileMemory?.();
   await tx.execute(sql`select set_config('app.event_maintenance', 'on', true)`);
   const mates = await tx
     .select({ id: entries.id })

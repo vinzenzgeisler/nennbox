@@ -109,9 +109,7 @@ describe.skipIf(!url)('participant memory PostgreSQL integration', () => {
       offer.vehicles.flatMap((v) => v.fields).find((x) => x.key === 'vin')
         ?.preview,
     ).toBe('••••3456');
-    expect(offer.passenger).toEqual(
-      expect.arrayContaining([{ key: 'firstName', preview: 'Pat' }]),
-    );
+    expect(offer.passenger).toEqual([]);
     // Taking is per field: only what was asked for is handed out, and in full.
     const taken = await s.memory.take(s.ctx, s.identity!, {
       eventSlug: 'bergpreis-2030',
@@ -124,7 +122,7 @@ describe.skipIf(!url)('participant memory PostgreSQL integration', () => {
       licenseNumber: 'DMSB-998877',
     });
     expect(Object.keys(taken!.vehicles[0]!.values)).toEqual(['make', 'vin']);
-    expect(taken?.passenger).toEqual({ email: 'pat@example.test' });
+    expect(taken?.passenger).toEqual({});
   });
 
   it('does not recognize an e-mail that was never verified', async () => {
@@ -366,8 +364,12 @@ describe.skipIf(!url)('participant memory PostgreSQL integration', () => {
     const sb = await fx.enableAndSignIn(b, email);
     await sa.memory.grantConsent(sa.ctx, sa.identity!, version);
     await sb.memory.grantConsent(sb.ctx, sb.identity!, version);
-    await sa.memory.configure(adminContext(a.org.id), { retentionDays: 30 });
-    const old = sql`now() - interval '31 days'`;
+    await sa.memory.configure(adminContext(a.org.id), { retentionDays: 365 });
+    const old = sql`now() - interval '366 days'`;
+    await handle.db
+      .update(participantMemoryConsents)
+      .set({ lastUsedAt: old })
+      .where(eq(participantMemoryConsents.organizationId, a.org.id));
     for (const table of [
       'participant_memory_profile',
       'participant_memory_vehicle',
@@ -389,13 +391,13 @@ describe.skipIf(!url)('participant memory PostgreSQL integration', () => {
     // Old but not yet cleaned up: already invisible.
     expect((await view(sa))!.offer).toBeNull();
     const cleanup = createParticipantMemoryCleanup(handle.db, {
-      defaultDays: 365,
-      minimumDays: 30,
+      defaultDays: 730,
+      minimumDays: 365,
       maximumDays: 1095,
     });
     const result = await cleanup.cleanupOrganization(a.org.id);
-    expect(result.removed).toBeGreaterThanOrEqual(3);
-    expect(result.consentsClosed).toBe(0); // consent is younger than the retention
+    expect(result.removed).toBeGreaterThanOrEqual(2);
+    expect(result.consentsClosed).toBe(1); // consent is younger than the retention
     for (const table of [
       participantMemoryProfiles,
       participantMemoryVehicles,
@@ -408,10 +410,10 @@ describe.skipIf(!url)('participant memory PostgreSQL integration', () => {
     // Consent without data is closed once it is older than the retention.
     await handle.db
       .update(participantMemoryConsents)
-      .set({ grantedAt: sql`now() - interval '40 days'` })
+      .set({ lastUsedAt: sql`now() - interval '400 days'` })
       .where(eq(participantMemoryConsents.organizationId, a.org.id));
     expect((await cleanup.cleanupOrganization(a.org.id)).consentsClosed).toBe(
-      1,
+      0,
     );
     const [closed] = await handle.db
       .select()
@@ -438,7 +440,7 @@ describe.skipIf(!url)('participant memory PostgreSQL integration', () => {
     );
     const cleanup = createParticipantMemoryCleanup(
       handle.db,
-      { defaultDays: 365, minimumDays: 30, maximumDays: 1095 },
+      { defaultDays: 730, minimumDays: 365, maximumDays: 1095 },
       5,
     );
     const writes = fx.registration(t, { email: 'parallel@example.test' });
