@@ -47,7 +47,7 @@ export async function recordManualRefund(
       );
     if (
       !receipt ||
-      receipt.method !== 'manual' ||
+      receipt.method === 'online' ||
       receipt.providerPaymentId ||
       receipt.amountCents <= 0 ||
       receipt.reversesPaymentId
@@ -106,7 +106,7 @@ export async function recordManualRefund(
           ? { occurredAt: new Date(`${input.refundedOn}T12:00:00Z`) }
           : {}),
         reversesPaymentId: receipt.id,
-        method: 'manual',
+        method: receipt.method,
         actor: input.actor,
         reason: input.reason,
       })

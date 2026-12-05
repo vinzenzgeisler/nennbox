@@ -7,6 +7,9 @@ export const participantNotificationKeys = [
   'refund',
   'document-rejected',
   'waitlist-promoted',
+  'payment-reminder-1',
+  'payment-reminder-2',
+  'payment-methods-changed',
 ] as const;
 export const participantNotificationVariables = [
   'portalUrl',
@@ -14,6 +17,9 @@ export const participantNotificationVariables = [
   'recipientName',
   'reason',
   'amount',
+  'dueDate',
+  'paymentReference',
+  'paymentInfo',
 ] as const;
 const placeholders = new Set<string>(participantNotificationVariables);
 const copy = (max: number) =>
@@ -52,6 +58,9 @@ export const ParticipantNotificationSettingsSchema = z
     refund: localized,
     'document-rejected': localized,
     'waitlist-promoted': localized,
+    'payment-reminder-1': localized,
+    'payment-reminder-2': localized,
+    'payment-methods-changed': localized,
   })
   .strict();
 export type ParticipantNotificationKey =
