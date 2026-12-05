@@ -15,6 +15,12 @@ const Retention = z.object({
   healthDeleteOn: z.string().nullable(),
   participantDeleteOn: z.string().nullable(),
   erasedAt: z.string().nullable(),
+  counts: z.object({
+    entries: z.number(),
+    groups: z.number(),
+    documents: z.number(),
+    healthGroups: z.number(),
+  }),
   accountingRetained: z.boolean(),
 });
 type Preview = z.infer<typeof Retention>;
@@ -135,6 +141,14 @@ export function EventRetention({
           <dd>{date(preview.healthDeleteOn)}</dd>
           <dt>Teilnehmerdaten löschen am</dt>
           <dd>{date(preview.participantDeleteOn)}</dd>
+          <dt>Gesundheitsdaten zur Löschung</dt>
+          <dd>{preview.counts.healthGroups} Anmeldungen</dd>
+          <dt>Teilnehmerdaten zur Anonymisierung</dt>
+          <dd>
+            {preview.counts.groups} Anmeldungen, {preview.counts.entries} Starts
+          </dd>
+          <dt>Unterlagen zur Löschung</dt>
+          <dd>{preview.counts.documents} Unterlagen</dd>
           {preview.erasedAt && (
             <>
               <dt>Personenbezogene Daten gelöscht am</dt>

@@ -11,6 +11,7 @@ const preview = {
   participantDeleteOn: '2028-06-02',
   erasedAt: null,
   accountingRetained: true,
+  counts: { entries: 4, groups: 3, documents: 2, healthGroups: 1 },
 };
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -54,6 +55,8 @@ it('shows separate deadlines and saves organization-wide retention before reload
   await mount();
   expect(host.textContent).toContain('02.07.2027');
   expect(host.textContent).toContain('02.06.2028');
+  expect(host.textContent).toContain('3 Anmeldungen, 4 Starts');
+  expect(host.textContent).toContain('2 Unterlagen');
   await act(async () =>
     host
       .querySelector('form')!

@@ -25,6 +25,10 @@ export async function deletePersistedEvent(
 ): Promise<boolean> {
   if (!ctx.permissions.has('role:admin')) throw new Error('Forbidden');
   return db.transaction(async (tx) => {
+    // Serialize tenant-wide detach/orphan checks with erasure of other events.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${ctx.organizationId}::text || ':retention', 0))`,
+    );
     const scope = and(
       eq(events.organizationId, ctx.organizationId),
       eq(events.id, eventId),

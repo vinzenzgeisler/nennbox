@@ -1,3 +1,7 @@
+import { validateEventInput } from './event-validation.js';
+export { validateEventInput } from './event-validation.js';
+import { assertEventWritable } from './event-archive.js';
+export { assertEventWritable, deleteEvent } from './event-archive.js';
 import { validateClass } from './event-class-validation.js';
 export { validateClass } from './event-class-validation.js';
 import { OrganizationId } from './context.js';
@@ -217,69 +221,6 @@ export async function transitionEvent(
   return result;
 }
 
-export function validateEventInput(
-  input: EventInput | EventPatch,
-  partial = false,
-): void {
-  for (const [key, max] of [
-    ['organizerName', 160],
-    ['organizerAddress', 1000],
-    ['arrivalNotes', 10000],
-    ['paddockNotes', 10000],
-  ] as const) {
-    const value = input[key];
-    if (
-      value !== undefined &&
-      value !== null &&
-      (typeof value !== 'string' || value.length > max)
-    )
-      throw new Error('Invalid event information');
-  }
-  if (
-    input.orgaCodePrefix !== undefined &&
-    input.orgaCodePrefix !== null &&
-    !/^[A-Z0-9]{1,12}$/.test(input.orgaCodePrefix.trim().toUpperCase())
-  )
-    throw new Error('Invalid organization code prefix');
-  if (
-    (!partial || 'slug' in input) &&
-    (!input.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(input.slug))
-  )
-    throw new Error('Invalid event slug');
-  if (
-    (!partial || 'name' in input) &&
-    (!input.name?.trim() || input.name.length > 160)
-  )
-    throw new Error('Invalid event name');
-  if (
-    (!partial || 'startsOn' in input) &&
-    (!input.startsOn || Number.isNaN(Date.parse(input.startsOn)))
-  )
-    throw new Error('Invalid event start date');
-  if (
-    (!partial || 'endsOn' in input) &&
-    (!input.endsOn || Number.isNaN(Date.parse(input.endsOn)))
-  )
-    throw new Error('Invalid event end date');
-  const start = input.startsOn;
-  const end = input.endsOn;
-  if (start && end && end < start)
-    throw new Error('Event end date precedes start date');
-  for (const key of ['registrationOpensAt', 'registrationClosesAt'] as const) {
-    const value = input[key];
-    if (
-      value !== undefined &&
-      value !== null &&
-      (!Number.isFinite(Date.parse(value)) || !/[+-]\d\d:\d\d$|Z$/i.test(value))
-    )
-      throw new Error(`Invalid ${key}`);
-  }
-  const opens = input.registrationOpensAt;
-  const closes = input.registrationClosesAt;
-  if (opens && closes && Date.parse(closes) < Date.parse(opens))
-    throw new Error('Registration close precedes open');
-}
-
 export async function getPublicEvent(
   ctx: RequestContext,
   slug: string,
@@ -321,24 +262,4 @@ export async function updateEventClass(
   assertEventWritable(event);
   validateClass(patch, true);
   return deps.classes.update(ctx, eventId, classId, patch);
-}
-
-/** Retention erasure is a separate system operation, never an ordinary event edit. */
-export function assertEventWritable(event: Pick<Event, 'status'>): void {
-  if (event.status === 'archived')
-    throw new Error('Archived event is read-only');
-}
-
-export async function deleteEvent(
-  ctx: RequestContext,
-  eventId: string,
-  confirmation: string,
-  deps: { events: EventRepository },
-): Promise<boolean> {
-  if (!ctx.permissions.has('role:admin')) throw new Error('Forbidden');
-  const event = await deps.events.getById(ctx, eventId);
-  if (!event) return false;
-  if (confirmation !== event.name) throw new Error('Invalid confirmation');
-  if (!deps.events.delete) throw new Error('Event deletion unavailable');
-  return deps.events.delete(ctx, eventId, confirmation);
 }

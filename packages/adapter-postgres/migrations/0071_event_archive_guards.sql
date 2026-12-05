@@ -70,6 +70,9 @@ BEGIN
   SELECT health_erased_at IS NOT NULL, erased_at IS NOT NULL INTO health_erased, personal_erased
     FROM event_retention_state WHERE organization_id = NEW.organization_id AND event_id = eid;
   IF personal_erased THEN RAISE EXCEPTION 'Participant retention has elapsed' USING ERRCODE = '55000'; END IF;
+  IF health_erased AND TG_TABLE_NAME = 'registration_form_draft' THEN
+    RAISE EXCEPTION 'Health retention has elapsed' USING ERRCODE = '55000';
+  END IF;
   IF health_erased AND (
     data->>'blood_group' IS NOT NULL OR data->>'emergency_contact_name' IS NOT NULL OR data->>'emergency_contact_phone' IS NOT NULL
     OR (data->>'field_key' IN ('bloodGroup','emergencyContact') AND

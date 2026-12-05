@@ -69,6 +69,6 @@ describe('event transition write predicates', () => {
     const updates = query.mock.calls.filter(([config]) =>
       config.text?.startsWith('update '),
     );
-    expect(updates.at(-1)![0].text).toContain('ends_on\" < (clock_timestamp()');
+    expect(updates.at(-1)![0].text).toContain('ends_on" < (clock_timestamp()');
   });
 });

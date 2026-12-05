@@ -13,6 +13,7 @@ import { events, organizations, eventClasses } from './schema/organization.js';
 import { people, registrationGroups } from './schema/entries.js';
 import { invoices } from './schema/billing.js';
 import { eventLifecycleAudit } from './schema/event-lifecycle-audit.js';
+import { emailOutbox } from './index.js';
 import { eraseGroupHealthData } from './erase-group-health.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
@@ -75,7 +76,37 @@ describe.skipIf(!url)('archive and hard-deletion safety', () => {
       );
       const other = { ...ctx, organizationId: organizationId(orgs[1]!) };
       expect(await deleteEvent(other, event.id, 'Testevent', deps)).toBe(false);
+      const attachment = crypto.randomUUID();
+      await db.insert(emailOutbox).values({
+        organizationId: ctx.organizationId,
+        eventId: event.id,
+        templateKey: 'draft-resumption',
+        templateVersion: 1,
+        locale: 'de',
+        recipient: 'private@example.test',
+        idempotencyKey: crypto.randomUUID(),
+        attachmentRefs: [
+          {
+            objectId: attachment,
+            filename: 'document.pdf',
+          },
+        ],
+      });
       expect(await deleteEvent(ctx, event.id, 'Testevent', deps)).toBe(true);
+      expect(
+        await db
+          .select()
+          .from(emailOutbox)
+          .where(eq(emailOutbox.eventId, event.id)),
+      ).toHaveLength(0);
+      expect(
+        (
+          await db.execute(
+            sql`select object_id from registration_upload_cleanup where organization_id = ${ctx.organizationId} and object_id = ${attachment}`,
+          )
+        ).rows,
+      ).toHaveLength(1);
+
       const evidence = await db
         .select()
         .from(eventLifecycleAudit)

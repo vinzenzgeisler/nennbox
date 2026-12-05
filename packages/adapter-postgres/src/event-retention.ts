@@ -79,8 +79,8 @@ export function createEventRetentionRepository(
         const claim =
           await tx.execute(sql`select id from event where organization_id = ${ctx.organizationId}
           and id = ${eventId}
-          and pg_try_advisory_xact_lock(hashtextextended(organization_id::text || ':' || id::text, 0))
-          for share skip locked`);
+          and pg_try_advisory_xact_lock(hashtextextended(organization_id::text || ':retention', 0))
+          for no key update skip locked`);
         if (!claim.rowCount) return null;
         const plan = await preview(tx, ctx, eventId);
         if (!plan) return null;

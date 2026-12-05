@@ -254,6 +254,74 @@ describe.skipIf(!url)('event retention PostgreSQL integration', () => {
     await repo.completeObject(ctx, retry!.objectId, retry!.claimToken);
     expect(await repo.claimObjects(ctx)).toHaveLength(0);
   });
+  it('skips an operational writer and only marks the phase after its event lock is released', async () => {
+    clock = new Date('2027-06-02T12:00:00Z');
+    const t = await fixture().tenant('retention-writer');
+    const ctx = adminContext(t.org.id);
+    const repo = repository();
+    let release!: () => void;
+    let acquired!: () => void;
+    const lockReady = new Promise<void>((resolve) => {
+      acquired = resolve;
+    });
+    const finish = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const writer = handle.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select id from event where organization_id = ${t.org.id} and id = ${t.past.event.id} for share`,
+      );
+      acquired();
+      await finish;
+    });
+    try {
+      await lockReady;
+      expect(await repo.erase(ctx, t.past.event.id)).toBeNull();
+      expect((await repo.preview(ctx, t.past.event.id))?.erasedAt).toBeNull();
+    } finally {
+      release();
+      await writer;
+    }
+    await repo.erase(ctx, t.past.event.id);
+    expect((await repo.preview(ctx, t.past.event.id))?.erasedAt).not.toBeNull();
+  });
+  it('serializes shared-person erasure across different expired events without leaving original identities', async () => {
+    clock = new Date('2027-06-02T12:00:00Z');
+    const f = fixture();
+    const t = await f.tenant('retention-cross-event');
+    const a = await f.registration(t, { email: 'shared@example.test' });
+    const b = await f.registration(t, {
+      email: 'shared@example.test',
+      event: 'next',
+    });
+    await handle.db
+      .update(events)
+      .set({ startsOn: '2026-06-01', endsOn: '2026-06-02' })
+      .where(eq(events.id, t.next.event.id));
+    await handle.db
+      .update(entries)
+      .set({ vehicleId: a.vehicle.id })
+      .where(eq(entries.id, b.entry.id));
+    const repo = repository();
+    const ctx = adminContext(t.org.id);
+    await Promise.all([
+      repo.erase(ctx, t.past.event.id),
+      repo.erase(ctx, t.next.event.id),
+    ]);
+    // A skipped tenant claim is rediscovered and resumed by the next pass.
+    for (const id of await repo.dueEvents(ctx)) await repo.erase(ctx, id);
+    const [person] = await handle.db
+      .select()
+      .from(people)
+      .where(eq(people.id, a.person.id));
+    const [vehicle] = await handle.db
+      .select()
+      .from(vehicles)
+      .where(eq(vehicles.id, a.vehicle.id));
+    expect(person?.email).toBeNull();
+    expect(person?.firstName).toBe('[erased]');
+    expect(vehicle?.make).toBe('[erased]');
+  });
   it('erases health after 14 days while keeping participant data until its independent deadline', async () => {
     const f = fixture();
     const t = await f.tenant('retention-health');
@@ -285,6 +353,13 @@ describe.skipIf(!url)('event retention PostgreSQL integration', () => {
     expect(group?.bloodGroup).toBeNull();
     expect(group?.emergencyContactName).toBeNull();
     expect(group?.contactEmail).toBe('health@example.test');
+    await expect(
+      handle.db.execute(sql`insert into registration_form_draft
+      (organization_id,event_id,email_normalized,recipient_email,language,draft_data,resume_token_hash,expires_at)
+      values (${t.org.id},${t.past.event.id},'draft@example.test','draft@example.test','de',
+        '{"bloodGroup":"A+"}'::jsonb,${crypto.randomUUID()},now()+interval '1 day')`),
+    ).rejects.toThrow();
+
     expect((await repo.preview(ctx, t.past.event.id))?.erasedAt).toBeNull();
     expect(await repo.dueEvents(ctx)).not.toContain(t.past.event.id);
     await expect(
