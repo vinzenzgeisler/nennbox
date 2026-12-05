@@ -49,7 +49,7 @@ ENV HOST=0.0.0.0 PORT=3000 NENNBOX_DATA_DIR=/data
 ENTRYPOINT ["/app/deploy/entrypoint.sh"]
 CMD ["node", "packages/api/dist/server.js"]
 
-FROM caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d AS web
+FROM caddy:2.11-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS web
 COPY --from=build /web /srv/www
 COPY deploy/Caddyfile /etc/caddy/Caddyfile
 
