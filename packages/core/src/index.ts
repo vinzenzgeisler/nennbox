@@ -76,3 +76,5 @@ export { createStaffEmailCodeService } from './auth-email-code.js';
 export * from './entry-change.js';
 
 export * from './retention.js';
+
+export * from './legal-texts.js';
