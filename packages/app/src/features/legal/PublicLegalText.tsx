@@ -59,7 +59,7 @@ export function LegalLinks({ locale = 'de' }: { locale?: string }) {
       aria-label={
         locale === 'de' ? 'Rechtliche Informationen' : 'Legal information'
       }
-      className="nb-app-inline"
+      style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}
     >
       <a href="/legal/privacy" target="_blank" rel="noreferrer">
         {locale === 'de' ? 'Datenschutz' : 'Privacy'}
