@@ -28,6 +28,8 @@ export async function reserveRefund(
   request: RefundReservationRequest,
 ): Promise<RefundReservation> {
   return db.transaction(async (tx) => {
+    // Accounting stays bookable on archived events: no event lock, and the
+    // refund tables are not archive-guarded (see migration 0073).
     const [invoice] = await tx
       .select({
         currency: invoices.currency,

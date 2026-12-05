@@ -17,8 +17,15 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ## [Unreleased]
 
+### Security
+
+- **Datenschutz im Archiv:** Löschläufe bereinigen auch Memory-Kopien und gespeicherte Aufgaben; Rechnungsnachweise und Zahlungsreferenzen haben getrennte verbindliche Fristen. Archivschreibschutz und Dateilöschung sind gegen konkurrierende Zugriffe abgesichert. (#280)
+- **Archiv und Fahrerportal:** Die Link-Anforderung antwortet für archivierte Veranstaltungen identisch für bekannte und unbekannte Adressen und schreibt nichts; Einlösen archivierter Links wird einheitlich abgelehnt („Link nicht verfügbar“). Abmelden und Sperren von Sitzungen und Links funktionieren weiterhin auch im Archiv. (#280)
+
 ### Added
 
+- **Abschließen und Archivieren:** Veranstaltungen nach ihrem Ende abschließen, schreibgeschützt archivieren, im Archivfilter finden und als Vorlage verwenden. Sichere endgültige Löschung nur ohne Rechnungen und mit Namensbestätigung. (#280)
+- **Verbindliche Löschfristen:** Vorschau und Vereinsfrist von 3–36 Monaten (Standard zwölf), Gesundheitsdaten nach 14 Tagen, automatische Anonymisierung und wiederholbare Dateilöschung mit getrennten gesetzlichen Aufbewahrungen. (#280)
 - **Teilnehmerbereich:** Aufgabenorientierte Übersicht mit Starts, Unterlagen, Zahlung,
   Daten und Veranstalternachrichten. Deutsche und englische Oberfläche, vorhandene
   Feldrechte und Freigabeanträge sowie Gesundheitslöschung bleiben direkt erreichbar.
@@ -84,6 +91,9 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   ([#258](https://github.com/vinzenzgeisler/nennbox/pull/258))
 
 ### Changed
+
+- **Breaking/Datenschutz – Teilnehmer-Gedächtnis (Migration 0072):** Gesundheitsdaten (Blutgruppe, Notfallkontakt) und Beifahrer werden **unwiderruflich** aus bestehenden Memory-Kopien gelöscht; es gibt dafür keine eigene Einwilligung. Bestehende Einwilligungen bleiben gültig, wenn sie sich eindeutig genau einer Person der Organisation zuordnen lassen (ihre Person wird in der Migration als Inhaberin eingetragen); der übrige nichtmedizinische Inhalt bleibt erhalten. Einwilligungen, die keiner oder mehreren Personen gehören (gemeinsam genutzte Adresse, gelöschte Person), werden geschlossen und ihre Memory-Daten gelöscht – diese Teilnehmenden müssen neu einwilligen. Vor dem Update ein Backup anlegen ([Backup und Restore](docs/self-hosting/backup-restore.md)). Die Aufbewahrung ist jetzt auf 365–1095 Tage begrenzt; Werte außerhalb davon in `PARTICIPANT_MEMORY_RETENTION_*` werden beim Start auf die Grenze gesetzt und im Log gemeldet, der Start schlägt nicht fehl. (#280)
+- **Archiv bleibt buchbar:** Archivierte Veranstaltungen sind für Betriebsdaten schreibgeschützt, die Buchhaltung läuft weiter: verspätete Zahlungen, Stripe-Ereignisse, manuelle Zahlungen, Erstattungen und Korrekturen werden auch nach der Archivierung gebucht; eine verspätet gebuchte Zahlung erscheint im Veranstaltungsprotokoll. Neue Online-Zahlungen können im Archiv nicht mehr gestartet werden. (#280)
 
 - **Systemmails:** Nennbestätigungen, Bestätigungslinks, Status- und Nachrichtenmails
   einschließlich Zahlungserinnerungen sowie Teilnehmer-Gedächtnis verwenden ein
@@ -161,6 +171,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   ([#255](https://github.com/vinzenzgeisler/nennbox/pull/255))
 
 ### Security
+
+- **Exportprotokoll:** CSV-Exporte nur für Administratoren; pseudonyme Anforderungs- und Downloadnachweise bleiben auch nach der Teilnehmerlöschung erhalten. (#280)
 
 - **Anmeldung:** Mail-Codes werden nur als Hash gespeichert, gelten einmal und
   erlauben höchstens fünf Versuche. Sessions liegen im `__Host-`-Cookie mit

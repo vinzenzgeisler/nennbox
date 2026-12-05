@@ -1,4 +1,4 @@
-import { AppButton } from '@nennbox/ui';
+import { AppButton, AppNotice } from '@nennbox/ui';
 import type { ReactNode } from 'react';
 import { AccountSettings } from '../team/AccountSettings.js';
 import { AdminModules } from '../modules/AdminModules.js';
@@ -8,11 +8,13 @@ import { RegistrationConsentSettings } from '../registration/RegistrationConsent
 import { EventSetup } from '../event-setup/EventSetup.js';
 
 type Props = {
+  archived?: boolean;
+  onDeleted?: ((id: string) => void) | undefined;
   view: 'setup' | 'workflow' | 'modules' | 'account';
   navigate: (id: string) => void;
   eventId: string;
   canManageModules: boolean;
-  onNewEvent: () => void;
+  onNewEvent: (templateId?: string) => void;
   onCreated: React.ComponentProps<typeof EventSetup>['onCreated'];
   onDocumentsSaved: () => void;
 };
@@ -45,7 +47,17 @@ export function SettingsViews(props: Props) {
           eventId={eventId}
           onNewEvent={props.onNewEvent}
           onCreated={props.onCreated}
+          onDeleted={props.onDeleted}
         />
+      </Subpage>
+    );
+  if (props.archived && view === 'account')
+    return (
+      <Subpage onBack={() => navigate('setup')}>
+        <AppNotice>
+          Diese Veranstaltung ist archiviert. Veranstaltungseinstellungen können
+          nicht mehr bearbeitet werden.
+        </AppNotice>
       </Subpage>
     );
   if (view === 'modules')

@@ -10,12 +10,15 @@ import {
 import type { Database, TransactionDatabase } from './database.js';
 import { entries, registrationGroups } from './schema/entries.js';
 import {
+  participantMemoryConsents,
   participantMemoryAccess,
   participantMemoryRequests,
 } from './participant-memory-schema.js';
 import { retryOnConflict } from './transaction-retry.js';
 import {
   closeConsent,
+  activeConsent,
+  consentMemoryOwner,
   lockParticipant,
   memoryEnabled,
   purgeParticipant,
@@ -58,7 +61,9 @@ export async function verifiedEmailKnown(
       ),
     )
     .limit(1);
-  return Boolean(row);
+  return (
+    Boolean(row) || Boolean(await consentMemoryOwner(tx, organizationId, email))
+  );
 }
 
 export function createParticipantMemoryAccess(
@@ -128,6 +133,21 @@ export function createParticipantMemoryAccess(
           const [link] = await consume(tx, ctx, token, 'access');
           if (!link || !(await memoryEnabled(tx, ctx.organizationId)))
             return null;
+          if (await activeConsent(tx, ctx.organizationId, link.email)) {
+            await tx
+              .update(participantMemoryConsents)
+              .set({ lastUsedAt: new Date() })
+              .where(
+                and(
+                  eq(
+                    participantMemoryConsents.organizationId,
+                    ctx.organizationId,
+                  ),
+                  eq(participantMemoryConsents.email, link.email),
+                  sql`${participantMemoryConsents.revokedAt} is null`,
+                ),
+              );
+          }
           const session = newParticipantMemoryNonce();
           await tx.insert(participantMemoryAccess).values({
             organizationId: ctx.organizationId,

@@ -33,7 +33,9 @@ describe('event transition write predicates', () => {
       );
       expect(lockIndex).toBeGreaterThan(0);
       expect(lockIndex).toBeLessThan(updateIndex);
-      const predicate = config.text.split(' where ')[1];
+      const predicate = config.text
+        .split(' where ')[1]
+        ?.split(' returning ')[0];
       expect(predicate).toContain('"event"."registration_closes_at" is null');
       expect(predicate).toContain(
         '"event"."registration_closes_at" > clock_timestamp()',
@@ -46,7 +48,7 @@ describe('event transition write predicates', () => {
       );
     },
   );
-  it('does not apply the opening cutoff to closing or completion', async () => {
+  it('guards completion by event end without applying the opening cutoff', async () => {
     const query = vi.fn().mockResolvedValue({ rows: [] });
     const repository = createEventRepository(
       drizzle({ client: { query } as unknown as Pool }),
@@ -62,9 +64,13 @@ describe('event transition write predicates', () => {
     for (const [config] of query.mock.calls.filter(([config]) =>
       config.text?.startsWith('update '),
     )) {
-      expect(config.text.split(' where ')[1]).not.toContain(
-        'clock_timestamp()',
-      );
+      expect(
+        config.text.split(' where ')[1]?.split(' returning ')[0],
+      ).not.toContain('registration_closes_at');
     }
+    const updates = query.mock.calls.filter(([config]) =>
+      config.text?.startsWith('update '),
+    );
+    expect(updates.at(-1)![0].text).toContain('ends_on" < (clock_timestamp()');
   });
 });

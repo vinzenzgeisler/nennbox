@@ -22,7 +22,7 @@ const settings = {
   enabled: true,
   retentionDays: null,
   effectiveRetentionDays: 365,
-  bounds: { minimumDays: 30, defaultDays: 365, maximumDays: 1095 },
+  bounds: { minimumDays: 365, defaultDays: 730, maximumDays: 1095 },
   storedParticipants: 0,
 };
 

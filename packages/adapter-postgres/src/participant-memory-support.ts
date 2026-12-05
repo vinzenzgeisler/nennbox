@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import {
   defaultParticipantMemoryRetention,
   effectiveParticipantMemoryRetentionDays,
-  participantMemoryConsentTerms,
+  isHonoredParticipantMemoryWording,
   type ParticipantMemoryRetention,
 } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
@@ -140,7 +140,14 @@ export async function activeConsent(
   email: string,
 ) {
   const row = await openConsent(tx, organizationId, email);
-  return row && row.wordingVersion === participantMemoryConsentTerms.version
+  const cutoff = await retentionCutoff(
+    tx,
+    organizationId,
+    participantMemoryProcessBounds(),
+  );
+  return row &&
+    row.lastUsedAt > cutoff &&
+    isHonoredParticipantMemoryWording(row.wordingVersion)
     ? row
     : null;
 }
@@ -224,7 +231,12 @@ export async function closeConsent(
 ) {
   await tx
     .update(participantMemoryConsents)
-    .set({ revokedAt: new Date(), revokedReason: reason, email: null })
+    .set({
+      revokedAt: new Date(),
+      revokedReason: reason,
+      email: null,
+      ownerPersonId: null,
+    })
     .where(
       and(
         eq(participantMemoryConsents.organizationId, organizationId),
@@ -232,4 +244,35 @@ export async function closeConsent(
         sql`${participantMemoryConsents.revokedAt} is null`,
       ),
     );
+}
+
+/** A consent-bound identity remains usable after event anonymization, never after address reassignment. */
+export async function consentMemoryOwner(
+  tx: TransactionDatabase,
+  org: string,
+  email: string,
+) {
+  const consent = await activeConsent(tx, org, email);
+  if (!consent?.ownerPersonId) return null;
+  const owner = await memoryOwner(tx, org, email);
+  if (owner) return owner === consent.ownerPersonId ? owner : null;
+  const holders = await tx
+    .select({ id: people.id })
+    .from(people)
+    .where(
+      and(
+        eq(people.organizationId, org),
+        sql`${people.deletedAt} is null`,
+        sql`lower(trim(coalesce(${people.emailNormalized}, ${people.email}))) = ${email}`,
+      ),
+    )
+    .limit(1);
+  if (holders.length) return null;
+  const [former] = await tx
+    .select({ deletedAt: people.deletedAt })
+    .from(people)
+    .where(
+      and(eq(people.organizationId, org), eq(people.id, consent.ownerPersonId)),
+    );
+  return former?.deletedAt ? consent.ownerPersonId : null;
 }

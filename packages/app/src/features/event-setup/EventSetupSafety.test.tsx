@@ -39,6 +39,14 @@ beforeEach(() => {
       return response({
         recipient: init?.method === 'DELETE' ? null : recipient,
       });
+    if (url.endsWith('/retention'))
+      return response({
+        participantMonths: 12,
+        healthDeleteOn: '2027-05-16',
+        participantDeleteOn: '2028-05-02',
+        erasedAt: null,
+        accountingRetained: true,
+      });
     if (url.endsWith('/active')) return response(saved);
     if (url.endsWith('/classes'))
       return response([
@@ -164,4 +172,31 @@ it('disables draft fields until the saved event has finished loading', async () 
   expect(input('Veranstaltername').value).toBe('Saved club');
   await fill('Veranstaltername', 'Updated club');
   expect(input('Veranstaltername').value).toBe('Updated club');
+});
+
+it('keeps archived setup read-only even when opened through the workflow editor and reuses onboarding for a new event', async () => {
+  saved.status = 'archived';
+  const onNewEvent = vi.fn();
+  try {
+    await act(async () =>
+      root.render(
+        <EventSetup
+          eventId="active"
+          initialView="workflow"
+          onCreated={vi.fn()}
+          onNewEvent={onNewEvent}
+        />,
+      ),
+    );
+    expect(container.querySelector('input[name="event-name"]')).toBeNull();
+    expect(container.textContent).toContain('archiviert und schreibgeschützt');
+    expect(container.textContent).not.toContain('Änderungen speichern');
+    expect(container.querySelector('[id="event-setup-workflow"]')).toBeNull();
+    await act(async () =>
+      button('Als Vorlage für neue Veranstaltung verwenden').click(),
+    );
+    expect(onNewEvent).toHaveBeenCalledWith('active');
+  } finally {
+    saved.status = 'draft';
+  }
 });

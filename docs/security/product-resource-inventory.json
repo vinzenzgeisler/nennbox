@@ -569,7 +569,7 @@
         },
         {
           "file": "packages/api/src/index.test.ts",
-          "name": "requires entry:read for CSV export"
+          "name": "requires admin membership for CSV export"
         }
       ]
     },
@@ -1250,6 +1250,102 @@
         {
           "file": "packages/adapter-postgres/src/entry-change-requests.integration.test.ts",
           "name": "never shows or decides another organization's requests"
+        }
+      ]
+    },
+    {
+      "id": "event-lifecycle-audit",
+      "kind": "table",
+      "tenantKey": "server RequestContext.organizationId",
+      "isolation": "Server-derived tenant, pseudonymous actor and event IDs; evidence survives event deletion.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/event-archive.integration.test.ts",
+          "name": "audits terminal transitions; enforces read-only data, typed deletion and accounting hold within the tenant"
+        }
+      ]
+    },
+    {
+      "id": "event-retention-state",
+      "kind": "table",
+      "tenantKey": "server RequestContext.organizationId",
+      "isolation": "Composite tenant/event FK; tenant-wide advisory claim and event row lock serialize irreversible phases.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/event-retention.integration.test.ts",
+          "name": "isolates tenants, applies DB/core bounds and never erases before the calendar deadline"
+        }
+      ]
+    },
+    {
+      "id": "event-retention-object",
+      "kind": "table",
+      "tenantKey": "server RequestContext.organizationId",
+      "isolation": "Tenant-scoped deletion tombstones, lease tokens fence completion/release; live shared references excluded.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/event-retention.integration.test.ts",
+          "name": "shares the dry-run/execution planner, keeps the legal ledger and severs reused person/vehicle links"
+        }
+      ]
+    },
+    {
+      "id": "event-retention-correspondence",
+      "kind": "table",
+      "tenantKey": "server RequestContext.organizationId",
+      "isolation": "Restricted six-year correspondence store; never projected by operational APIs; independently expires per tenant.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/event-retention.integration.test.ts",
+          "name": "shares the dry-run/execution planner, keeps the legal ledger and severs reused person/vehicle links"
+        }
+      ]
+    },
+    {
+      "id": "retention-accounting-identity",
+      "kind": "table",
+      "tenantKey": "server RequestContext.organizationId",
+      "isolation": "Composite invoice/tenant FK and ten-year minimal identity exception; no participant API projection.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/event-retention.integration.test.ts",
+          "name": "shares the dry-run/execution planner, keeps the legal ledger and severs reused person/vehicle links"
+        }
+      ]
+    },
+    {
+      "id": "admin-event-retention",
+      "kind": "route",
+      "tenantKey": "server RequestContext.organizationId",
+      "isolation": "Authenticated event:read preview, admin-only organization policy; server tenant context and mandatory 3–36 bounds.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/event-retention.integration.test.ts",
+          "name": "isolates tenants, applies DB/core bounds and never erases before the calendar deadline"
+        }
+      ]
+    },
+    {
+      "id": "admin-event-delete",
+      "kind": "route",
+      "tenantKey": "server RequestContext.organizationId",
+      "isolation": "Core administrator check, exact name confirmation, tenant event lock, invoice legal hold and surviving audit.",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/event-archive.integration.test.ts",
+          "name": "audits terminal transitions; enforces read-only data, typed deletion and accounting hold within the tenant"
+        }
+      ]
+    },
+    {
+      "id": "event-retention-worker",
+      "kind": "job-payload",
+      "tenantKey": "server-resolved organizationId; pinned Community tenant",
+      "isolation": "Server-side tenant discovery with transactional phase claims and fenced object deletion; no client-supplied tenant authority.",
+      "negativeTests": [
+        {
+          "file": "packages/worker/src/event-retention.integration.test.ts",
+          "name": "resumes failed object deletion without restoring PII, and never handles another tenant"
         }
       ]
     }

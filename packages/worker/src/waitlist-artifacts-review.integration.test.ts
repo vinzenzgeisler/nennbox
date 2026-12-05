@@ -103,7 +103,13 @@ describe.skipIf(!url)(
                   registrationGroupId: a.group.id,
                   claimToken: 'test',
                 }),
-                complete: async () => {
+                publishOutput: async (
+                  _ctx: unknown,
+                  _id: string,
+                  _token: string,
+                  upload: (id: string) => Promise<unknown>,
+                ) => {
+                  await upload(crypto.randomUUID());
                   generated = true;
                 },
                 release: async () => {},

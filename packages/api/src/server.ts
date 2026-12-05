@@ -21,6 +21,8 @@ import { createProductApi } from './product.js';
 import { createStripePaymentProvider } from '@nennbox/adapter-stripe';
 
 const config = loadConfig(process.env);
+for (const warning of config.configWarnings)
+  console.warn(`NENNBOX: ${warning}`);
 try {
   await migrate(config.DATABASE_URL);
 } catch (error) {

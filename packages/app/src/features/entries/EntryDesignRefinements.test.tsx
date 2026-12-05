@@ -1,3 +1,4 @@
+import { SessionPermissions } from '../shell/SessionPermissions.js';
 // @vitest-environment jsdom
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -128,25 +129,27 @@ it('offers admission and a document request side by side without the brand signa
   const advance = vi.fn();
   const message = vi.fn();
   mount(
-    <EntryPreview
-      entry={entry}
-      workflow={{
-        statuses: [
-          {
-            key: 'accepted',
-            category: 'accepted',
-            labels: { de: 'Zugelassen', en: 'Accepted' },
-            color: '',
-          },
-        ],
-        transitions: [],
-      }}
-      onNextAction={advance}
-      onClose={vi.fn()}
-      onOpenDetail={vi.fn()}
-      onMessage={message}
-      busy={false}
-    />,
+    <SessionPermissions.Provider value={['entry:write']}>
+      <EntryPreview
+        entry={entry}
+        workflow={{
+          statuses: [
+            {
+              key: 'accepted',
+              category: 'accepted',
+              labels: { de: 'Zugelassen', en: 'Accepted' },
+              color: '',
+            },
+          ],
+          transitions: [],
+        }}
+        onNextAction={advance}
+        onClose={vi.fn()}
+        onOpenDetail={vi.fn()}
+        onMessage={message}
+        busy={false}
+      />
+    </SessionPermissions.Provider>,
   );
   const actions = host.querySelector('.nb-preview-action-row')!;
   expect(actions.textContent).toBe('ZulassenUnterlagen anfordern');

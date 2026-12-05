@@ -37,8 +37,12 @@ export function createS3ObjectStorage(
     return `organization/${org}/${id}`;
   };
   return {
-    async put({ organizationId: owner, body, contentType }) {
-      const objectId = randomUUID();
+    async put({
+      organizationId: owner,
+      body,
+      contentType,
+      objectId = randomUUID(),
+    }) {
       const sha256 = createHash('sha256').update(body).digest('hex');
       try {
         await client.send(

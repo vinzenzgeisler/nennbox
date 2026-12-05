@@ -59,7 +59,20 @@ export async function withRefundExecution<T>(
   return claimDatabase(db).transaction(async (claim) => {
     if (!(await claimRefundExecution(claim, ctx.organizationId, key)))
       return null;
-    // Do not hold the invoice lock across network I/O: other operations may
+    const [target] = await claim
+      .select({ invoiceId: paymentRefundReservations.invoiceId })
+      .from(paymentRefundReservations)
+      .where(
+        and(
+          eq(paymentRefundReservations.organizationId, ctx.organizationId),
+          eq(paymentRefundReservations.idempotencyKey, key),
+        ),
+      )
+      .limit(1);
+    if (!target) return null;
+    // Refunds are accounting and stay executable and bookable after archival, so
+    // no event lock is taken at all: nothing event-level is held across provider I/O.
+    // Do not hold the invoice lock across network I/O either: other operations may
     // legitimately reserve the remainder while this refund is executing.
     const token = randomUUID();
     const executable = await db.transaction(async (tx) => {

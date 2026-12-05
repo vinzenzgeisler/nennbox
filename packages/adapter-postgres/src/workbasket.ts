@@ -81,7 +81,7 @@ export function createWorkbasketRepository(db: Database): WorkbasketRepository {
         if (
           !(
             await tx.execute(
-              sql`SELECT 1 FROM event WHERE organization_id=${ctx.organizationId} AND id=${eventId}`,
+              sql`SELECT 1 FROM event WHERE organization_id=${ctx.organizationId} AND id=${eventId} FOR SHARE`,
             )
           ).rowCount
         )

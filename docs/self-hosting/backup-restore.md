@@ -117,6 +117,9 @@ Wiederherstellung, nicht nur das Vorhandensein der Dateien. Notiere daneben
 Quellstand, Image-Tag und Digests der passenden Version. Backups enthalten
 personenbezogene Daten: Beachte Löschfristen.
 
+Datenschutzfristen, Backup-Ablauf und S3-Versionen: siehe
+[Datenschutz und Löschbetrieb](privacy.md).
+
 ## Wiederherstellen
 
 **Der Restore ersetzt Datenbank, lokale Uploads und erzeugte Geheimnisse. Er
@@ -189,3 +192,11 @@ Prüfe anschließend Mailzustellung und gegebenenfalls Zahlungsintegration.
 Bestehende Administratoren bleiben erhalten; ein neues Setup ist nicht nötig.
 Erst danach den Betrieb freigeben. Bei Fehlern:
 [Fehlerbehebung](troubleshooting.md).
+
+## Update mit Migration 0072/0073
+
+Vor dem Update ein Backup anlegen: Migration 0072 löscht unwiderruflich
+Gesundheitsdaten und Beifahrer aus den Teilnehmer-Memory-Kopien sowie die
+Memory-Daten von Einwilligungen, die keiner eindeutigen Person zugeordnet werden
+können (diese müssen neu einwilligen). Es gibt keine Down-Migration; die
+Wiederherstellung erfolgt aus dem Backup.

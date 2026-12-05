@@ -149,12 +149,36 @@ Wie lange wiederkehrende Teilnehmende gespeichert bleiben, siehe
 
 | Variable | Bedeutung |
 | --- | --- |
-| `PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS` | Standard-Aufbewahrung, 365. |
-| `PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS` | Untergrenze für Einstellungen, 30. |
-| `PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS` | Obergrenze für Einstellungen, 1095. |
+| `PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS` | Standard-Inaktivitätsfrist 730 Tage (24 Monate); nur 365–1095 Tage; Werte außerhalb werden beim Start auf die Grenze gesetzt und im Log gemeldet (kein Startabbruch). |
+| `PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS` | Untergrenze für Einstellungen, 365 Tage (12 Monate); kleinere Werte werden auf 365 gesetzt (Warnung im Log). |
+| `PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS` | Obergrenze für Einstellungen, 1095 Tage (36 Monate); größere Werte werden auf 1095 gesetzt (Warnung im Log). |
 
 ## Nur für Tests und Entwicklung
 
 `NENNBOX_TEST_DATABASE_URL` (Integrationstests), `NENNBOX_EXPECTED_REPO` (Fork-Prüfung
 von `scripts/validate-repo-identity.sh`) und die `COMMUNITY_*_PORT`-Variablen des
 lokalen Stacks (siehe [lokale Anleitung](local-stack.md)).
+
+## Datenschutz: Veranstaltungsarchive und Löschfristen
+
+Die Löschfristen laufen automatisch im Worker, unabhängig vom Archivstatus:
+Teilnehmerdaten standardmäßig zwölf Kalendermonate nach Veranstaltungsende,
+Gesundheitsdaten nach 14 Tagen. Administratoren können die Teilnehmerfrist im
+Veranstaltungsbereich auf 3–36 Monate einstellen; Abschalten ist ausgeschlossen.
+Die Vorschau zeigt Fristen und Datenkategorien, ohne eine Löschung auszulösen.
+Unterlagen, Portalzugänge und gespeicherte Nachrichten werden mit den
+Teilnehmerdaten entfernt. Dateilöschung wird bei Speicherfehlern wiederholt.
+Worker und Objektspeicher müssen deshalb dauerhaft betriebsfähig bleiben.
+
+Buchungsbelege bleiben erhalten. Nur die erforderliche Zahleridentität wird getrennt
+zehn Jahre ab Jahresende aufbewahrt, finanzielle Geschäftsbriefe sechs Jahre.
+Anschließend entfernt der Worker diese personenbezogenen Rechtsausnahmen.
+CSV-Exporte dürfen nur Administratoren erstellen/herunterladen; Vorgänge werden
+protokolliert. Archivierte Veranstaltungen sind schreibgeschützt. Endgültiges
+Löschen ist nur ohne Rechnungen und mit eingegebenem Veranstaltungsnamen möglich.
+
+Backups werden nicht nachträglich verändert. Zugriffsschutz und geregeltes
+Auslaufen bleiben Betreiberpflicht. Nach Wiederherstellung zuerst den Worker
+mit aktuellem Datum ausführen und ausstehende Löschungen abschließen, bevor die
+Installation wieder zugänglich wird. Details:
+[Architektur und Datenkategorien](../architecture/event-archive-retention.md).

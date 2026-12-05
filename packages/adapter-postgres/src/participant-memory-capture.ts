@@ -11,9 +11,9 @@ import {
   registrationGroups,
   vehicles,
 } from './schema/entries.js';
-import { entryPassengers } from './schema/passengers.js';
 import { captureDocuments } from './participant-memory-capture-documents.js';
 import {
+  participantMemoryConsents,
   participantMemoryPassengers,
   participantMemoryProfiles,
   participantMemoryVehicles,
@@ -59,8 +59,16 @@ export async function captureParticipantMemory(
   bounds: ParticipantMemoryRetention = participantMemoryProcessBounds(),
 ): Promise<boolean> {
   if (!(await memoryEnabled(tx, organizationId))) return false;
-  if (!(await activeConsent(tx, organizationId, email))) return false;
+  const consent = await activeConsent(tx, organizationId, email);
+  if (!consent) {
+    await purgeParticipantData(tx, organizationId, email);
+    return false;
+  }
   const owner = await memoryOwner(tx, organizationId, email);
+  if (!owner || owner !== consent.ownerPersonId) {
+    await purgeParticipantData(tx, organizationId, email);
+    return false;
+  }
   const cutoff = await retentionCutoff(tx, organizationId, bounds);
   const groups = owner
     ? await tx
@@ -70,11 +78,11 @@ export async function captureParticipantMemory(
           street: registrationGroups.street,
           postalCode: registrationGroups.postalCode,
           city: registrationGroups.city,
-          bloodGroup: registrationGroups.bloodGroup,
+          bloodGroup: sql<null>`null`,
           licenseNumber: registrationGroups.licenseNumber,
           licenseValidUntil: registrationGroups.licenseValidUntil,
-          emergencyContactName: registrationGroups.emergencyContactName,
-          emergencyContactPhone: registrationGroups.emergencyContactPhone,
+          emergencyContactName: sql<null>`null`,
+          emergencyContactPhone: sql<null>`null`,
           firstName: people.firstName,
           lastName: people.lastName,
           dateOfBirth: people.dateOfBirth,
@@ -198,50 +206,15 @@ export async function captureParticipantMemory(
           : undefined,
       ),
     );
-  // The co-driver is a third party who gave no consent: name and e-mail as a pointer, nothing else.
-  const [passenger] = await tx
-    .select({
-      firstName: entryPassengers.firstName,
-      lastName: entryPassengers.lastName,
-      passengerEmail: entryPassengers.email,
-      capturedAt: entryPassengers.completedAt,
-    })
-    .from(entryPassengers)
-    .innerJoin(
-      entries,
+  // There is no separate third-party consent flow. Do not copy their identity.
+  await tx
+    .delete(participantMemoryPassengers)
+    .where(
       and(
-        eq(entries.organizationId, entryPassengers.organizationId),
-        eq(entries.id, entryPassengers.entryId),
+        eq(participantMemoryPassengers.organizationId, organizationId),
+        eq(participantMemoryPassengers.email, email),
       ),
-    )
-    .where(and(verified, sql`${entryPassengers.completedAt} is not null`))
-    .orderBy(desc(entryPassengers.completedAt))
-    .limit(1);
-  if (passenger)
-    await tx
-      .insert(participantMemoryPassengers)
-      .values({
-        organizationId,
-        email,
-        ...passenger,
-        capturedAt: passenger.capturedAt!,
-      })
-      .onConflictDoUpdate({
-        target: [
-          participantMemoryPassengers.organizationId,
-          participantMemoryPassengers.email,
-        ],
-        set: { ...passenger, capturedAt: passenger.capturedAt! },
-      });
-  else
-    await tx
-      .delete(participantMemoryPassengers)
-      .where(
-        and(
-          eq(participantMemoryPassengers.organizationId, organizationId),
-          eq(participantMemoryPassengers.email, email),
-        ),
-      );
+    );
   await captureDocuments(tx, organizationId, email, verified);
   return true;
 }
@@ -267,7 +240,18 @@ export async function refreshParticipantMemoryForGroup(
       if (!group?.email) return;
       const email = normalizeTeamEmail(group.email);
       await lockParticipant(savepoint, organizationId, email);
-      await captureParticipantMemory(savepoint, organizationId, email);
+      if (await captureParticipantMemory(savepoint, organizationId, email)) {
+        await savepoint
+          .update(participantMemoryConsents)
+          .set({ lastUsedAt: new Date() })
+          .where(
+            and(
+              eq(participantMemoryConsents.organizationId, organizationId),
+              eq(participantMemoryConsents.email, email),
+              sql`${participantMemoryConsents.revokedAt} is null`,
+            ),
+          );
+      }
     });
   } catch {
     // Memory is a convenience; it must never break an email verification.

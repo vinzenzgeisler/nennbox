@@ -138,9 +138,11 @@ export interface StoredObject {
   readonly body: Uint8Array;
 }
 
-/** Object identifiers are issued by the adapter; callers never supply paths/keys. */
+/** Object identifiers are UUIDs, never caller-supplied paths/keys. */
 export interface ObjectStorageProvider {
   put(input: {
+    /** Reserved UUID for crash-safe output tracking. Omit for an adapter-issued ID. */
+    readonly objectId?: string;
     readonly organizationId: OrganizationId;
     readonly body: Uint8Array;
     readonly contentType: string;
@@ -205,4 +207,30 @@ export async function verifyObjectStorageContract(
   await storage.delete(owner, ref.objectId);
   if ((await storage.get(owner, ref.objectId)) !== null)
     throw new Error('Deleted object must not be returned');
+  const reservedId = 'c4b98825-b87a-4239-932d-c094576314dc';
+  const reserved = await storage.put({
+    organizationId: owner,
+    objectId: reservedId,
+    body,
+    contentType: 'text/plain',
+  });
+  if (
+    reserved.objectId !== reservedId ||
+    !(await storage.get(owner, reservedId))
+  )
+    throw new Error('Reserved storage identifier must be honored');
+  await storage.delete(owner, reservedId);
+  let invalidReservation = false;
+  try {
+    await storage.put({
+      organizationId: owner,
+      objectId: '../escape',
+      body,
+      contentType: 'text/plain',
+    });
+  } catch {
+    invalidReservation = true;
+  }
+  if (!invalidReservation)
+    throw new Error('Invalid reserved identifier must be rejected');
 }

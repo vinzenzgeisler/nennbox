@@ -1,3 +1,4 @@
+import { lockWritableEvent } from './event-write-guard.js';
 import { entryHoldsClassSeat } from './entry-occupancy.js';
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import {
@@ -94,6 +95,8 @@ export function createEntryAdminActionsRepository(
             )
             .limit(1);
           if (!initial) return { status: 'not_found' };
+          // Lock order: event (share) first, then invoice, then entry rows.
+          await lockWritableEvent(tx, ctx.organizationId, initial.eventId);
           let entry = initial;
           if (
             action.kind === 'change_class' ||

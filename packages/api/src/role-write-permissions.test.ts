@@ -93,6 +93,10 @@ async function build(role: MembershipRole, withEvent = false) {
     events: {
       listByOrganization: async () => [],
       getById: async () => (withEvent ? event : null),
+      delete: async () => {
+        writes();
+        return false;
+      },
       create: async () => {
         writes();
         return event;
@@ -100,6 +104,12 @@ async function build(role: MembershipRole, withEvent = false) {
       update: async () => {
         writes();
         return null;
+      },
+    },
+    eventRetention: {
+      preview: async () => null,
+      configure: async () => {
+        writes();
       },
     },
     eventSetup: {
@@ -362,6 +372,12 @@ const cases: RouteCase[] = [
     'admin',
   ),
   route('POST', '/admin/organization/registration-assets', 'admin'),
+  route('PATCH', '/admin/organization/retention', 'admin', {
+    participantMonths: 12,
+  }),
+  route('DELETE', '/admin/events/:eventId', 'admin', {
+    confirmation: 'Rallye 2027',
+  }),
   route('PUT', '/admin/organization/public-registration-rate-limits', 'admin'),
   route(
     'PUT',
@@ -378,9 +394,9 @@ const cases: RouteCase[] = [
   route('PATCH', '/admin/events/:eventId/entries/:entryId/waiver', 'inspect', {
     received: true,
   }),
-  // CSV remains read-authorized; printed documents require the office print permission.
-  route('GET', '/admin/events/:eventId/entries.csv', 'read'),
-  route('POST', '/admin/events/:eventId/entries.csv', 'read'),
+  // CSV contains participant data and is admin-only; printing stays office-authorized.
+  route('GET', '/admin/events/:eventId/entries.csv', 'admin'),
+  route('POST', '/admin/events/:eventId/entries.csv', 'admin'),
   route(
     'POST',
     '/admin/events/:eventId/registration-groups/:groupId/confirmation',

@@ -29,8 +29,10 @@ export function useEventOnboarding({
   return {
     created,
     eventCreated,
-    start: () =>
-      setActive({ templateId: selectedEvent || events[0]?.id || '' }),
+    start: (templateId?: string) =>
+      setActive({
+        templateId: templateId || selectedEvent || events[0]?.id || '',
+      }),
     wizard:
       admin && (active || (eventsLoaded && events.length === 0)) ? (
         <LiveOnboarding

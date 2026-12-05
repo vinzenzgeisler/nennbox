@@ -1,8 +1,7 @@
-import { and, eq, gt, gte, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 import {
   participantMemoryConsentTerms,
   participantMemoryDriverFields,
-  participantMemoryPassengerFields,
   participantMemoryVehicleFields,
   type ParticipantMemoryBounds,
   type ParticipantMemoryFieldPreview,
@@ -17,6 +16,7 @@ import type { Database, TransactionDatabase } from './database.js';
 import { events } from './schema/organization.js';
 import { eventEntryDocumentTypes } from './schema/documents.js';
 import {
+  participantMemoryConsents,
   participantMemoryDocuments,
   participantMemoryPassengers,
   participantMemoryProfiles,
@@ -27,7 +27,7 @@ import {
   activeConsent,
   lockParticipant,
   memoryEnabled,
-  memoryOwner,
+  consentMemoryOwner,
   retentionCutoff,
 } from './participant-memory-support.js';
 
@@ -59,7 +59,6 @@ const values = (
   Object.fromEntries(
     keys.map((key) => [key, (row[rename[key] ?? key] ?? null) as Scalar]),
   );
-const passengerRename = { email: 'passengerEmail' };
 
 /** Reads and hands out remembered data. Every statement carries the organization id and the verified e-mail. */
 export function createParticipantMemoryView(
@@ -91,7 +90,9 @@ export function createParticipantMemoryView(
     if (!event) return null;
     const consent = await activeConsent(tx, org, identity.email);
     // Ownership may have changed since the copy was made (someone else was named under this address).
-    const owner = consent ? await memoryOwner(tx, org, identity.email) : null;
+    const owner = consent
+      ? await consentMemoryOwner(tx, org, identity.email)
+      : null;
     const cutoff = await retentionCutoff(tx, org, bounds);
     return { org, event, consent, owner, cutoff };
   };
@@ -107,7 +108,7 @@ export function createParticipantMemoryView(
     and(
       eq(table.organizationId, identity.organizationId),
       eq(table.email, identity.email),
-      gt(table.capturedAt, cutoff),
+      sql`exists (select 1 from participant_memory_consent c where c.organization_id = ${table.organizationId} and c.email = ${table.email} and c.revoked_at is null and c.last_used_at > ${cutoff})`,
     );
   const documentsFor = (
     tx: TransactionDatabase,
@@ -145,7 +146,7 @@ export function createParticipantMemoryView(
           // Valid on the event day: an expired document is never offered.
           gte(participantMemoryDocuments.validUntil, state.event.endsOn),
           // Still backed by its source: a rejected document or a deleted entry takes the copy off the offer.
-          sql`exists (select 1 from entry_document ed join entry e on e.organization_id = ed.organization_id and e.id = ed.entry_id where ed.organization_id = ${participantMemoryDocuments.organizationId} and ed.object_id = ${participantMemoryDocuments.objectId} and ed.type_key = ${participantMemoryDocuments.typeKey} and ed.status = 'reviewed' and e.verification_status = 'verified' and e.deleted_at is null)`,
+          sql`(exists (select 1 from entry_document ed join entry e on e.organization_id = ed.organization_id and e.id = ed.entry_id where ed.organization_id = ${participantMemoryDocuments.organizationId} and ed.object_id = ${participantMemoryDocuments.objectId} and ed.type_key = ${participantMemoryDocuments.typeKey} and ed.status = 'reviewed' and e.verification_status = 'verified' and e.deleted_at is null) or not exists(select 1 from entry_document ed where ed.organization_id = ${participantMemoryDocuments.organizationId} and ed.object_id = ${participantMemoryDocuments.objectId}))`,
         ),
       );
   return {
@@ -173,10 +174,6 @@ export function createParticipantMemoryView(
           .from(participantMemoryVehicles)
           .where(ownedBy(participantMemoryVehicles, identity, state.cutoff))
           .orderBy(sql`${participantMemoryVehicles.capturedAt} desc`);
-        const [passenger] = await tx
-          .select()
-          .from(participantMemoryPassengers)
-          .where(ownedBy(participantMemoryPassengers, identity, state.cutoff));
         const documents = await documentsFor(tx, identity, state);
         const offer: ParticipantMemoryOffer = {
           source: {
@@ -184,7 +181,15 @@ export function createParticipantMemoryView(
             eventStartsOn: String(profile.sourceEventStartsOn),
             capturedAt: profile.capturedAt.toISOString(),
           },
-          driver: preview(profile, participantMemoryDriverFields),
+          driver: preview(
+            {
+              ...profile,
+              bloodGroup: null,
+              emergencyContactName: null,
+              emergencyContactPhone: null,
+            },
+            participantMemoryDriverFields,
+          ),
           vehicles: vehicles.map((vehicle) => ({
             id: vehicle.id,
             label: [vehicle.make, vehicle.model, vehicle.year]
@@ -192,13 +197,7 @@ export function createParticipantMemoryView(
               .join(' '),
             fields: preview(vehicle, participantMemoryVehicleFields),
           })),
-          passenger: passenger
-            ? preview(
-                passenger,
-                participantMemoryPassengerFields,
-                passengerRename,
-              )
-            : [],
+          passenger: [],
           documents: documents.map((document) => ({
             id: document.id,
             typeKey: document.typeKey,
@@ -234,7 +233,15 @@ export function createParticipantMemoryView(
             .from(participantMemoryProfiles)
             .where(ownedBy(participantMemoryProfiles, identity, state.cutoff));
           if (!profile) return null;
-          taken.driver = values(profile, driverKeys);
+          taken.driver = values(
+            {
+              ...profile,
+              bloodGroup: null,
+              emergencyContactName: null,
+              emergencyContactPhone: null,
+            },
+            driverKeys,
+          );
         }
         for (const wanted of input.vehicles ?? []) {
           const [vehicle] = await tx
@@ -257,19 +264,6 @@ export function createParticipantMemoryView(
             ),
           });
         }
-        const passengerKeys = (input.passenger ?? []).filter((key) =>
-          participantMemoryPassengerFields.includes(key),
-        );
-        if (passengerKeys.length) {
-          const [passenger] = await tx
-            .select()
-            .from(participantMemoryPassengers)
-            .where(
-              ownedBy(participantMemoryPassengers, identity, state.cutoff),
-            );
-          if (!passenger) return null;
-          taken.passenger = values(passenger, passengerKeys, passengerRename);
-        }
         if (input.documents?.length) {
           const offered = await documentsFor(tx, identity, state);
           for (const wanted of input.documents) {
@@ -284,6 +278,19 @@ export function createParticipantMemoryView(
             taken.documents.push(adopted);
           }
         }
+        await tx
+          .update(participantMemoryConsents)
+          .set({ lastUsedAt: new Date() })
+          .where(
+            and(
+              eq(
+                participantMemoryConsents.organizationId,
+                identity.organizationId,
+              ),
+              eq(participantMemoryConsents.email, identity.email),
+              sql`${participantMemoryConsents.revokedAt} is null`,
+            ),
+          );
         return taken;
       });
     },

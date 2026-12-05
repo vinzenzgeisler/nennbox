@@ -1,6 +1,7 @@
-import { and, eq, inArray, lt, sql } from 'drizzle-orm';
+import { and, eq, lt, sql } from 'drizzle-orm';
 import {
   effectiveParticipantMemoryRetentionDays,
+  isHonoredParticipantMemoryWording,
   type ParticipantMemoryRetention,
 } from '@nennbox/core';
 import type { Database } from './database.js';
@@ -18,6 +19,8 @@ import {
 import {
   CONSENT_LOG_RETENTION_DAYS,
   DAY_MS,
+  lockOrganization,
+  purgeParticipantData,
 } from './participant-memory-support.js';
 
 export interface ParticipantMemoryCleanupResult {
@@ -27,159 +30,144 @@ export interface ParticipantMemoryCleanupResult {
 
 /**
  * Deletes expired memory data of exactly one organization. Work is done in
- * short batches, every statement filters by organization id, and nothing locks
- * a table: concurrent registrations and other tenants are not blocked.
+ * an atomic tenant transaction under the memory lock. Every statement filters
+ * by organization id; other tenants are not blocked.
  */
 export function createParticipantMemoryCleanup(
   db: Database,
   bounds: ParticipantMemoryRetention,
   batchSize = 500,
 ) {
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1)
+    throw new Error('Invalid cleanup batch size');
   return {
     async cleanupOrganization(
       organizationId: string,
       now = new Date(),
     ): Promise<ParticipantMemoryCleanupResult> {
-      const [settings] = await db
-        .select()
-        .from(participantMemorySettings)
-        .where(eq(participantMemorySettings.organizationId, organizationId));
-      const days = effectiveParticipantMemoryRetentionDays(
-        settings?.retentionDays,
-        bounds,
-      );
-      const cutoff = new Date(now.getTime() - days * DAY_MS);
-      let removed = 0;
-      for (const table of [
-        participantMemoryVehicles,
-        participantMemoryDocuments,
-      ] as const)
-        for (;;) {
-          const batch = await db
-            .select({ id: table.id })
-            .from(table)
+      return db.transaction(async (tx) => {
+        await lockOrganization(tx, organizationId);
+        const [settings] = await tx
+          .select()
+          .from(participantMemorySettings)
+          .where(eq(participantMemorySettings.organizationId, organizationId));
+        const days = effectiveParticipantMemoryRetentionDays(
+          settings?.retentionDays,
+          bounds,
+        );
+        const cutoff = new Date(now.getTime() - days * DAY_MS);
+        let removed = 0;
+
+        await tx
+          .update(participantMemoryProfiles)
+          .set({
+            bloodGroup: null,
+            emergencyContactName: null,
+            emergencyContactPhone: null,
+          })
+          .where(eq(participantMemoryProfiles.organizationId, organizationId));
+        await tx
+          .delete(participantMemoryPassengers)
+          .where(
+            eq(participantMemoryPassengers.organizationId, organizationId),
+          );
+        const addresses = await tx.execute<{ email: string }>(sql`
+          select email from participant_memory_profile where organization_id = ${organizationId}
+          union select email from participant_memory_vehicle where organization_id = ${organizationId}
+          union select email from participant_memory_passenger where organization_id = ${organizationId}
+          union select email from participant_memory_document where organization_id = ${organizationId}`);
+        for (const { email } of addresses.rows) {
+          const [consent] = await tx
+            .select()
+            .from(participantMemoryConsents)
             .where(
               and(
-                eq(table.organizationId, organizationId),
-                lt(table.capturedAt, cutoff),
+                eq(participantMemoryConsents.organizationId, organizationId),
+                eq(participantMemoryConsents.email, email),
+                sql`${participantMemoryConsents.revokedAt} is null`,
               ),
-            )
-            .limit(batchSize);
-          if (!batch.length) break;
-          const deleted = await db
-            .delete(table)
-            .where(
-              and(
-                eq(table.organizationId, organizationId),
-                inArray(
-                  table.id,
-                  batch.map((row) => row.id),
-                ),
-                lt(table.capturedAt, cutoff),
-              ),
-            )
-            .returning({ id: table.id });
-          removed += deleted.length;
+            );
+          if (
+            !consent ||
+            !isHonoredParticipantMemoryWording(consent.wordingVersion) ||
+            consent.lastUsedAt <= cutoff
+          )
+            removed += await purgeParticipantData(tx, organizationId, email);
         }
-      for (const table of [
-        participantMemoryProfiles,
-        participantMemoryPassengers,
-      ] as const)
-        for (;;) {
-          const batch = await db
-            .select({ email: table.email })
-            .from(table)
-            .where(
-              and(
-                eq(table.organizationId, organizationId),
-                lt(table.capturedAt, cutoff),
+        // Consent whose data is gone has nothing left to cover: close it.
+        const closed = await tx
+          .update(participantMemoryConsents)
+          .set({
+            revokedAt: now,
+            revokedReason: 'expired',
+            email: null,
+            ownerPersonId: null,
+          })
+          .where(
+            and(
+              eq(participantMemoryConsents.organizationId, organizationId),
+              sql`${participantMemoryConsents.revokedAt} is null`,
+              lt(participantMemoryConsents.lastUsedAt, cutoff),
+              ...[
+                participantMemoryProfiles,
+                participantMemoryVehicles,
+                participantMemoryPassengers,
+                participantMemoryDocuments,
+              ].map(
+                (table) =>
+                  sql`not exists (select 1 from ${table} where ${table.organizationId} = ${participantMemoryConsents.organizationId} and ${table.email} = ${participantMemoryConsents.email})`,
               ),
-            )
-            .limit(batchSize);
-          if (!batch.length) break;
-          const deleted = await db
-            .delete(table)
-            .where(
-              and(
-                eq(table.organizationId, organizationId),
-                inArray(
-                  table.email,
-                  batch.map((row) => row.email),
-                ),
-                lt(table.capturedAt, cutoff),
+            ),
+          )
+          .returning({ id: participantMemoryConsents.id });
+        // Revoked consent rows are the only trace kept; they follow the fixed log retention.
+        await tx
+          .delete(participantMemoryConsents)
+          .where(
+            and(
+              eq(participantMemoryConsents.organizationId, organizationId),
+              lt(
+                participantMemoryConsents.revokedAt,
+                new Date(now.getTime() - CONSENT_LOG_RETENTION_DAYS * DAY_MS),
               ),
-            )
-            .returning({ email: table.email });
-          removed += deleted.length;
-        }
-      // Consent whose data is gone has nothing left to cover: close it.
-      const closed = await db
-        .update(participantMemoryConsents)
-        .set({ revokedAt: now, revokedReason: 'expired', email: null })
-        .where(
-          and(
-            eq(participantMemoryConsents.organizationId, organizationId),
-            sql`${participantMemoryConsents.revokedAt} is null`,
-            lt(participantMemoryConsents.grantedAt, cutoff),
-            ...[
-              participantMemoryProfiles,
-              participantMemoryVehicles,
-              participantMemoryPassengers,
-              participantMemoryDocuments,
-            ].map(
-              (table) =>
-                sql`not exists (select 1 from ${table} where ${table.organizationId} = ${participantMemoryConsents.organizationId} and ${table.email} = ${participantMemoryConsents.email})`,
             ),
-          ),
-        )
-        .returning({ id: participantMemoryConsents.id });
-      // Revoked consent rows are the only trace kept; they follow the fixed log retention.
-      await db
-        .delete(participantMemoryConsents)
-        .where(
-          and(
-            eq(participantMemoryConsents.organizationId, organizationId),
-            lt(
-              participantMemoryConsents.revokedAt,
-              new Date(now.getTime() - CONSENT_LOG_RETENTION_DAYS * DAY_MS),
+          );
+        // Erasure audit follows the consent log; stuck link requests never outlive a day.
+        await tx
+          .delete(participantMemoryAudit)
+          .where(
+            and(
+              eq(participantMemoryAudit.organizationId, organizationId),
+              lt(
+                participantMemoryAudit.occurredAt,
+                new Date(now.getTime() - CONSENT_LOG_RETENTION_DAYS * DAY_MS),
+              ),
             ),
-          ),
-        );
-      // Erasure audit follows the consent log; stuck link requests never outlive a day.
-      await db
-        .delete(participantMemoryAudit)
-        .where(
-          and(
-            eq(participantMemoryAudit.organizationId, organizationId),
-            lt(
-              participantMemoryAudit.occurredAt,
-              new Date(now.getTime() - CONSENT_LOG_RETENTION_DAYS * DAY_MS),
+          );
+        await tx
+          .delete(participantMemoryRequests)
+          .where(
+            and(
+              eq(participantMemoryRequests.organizationId, organizationId),
+              lt(
+                participantMemoryRequests.createdAt,
+                new Date(now.getTime() - DAY_MS),
+              ),
             ),
-          ),
-        );
-      await db
-        .delete(participantMemoryRequests)
-        .where(
-          and(
-            eq(participantMemoryRequests.organizationId, organizationId),
-            lt(
-              participantMemoryRequests.createdAt,
-              new Date(now.getTime() - DAY_MS),
+          );
+        await tx
+          .delete(participantMemoryAccess)
+          .where(
+            and(
+              eq(participantMemoryAccess.organizationId, organizationId),
+              lt(
+                participantMemoryAccess.expiresAt,
+                new Date(now.getTime() - DAY_MS),
+              ),
             ),
-          ),
-        );
-      await db
-        .delete(participantMemoryAccess)
-        .where(
-          and(
-            eq(participantMemoryAccess.organizationId, organizationId),
-            lt(
-              participantMemoryAccess.expiresAt,
-              new Date(now.getTime() - DAY_MS),
-            ),
-          ),
-        );
-      return { removed, consentsClosed: closed.length };
+          );
+        return { removed, consentsClosed: closed.length };
+      });
     },
   };
 }

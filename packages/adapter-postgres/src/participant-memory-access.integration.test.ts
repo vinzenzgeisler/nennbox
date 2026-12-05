@@ -281,8 +281,8 @@ describe.skipIf(!url)(
       expect(await memory.settings(admin)).toMatchObject({
         enabled: false,
         retentionDays: null,
-        effectiveRetentionDays: 365,
-        bounds: { defaultDays: 365, minimumDays: 30, maximumDays: 1095 },
+        effectiveRetentionDays: 730,
+        bounds: { defaultDays: 730, minimumDays: 365, maximumDays: 1095 },
         storedParticipants: 0,
       });
       await expect(
@@ -302,14 +302,18 @@ describe.skipIf(!url)(
           .where(eq(participantMemorySettings.organizationId, t.org.id)),
       ).toHaveLength(0);
       expect(
-        await memory.configure(admin, { enabled: true, retentionDays: 90 }),
-      ).toMatchObject({ enabled: true, effectiveRetentionDays: 90, purged: 0 });
+        await memory.configure(admin, { enabled: true, retentionDays: 365 }),
+      ).toMatchObject({
+        enabled: true,
+        effectiveRetentionDays: 365,
+        purged: 0,
+      });
       const s = await fx.signIn(t, email);
       await memory.grantConsent(s.ctx, s.identity!, version);
       expect((await memory.settings(admin)).storedParticipants).toBe(1);
       expect(
         await memory.configure(admin, { retentionDays: null }),
-      ).toMatchObject({ retentionDays: null, effectiveRetentionDays: 365 });
+      ).toMatchObject({ retentionDays: null, effectiveRetentionDays: 730 });
       const off = await memory.configure(admin, { enabled: false });
       expect(off.purged).toBe(2); // profile and vehicle
       expect(off.storedParticipants).toBe(0);

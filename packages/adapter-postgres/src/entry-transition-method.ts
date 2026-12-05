@@ -1,3 +1,4 @@
+import { lockWritableEventOfEntry } from './event-write-guard.js';
 import { entries } from './schema/entries.js';
 import { entryAuditEvents } from './schema/entry-audit.js';
 import { eq, and } from 'drizzle-orm';
@@ -42,6 +43,8 @@ export function createEntryTransitionMethod(
       retryOnConflict(() =>
         workbasketTransaction(db, !!readiness, async (tx) => {
           if (!ctx.permissions.has('entry:write')) throw new Error('Forbidden');
+          // Lock order: event (share) first, then invoice, then entry rows.
+          await lockWritableEventOfEntry(tx, ctx.organizationId, id);
           if (readiness)
             await assertReadyAdmission(
               tx,

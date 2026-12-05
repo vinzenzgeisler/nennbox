@@ -23,7 +23,9 @@ export function EventSetupForm({
   onClearRecipient,
   onSubmit,
   onEventChanged,
+  onDeleted,
 }: {
+  onDeleted?: (() => void) | undefined;
   onEventChanged?: (event: import('./eventSetupApi.js').SetupEvent) => void;
   draft: SetupDraft;
   setDraft: (draft: SetupDraft | ((current: SetupDraft) => SetupDraft)) => void;
@@ -55,191 +57,200 @@ export function EventSetupForm({
           ))}
         </AppSelect>
       </div>
-      <form
-        className="nb-app-stack"
-        onSubmit={(event) => {
-          const nativeEvent = event.nativeEvent;
-          const submitter =
-            nativeEvent instanceof SubmitEvent ? nativeEvent.submitter : null;
-          onSubmit(
-            event,
-            submitter instanceof HTMLButtonElement &&
-              submitter.value === 'open',
-          );
-        }}
-        noValidate={false}
-      >
-        <fieldset
-          className="nb-event-setup-fields nb-app-stack"
-          disabled={busy}
+      {draft.status !== 'archived' && (
+        <form
+          className="nb-app-stack"
+          onSubmit={(event) => {
+            const nativeEvent = event.nativeEvent;
+            const submitter =
+              nativeEvent instanceof SubmitEvent ? nativeEvent.submitter : null;
+            onSubmit(
+              event,
+              submitter instanceof HTMLButtonElement &&
+                submitter.value === 'open',
+            );
+          }}
+          noValidate={false}
         >
-          <section id="event-setup-event" className="nb-app-anchor">
-            <AppSection title="Veranstaltung">
-              <AppTextInput
-                required
-                label="Name"
-                name="event-name"
-                value={draft.name}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    name: event.target.value,
-                    slug:
-                      !current.id &&
-                      (!current.slug || current.slug === slugify(current.name))
-                        ? slugify(event.target.value)
-                        : current.slug,
-                  }))
-                }
-              />
-              <AppTextInput
-                required
-                label="Link-Kürzel"
-                name="event-slug"
-                pattern={'[a-z0-9]+(?:\\x2d[a-z0-9]+)*'}
-                title="Nur Kleinbuchstaben, Zahlen und Bindestriche verwenden."
-                value={draft.slug}
-                hint="Zum Beispiel: rallye-2027"
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    slug: event.target.value.toLowerCase(),
-                  }))
-                }
-              />
-              <AppTextInput
-                required
-                type="date"
-                label="Beginn"
-                name="starts-on"
-                value={draft.startsOn}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    startsOn: event.target.value,
-                  }))
-                }
-              />
-              <AppTextInput
-                required
-                type="date"
-                label="Ende"
-                name="ends-on"
-                min={draft.startsOn || undefined}
-                value={draft.endsOn}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    endsOn: event.target.value,
-                  }))
-                }
-              />
-            </AppSection>
-          </section>
-          <RegistrationWindowFields
-            draft={draft}
-            setDraft={setDraft}
-            busy={busy}
-          />
-          <section id="event-setup-classes" className="nb-app-anchor">
-            <AppSection title="Klassen und Startgeld">
-              <EventSetupClasses
-                key={draft.id ?? 'new'}
-                draft={draft}
-                setDraft={setDraft}
-                busy={busy}
-              />
-
-              <AppButton
-                type="button"
-                tone="secondary"
-                disabled={busy}
-                onClick={() =>
-                  setDraft((current) => ({
-                    ...current,
-                    classes: [
-                      ...current.classes,
-                      { name: '', code: '', fee: '', vehicleType: 'car' },
-                    ],
-                  }))
-                }
-              >
-                Klasse hinzufügen
-              </AppButton>
-            </AppSection>
-          </section>
-          {!draft.id && (
-            <section id="event-setup-terms" className="nb-app-anchor">
-              <AppSection title="Teilnahmebedingungen">
-                <AppTextarea
-                  label="Text der Bedingungen"
-                  rows={7}
-                  value={draft.terms}
+          <fieldset
+            className="nb-event-setup-fields nb-app-stack"
+            disabled={busy}
+          >
+            <section id="event-setup-event" className="nb-app-anchor">
+              <AppSection title="Veranstaltung">
+                <AppTextInput
+                  required
+                  label="Name"
+                  name="event-name"
+                  value={draft.name}
                   onChange={(event) =>
                     setDraft((current) => ({
                       ...current,
-                      terms: event.target.value,
+                      name: event.target.value,
+                      slug:
+                        !current.id &&
+                        (!current.slug ||
+                          current.slug === slugify(current.name))
+                          ? slugify(event.target.value)
+                          : current.slug,
                     }))
                   }
-                  hint="Für einen Entwurf optional. Vor dem Öffnen der Nennung müssen verwendbare Teilnahmebedingungen hinterlegt sein."
+                />
+                <AppTextInput
+                  required
+                  label="Link-Kürzel"
+                  name="event-slug"
+                  pattern={'[a-z0-9]+(?:\\x2d[a-z0-9]+)*'}
+                  title="Nur Kleinbuchstaben, Zahlen und Bindestriche verwenden."
+                  value={draft.slug}
+                  hint="Zum Beispiel: rallye-2027"
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      slug: event.target.value.toLowerCase(),
+                    }))
+                  }
+                />
+                <AppTextInput
+                  required
+                  type="date"
+                  label="Beginn"
+                  name="starts-on"
+                  value={draft.startsOn}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      startsOn: event.target.value,
+                    }))
+                  }
+                />
+                <AppTextInput
+                  required
+                  type="date"
+                  label="Ende"
+                  name="ends-on"
+                  min={draft.startsOn || undefined}
+                  value={draft.endsOn}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      endsOn: event.target.value,
+                    }))
+                  }
                 />
               </AppSection>
             </section>
-          )}
-          <EventOrganizerFields
-            draft={draft}
-            setDraft={setDraft}
-            busy={busy}
-            onClearRecipient={onClearRecipient}
-            paymentSettings={
-              draft.id ? (
-                <EventPaymentSettings key={draft.id} eventId={draft.id} />
-              ) : (
-                <AppSection title="Zahlungsarten und Erstattung">
-                  <p>
-                    Speichere die Veranstaltung zuerst als Entwurf, dann legst
-                    du hier Zahlungsarten und die Erstattungsregel fest.
-                  </p>
+            <RegistrationWindowFields
+              draft={draft}
+              setDraft={setDraft}
+              busy={busy}
+            />
+            <section id="event-setup-classes" className="nb-app-anchor">
+              <AppSection title="Klassen und Startgeld">
+                <EventSetupClasses
+                  key={draft.id ?? 'new'}
+                  draft={draft}
+                  setDraft={setDraft}
+                  busy={busy}
+                />
+
+                <AppButton
+                  type="button"
+                  tone="secondary"
+                  disabled={busy}
+                  onClick={() =>
+                    setDraft((current) => ({
+                      ...current,
+                      classes: [
+                        ...current.classes,
+                        { name: '', code: '', fee: '', vehicleType: 'car' },
+                      ],
+                    }))
+                  }
+                >
+                  Klasse hinzufügen
+                </AppButton>
+              </AppSection>
+            </section>
+            {!draft.id && (
+              <section id="event-setup-terms" className="nb-app-anchor">
+                <AppSection title="Teilnahmebedingungen">
+                  <AppTextarea
+                    label="Text der Bedingungen"
+                    rows={7}
+                    value={draft.terms}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        terms: event.target.value,
+                      }))
+                    }
+                    hint="Für einen Entwurf optional. Vor dem Öffnen der Nennung müssen verwendbare Teilnahmebedingungen hinterlegt sein."
+                  />
                 </AppSection>
-              )
-            }
-          />
-          <div
-            id="event-setup-actions"
-            className="nb-app-inline nb-app-actions nb-app-anchor"
-          >
-            <AppButton type="submit" tone="secondary" disabled={busy}>
-              {draft.status && draft.status !== 'draft'
-                ? 'Änderungen speichern'
-                : 'Entwurf speichern'}
-            </AppButton>
-            <AppButton
-              type="submit"
-              name="setup-action"
-              value="open"
-              tone="primary"
-              disabled={
-                busy ||
-                draft.status === 'completed' ||
-                draft.status === 'archived' ||
-                draft.status === 'open'
+              </section>
+            )}
+            <EventOrganizerFields
+              draft={draft}
+              setDraft={setDraft}
+              busy={busy}
+              onClearRecipient={onClearRecipient}
+              paymentSettings={
+                draft.id ? (
+                  <EventPaymentSettings key={draft.id} eventId={draft.id} />
+                ) : (
+                  <AppSection title="Zahlungsarten und Erstattung">
+                    <p>
+                      Speichere die Veranstaltung zuerst als Entwurf, dann legst
+                      du hier Zahlungsarten und die Erstattungsregel fest.
+                    </p>
+                  </AppSection>
+                )
               }
+            />
+            <div
+              id="event-setup-actions"
+              className="nb-app-inline nb-app-actions nb-app-anchor"
             >
-              {draft.status === 'closed'
-                ? 'Speichern und Nennung wieder öffnen'
-                : 'Speichern und Nennung öffnen'}
-            </AppButton>
-          </div>
-        </fieldset>
-      </form>
+              <AppButton type="submit" tone="secondary" disabled={busy}>
+                {draft.status && draft.status !== 'draft'
+                  ? 'Änderungen speichern'
+                  : 'Entwurf speichern'}
+              </AppButton>
+              <AppButton
+                type="submit"
+                name="setup-action"
+                value="open"
+                tone="primary"
+                disabled={
+                  busy ||
+                  draft.status === 'completed' ||
+                  draft.status === 'open'
+                }
+              >
+                {draft.status === 'closed'
+                  ? 'Speichern und Nennung wieder öffnen'
+                  : 'Speichern und Nennung öffnen'}
+              </AppButton>
+            </div>
+          </fieldset>
+        </form>
+      )}
       {draft.id && (
         <EventLifecycle
           key={draft.id}
           eventId={draft.id}
+          eventName={draft.name}
+          onDeleted={onDeleted}
+          onNewEvent={onReset}
           status={draft.status ?? 'draft'}
           disabled={busy}
           onChanged={(event) => {
-            setDraft((current) => ({ ...current, status: event.status }));
+            setDraft((current) => ({
+              ...current,
+              name: event.name,
+              status: event.status,
+            }));
             onEventChanged?.(event);
           }}
         />

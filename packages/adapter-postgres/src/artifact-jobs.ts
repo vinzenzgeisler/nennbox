@@ -1,43 +1,41 @@
 import { randomUUID } from 'node:crypto';
+import { lifecycleActor } from './event-delete.js';
+import { eventLifecycleAudit } from './schema/event-lifecycle-audit.js';
 import { and, eq, lt, or, sql } from 'drizzle-orm';
-import type { ArtifactJob, ArtifactJobRepository } from '@nennbox/core';
-import { organizationId } from '@nennbox/core';
+import type { ArtifactJobRepository } from '@nennbox/core';
 import { artifactJobAudit, artifactJobs } from './artifact-job-schema.js';
+import {
+  ARTIFACT_EXPIRY_MS,
+  enqueueConflict,
+  enqueueSuccess,
+  toArtifactJob,
+} from './artifact-job-mapping.js';
 import type { Database } from './database.js';
-
-const ARTIFACT_EXPIRY_MS = 24 * 60 * 60 * 1000;
-type EnqueueRowResult =
-  | { readonly ok: true; readonly row: typeof artifactJobs.$inferSelect }
-  | { readonly ok: false; readonly error: 'idempotency-conflict' };
-
-function enqueueSuccess(
-  row: typeof artifactJobs.$inferSelect,
-): EnqueueRowResult {
-  return { ok: true, row };
-}
-
-function enqueueConflict(): EnqueueRowResult {
-  return { ok: false, error: 'idempotency-conflict' };
-}
-
-function toArtifactJob(row: typeof artifactJobs.$inferSelect): ArtifactJob {
-  return {
-    ...row,
-    organizationId: organizationId(row.organizationId),
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
-    expiresAt:
-      row.expiresAt?.toISOString() ??
-      (row.status === 'ready'
-        ? new Date(row.createdAt.getTime() + ARTIFACT_EXPIRY_MS).toISOString()
-        : null),
-  };
-}
 
 export function createArtifactJobRepository(
   db: Database,
 ): ArtifactJobRepository {
   return {
+    recordDownload: async (ctx, id) => {
+      const [job] = await db
+        .select()
+        .from(artifactJobs)
+        .where(
+          and(
+            eq(artifactJobs.organizationId, ctx.organizationId),
+            eq(artifactJobs.id, id),
+          ),
+        );
+      if (!job || job.kind !== 'entries_csv') return;
+      if (!ctx.permissions.has('role:admin')) throw new Error('Forbidden');
+      await db.insert(eventLifecycleAudit).values({
+        organizationId: ctx.organizationId,
+        eventId: job.eventId,
+        action: 'export_downloaded',
+        actor: lifecycleActor(ctx),
+        details: { jobId: id },
+      });
+    },
     enqueue: async (ctx, input) => {
       const result = await db.transaction(async (tx) => {
         const [inserted] = await tx
@@ -57,6 +55,17 @@ export function createArtifactJobRepository(
           })
           .returning();
         if (inserted) {
+          if (input.kind === 'entries_csv')
+            await tx.insert(eventLifecycleAudit).values({
+              organizationId: ctx.organizationId,
+              eventId: input.eventId,
+              action: 'export_requested',
+              actor: lifecycleActor(ctx),
+              details: {
+                jobId: inserted.id,
+                fields: (input.fields ?? []).join(','),
+              },
+            });
           await tx.insert(artifactJobAudit).values({
             organizationId: ctx.organizationId,
             eventId: input.eventId,
@@ -134,37 +143,93 @@ export function createArtifactJobRepository(
     },
     claim: async (ctx, id) => {
       const claimToken = randomUUID();
-      const [row] = await db
-        .update(artifactJobs)
-        .set({
-          status: 'processing',
-          attempts: sql`${artifactJobs.attempts} + 1`,
-          error: null,
-          claimedAt: new Date(),
-          claimToken,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(artifactJobs.organizationId, ctx.organizationId),
-            eq(artifactJobs.id, id),
-            or(
-              eq(artifactJobs.status, 'queued'),
-              and(
-                eq(artifactJobs.status, 'processing'),
-                lt(artifactJobs.claimedAt, sql`now() - interval '5 minutes'`),
+      return db.transaction(async (tx) => {
+        const objectId = randomUUID();
+        const [row] = await tx
+          .update(artifactJobs)
+          .set({
+            objectId,
+            status: 'processing',
+            attempts: sql`${artifactJobs.attempts} + 1`,
+            error: null,
+            claimedAt: new Date(),
+            claimToken,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(artifactJobs.organizationId, ctx.organizationId),
+              eq(artifactJobs.id, id),
+              or(
+                eq(artifactJobs.status, 'queued'),
+                and(
+                  eq(artifactJobs.status, 'processing'),
+                  lt(artifactJobs.claimedAt, sql`now() - interval '5 minutes'`),
+                ),
               ),
             ),
-          ),
+          )
+          .returning();
+        if (!row) return null;
+        // This commits before generation/IO. It survives event/job cascades and
+        // covers ambiguous storage failures and worker termination after upload.
+        await tx.execute(sql`insert into registration_upload_cleanup (organization_id, object_id)
+        values (${ctx.organizationId}, ${objectId}) on conflict do nothing`);
+        return { ...toArtifactJob(row), claimToken };
+      });
+    },
+    publishOutput: async (ctx, id, claimToken, upload) => {
+      await db.transaction(async (tx) => {
+        const [job] = await tx
+          .select()
+          .from(artifactJobs)
+          .where(
+            and(
+              eq(artifactJobs.organizationId, ctx.organizationId),
+              eq(artifactJobs.id, id),
+              eq(artifactJobs.status, 'processing'),
+              eq(artifactJobs.claimToken, claimToken),
+            ),
+          )
+          .for('update');
+        // Erasure or a newer lease won: never write the bytes held in memory.
+        if (!job?.objectId) return;
+        await tx.execute(sql`select object_id from registration_upload_cleanup
+          where organization_id = ${ctx.organizationId} and object_id = ${job.objectId} for update`);
+        const ref = await upload(job.objectId);
+        if (
+          ref.organizationId !== ctx.organizationId ||
+          ref.objectId !== job.objectId
         )
-        .returning();
-      return row ? { ...toArtifactJob(row), claimToken } : null;
+          throw new Error('Artifact output reservation mismatch');
+        await tx
+          .update(artifactJobs)
+          .set({
+            status: 'ready',
+            expiresAt: new Date(Date.now() + ARTIFACT_EXPIRY_MS),
+            claimedAt: null,
+            claimToken: null,
+            sha256: ref.sha256,
+            contentType: ref.contentType,
+            error: null,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(artifactJobs.organizationId, ctx.organizationId),
+              eq(artifactJobs.id, id),
+            ),
+          );
+        // Keep cleanup intent: claimPending excludes all live artifact references.
+        // Once erasure deletes the job the same durable intent becomes eligible.
+      });
     },
     release: async (ctx, id, claimToken) => {
       await db
         .update(artifactJobs)
         .set({
           status: 'queued',
+          objectId: null,
           claimedAt: null,
           claimToken: null,
           updatedAt: new Date(),
@@ -181,6 +246,8 @@ export function createArtifactJobRepository(
     complete: async (ctx, id, claimToken, ref) => {
       if (ref.organizationId !== ctx.organizationId)
         throw new Error('Artifact owner mismatch');
+      await db.execute(sql`insert into registration_upload_cleanup (organization_id, object_id)
+        values (${ctx.organizationId}, ${ref.objectId}) on conflict do nothing`);
       await db
         .update(artifactJobs)
         .set({
@@ -208,6 +275,7 @@ export function createArtifactJobRepository(
         .update(artifactJobs)
         .set({
           status: 'failed',
+          objectId: null,
           claimedAt: null,
           claimToken: null,
           error: error.slice(0, 500),

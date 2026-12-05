@@ -1,4 +1,7 @@
-import { resolveCanonicalOrigin } from '@nennbox/core';
+import {
+  assertEventMutationWritable,
+  resolveCanonicalOrigin,
+} from '@nennbox/core';
 import type { OnlinePaymentMethod, RequestContext } from '@nennbox/core';
 import type { ApiDeps } from '../types.js';
 
@@ -34,6 +37,11 @@ export async function createInvoiceCheckout(
   returnPath: (eventSlug: string) => string,
   options: InvoiceCheckoutOptions = {},
 ): Promise<InvoiceCheckoutResult> {
+  await assertEventMutationWritable(
+    requestContext,
+    { kind: 'invoice', id: invoiceId },
+    deps.events,
+  );
   if (!deps.paymentProvider || !deps.checkoutRepository) return { status: 503 };
   if (!deps.paymentReturnOrigin) return { status: 503 };
   if (deps.checkoutRepository.withInvoiceLock)
@@ -238,7 +246,23 @@ export async function cancelInvoiceCheckout(
   requestContext: RequestContext,
   invoiceId: string,
 ): Promise<CancelCheckoutResult> {
+  await assertEventMutationWritable(
+    requestContext,
+    { kind: 'invoice', id: invoiceId },
+    deps.events,
+  );
   if (!deps.paymentProvider || !deps.checkoutRepository) return 'unavailable';
+  if (deps.checkoutRepository.withInvoiceLock)
+    return deps.checkoutRepository.withInvoiceLock(
+      requestContext,
+      invoiceId,
+      (repository) =>
+        cancelInvoiceCheckout(
+          { ...deps, checkoutRepository: repository },
+          requestContext,
+          invoiceId,
+        ),
+    );
   const pending = await deps.checkoutRepository.pendingSessions(
     requestContext,
     invoiceId,

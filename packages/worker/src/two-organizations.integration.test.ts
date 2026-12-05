@@ -28,8 +28,13 @@ type Tasks = ReturnType<typeof createProductWorker>['taskList'];
 function recordingStorage() {
   const stored: string[] = [];
   const storage: ObjectStorageProvider = {
-    put: async ({ organizationId: org, body, contentType }) => {
-      const objectId = crypto.randomUUID();
+    put: async ({
+      organizationId: org,
+      body,
+      contentType,
+      objectId: reserved,
+    }) => {
+      const objectId = reserved ?? crypto.randomUUID();
       stored.push(`organization/${org}/${objectId}`);
       return {
         organizationId: org,

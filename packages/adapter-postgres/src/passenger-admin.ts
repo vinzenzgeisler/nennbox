@@ -1,3 +1,4 @@
+import { lockWritableEvent } from './event-write-guard.js';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   effectivePassengerMode,
@@ -123,6 +124,7 @@ export function createPassengerAdminRepository(
       return db.transaction(async (tx) => {
         const entry = await loadPassengerEntry(tx, ctx, entryId);
         if (!entry) return { status: 'not_found' as const };
+        await lockWritableEvent(tx, ctx.organizationId, entry.eventId);
         if (entry.mode === 'none') return { status: 'unavailable' as const };
         const [existing] = await tx
           .select({ id: entryPassengers.id })
@@ -147,6 +149,7 @@ export function createPassengerAdminRepository(
       return db.transaction(async (tx) => {
         const entry = await loadPassengerEntry(tx, ctx, entryId);
         if (!entry) return { status: 'not_found' as const };
+        await lockWritableEvent(tx, ctx.organizationId, entry.eventId);
         if (entry.mode === 'none') return { status: 'unavailable' as const };
         let [passenger] = await tx
           .select()

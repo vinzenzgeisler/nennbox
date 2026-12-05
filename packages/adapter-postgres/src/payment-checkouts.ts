@@ -1,3 +1,4 @@
+import { lockWritableInvoiceEvent } from './event-write-guard.js';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { CheckoutInvoice, CheckoutRepository } from '@nennbox/core';
 import type { Database } from './database.js';
@@ -11,6 +12,7 @@ export function createCheckoutRepository(db: Database): CheckoutRepository {
   return {
     withInvoiceLock: (ctx, invoiceId, run) =>
       db.transaction(async (tx) => {
+        await lockWritableInvoiceEvent(tx, ctx.organizationId, invoiceId);
         await tx
           .select({ id: invoices.id })
           .from(invoices)

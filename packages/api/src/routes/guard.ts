@@ -4,8 +4,9 @@ export type MemberGuardResult =
   | { readonly ok: true; readonly context: RequestContext }
   | {
       readonly ok: false;
-      readonly status: 401 | 403;
-      readonly error: 'Unauthorized' | 'Forbidden';
+      readonly status: 401 | 403 | 409;
+      readonly error:
+        'Unauthorized' | 'Forbidden' | 'Archived event is read-only';
     };
 
 /**

@@ -1,3 +1,4 @@
+import { enableArchiveSystemOp } from './archive-system-op.js';
 import { people, vehicles } from './schema/entries.js';
 
 import { organizationId, normalizeEmail } from '@nennbox/core';
@@ -73,6 +74,9 @@ export function createPersonRepository(
     softDelete: async (ctx, id, reason) => {
       if (!reason.trim()) throw new Error('Deletion reason is required');
       return db.transaction(async (tx) => {
+        // GDPR deletion of a person must also work for persons shared with an
+        // archived event (the archive shows the soft-deleted person as-is).
+        await enableArchiveSystemOp(tx);
         const [row] = await tx
           .update(people)
           .set({ deletedAt: new Date(), deletionReason: reason.trim() })

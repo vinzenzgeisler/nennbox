@@ -42,7 +42,11 @@ export function createRegistrationUploadCleanupTask(deps: {
             organizationId(object.organizationId),
             object.objectId,
           );
-          await repository.complete(object.organizationId, object.objectId);
+          await repository.complete(
+            object.organizationId,
+            object.objectId,
+            object.claimToken,
+          );
         } catch (error) {
           // Free the unprocessed leases too; the next scheduled run should not
           // have to wait for the lease timeout after a transient provider error.
@@ -53,6 +57,7 @@ export function createRegistrationUploadCleanupTask(deps: {
                 repository.release(
                   candidate.organizationId,
                   candidate.objectId,
+                  candidate.claimToken,
                 ),
               ),
           );

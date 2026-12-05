@@ -2,7 +2,11 @@ import { z } from 'zod';
 import { resolveStripeSecretFiles } from '@nennbox/adapter-stripe';
 import { mailConfigSchema, validateMailConfig } from '@nennbox/contracts';
 import { compileTrustedProxyList } from './rate-limit.js';
-import { isSecureStaffOrigin, parseDeploymentMode } from '@nennbox/core';
+import {
+  clampParticipantMemoryRetention,
+  isSecureStaffOrigin,
+  parseDeploymentMode,
+} from '@nennbox/core';
 import { healthResponseSchema } from '@nennbox/contracts';
 
 export function health(version: string) {
@@ -101,17 +105,17 @@ const configSchema = z.object({
   PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: z.coerce
     .number()
     .int()
-    .positive()
-    .default(365),
+    .min(1)
+    .default(730),
   PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS: z.coerce
     .number()
     .int()
-    .positive()
-    .default(30),
+    .min(1)
+    .default(365),
   PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS: z.coerce
     .number()
     .int()
-    .positive()
+    .min(1)
     .default(1095),
   OIDC_PROVIDER: z.enum(['disabled', 'oidc']).default('disabled'),
   OIDC_ISSUER_URL: z.string().optional(),
@@ -207,8 +211,26 @@ export function loadConfig(rawEnv: NodeJS.ProcessEnv) {
   } catch {
     throw new Error('Invalid configuration variables: TRUSTED_PROXIES');
   }
+  // Out-of-range retention values are clamped into 365–1095 days with a warning
+  // (never a start failure); the caller logs `configWarnings`.
+  const retention = clampParticipantMemoryRetention(
+    {
+      defaultDays: parsed.data.PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS,
+      minimumDays: parsed.data.PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS,
+      maximumDays: parsed.data.PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS,
+    },
+    {
+      defaultDays: 'PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS',
+      minimumDays: 'PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS',
+      maximumDays: 'PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS',
+    },
+  );
   return {
     ...parsed.data,
+    PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: retention.bounds.defaultDays,
+    PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS: retention.bounds.minimumDays,
+    PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS: retention.bounds.maximumDays,
+    configWarnings: retention.warnings,
     TRUSTED_PROXIES: trustedProxyAddresses,
     ...mailConfig,
     mailEnabled:

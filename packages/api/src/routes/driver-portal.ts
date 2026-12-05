@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { assertEventMutationWritable } from '@nennbox/core';
 import { EntryChangeSubmitRequest } from '@nennbox/contracts';
 import { settleRefundAfterCancellation } from './refund-settlement.js';
 import { uploadEntryDocument, ENTRY_DOCUMENT_MAX_BYTES } from '@nennbox/core';
@@ -62,8 +63,15 @@ export function registerDriverPortalRoutes(
   ): Promise<{ context: RequestContext; token: string } | null> => {
     const context = await resolvePublicContext(request);
     const token = cookieToken(request);
-    if (!context || !token || !(await portal.session(context, token)))
-      return null;
+    if (!context || !token) return null;
+    const session = await portal.session(context, token);
+    if (!session) return null;
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method))
+      await assertEventMutationWritable(
+        context,
+        { kind: 'event', id: session.eventId },
+        deps.events,
+      );
     return { context, token };
   };
   app.post('/public/driver-portal/request', async (c) => {

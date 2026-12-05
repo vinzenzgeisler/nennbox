@@ -50,13 +50,15 @@ const sections: Array<{ id: string; label: string; view: SetupView }> = [
 
 export function EventSetup({
   onCreated,
+  onDeleted,
   eventId = '',
   onNewEvent,
   initialView = 'event',
 }: {
+  onDeleted?: ((id: string) => void) | undefined;
   onCreated: (event: SetupEvent) => void;
   eventId?: string;
-  onNewEvent?: () => void;
+  onNewEvent?: (templateId?: string) => void;
   initialView?: SetupView;
 }) {
   const setup = useEventSetup(onCreated);
@@ -126,8 +128,11 @@ export function EventSetup({
       .catch(() => undefined);
   }, [refreshEvents, setDraft]);
 
+  const archived = setup.draft.status === 'archived';
+
   const submit = (event: FormEvent<HTMLFormElement>, open: boolean) => {
     event.preventDefault();
+    if (archived) return;
     if (!validateDraft(event.currentTarget, setup.setMessage)) return;
     if (setup.draft.recipientRemoval) {
       setPendingSave({ form: event.currentTarget, open });
@@ -145,7 +150,8 @@ export function EventSetup({
               navRef={navRef}
               items={sections.filter(
                 (section) =>
-                  section.id !== 'event-setup-terms' || !setup.draft.id,
+                  (!archived || section.id === 'event-setup-event') &&
+                  (section.id !== 'event-setup-terms' || !setup.draft.id),
               )}
               activeId={activeId}
               onSelect={(id) => {
@@ -161,7 +167,7 @@ export function EventSetup({
             />
           }
           aside={
-            view === 'event' ? (
+            view === 'event' && !archived ? (
               <>
                 <AppSection title="Vor dem Öffnen">
                   <p>
@@ -180,7 +186,10 @@ export function EventSetup({
           }
         >
           <div className="nb-app-stack">
-            <div className="nb-app-stack" hidden={view !== 'event'}>
+            <div
+              className="nb-app-stack"
+              hidden={view !== 'event' && !archived}
+            >
               <div className="nb-event-setup-head">
                 <p>
                   Veranstaltungsdaten und Klassen einrichten. Formularfelder,
@@ -192,7 +201,9 @@ export function EventSetup({
                   type="button"
                   tone="secondary"
                   disabled={setup.busy}
-                  onClick={onNewEvent ?? setup.reset}
+                  onClick={() =>
+                    onNewEvent ? onNewEvent(setup.draft.id) : setup.reset()
+                  }
                 >
                   Neue Veranstaltung einrichten
                 </AppButton>
@@ -213,8 +224,15 @@ export function EventSetup({
                     );
                   })
                 }
-                onReset={onNewEvent ?? setup.reset}
+                onReset={() =>
+                  onNewEvent ? onNewEvent(setup.draft.id) : setup.reset()
+                }
                 onEventChanged={onCreated}
+                onDeleted={() => {
+                  if (setup.draft.id) onDeleted?.(setup.draft.id);
+                  setup.reset();
+                  void setup.refreshEvents();
+                }}
                 onClearRecipient={setup.clearRecipient}
                 onSubmit={submit}
               />
@@ -232,7 +250,7 @@ export function EventSetup({
                 </p>
               )}
             </div>
-            {view === 'workflow' && setup.draft.id && (
+            {view === 'workflow' && !archived && setup.draft.id && (
               <section id="event-setup-workflow">
                 <AppSection title="Nennungsablauf">
                   <AdminWorkflow
@@ -242,7 +260,7 @@ export function EventSetup({
                 </AppSection>
               </section>
             )}
-            {view === 'portal' && (
+            {view === 'portal' && !archived && (
               <section id="event-setup-driver-portal">
                 {setup.draft.id ? (
                   <DriverPortalSettings
@@ -258,7 +276,7 @@ export function EventSetup({
                 )}
               </section>
             )}
-            {view === 'numbers' && (
+            {view === 'numbers' && !archived && (
               <section id="event-setup-numbers">
                 {setup.draft.id ? (
                   <NumberAndWaitlistSettings

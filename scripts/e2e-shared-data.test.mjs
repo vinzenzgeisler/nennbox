@@ -18,6 +18,9 @@ const confirmsCampaign = (source) =>
   /getByRole\('button',\s*\{\s*name:\s*\/\^Jetzt an\/\s*\}\)\s*\.click\(\)/.test(
     source,
   );
+const confirmsEventDeletion = (source) =>
+  /name:\s*'Endgültig löschen',\s*exact:\s*true/.test(source) &&
+  source.includes("getByLabel('Veranstaltungsname zur Bestätigung')");
 const picksRowByPosition = (source) =>
   /nb-entry-list-row'\)\s*\.(?:first|nth)\(/.test(source);
 
@@ -50,8 +53,10 @@ describe('browser specs and shared demo data', () => {
     expect(config).toMatch(/testMatch:\s*destructive/);
     expect(config).toMatch(/dependencies:\s*\['shared-data'\]/);
     for (const file of specs.filter(isDestructive))
-      expect(confirmsDeletion(read(file)) || confirmsCampaign(read(file))).toBe(
-        true,
-      );
+      expect(
+        confirmsDeletion(read(file)) ||
+          confirmsCampaign(read(file)) ||
+          confirmsEventDeletion(read(file)),
+      ).toBe(true);
   });
 });

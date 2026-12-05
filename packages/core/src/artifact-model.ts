@@ -86,6 +86,7 @@ export interface ArtifactJobEnqueueInput {
 }
 
 export interface ArtifactJobRepository {
+  recordDownload?(ctx: RequestContext, id: string): Promise<void>;
   enqueue(
     ctx: RequestContext,
     input: ArtifactJobEnqueueInput,
@@ -101,6 +102,17 @@ export interface ArtifactJobRepository {
     ctx: JobContext,
     id: string,
   ): Promise<(ArtifactJob & { claimToken: string }) | null>;
+  /** Fences external writes against erasure and stale claims. A claim reserves its
+   * output UUID and durable cleanup intent before any personal data is read.
+   * Implementations must lock that reservation through upload + completion.
+   * Missing support must fail closed in workers (optional for read-only consumers).
+   */
+  publishOutput?(
+    ctx: JobContext,
+    id: string,
+    claimToken: string,
+    upload: (objectId: string) => Promise<StoredObjectRef>,
+  ): Promise<void>;
   release(ctx: JobContext, id: string, claimToken: string): Promise<void>;
   complete(
     ctx: JobContext,

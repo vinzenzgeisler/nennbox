@@ -1,3 +1,4 @@
+import { registerEventRetentionRoutes } from './event-retention.js';
 import { registerWorkbasketRoutes } from './workbasket.js';
 import type { ApiRoutesContext } from './context.js';
 import { registerStartNumberRoutes } from './start-numbers.js';
@@ -25,6 +26,7 @@ import {
 
 export function registerEventsRoutes(context: ApiRoutesContext): void {
   const { app, deps, resolvePublicContext, requireMember } = context;
+  registerEventRetentionRoutes(context);
   registerEventSetupRoute(context);
   registerStartNumberRoutes(context);
   registerWorkbasketRoutes(context);

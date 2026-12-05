@@ -961,7 +961,7 @@ describe('api entry', () => {
 });
 
 describe('event CSV export', () => {
-  it('requires entry:read for CSV export', async () => {
+  it('requires admin membership for CSV export', async () => {
     const app = createApp(
       testDeps({
         config: {
@@ -1036,7 +1036,7 @@ describe('event CSV export', () => {
           }),
         },
         memberships: {
-          resolvePermissions: async () => new Set(['entry:read']),
+          resolvePermissions: async () => new Set(['entry:read', 'role:admin']),
         },
         entryExports: {
           listByEvent: async () => {
@@ -1146,7 +1146,7 @@ describe('export expiry route', () => {
           }),
         },
         memberships: {
-          resolvePermissions: async () => new Set(['entry:read']),
+          resolvePermissions: async () => new Set(['entry:read', 'role:admin']),
         },
         artifactJobs: {
           enqueue: async () => {

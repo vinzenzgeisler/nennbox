@@ -220,12 +220,16 @@ export function createArtifactTask(deps: {
         bytes = new TextEncoder().encode(`\uFEFF${csv}`);
         contentType = 'text/csv; charset=utf-8';
       }
-      const ref = await deps.storage.put({
-        organizationId: ctx.organizationId,
-        body: bytes,
-        contentType,
-      });
-      await deps.jobs.complete(ctx, job.id, job.claimToken, ref);
+      if (!deps.jobs.publishOutput)
+        throw new Error('Artifact output fencing unavailable');
+      await deps.jobs.publishOutput(ctx, job.id, job.claimToken, (objectId) =>
+        deps.storage.put({
+          organizationId: ctx.organizationId,
+          objectId,
+          body: bytes,
+          contentType,
+        }),
+      );
     } catch (error) {
       const attempts = helpers.job.attempts ?? job.attempts;
       const maxAttempts = helpers.job.max_attempts ?? 25;

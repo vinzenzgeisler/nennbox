@@ -1,5 +1,5 @@
 import { runMigrations } from 'graphile-worker';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import {
   createRequestContext,
@@ -238,6 +238,15 @@ describe.skipIf(!url)('PostgreSQL event overview', () => {
       });
     } finally {
       if (organizationIdForCleanup) {
+        await db.transaction(async (tx) => {
+          await tx.execute(
+            sql`select set_config('app.event_maintenance','on',true)`,
+          );
+          await tx
+            .update(events)
+            .set({ status: 'closed' })
+            .where(eq(events.organizationId, organizationIdForCleanup!));
+        });
         await db
           .delete(events)
           .where(eq(events.organizationId, organizationIdForCleanup));

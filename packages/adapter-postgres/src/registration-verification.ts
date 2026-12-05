@@ -1,3 +1,4 @@
+import { lockEventShared } from './event-write-guard.js';
 import type { RequestContext } from '@nennbox/core';
 import { groupEmailVerifications } from './schema/public-registration.js';
 import { eq, and } from 'drizzle-orm';
@@ -20,6 +21,24 @@ export function createRegistrationVerificationMethods(
       db.transaction(async (tx) => {
         const now = new Date();
         const digest = hashToken(token);
+        // Lock order: event (share) first, then verification/entry rows.
+        // Archived (or erased) events cannot be verified any more.
+        const [peek] = await tx
+          .select({ eventId: groupEmailVerifications.eventId })
+          .from(groupEmailVerifications)
+          .where(
+            and(
+              eq(groupEmailVerifications.organizationId, ctx.organizationId),
+              eq(groupEmailVerifications.tokenHash, digest),
+            ),
+          )
+          .limit(1);
+        if (!peek) return false;
+        if (
+          (await lockEventShared(tx, ctx.organizationId, peek.eventId)) !==
+          'writable'
+        )
+          return false;
         const [verification] = await tx
           .select()
           .from(groupEmailVerifications)

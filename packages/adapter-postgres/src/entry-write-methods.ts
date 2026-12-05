@@ -1,3 +1,4 @@
+import { lockWritableEventOfEntry } from './event-write-guard.js';
 import { entries } from './schema/entries.js';
 import { normalizeRequestedStartNumber } from '@nennbox/core';
 import { eq, and } from 'drizzle-orm';
@@ -48,6 +49,7 @@ export function createEntryWriteMethods(
     softDelete: async (ctx, id, reason) =>
       // A deleted entry must not live on as a remembered copy: reconcile in the same transaction.
       db.transaction(async (tx) => {
+        await lockWritableEventOfEntry(tx, ctx.organizationId, id);
         const [row] = await tx
           .update(entries)
           .set({ deletedAt: new Date(), deletionReason: reason })

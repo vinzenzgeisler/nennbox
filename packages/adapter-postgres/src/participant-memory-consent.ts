@@ -23,11 +23,13 @@ import {
   participantMemoryVehicles,
 } from './participant-memory-schema.js';
 import {
+  activeConsent,
   closeConsent,
   loadSettings,
   lockOrganization,
   lockParticipant,
   memoryEnabled,
+  memoryOwner,
   openConsent,
   purgeParticipant,
 } from './participant-memory-support.js';
@@ -140,6 +142,7 @@ export function createParticipantMemoryConsent(
               revokedAt: new Date(),
               revokedReason: 'disabled',
               email: null,
+              ownerPersonId: null,
             })
             .where(
               and(
@@ -175,7 +178,13 @@ export function createParticipantMemoryConsent(
           !(await verifiedEmailKnown(tx, org, email))
         )
           return false;
-        const open = await openConsent(tx, org, email);
+        const ownerPersonId = await memoryOwner(tx, org, email);
+        if (!ownerPersonId) return false;
+        let open = await openConsent(tx, org, email);
+        if (open && !(await activeConsent(tx, org, email))) {
+          await closeConsent(tx, org, email, 'superseded');
+          open = null;
+        }
         // A consent given under an older wording does not cover the new text: close it, ask anew.
         if (open && open.wordingVersion !== wordingVersion)
           await closeConsent(tx, org, email, 'superseded');
@@ -184,9 +193,20 @@ export function createParticipantMemoryConsent(
             organizationId: org,
             email,
             emailHash: participantMemoryEmailHash(tokenKey, org, email),
+            ownerPersonId,
             wordingVersion,
             wordingHash: consentWordingHash(),
           });
+        await tx
+          .update(participantMemoryConsents)
+          .set({ lastUsedAt: new Date() })
+          .where(
+            and(
+              eq(participantMemoryConsents.organizationId, org),
+              eq(participantMemoryConsents.email, email),
+              sql`${participantMemoryConsents.revokedAt} is null`,
+            ),
+          );
         await captureParticipantMemory(tx, org, email);
         return true;
       });

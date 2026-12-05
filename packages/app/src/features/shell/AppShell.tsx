@@ -1,3 +1,5 @@
+import './shell.css';
+import { ShellEventPicker, type EventOption } from './ShellEventPicker.js';
 import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
@@ -10,7 +12,6 @@ import {
   CommandPalette,
   PageHeader,
   Signet,
-  SelectField,
 } from '@nennbox/ui';
 import { entrySearchCommand, shellCommands } from './shellCommands.js';
 import {
@@ -30,12 +31,6 @@ export type ShellModule = {
   source: 'core' | 'official' | 'private';
   enabled: boolean;
   navigationLabel?: string;
-};
-type EventOption = {
-  id: string;
-  name: string;
-  slug?: string;
-  registrationClosesAt?: string | null;
 };
 export function AppShell({
   children,
@@ -119,28 +114,14 @@ export function AppShell({
       )
     : null;
   const eventBreadcrumb = (
-    <span className="nb-app-breadcrumb">
-      <SelectField
-        label="Veranstaltung"
-        labelHidden
-        id="nb-header-event"
-        value={activeEvent}
-        onChange={(event) =>
-          event.target.value === '__new'
-            ? onNewEvent?.()
-            : onEventChange?.(event.target.value)
-        }
-      >
-        <option value="">Veranstaltung wählen</option>
-        {canAdmin && onNewEvent && (
-          <option value="__new">Neue Veranstaltung</option>
-        )}
-        {events.map((event) => (
-          <option key={event.id} value={event.id}>
-            {event.name}
-          </option>
-        ))}
-      </SelectField>
+    <span className="nb-app-breadcrumb nb-shell-event-breadcrumb">
+      <ShellEventPicker
+        events={events}
+        activeEvent={activeEvent}
+        canAdmin={canAdmin}
+        onNewEvent={onNewEvent}
+        onEventChange={onEventChange}
+      />
       <span aria-hidden="true">/</span>
       <span>{settingsView ? 'Einstellungen' : VIEW_TITLES[currentView]}</span>
     </span>
