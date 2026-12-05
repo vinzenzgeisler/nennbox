@@ -33,7 +33,9 @@ describe('event transition write predicates', () => {
       );
       expect(lockIndex).toBeGreaterThan(0);
       expect(lockIndex).toBeLessThan(updateIndex);
-      const predicate = config.text.split(' where ')[1];
+      const predicate = config.text
+        .split(' where ')[1]
+        ?.split(' returning ')[0];
       expect(predicate).toContain('"event"."registration_closes_at" is null');
       expect(predicate).toContain(
         '"event"."registration_closes_at" > clock_timestamp()',
@@ -62,9 +64,9 @@ describe('event transition write predicates', () => {
     for (const [config] of query.mock.calls.filter(([config]) =>
       config.text?.startsWith('update '),
     )) {
-      expect(config.text.split(' where ')[1]).not.toContain(
-        'registration_closes_at',
-      );
+      expect(
+        config.text.split(' where ')[1]?.split(' returning ')[0],
+      ).not.toContain('registration_closes_at');
     }
     const updates = query.mock.calls.filter(([config]) =>
       config.text?.startsWith('update '),
