@@ -52,11 +52,15 @@ describe('organization legal links (scripted pg only)', () => {
       imprintUrl,
       privacyUrl: null,
     });
-    expect(calls[1]!.sql).toContain('"imprint_url" = $');
-    expect(calls[1]!.sql).toContain('"privacy_url" = $');
-    expect(calls[1]!.sql).toContain('where "organization"."id" = $');
-    expect(calls[1]!.params).toContain(imprintUrl);
-    expect(calls[1]!.params).toContain(null);
-    expect(calls[1]!.params.at(-1)).toBe(id);
+    // The update runs in a transaction that also reads the previous values for the audit.
+    const update = calls.find((call) =>
+      call.sql.startsWith('update "organization"'),
+    )!;
+    expect(update.sql).toContain('"imprint_url" = $');
+    expect(update.sql).toContain('"privacy_url" = $');
+    expect(update.sql).toContain('where "organization"."id" = $');
+    expect(update.params).toContain(imprintUrl);
+    expect(update.params).toContain(null);
+    expect(update.params.at(-1)).toBe(id);
   });
 });

@@ -12,13 +12,17 @@ export type ClubDetails = {
 /** The server's default name before the club has chosen one. */
 const defaultName = 'NENNBOX';
 
-export async function loadClub(): Promise<ClubDetails | null> {
+/** `keepDefaultName` shows the stored name as is (settings) instead of an empty field (assistant). */
+export async function loadClub(
+  keepDefaultName = false,
+): Promise<ClubDetails | null> {
   try {
     const response = await adminFetch('/admin/organization');
     if (!response.ok) return null;
     const org = (await response.json()) as Record<string, string | null>;
     return {
-      name: org.name === defaultName ? '' : (org.name ?? ''),
+      name:
+        org.name === defaultName && !keepDefaultName ? '' : (org.name ?? ''),
       address: org.address ?? '',
       imprintUrl: org.imprintUrl ?? '',
       privacyUrl: org.privacyUrl ?? '',
