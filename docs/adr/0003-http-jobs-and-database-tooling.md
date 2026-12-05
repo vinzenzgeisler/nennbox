@@ -87,9 +87,14 @@ The PostgreSQL adapter uses [Drizzle ORM](https://orm.drizzle.team) with
   `core`.
 - Migrations are generated as SQL, reviewed, and committed; generated SQL is edited by
   hand where needed. Migrations follow expand/migrate/contract where possible (#42).
-- Tenant context is applied per transaction with
-  `set_config('app.organization_id', …, true)`; row-level security policies (#2) are
-  declared alongside the schema.
+- **Target (#2/#3):** tenant context is applied per transaction with
+  `set_config('app.organization_id', …, true)` and row-level security policies
+  are declared alongside the schema. **Current implementation:**
+  `withOrganizationTransaction` sets that value for its callers, but this is not
+  universal transaction enforcement or RLS. No `CREATE POLICY` or
+  `ENABLE ROW LEVEL SECURITY` was found in the adapter's source/migrations.
+  Current isolation relies on organization-scoped repositories, composite tenant
+  foreign keys and cross-tenant integration tests; RLS remains a target.
 - Drizzle versions are pinned exactly, because the library is still before 1.0.
 
 **Considered:** Kysely (minimal and stable, but no schema-as-code and manual

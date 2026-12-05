@@ -60,6 +60,18 @@ found in the inspected API, scripts or manifests; this is a bounded search findi
 Graphile Worker uses `^0.16.6` in root/worker manifests, not exact manifest pinning;
 Drizzle is exactly pinned in `packages/adapter-postgres/package.json:13,18`.
 Lockfile resolution is distinct from an exact manifest constraint.
+**RLS remains unimplemented (high confidence within the inspected adapter).**
+The original ADR's transaction/RLS paragraph overstated current enforcement.
+`packages/adapter-postgres/src/database-service.ts:41–52` provides
+`withOrganizationTransaction`, which sets `app.organization_id` only for callers
+using that helper. No `CREATE POLICY` or `ENABLE ROW LEVEL SECURITY` was found in
+the adapter source or migrations. Present isolation is organization-scoped query
+filtering (for example `packages/adapter-postgres/src/events.ts:63–90`), composite
+tenant foreign keys (`packages/adapter-postgres/src/schema/entries.ts:127–135`)
+and two-organization integration assertions. These are not RLS enforcement.
+Per-transaction tenant context and RLS remain the accepted target (#2/#3), not a
+completed protection.
+
 Tenant-owned jobs need the organization envelope. Deployment-wide staff delivery
 and cleanup are documented exceptions (`packages/worker/src/product.ts:100–101,230–239`;
 [authentication notes](builtin-authentication.md)).
@@ -143,4 +155,4 @@ descriptions of incomplete code.
 Only Markdown documentation is changed. Local documentation validators and the
 repository's normal pre-push gate must pass without bypass. The PR's exact head
 must have green CI before handoff; workflow definitions or this report alone
-are not run evidence. No merge is authorized by this audit correction.
+are not run evidence. This report records no merge or deployment.

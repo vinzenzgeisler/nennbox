@@ -136,6 +136,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Dokumentation:** Die Architekturübersicht trennt historische Entscheidungen, bereits vorhandene Funktionen und offene Arbeiten klarer; alle sechs Architekturentscheidungen sind vollständig verlinkt. (#296)
+
 - **Persönlicher Link und Teilnehmerzugang hinter HTTPS-Proxy:** Hinter einem
   TLS-beendenden Proxy (Caddy im Docker-Stack, Vorschau-Umgebungen) lehnte die
   Origin-Prüfung der öffentlichen Portal-Routen den https-Origin des Browsers ab,
