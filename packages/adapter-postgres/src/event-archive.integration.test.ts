@@ -80,7 +80,7 @@ describe.skipIf(!url)('archive and hard-deletion safety', () => {
       await db.insert(emailOutbox).values({
         organizationId: ctx.organizationId,
         eventId: event.id,
-        templateKey: 'draft-resumption',
+        templateKey: 'registration-resume',
         templateVersion: 1,
         locale: 'de',
         recipient: 'private@example.test',

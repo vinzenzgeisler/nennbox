@@ -130,7 +130,7 @@ describe.skipIf(!url)('event retention PostgreSQL integration', () => {
       invoiceId: invoice!.id,
       amountCents: 10000,
       actor: 'admin',
-      reason: 'payment',
+      reason: 'Private Driver paid cash',
     });
     await handle.db.insert(emailOutbox).values({
       organizationId: t.org.id,
@@ -185,6 +185,12 @@ describe.skipIf(!url)('event retention PostgreSQL integration', () => {
         .from(invoicePayments)
         .where(eq(invoicePayments.invoiceId, invoice!.id)),
     ).toHaveLength(1);
+    const [posting] = await handle.db
+      .select()
+      .from(invoicePayments)
+      .where(eq(invoicePayments.invoiceId, invoice!.id));
+    expect(posting?.reason).toBe('[erased]');
+    expect(posting?.amountCents).toBe(10000);
     const [legalIdentity] = await handle.db
       .select()
       .from(retentionAccountingIdentity)

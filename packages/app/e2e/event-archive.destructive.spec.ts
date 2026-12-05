@@ -74,6 +74,7 @@ for (const width of [1440, 1024, 390]) {
         },
       );
       await page.reload();
+      if (width === 390) await page.getByText('Mehr', { exact: true }).click();
       await openEventSetup(page);
       await page
         .getByLabel('Gespeicherte Veranstaltung bearbeiten')
@@ -158,6 +159,16 @@ for (const width of [1440, 1024, 390]) {
       await expect(
         page.locator(`#nb-header-event option[value="${event.id}"]`),
       ).toHaveCount(0);
+      await page.goto('/components');
+      await page
+        .getByRole('heading', {
+          name: 'App-Design · Einrichtung und Hilfe',
+          exact: true,
+        })
+        .scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: test.info().outputPath(`design-settings-${width}.png`),
+      });
     });
   });
 }

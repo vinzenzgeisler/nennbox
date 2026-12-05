@@ -18,6 +18,18 @@ export async function retainAccountingIdentity(
       and i.created_at >= date_trunc('year',now() at time zone 'UTC') at time zone 'UTC' - interval '10 years'
     on conflict do nothing
   `);
+  const invoices = sql`select id from invoice where organization_id = ${org} and event_id = ${event}`;
+  await tx.execute(sql`update invoice_payment set actor = 'retention',reason = '[erased]'
+    where organization_id = ${org} and invoice_id in (${invoices})`);
+  await tx.execute(sql`update invoice_payment_audit_event set actor = 'retention',reason = '[erased]'
+    where organization_id = ${org} and payment_id in
+      (select id from invoice_payment where organization_id = ${org} and invoice_id in (${invoices}))`);
+  await tx.execute(sql`update payment_refund_reservation set actor = 'retention',reason = '[erased]',
+    resolved_by = case when resolved_by is null then null else 'retention' end,
+    resolved_reason = case when resolved_reason is null then null else '[erased]' end,last_error = null
+    where organization_id = ${org} and invoice_id in (${invoices})`);
+  await tx.execute(sql`update payment_refund_intent set failure = null
+    where organization_id = ${org} and invoice_id in (${invoices})`);
 }
 
 /** Legal identity/correspondence expiry is independent of participant-phase discovery. */
