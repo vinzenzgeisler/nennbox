@@ -1,3 +1,4 @@
+import { initialShellView } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
 import { ShellEventPicker, type EventOption } from './ShellEventPicker.js';
@@ -78,14 +79,7 @@ export function AppShell({
   const [commandOpen, setCommandOpen] = useState(false);
   useCommandShortcut(() => setCommandOpen((open) => !open));
   const [selection, setSelection] = useState<{ view: View; revision: number }>({
-    view:
-      typeof window !== 'undefined' &&
-      window.location.hash.startsWith('#legal-texts')
-        ? 'account'
-        : typeof location !== 'undefined' &&
-            /\/tickets\/?$/.test(location.pathname)
-          ? 'tickets'
-          : initialView,
+    view: initialShellView(initialView),
     revision: 0,
   });
   useEffect(() => {
