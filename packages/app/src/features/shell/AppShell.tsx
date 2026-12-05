@@ -77,9 +77,11 @@ export function AppShell({
   const [commandOpen, setCommandOpen] = useState(false);
   useCommandShortcut(() => setCommandOpen((open) => !open));
   const [selection, setSelection] = useState<{ view: View; revision: number }>({
-    view: window.location.hash.startsWith('#legal-texts')
-      ? 'account'
-      : initialView,
+    view:
+      typeof window !== 'undefined' &&
+      window.location.hash.startsWith('#legal-texts')
+        ? 'account'
+        : initialView,
     revision: 0,
   });
   useEffect(() => {
