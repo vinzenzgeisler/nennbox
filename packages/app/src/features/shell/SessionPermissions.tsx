@@ -29,12 +29,18 @@ export function useSessionPermission(permission: string): boolean {
   return useContext(SessionPermissions).includes(permission);
 }
 
-/** Archived events retain read access without exposing event mutation controls. */
+/**
+ * Archived events retain read access without exposing event mutation controls. Accounting
+ * continues after archiving (#280), so payment permissions stay.
+ */
 export function eventPermissions(
   permissions: readonly string[] = [],
   archived = false,
 ): readonly string[] {
   return permissions.filter(
-    (permission) => !archived || !permission.endsWith(':write'),
+    (permission) =>
+      !archived ||
+      permission.startsWith('payment:') ||
+      !permission.endsWith(':write'),
   );
 }

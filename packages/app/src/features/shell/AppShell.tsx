@@ -101,11 +101,13 @@ export function AppShell({
       ? permissions.includes('ticket:read')
       : ['account', 'setup', 'workflow'].includes(id)
         ? canAdmin
-        : id === 'messages' || id === 'payments'
-          ? canWrite
-          : id === 'modules'
-            ? canManageModules
-            : true;
+        : id === 'payments'
+          ? canWrite || permissions.includes('payment:write')
+          : id === 'messages'
+            ? canWrite
+            : id === 'modules'
+              ? canManageModules
+              : true;
   const currentView = allowed(requestedView) ? requestedView : 'entries';
   const navigationGroups = APP_NAVIGATION_REGISTRY.map((group) => ({
     ...group,
