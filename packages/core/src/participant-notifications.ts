@@ -117,14 +117,14 @@ export function defaultParticipantNotificationSettings(): ParticipantNotificatio
               enabled: true,
               subject: `${deSubject}: {{eventName}}`,
               text: payment
-                ? `Hallo {{recipientName}},\n\n${deText}\n\n{{paymentInfo}}\n\nVeranstaltung: {{eventName}}`
+                ? `Hallo {{recipientName}},\n\n${deText}\n\n{{paymentInfo}}\n\nVeranstaltung: {{eventName}}\nZu deiner Nennung: {{portalUrl}}`
                 : `Hallo {{recipientName}},\n\n${deText}\n\nVeranstaltung: {{eventName}}\nZu deiner Nennung: {{portalUrl}}`,
             },
             en: {
               enabled: true,
               subject: `${enSubject}: {{eventName}}`,
               text: payment
-                ? `Hello {{recipientName}},\n\n${enText}\n\n{{paymentInfo}}\n\nEvent: {{eventName}}`
+                ? `Hello {{recipientName}},\n\n${enText}\n\n{{paymentInfo}}\n\nEvent: {{eventName}}\nGo to your entry: {{portalUrl}}`
                 : `Hello {{recipientName}},\n\n${enText}\n\nEvent: {{eventName}}\nGo to your entry: {{portalUrl}}`,
             },
           },
