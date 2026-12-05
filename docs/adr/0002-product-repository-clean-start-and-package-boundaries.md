@@ -57,10 +57,10 @@ The private repository consumes immutable, exactly versioned npm-pack artifacts 
 their public source commit identities from this repository; no public registry is
 required for this initial integration. It does not copy or fork domain behavior.
 Reusable, secret-free AWS adapters, such as Cognito, SES, and S3 implementations of
-core ports, may stay public in this repository as `packages/adapter-*`. The private
-repository exists and currently contains the independently deployed product website
-only. Cloud runtime assembly and control-plane implementation remain future work;
-repository existence is not evidence of a running Cloud platform.
+core ports, may stay public in this repository as `packages/adapter-*`.
+Private repository existence is not evidence of a running Cloud platform. This
+public ADR defines the boundary, not the current private implementation inventory
+or the authoritative website deployment source.
 
 ### Packages
 
@@ -70,9 +70,11 @@ Packages follow the dependency direction of the module map:
 |---|---|---|
 | `packages/core` | Domain model, use cases, ports, request/job context type, capability evaluation | No product package; no I/O or provider SDKs |
 | `packages/contracts` | Versioned HTTP, bootstrap, and job-message schemas and their types | No product package |
-| `packages/api` | HTTP application: server-side context resolution, routing, mapping between contracts and use cases | `core`, `contracts` |
-| `packages/worker` | Job runtime and domain job handlers | `core`, `contracts` |
-| `packages/app` | Product web application | `contracts` only |
+| `packages/api` | HTTP application and shared product assembly | `core`, `contracts`, adapters and `artifacts` at composition boundaries |
+| `packages/worker` | Job runtime, domain handlers and shared product assembly | `core`, `contracts`, adapters and `artifacts` at composition boundaries |
+| `packages/app` | Product web application | `contracts`, `ui`; never server packages |
+| `packages/ui` | Shared presentation primitives and design tokens | No server packages |
+| `packages/artifacts` | Shared document/artifact generation | `core` |
 | `packages/adapter-*` | Provider implementations of core ports (for example PostgreSQL, OIDC, SMTP, S3-compatible storage, Cognito, SES) | `core` |
 
 There is no catch-all `shared` package. A shared type is either domain (`core`) or
@@ -84,8 +86,12 @@ Adapter packages are introduced by the issues that add the corresponding ports
 from validated deployment configuration) lives in the `api` and `worker` entry
 points for Community, and in `nennbox-cloud` for Cloud.
 
-Package boundaries are enforced by an automated dependency check in CI from the first
-commit. Documentation alone is not enforcement.
+Package boundaries are checked automatically in CI. **Known deviation:**
+`packages/core/package.json` and `src/providers.ts` depend on `contracts`, while
+the original core row above forbids product dependencies. The current
+`.dependency-cruiser.cjs` permits core/contracts coupling. This is not an accepted
+exception: [#293](https://github.com/vinzenzgeisler/nennbox/issues/293) requires an
+explicit boundary decision or correction. Green boundary checks do not resolve it.
 
 ### Tooling
 
@@ -108,13 +114,14 @@ Cloud assembly concerns and must not shape the core or HTTP application.
 The Community edition follows common open-source self-hosting practice:
 
 - versioned OCI container images published from this repository;
-- a reference Docker Compose setup under `deploy/community/`, delivered by #35 once
-  API, worker, and web application have runnable behavior; placeholder services
-  without behavior are not added;
+- the reference root `docker-compose.yml`, with self-hosting instructions under
+  `docs/self-hosting/` and release tooling in `.github/workflows/`; source tooling
+  is not proof of a published or supported release;
 - configuration through documented environment variables and secret files, validated
   at startup;
-- interchangeable adapters for any standards-compliant OIDC provider, SMTP, local or
-  S3-compatible object storage, and PostgreSQL.
+- built-in email-code staff authentication per [ADR 0006](0006-builtin-authentication.md),
+  with optional legacy OIDC during transition; SMTP, local/S3-compatible storage,
+  and PostgreSQL adapters remain deployment configuration.
 
 A development Compose file (PostgreSQL, mail capture, S3-compatible storage) is
 introduced together with the first persistence or adapter work that needs it.
@@ -124,8 +131,8 @@ introduced together with the first persistence or adapter work that needs it.
 A single `ci.yml` workflow exposes named required checks: lint, typecheck, test,
 build, the package-boundary check, and the existing documentation validators. The
 `core (community)` and `core (cloud)` matrix jobs from the
-[required CI coverage](../architecture/ci-coverage.md) are added as soon as the
-request-context seam exists. They are not simulated before then.
+[required CI coverage](../architecture/ci-coverage.md) are now defined in `ci.yml`. See that document for the distinction between
+implemented jobs and the full release contract; job definitions are not run evidence.
 
 ### Repository identity guard
 
@@ -134,17 +141,16 @@ The repository identity check from #53 accepts both HTTPS and SSH forms of
 instead of the Git remote. It is an agent and contributor safety net, not a security
 boundary.
 
-## Open decisions
+## Resolved tooling and open decisions
 
 These choices are needed before the work that depends on them. Each one needs its own
 ADR or an explicit decision on its issue. The HTTP framework, job mechanism, and
 database tooling are decided in
 [ADR 0003](0003-http-jobs-and-database-tooling.md); the license is tracked in #68.
 
-- HTTP framework for `api` (before the first endpoint, #54)
-- job and outbox mechanism for `worker`; a PostgreSQL-backed queue avoids additional
-  Community infrastructure (before the first job)
-- database access and migration tooling (before #54)
+Resolved by ADR 0003: Hono for HTTP, Graphile Worker for jobs/outbox, and Drizzle
+for database tooling. These are no longer open choices.
+
 - the open-source license of this public repository (before the first Community
   release)
 

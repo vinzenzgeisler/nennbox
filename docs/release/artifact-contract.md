@@ -37,10 +37,10 @@ resource access.
 ## Composition boundaries
 
 The artifact set contains the shared core, contracts, API, product UI, worker, and
-provider adapters. The target Cloud assembly is expected to consume the public API,
-worker, and UI as separate versioned products and supply trusted deployment adapters
-at their existing composition boundaries. The private runtime that will perform that
-assembly does not exist yet. Private extensions remain in the private Cloud
+provider adapters. Public `createProductApi` and `createProductWorker` factories
+provide the shared composition boundary (ADR 0005). Cloud consumers must pin the
+artifact set and supply trusted deployment adapters. This contract does not inventory
+private implementations or establish their production readiness. Private extensions remain in the private Cloud
 repository; no private implementation, asset, credential, or configuration belongs
 in these packages. Tenant enablement and authorization must be evaluated server-side
 for both synchronous API operations and queued work.

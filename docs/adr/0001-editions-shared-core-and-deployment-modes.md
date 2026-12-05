@@ -4,15 +4,25 @@
 
 - Status: Accepted
 - Date: 2026-08-15
-- Scope: Architecture decision only; implementation is pending
+- Scope: Edition architecture; partially implemented (see status below)
 - Related: [repository and module map](../architecture/repository-module-map.md),
   [current coupling inventory](../architecture/current-couplings.md), and
   [required CI coverage](../architecture/ci-coverage.md), and the
   [tenant resource inventory and isolation-test contract](../security/tenant-resource-inventory.md)
 
+## Implementation status (2026-12-05)
+
+Shared API/worker composition, tenant-context enforcement, PostgreSQL adapters,
+and the Community distribution exist in source. See [architecture audit](../architecture/architecture-audit-2026-12-05.md) for paths and
+evidence limits. This is not a claim of supported releases or production readiness.
+[ADR 0006](0006-builtin-authentication.md) replaces mandatory external OIDC with
+built-in authentication; its implementation is partial. Tenant-owned jobs require
+the organization envelope; deployment-wide authentication delivery and cleanup
+are separate trusted tasks, not tenant-owned work.
+
 ## Context
 
-**Current fact:** The existing application is split across an MSC backend, an MSC
+**Historical context (2026-08-15):** The predecessor application was split across an MSC backend, an MSC
 product frontend, and a nennbox marketing site. The backend has event-scoped data
 but no organization or tenant model. It also contains AWS infrastructure and workers.
 The detailed evidence is recorded in the
@@ -34,7 +44,7 @@ branches.
 | Tenancy | Single tenant; exactly one organization per installation | Multi-tenant; many isolated organizations |
 | Events | Many for the one organization | Many per organization |
 | Domain core | Complete shared core | The same complete shared core |
-| Identity | Generic OIDC contract; documented reference provider | Managed identity adapter plus organization memberships |
+| Identity | Built-in staff auth per ADR 0006; optional legacy OIDC during transition | Same auth target plus organization memberships; integration incomplete |
 | Database | Operator-owned PostgreSQL | Managed PostgreSQL with mandatory tenant isolation |
 | Mail and object storage | Operator-configured adapters | Managed adapters and tenant-scoped configuration |
 | Billing and subscription | Free to use; no nennbox product license fee or subscription is required | Subscription lifecycle and entitlements are Cloud concerns |
@@ -73,7 +83,7 @@ must reconstruct and enforce the same request context as synchronous API operati
 | Community infrastructure examples | Public | Reverse-proxy and local deployment examples without operator secrets |
 | Cloud control plane | Private | Organization lifecycle, subscriptions, billing integration, domain automation, support and platform administration |
 | Cloud production infrastructure and operations | Private | Managed tenant routing, production IaC, observability, backups, incident and support automation |
-| Product website | Private `nennbox-cloud/apps/website`, operationally separate | **Current fact (2026-10-28):** separately built/deployed from the private Cloud repository. Product information; never a runtime dependency of the product. Any later public promotion is an owner decision. |
+| Product website | Private, operationally separate | Product information; never a runtime dependency of the product. The previously recorded repository path is historical, not evidence of the current deployment source. Any public promotion is an owner decision. |
 
 The concrete current and target repository assignments are in the
 [repository and module map](../architecture/repository-module-map.md). Public does not
@@ -163,10 +173,10 @@ fork. No license choice or public publication is implied by this policy.
 core processes pass in both deployment modes. The required test matrix, owners, and
 gates are specified in [required CI coverage](../architecture/ci-coverage.md).
 
-**Current fact:** That matrix is not active today. Existing workflows provide useful
-backend tests/builds and frontend typecheck/build checks, but they are not a
-Community/Cloud mode matrix. Documentation of the target must not be used as evidence
-that the tests ran.
+**Current fact (2026-12-05):** `.github/workflows/ci.yml` defines
+`core (community)` and `core (cloud)`, PostgreSQL integration and Community smoke
+jobs. Definitions alone do not prove passing runs or complete release-contract
+coverage; see the [coverage status](../architecture/ci-coverage.md).
 
 ## Consequences
 
@@ -175,12 +185,16 @@ that the tests ran.
 - Cloud can remain operationally private without making core processes proprietary.
 - Tenant context becomes mandatory even in Community, where it deterministically
   identifies the only organization; this keeps core call signatures identical.
-- The current global event model, mutable browser runtime configuration, MSC defaults,
+- In the predecessor, the global event model, mutable browser runtime configuration, MSC defaults,
   provider imports, and non-tenant storage keys require migration work.
 - A repository rename or monorepo move is not a prerequisite. Enforced module
   boundaries and contracts come first.
 
 ## Follow-up obligations
+
+These are the original release obligations, not a list of wholly missing code.
+Current evidence and remaining gaps are recorded in the [architecture audit](../architecture/architecture-audit-2026-12-05.md).
+Built-in authentication in ADR 0006 amends the original OIDC prerequisite below.
 
 Before Community is called distributable:
 

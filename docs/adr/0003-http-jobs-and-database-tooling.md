@@ -16,7 +16,7 @@ Community and to be wrapped by a Cloud assembly in the private `nennbox-cloud`
 repository. nennbox Cloud is expected to run on AWS, possibly serverless
 (API Gateway and Lambda, scheduled invocations) like the MSC reference system.
 
-**Current fact:** The MSC backend has no HTTP framework. API Gateway handles routing,
+**Historical reference:** The inspected MSC backend has no HTTP framework. API Gateway handles routing,
 authorization, CORS, and throttling. A single `handler.ts` (about 5,100 lines)
 dispatches requests through roughly 200 hand-written method/path conditions. Background
 work is spread over AWS services: an `email_outbox` table polled every minute by an
@@ -35,12 +35,15 @@ Community and local development. The Cloud assembly wraps the same application w
 Hono's AWS Lambda adapter or runs it as a container; this choice stays in
 `nennbox-cloud`.
 
-- Routes are defined with zod schemas from `packages/contracts`; OpenAPI is generated
-  from the same definitions.
+- Routes use Zod schemas from `packages/contracts`. Generating OpenAPI from the
+  same definitions remains a target; no generator was found in the audited API,
+  scripts or manifests.
 - Request context (#58) is resolved in middleware and passed explicitly to use cases.
-- Large uploads do not go through multipart form parsing. Cloud uses direct uploads to
-  object storage with server-issued, ownership-checked upload URLs; Community uses a
-  dedicated streaming upload endpoint behind the storage port.
+- **Target:** large uploads avoid multipart buffering: direct ownership-checked
+  object-storage uploads for Cloud and streaming through the storage port for
+  Community. **Implementation gap:** current document and registration-asset
+  routes parse multipart bodies and buffer file bytes. Streaming/direct-upload
+  behavior is not established by this ADR.
 - Rate limiting is implemented behind a small port backed by PostgreSQL, so it works
   without additional infrastructure and across Lambda instances.
 
@@ -59,8 +62,11 @@ PostgreSQL database.
   behind (transactional outbox).
 - Community runs the worker as a long-lived process. Cloud may instead invoke
   `runOnce` from a scheduled Lambda, which processes all due jobs and exits.
-- Every job payload contains `organizationId` and `schemaVersion` (ADR 0001, #58);
-  the worker rebuilds and validates the job context before running a handler.
+- Tenant-owned job payloads contain `organizationId` and `schemaVersion`
+  (ADR 0001, #58); workers rebuild and validate tenant context. Deployment-wide
+  staff authentication delivery receives only an outbox UUID; authentication
+  cleanup and scheduler tasks are not tenant-owned envelopes. See
+  [built-in authentication](../architecture/builtin-authentication.md).
 - Recurring work (retention, reminders, deadlines) uses Graphile Worker's cron
   support and enumerates organizations server-side.
 
@@ -81,9 +87,14 @@ The PostgreSQL adapter uses [Drizzle ORM](https://orm.drizzle.team) with
   `core`.
 - Migrations are generated as SQL, reviewed, and committed; generated SQL is edited by
   hand where needed. Migrations follow expand/migrate/contract where possible (#42).
-- Tenant context is applied per transaction with
-  `set_config('app.organization_id', …, true)`; row-level security policies (#2) are
-  declared alongside the schema.
+- **Target (#2/#3):** tenant context is applied per transaction with
+  `set_config('app.organization_id', …, true)` and row-level security policies
+  are declared alongside the schema. **Current implementation:**
+  `withOrganizationTransaction` sets that value for its callers, but this is not
+  universal transaction enforcement or RLS. No `CREATE POLICY` or
+  `ENABLE ROW LEVEL SECURITY` was found in the adapter's source/migrations.
+  Current isolation relies on organization-scoped repositories, composite tenant
+  foreign keys and cross-tenant integration tests; RLS remains a target.
 - Drizzle versions are pinned exactly, because the library is still before 1.0.
 
 **Considered:** Kysely (minimal and stable, but no schema-as-code and manual
@@ -102,6 +113,7 @@ and existing team experience.
   production IaC, control plane) remains private, as ADR 0002 decides.
 - `api` and `worker` gain their first runtime dependencies. Boundary rules stay
   unchanged: `core` and `contracts` import none of these libraries.
-- Graphile Worker and Drizzle are pre-1.0 libraries. Versions are pinned, and
-  upgrades are reviewed changes.
+- Graphile Worker and Drizzle are pre-1.0 libraries; upgrades require review.
+  Drizzle manifest versions are exact. Graphile Worker currently uses `^0.16.6`
+  in root/worker manifests with lockfile resolution, not an exact manifest pin.
 - The license decision from ADR 0002 remains open and is tracked in #68.

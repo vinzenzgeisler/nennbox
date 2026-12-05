@@ -21,12 +21,15 @@ The following documents form the baseline:
 - [ADR 0002: product repository, clean start, and package boundaries](docs/adr/0002-product-repository-clean-start-and-package-boundaries.md)
 - [ADR 0003: HTTP framework, background jobs, and database tooling](docs/adr/0003-http-jobs-and-database-tooling.md)
 - [ADR 0004: Event modules and capabilities](docs/adr/0004-event-modules-and-capabilities.md)
+- [ADR 0005: shared product composition](docs/adr/0005-shared-product-composition.md)
 - [ADR 0006: built-in authentication](docs/adr/0006-builtin-authentication.md)
   ([implementation status and remaining work](docs/architecture/builtin-authentication.md))
 - [Changelog](CHANGELOG.md) and [how to contribute](CONTRIBUTING.md)
 - [Konfigurationsreferenz: alle Umgebungsvariablen](docs/self-hosting/configuration.md)
 - [Repository and module map](docs/architecture/repository-module-map.md)
-- [Current coupling inventory](docs/architecture/current-couplings.md)
+- [ADR index](docs/adr/README.md)
+- [Architecture audit (2026-12-05)](docs/architecture/architecture-audit-2026-12-05.md)
+- [Historical predecessor coupling inventory](docs/architecture/current-couplings.md)
 - [Required CI coverage and ownership](docs/architecture/ci-coverage.md)
 - [Tenant resource inventory and isolation-test contract](docs/security/tenant-resource-inventory.md)
 - [Machine-readable tenant resource inventory v1](docs/security/tenant-resource-inventory.v1.json)
@@ -102,16 +105,10 @@ After updating the local stack naming scheme, discard its volumes once with `doc
 `npm run format:check`, `npm run typecheck`, `npm test`, `npm run build`, and
 `npm run check:boundaries`.
 
-| Package                     | Responsibility                                | Allowed product dependencies |
-| --------------------------- | --------------------------------------------- | ---------------------------- |
-| `packages/core`             | Domain, use cases, ports, and context types   | None                         |
-| `packages/contracts`        | Versioned wire and job schemas                | None                         |
-| `packages/api`              | HTTP application and API entry points         | `core`, `contracts`          |
-| `packages/worker`           | Job runtime and handlers                      | `core`, `contracts`          |
-| `packages/app`              | React/Vite web application                    | `contracts` only             |
-| `packages/adapter-postgres` | Drizzle PostgreSQL persistence and migrations | `core` only                  |
-
-The package boundaries follow [ADR 0002](docs/adr/0002-product-repository-clean-start-and-package-boundaries.md).
+Package responsibilities, assembly dependencies and the unresolved core/contracts
+deviation ([#293](https://github.com/vinzenzgeisler/nennbox/issues/293)) are documented
+in [ADR 0002](docs/adr/0002-product-repository-clean-start-and-package-boundaries.md).
+The current checker does not prove that the original core boundary is satisfied.
 
 ## Package artifacts (pre-release)
 

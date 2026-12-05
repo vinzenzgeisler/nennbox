@@ -49,13 +49,17 @@ data; the Zod config schema and route handlers are code in the `ModuleDefinition
 | `permissions` | Module permissions `<id>:<action>`, each *implied by* named core permissions (for example `event:write`). The server derives them from the context; clients never supply them. |
 | `capabilities` | Extra capability keys exposed while active. `module.<id>` is always exposed. |
 | `tables`, `migrations` | Tables and migration names owned by the module. Every module table carries `organization_id` and `event_id` with the composite event foreign key. |
-| `routes` | Method, path (below `/admin/events/:eventId/modules/<id>`), optional module permission, optional `archivedRead` for safe reads after deactivation. |
+| `routes` | Method, path (below `/admin/events/:eventId/modules/<id>`), optional module permission, optional `archivedRead` for safe reads after deactivation, or `publicPath` for an anonymous public read (safe archived GET only). |
 | `ui` | Entry points and navigation labels; the web app renders them only when the capability is present (a presentation hint). |
 | `jobs` | Worker task names, prefixed `<id>.`. |
 | config | A Zod schema plus a default object. Configuration is always a JSON object. |
 
-An assembly that serves a route a manifest does not declare, declares routes without
-a handler, or registers a job handler no manifest declares fails at startup.
+The target is bidirectional route/job completeness checking at startup. Current
+API checking rejects missing installers and installed-but-undeclared routes, but
+does not verify every declared route has a handler when an installer exists.
+This remains an implementation gap in
+[#295](https://github.com/vinzenzgeisler/nennbox/issues/295). Worker checking is
+bidirectional; do not infer full API completeness from that.
 
 ### Activation levels
 
@@ -110,7 +114,12 @@ module's capabilities and routes without deleting data, and the admin view repor
   module config schema (400 with issue paths), dependencies (409 both when enabling
   without a dependency and when disabling a required module), event ownership
   (foreign IDs return 404), and entitlement (403).
-- Module routes are mounted only through `installModules`. A guard resolves the
+- Event-module routes are mounted through `installModules`. Anonymous
+  `publicPath` reads resolve public event context and availability without an
+  authenticated member; only safe archived GET routes qualify. These are distinct
+  from the admin guard below. Generic deployment extension hooks are not
+  automatically event modules and must not be assumed to receive these guards.
+- For authenticated module routes, a guard resolves the
   member context, requires `event:read`, then re-evaluates module state from the
   database on every request. Inactive modules return **404**, indistinguishable from a
   missing module. After deactivation only routes marked `archivedRead` and using `GET`
@@ -166,8 +175,9 @@ unavailable until an admin saves a valid configuration; disabling still works.
 - Timing (#86) adds a module definition, tables, routes, and jobs; the registration
   core is unchanged.
 - Cloud binds modules to plans by implementing one hook, without forking.
-- Deactivated modules cost nothing at runtime beyond one indexed lookup per guarded
-  request.
+- Guarded requests resolve organization/event state and evaluate module availability,
+  including per-module entitlement hooks. A single indexed lookup or fixed runtime
+  cost is not established; no performance measurement is claimed.
 - Organization-level and event-level state add an administrative step; Community
   assemblies may later add a convenience that enables both in one action.
 - The admin gallery consumes the organization/event module list APIs, filters registry-provided metadata and submits activation/configuration changes through the existing guarded endpoints. Disabling requires confirmation and never deletes module state. Module config forms are described by the module's JSON Schema; validation remains server-side.
