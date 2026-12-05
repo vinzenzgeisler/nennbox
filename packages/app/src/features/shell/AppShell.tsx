@@ -1,4 +1,4 @@
-import { initialShellView } from './shellLocation.js';
+import { initialShellView, clearLegalHash } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
 import { ShellEventPicker, type EventOption } from './ShellEventPicker.js';
@@ -154,11 +154,7 @@ export function AppShell({
         : [],
     );
   const navigate = (id: string) => {
-    if (window.location.hash.startsWith('#legal-texts')) {
-      const url = new URL(window.location.href);
-      url.hash = '';
-      window.history.replaceState(window.history.state, '', url);
-    }
+    clearLegalHash();
     if (id === 'tickets') {
       const query = new URLSearchParams(location.search);
       if (activeEvent) query.set('eventId', activeEvent);
