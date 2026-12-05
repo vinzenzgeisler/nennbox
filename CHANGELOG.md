@@ -24,6 +24,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Vereinsdaten in den Einstellungen:** Unter Einstellungen → Vereinsdaten lassen sich Vereinsname, Anschrift sowie Links zu Impressum und Datenschutz jederzeit ändern (nur Administratoren, Deutsch und Englisch). Die Anschrift steht in der Fußzeile aller folgenden Mails; eine eigene Veranstalteranschrift einer Veranstaltung hat weiter Vorrang. Jede Änderung der Vereinsdaten wird mit Person, Zeitpunkt sowie altem und neuem Wert protokolliert. (#277)
 - **Abschließen und Archivieren:** Veranstaltungen nach ihrem Ende abschließen, schreibgeschützt archivieren, im Archivfilter finden und als Vorlage verwenden. Sichere endgültige Löschung nur ohne Rechnungen und mit Namensbestätigung. (#280)
 - **Verbindliche Löschfristen:** Vorschau und Vereinsfrist von 3–36 Monaten (Standard zwölf), Gesundheitsdaten nach 14 Tagen, automatische Anonymisierung und wiederholbare Dateilöschung mit getrennten gesetzlichen Aufbewahrungen. (#280)
 - **Teilnehmerbereich:** Aufgabenorientierte Übersicht mit Starts, Unterlagen, Zahlung,

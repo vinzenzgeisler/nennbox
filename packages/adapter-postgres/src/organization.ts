@@ -8,7 +8,7 @@ import type {
 
 import { sql } from 'drizzle-orm';
 
-import { organizations } from './schema/organization.js';
+import { organizationAudit, organizations } from './schema/organization.js';
 
 import { organizationId } from '@nennbox/core';
 
@@ -69,10 +69,15 @@ export function createOrganizationRepository(
         .where(eq(organizations.id, ctx.organizationId));
       return r ? mapOrg(r) : null;
     },
-    update: async (ctx, patch: OrganizationPatch) => {
-      const [r] = await db
-        .update(organizations)
-        .set({
+    update: async (ctx, patch: OrganizationPatch) =>
+      db.transaction(async (tx) => {
+        const [before] = await tx
+          .select()
+          .from(organizations)
+          .where(eq(organizations.id, ctx.organizationId))
+          .for('update');
+        if (!before) return null;
+        const changes = {
           ...('contactEmail' in patch
             ? { contactEmail: patch.contactEmail }
             : {}),
@@ -84,11 +89,30 @@ export function createOrganizationRepository(
           ...('timezone' in patch ? { timezone: patch.timezone } : {}),
           ...('locale' in patch ? { locale: patch.locale } : {}),
           ...('currency' in patch ? { currency: patch.currency } : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(organizations.id, ctx.organizationId))
-        .returning();
-      return r ? mapOrg(r) : null;
-    },
+        };
+        const [r] = await tx
+          .update(organizations)
+          .set({ ...changes, updatedAt: new Date() })
+          .where(eq(organizations.id, ctx.organizationId))
+          .returning();
+        // Audit only what really changed, so a no-op save leaves no trace.
+        const changed = (
+          Object.keys(changes) as (keyof typeof changes)[]
+        ).filter((key) => (before[key] ?? null) !== (changes[key] ?? null));
+        if (r && changed.length > 0)
+          await tx.insert(organizationAudit).values({
+            organizationId: ctx.organizationId,
+            actor: ctx.subject
+              ? `${ctx.subject.issuer}|${ctx.subject.subject}`
+              : 'unknown',
+            beforeValues: Object.fromEntries(
+              changed.map((key) => [key, before[key] ?? null]),
+            ),
+            afterValues: Object.fromEntries(
+              changed.map((key) => [key, changes[key] ?? null]),
+            ),
+          });
+        return r ? mapOrg(r) : null;
+      }),
   };
 }

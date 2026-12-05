@@ -136,6 +136,7 @@
     "messageTemplates",
     "migrate",
     "moduleActivationAudit",
+    "organizationAudit",
     "organizationMemberships",
     "organizationModules",
     "organizationPaymentRecipients",

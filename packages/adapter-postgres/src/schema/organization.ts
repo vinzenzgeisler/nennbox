@@ -85,6 +85,31 @@ export const organizations = pgTable(
     ),
   ],
 );
+/** Who changed which club settings (name, address, legal links, locale ...) and when. */
+export const organizationAudit = pgTable(
+  'organization_audit',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id')
+      .notNull()
+      .references(() => organizations.id, { onDelete: 'cascade' }),
+    actor: text('actor').notNull(),
+    /** Only the fields this change touched, as they were before and after. */
+    beforeValues: jsonb('before_values')
+      .notNull()
+      .$type<Record<string, unknown>>(),
+    afterValues: jsonb('after_values')
+      .notNull()
+      .$type<Record<string, unknown>>(),
+    occurredAt: timestamp('occurred_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('organization_audit_org_idx').on(t.organizationId, t.occurredAt),
+  ],
+);
+
 export const events = pgTable(
   'event',
   {

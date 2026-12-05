@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Banner, Button, TextInput, Textarea } from '@nennbox/ui';
 import type { SetupCopy } from './setup-copy.js';
+import { clubAddressMaxLength, validClubUrl } from './clubValidation.js';
 import { loadClub, saveClub, type ClubDetails } from './setupApi.js';
 
 const empty: ClubDetails = {
@@ -8,15 +9,6 @@ const empty: ClubDetails = {
   address: '',
   imprintUrl: '',
   privacyUrl: '',
-};
-
-const validUrl = (value: string) => {
-  if (!value.trim()) return true;
-  try {
-    return ['https:', 'http:'].includes(new URL(value.trim()).protocol);
-  } catch {
-    return false;
-  }
 };
 
 /** Club name, address and legal links: what mails and documents print about the club. */
@@ -48,15 +40,15 @@ export function ClubStep({
   const nameError =
     touched && !details.name.trim() ? copy.clubNameRequired : undefined;
   const urlError = (value: string) =>
-    touched && !validUrl(value) ? copy.clubUrlInvalid : undefined;
+    touched && !validClubUrl(value) ? copy.clubUrlInvalid : undefined;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setTouched(true);
     if (
       !details.name.trim() ||
-      !validUrl(details.imprintUrl) ||
-      !validUrl(details.privacyUrl)
+      !validClubUrl(details.imprintUrl) ||
+      !validClubUrl(details.privacyUrl)
     )
       return;
     setBusy(true);
@@ -89,6 +81,7 @@ export function ClubStep({
         name="club-address"
         autoComplete="street-address"
         rows={3}
+        maxLength={clubAddressMaxLength}
         value={details.address}
         onChange={(event) => set('address')(event.target.value)}
       />

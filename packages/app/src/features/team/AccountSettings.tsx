@@ -10,6 +10,7 @@ import {
 import { TeamView } from './TeamView.js';
 import { EventPaymentSettings } from '../event-setup/EventPaymentSettings.js';
 import { DomainSettings } from '../domain/DomainSettings.js';
+import { ClubSettings } from '../club/ClubSettings.js';
 
 export function AccountSettings({
   children,
@@ -43,6 +44,7 @@ export function AccountSettings({
             { id: 'overview', label: 'Alle Einstellungen' },
             { id: 'registration', label: 'Nennformular' },
             { id: 'payments', label: 'Zahlungsarten' },
+            { id: 'club', label: 'Vereinsdaten' },
             { id: 'team', label: 'Team' },
             { id: 'notifications', label: 'E-Mail-Vorlagen' },
             { id: 'domain', label: 'Domain' },
@@ -85,6 +87,11 @@ export function AccountSettings({
           <AppSection title="Verein">
             <AppGrid columns="two">
               <AppSettingsCard
+                title="Vereinsdaten"
+                description="Name, Anschrift, Impressum und Datenschutz"
+                onClick={() => setSection('club')}
+              />
+              <AppSettingsCard
                 title="Team und Rollen"
                 description="Wer was darf, wer eingeladen ist"
                 onClick={() => setSection('team')}
@@ -109,6 +116,8 @@ export function AccountSettings({
             </AppGrid>
           </AppSection>
         </div>
+      ) : section === 'club' ? (
+        <ClubSettings />
       ) : section === 'team' ? (
         <TeamView />
       ) : section === 'notifications' ? (

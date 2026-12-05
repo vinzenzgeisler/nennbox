@@ -1,0 +1,52 @@
+import type { AuthLocale } from '../../auth.js';
+
+export type ClubSettingsCopy = {
+  title: string;
+  description: string;
+  loading: string;
+  loadFailed: string;
+  readOnly: string;
+  addressHint: string;
+  save: string;
+  saving: string;
+  saved: string;
+  saveFailed: string;
+  addressTooLong: string;
+};
+
+/** The assistant's field labels and messages (setup-copy) are reused; these are the settings-only texts. */
+export const clubSettingsCopy: Record<AuthLocale, ClubSettingsCopy> = {
+  de: {
+    title: 'Vereinsdaten',
+    description:
+      'Name, Anschrift und rechtliche Links deines Vereins. Sie erscheinen in der Fußzeile der Mails an Teilnehmende.',
+    loading: 'Vereinsdaten werden geladen …',
+    loadFailed:
+      'Die Vereinsdaten konnten nicht geladen werden. Bitte versuche es gleich erneut.',
+    readOnly: 'Nur Administratoren können die Vereinsdaten ändern.',
+    addressHint:
+      'Straße, PLZ und Ort. Erscheint in der Fußzeile der Mails. Hat eine Veranstaltung eine eigene Veranstalteranschrift, gilt für sie diese.',
+    save: 'Speichern',
+    saving: 'Wird gespeichert …',
+    saved: 'Vereinsdaten gespeichert.',
+    saveFailed:
+      'Die Vereinsdaten konnten nicht gespeichert werden. Bitte prüfe deine Berechtigung und versuche es erneut.',
+    addressTooLong: 'Die Anschrift darf höchstens 500 Zeichen lang sein.',
+  },
+  en: {
+    title: 'Club details',
+    description:
+      'Name, postal address and legal links of your club. They appear in the footer of emails to participants.',
+    loading: 'Loading club details …',
+    loadFailed: 'The club details could not be loaded. Please try again.',
+    readOnly: 'Only administrators can change the club details.',
+    addressHint:
+      'Street, postal code and city. Shown in the footer of emails. An event with its own organizer address uses that one instead.',
+    save: 'Save',
+    saving: 'Saving …',
+    saved: 'Club details saved.',
+    saveFailed:
+      'The club details could not be saved. Please check your permission and try again.',
+    addressTooLong: 'The address can be at most 500 characters long.',
+  },
+};
