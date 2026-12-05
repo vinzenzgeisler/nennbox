@@ -76,3 +76,11 @@ export { createStaffEmailCodeService } from './auth-email-code.js';
 export * from './entry-change.js';
 
 export * from './retention.js';
+
+export * from './inbound-mail.js';
+export * from './inbound-mail-text.js';
+export * from './inbound-mail-routing.js';
+export * from './inbound-mail-source-routing.js';
+
+export * from './tickets.js';
+export * from './ticket-mailbox.js';

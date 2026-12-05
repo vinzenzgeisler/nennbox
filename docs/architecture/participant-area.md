@@ -67,12 +67,14 @@ Nennformulars. Die Sprachwahl gilt für Zugriffsmail und Portal; `?lang=en`
 maschinell übersetzt. CS/PL können als weitere Wörterbücher ergänzt werden,
 ohne die Komponenten mit neuen Textliteralen zu verzweigen.
 
-Das Ticket-System bleibt eine eigene Lane: der Bereich Veranstalternachrichten
-kann später um eine separat autorisierte Ticket-Komponente ergänzt werden.
-Aktuell gibt es weder Ticket-Routen noch funktionslose Kontaktknöpfe.
+Das Ticket-System ist über diese Erweiterungsstelle angebunden (siehe
+[Tickets](tickets.md) und [Ticket-Mail](ticket-mail.md)): „Frage stellen“ und die
+Unterhaltung nutzen dieselbe registrierungsgebundene Session; reine
+Löschzugänge (Gesundheitsdaten) erhalten keinen Ticketzugriff, archivierte
+Veranstaltungen sind schreibgeschützt. Funktionslose Kontaktknöpfe gibt es weiterhin nicht.
 Veranstaltungsübergreifendes Teilnehmer-Gedächtnis und dessen separate
 Einwilligungen bleiben bei #195/#246/#247, statt die registrierungsgebundene
-Session zu einem Konto zu erweitern. Eine Schema-Migration ist hier nicht nötig.
+Session zu einem Konto zu erweitern. 
 
 ## Design-Abgleich
 

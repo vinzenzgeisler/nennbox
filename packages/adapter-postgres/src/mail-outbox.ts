@@ -88,6 +88,7 @@ export function createMailOutboxRepository(
   const leaseMs = options.leaseMs ?? 5 * 60_000;
   const mapOutbox = (row: typeof emailOutbox.$inferSelect) => ({
     id: row.id,
+    registrationGroupId: row.registrationGroupId,
     organizationId: row.organizationId,
     eventId: row.eventId,
     templateKey: row.templateKey as
@@ -96,6 +97,7 @@ export function createMailOutboxRepository(
       | 'entry-received'
       | 'status-change'
       | 'message-campaign'
+      | 'ticket-message'
       | 'passenger-link'
       | 'team-invitation'
       | 'participant-memory-link'

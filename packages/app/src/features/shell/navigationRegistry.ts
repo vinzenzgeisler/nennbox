@@ -10,6 +10,7 @@ export const VIEW_TITLES = {
   setup: 'Veranstaltung einrichten',
   account: 'Einstellungen',
   messages: 'Nachrichten',
+  tickets: 'Tickets',
   modules: 'Module',
 };
 export type NavItem = {
@@ -30,6 +31,7 @@ export const APP_NAVIGATION_REGISTRY: Array<{
       { id: 'entries', label: 'Nennungen', icon: 'list' },
       { id: 'payments', label: 'Zahlungen', icon: 'payment' },
       { id: 'messages', label: 'Nachrichten', icon: 'mail' },
+      { id: 'tickets', label: 'Tickets', icon: 'mail' },
       { id: 'exports', label: 'Dokumente', icon: 'export', mobile: false },
     ],
   },

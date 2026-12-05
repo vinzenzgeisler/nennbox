@@ -20,7 +20,7 @@ import { AppShell } from './AppShell.js';
 import { AdminOverview } from '../overview/AdminOverview.js';
 import { AdminExports } from '../exports/AdminExports.js';
 import type { EntryFilters } from '../overview/overviewModel.js';
-import { AdminMessages } from '../messages/AdminMessages.js';
+import { AdminCommunication } from '../tickets/AdminCommunication.js';
 import type { MessageSeed } from '../messages/messageSeed.js';
 import { EntryPreview } from './EntryPreview.js';
 import { useLoadShellEvents } from './useLoadShellEvents.js';
@@ -273,9 +273,9 @@ export function AdminApplication() {
               onPreviewAdvanceHandled={() => setPreviewAdvance(null)}
               selectedEntry={selectedEntry}
             />
-          ) : view === 'messages' ? (
-            <AdminMessages
-              key={selectedEvent}
+          ) : view === 'messages' || view === 'tickets' ? (
+            <AdminCommunication
+              view={view}
               eventId={selectedEvent}
               seed={messageSeed ?? undefined}
             />

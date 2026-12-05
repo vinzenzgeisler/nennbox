@@ -31,6 +31,9 @@ export function createDriverPortalAccess(
     const [row] = await db
       .select({
         groupId: driverPortalSessions.registrationGroupId,
+        participantEmail: sql<
+          string | null
+        >`(select coalesce(g.contact_email,(select p.email from person p where p.organization_id=g.organization_id and p.id=g.person_id)) from registration_group g where g.organization_id=${driverPortalSessions.organizationId} and g.event_id=${driverPortalSessions.eventId} and g.id=${driverPortalSessions.registrationGroupId})`,
         healthErasureOnly: driverPortalSessions.healthErasureOnly,
         eventId: driverPortalSessions.eventId,
       })

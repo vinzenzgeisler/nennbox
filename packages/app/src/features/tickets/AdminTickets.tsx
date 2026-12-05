@@ -1,0 +1,21 @@
+import { ParkedTicketMail } from './TicketMailbox.js';
+import { TicketInbox } from './TicketInbox.js';
+import { useSessionPermission } from '../shell/SessionPermissions.js';
+
+export function AdminTickets({ eventId }: { eventId: string }) {
+  const writable = useSessionPermission('ticket:write');
+  const query = new URLSearchParams(location.search);
+  if (!eventId) return <p>Bitte wähle eine Veranstaltung.</p>;
+  return (
+    <>
+      <TicketInbox
+        key={eventId + query.toString()}
+        eventId={eventId}
+        writable={writable}
+        {...(query.get('entry') ? { entryId: query.get('entry')! } : {})}
+        {...(query.get('group') ? { groupId: query.get('group')! } : {})}
+      />
+      <ParkedTicketMail eventId={eventId} writable={writable} />
+    </>
+  );
+}

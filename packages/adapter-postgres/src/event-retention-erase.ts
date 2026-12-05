@@ -42,6 +42,7 @@ export async function eraseEventParticipants(
   await tx.execute(sql`delete from message_campaign where ${scope}`);
   await tx.execute(sql`delete from email_outbox where ${scope}`);
   for (const table of [
+    'ticket',
     'entry_document',
     'registration_form_upload',
     'registration_form_draft',

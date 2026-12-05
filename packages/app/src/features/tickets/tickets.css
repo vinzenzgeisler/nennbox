@@ -1,0 +1,44 @@
+.nb-tickets {
+  min-width: 0;
+}
+
+.nb-ticket-actions,
+.nb-ticket-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+  margin-block: var(--space-4);
+}
+
+.nb-ticket-form {
+  display: grid;
+  gap: var(--space-4);
+  margin-block: var(--space-6);
+  max-width: 720px;
+}
+
+.nb-ticket-list,
+.nb-ticket-thread {
+  list-style: none;
+  padding: 0;
+}
+
+.nb-ticket-list li,
+.nb-ticket-thread li {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+  overflow-wrap: anywhere;
+}
+
+.nb-ticket-thread p {
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+.nb-ticket-note {
+  border-inline-start: 4px solid var(--color-line);
+  padding-inline-start: var(--space-4);
+}
