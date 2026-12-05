@@ -148,8 +148,10 @@ export function createPostgresTicketRepository(db: Database): TicketRepository {
             message.rows[0]!.id,
             tx,
           );
-        // Participant activity reopens resolved/waiting tickets; internal notes never change public status.
-        await tx.execute(sql`update ticket set updated_at=clock_timestamp(),status=case when ${publicOnly} then 'open' else status end
+        // Participant activity reopens resolved/waiting tickets; a public office reply to an open ticket waits for the participant; internal notes never change status.
+        await tx.execute(sql`update ticket set updated_at=clock_timestamp(),status=case when ${publicOnly} then 'open'
+          when ${input.author === 'office' && !(input.internal ?? false)} and status='open' then 'waiting_participant'
+          else status end
           where organization_id=${ctx.organizationId} and id=${id}`);
         await audit(
           tx,

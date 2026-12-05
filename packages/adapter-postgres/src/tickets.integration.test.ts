@@ -103,7 +103,11 @@ describe.skipIf(!url)('tickets PostgreSQL integration', () => {
       author: 'office',
       internal: true,
     });
+    expect((await a.repo.get(a.ctx, created.id))!.status).toBe('open');
     await a.repo.reply(a.ctx, created.id, { body: 'Answer', author: 'office' });
+    expect((await a.repo.get(a.ctx, created.id))!.status).toBe(
+      'waiting_participant',
+    );
     const list = await a.repo.list(a.public, { registrationGroupId: group });
     expect(list[0]!.unreadCount).toBe(1);
     const view = await a.repo.get(a.public, created.id, {

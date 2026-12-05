@@ -18,7 +18,9 @@ filters reject unknown fields, including organization spoofing.
 - `PATCH /admin/tickets/:id` changes status or assignee.
 - `POST /admin/tickets/:id/messages` replies or adds an internal note.
 
-Statuses are `open`, `waiting_participant`, and `resolved`. Repository transactions
+Statuses are `open`, `waiting_participant`, and `resolved`. A public office reply
+to an `open` ticket moves it to `waiting_participant`; any participant message
+(portal or authenticated mail) reopens it; internal notes never change the status. Repository transactions
 apply event archive locks, tenant/reference checks, public projections and read
 markers. HTTP validation never replaces database scope constraints.
 
