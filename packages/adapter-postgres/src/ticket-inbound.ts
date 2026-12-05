@@ -17,7 +17,7 @@ export function createTicketInboundRepository(db: Database) {
         select ${organizationId}::uuid,${messageId},'processing',${token}::uuid,now()+interval '5 minutes'
         where exists (select 1 from organization where id=${organizationId}::uuid and status='active')
         on conflict (organization_id,message_id) do update
-          set claim_token=excluded.claim_token,lease_until=excluded.lease_until
+          set claim_token = ${token}::uuid, lease_until = now() + interval '5 minutes'
           where ticket_inbound_mail.status='processing' and ticket_inbound_mail.lease_until < now()
         returning claim_token`);
       return result.rows.length ? token : null;
