@@ -1,3 +1,4 @@
+import { lockWritableEvent } from './event-write-guard.js';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   resolveFieldChangeRights,
@@ -161,6 +162,15 @@ export async function lockChangeSource(
   organizationId: string,
   entryId: string,
 ) {
+  const [target] = await db
+    .select({ eventId: entries.eventId })
+    .from(entries)
+    .where(
+      and(eq(entries.organizationId, organizationId), eq(entries.id, entryId)),
+    )
+    .limit(1);
+  if (!target || !(await lockWritableEvent(db, organizationId, target.eventId)))
+    return null;
   const [entry] = await db
     .select({ groupId: entries.registrationGroupId })
     .from(entries)

@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { staticCanonicalOrigin } from '@nennbox/core';
 import { createDatabase } from './database-service.js';
 import { createDriverPortalRepository } from './driver-portal.js';
@@ -71,7 +72,17 @@ it.skipIf(!process.env.NENNBOX_TEST_DATABASE_URL)(
                 get(inner, prop) {
                   if (prop === 'execute')
                     return async (...args: Parameters<typeof tx.execute>) => {
-                      if (!intercepted) {
+                      // Pause after the eraser has acquired its group/memory locks,
+                      // not at preliminary lineage discovery/advisory-lock statements.
+                      const query = args[0];
+                      const statement =
+                        typeof query === 'string'
+                          ? query
+                          : new PgDialect().sqlToQuery(query.getSQL()).sql;
+                      if (
+                        !intercepted &&
+                        statement.includes('app.event_maintenance')
+                      ) {
                         intercepted = true;
                         signal();
                         await gate;

@@ -1,3 +1,4 @@
+import { guardEventMutations } from './routes/event-mutation-guard.js';
 import { registerStaffAuthRoutes } from './routes/staff-auth.js';
 import { isStaffSetupOpen } from './routes/staff-setup.js';
 import { createStaffCookieAuthenticator } from './staff-auth.js';
@@ -7,7 +8,7 @@ import { registerParticipantMemoryAdminRoutes } from './routes/participant-memor
 import { registerDriverPortalRoutes } from './routes/driver-portal.js';
 import { registerEntryChangeRoutes } from './routes/entry-changes.js';
 import { Hono } from 'hono';
-import { isSecureStaffOrigin } from '@nennbox/core';
+import { ArchivedEventError, isSecureStaffOrigin } from '@nennbox/core';
 import { requestBodyLimit } from './request-body-limit.js';
 import { createContextResolvers } from './context-resolvers.js';
 import { createOriginGuard } from './origin-guard.js';
@@ -103,6 +104,12 @@ export function createApp(deps: ApiDeps) {
         'max-age=31536000; includeSubDomains',
       );
   });
+  app.onError((error, c) => {
+    if (error instanceof ArchivedEventError)
+      return c.json({ error: 'Archived event is read-only' }, 409);
+    deps.logger.error('Request failed', { errorName: error.name });
+    return c.json({ error: 'Internal Server Error' }, 500);
+  });
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.get('/health', (c) => c.json({ status: 'ok' }));
   const contexts = createContextResolvers(deps);
@@ -110,7 +117,10 @@ export function createApp(deps: ApiDeps) {
     app,
     deps,
     resolvePublicContext: contexts.public,
-    requireMember: createMemberGuard(contexts.member),
+    requireMember: guardEventMutations(
+      createMemberGuard(contexts.member),
+      deps,
+    ),
     originGuard: createOriginGuard({
       trustedProxies: deps.config.TRUSTED_PROXIES ?? [],
       canonicalOrigin: deps.canonicalOrigin,

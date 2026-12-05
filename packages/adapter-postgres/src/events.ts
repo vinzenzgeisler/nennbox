@@ -1,3 +1,4 @@
+import { getMutationEvent } from './event-write-guard.js';
 import {
   closeExpiredRegistration,
   transitionPersistedEvent,
@@ -54,6 +55,8 @@ function mapEvent(row: typeof events.$inferSelect): Event {
 
 export function createEventRepository(db: Database): EventRepository {
   return {
+    getMutationEvent: (ctx, target) =>
+      getMutationEvent(db, ctx.organizationId, target),
     delete: (ctx, eventId, confirmation) =>
       deletePersistedEvent(db, ctx, eventId, confirmation),
     listByOrganization: async (ctx) => {

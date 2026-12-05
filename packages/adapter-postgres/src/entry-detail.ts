@@ -1,3 +1,4 @@
+import { lockWritableEvent } from './event-write-guard.js';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { EntryDetailRepository, RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';
@@ -18,6 +19,22 @@ function requireWrite(ctx: RequestContext) {
 }
 
 async function loadEntry(tx: Tx, ctx: RequestContext, entryId: string) {
+  // Event first: archival and retention also lock the event before its children.
+  const [source] = await tx
+    .select({ eventId: entries.eventId })
+    .from(entries)
+    .where(
+      and(
+        eq(entries.organizationId, ctx.organizationId),
+        eq(entries.id, entryId),
+      ),
+    )
+    .limit(1);
+  if (
+    !source ||
+    !(await lockWritableEvent(tx, ctx.organizationId, source.eventId))
+  )
+    return null;
   const [row] = await tx
     .select({
       driverPersonId: entries.driverPersonId,

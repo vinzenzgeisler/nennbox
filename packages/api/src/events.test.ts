@@ -185,7 +185,12 @@ describe('lifecycle conflicts', () => {
       const { app, transitions } = readinessApp({ status, classes: [] });
       const response = await open(app);
       expect(response.status).toBe(409);
-      expect((await response.json()).error).toMatch(/Invalid event transition/);
+      // Archived events are rejected by the read-only guard before any lifecycle check.
+      expect((await response.json()).error).toMatch(
+        status === 'archived'
+          ? /Archived event is read-only/
+          : /Invalid event transition/,
+      );
       expect(transitions()).toBe(0);
     },
   );

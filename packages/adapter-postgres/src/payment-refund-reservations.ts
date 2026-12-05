@@ -1,3 +1,4 @@
+import { lockWritableInvoiceEvent } from './event-write-guard.js';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { refundDueCents } from '@nennbox/core';
 import type {
@@ -28,6 +29,7 @@ export async function reserveRefund(
   request: RefundReservationRequest,
 ): Promise<RefundReservation> {
   return db.transaction(async (tx) => {
+    await lockWritableInvoiceEvent(tx, ctx.organizationId, request.invoiceId);
     const [invoice] = await tx
       .select({
         currency: invoices.currency,

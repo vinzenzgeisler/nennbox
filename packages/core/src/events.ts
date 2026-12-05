@@ -1,7 +1,13 @@
 import { validateEventInput } from './event-validation.js';
 export { validateEventInput } from './event-validation.js';
 import { assertEventWritable } from './event-archive.js';
-export { assertEventWritable, deleteEvent } from './event-archive.js';
+export {
+  assertEventWritable,
+  assertEventMutationWritable,
+  ArchivedEventError,
+  deleteEvent,
+} from './event-archive.js';
+export type { EventMutationTarget } from './event-archive.js';
 import { validateClass } from './event-class-validation.js';
 export { validateClass } from './event-class-validation.js';
 import { OrganizationId } from './context.js';
@@ -9,6 +15,11 @@ import { RequestContext } from './context.js';
 import type { PassengerMode } from './passengers.js';
 
 export interface EventRepository {
+  /** Tenant-scoped preflight for operational mutation entry points. */
+  getMutationEvent?(
+    ctx: RequestContext,
+    target: import('./event-archive.js').EventMutationTarget,
+  ): Promise<Pick<Event, 'status'> | null>;
   listByOrganization(ctx: RequestContext): Promise<unknown[]>;
   delete?(
     ctx: RequestContext,

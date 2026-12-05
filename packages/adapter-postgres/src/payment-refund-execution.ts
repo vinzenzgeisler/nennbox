@@ -1,3 +1,4 @@
+import { lockWritableInvoiceEvent } from './event-write-guard.js';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -59,6 +60,26 @@ export async function withRefundExecution<T>(
   return claimDatabase(db).transaction(async (claim) => {
     if (!(await claimRefundExecution(claim, ctx.organizationId, key)))
       return null;
+    const [target] = await claim
+      .select({ invoiceId: paymentRefundReservations.invoiceId })
+      .from(paymentRefundReservations)
+      .where(
+        and(
+          eq(paymentRefundReservations.organizationId, ctx.organizationId),
+          eq(paymentRefundReservations.idempotencyKey, key),
+        ),
+      )
+      .limit(1);
+    if (
+      !target ||
+      !(await lockWritableInvoiceEvent(
+        claim,
+        ctx.organizationId,
+        target.invoiceId,
+      ))
+    )
+      return null;
+    // The event SHARE lock is held across provider I/O so archival cannot overtake it.
     // Do not hold the invoice lock across network I/O: other operations may
     // legitimately reserve the remainder while this refund is executing.
     const token = randomUUID();

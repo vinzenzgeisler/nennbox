@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   checkoutSessions,
   createCheckoutRepository,
+  createEventRepository,
   createDatabase,
   entries,
   eventClasses,
@@ -182,6 +183,7 @@ describe.skipIf(!databaseUrl)(
             {
               // This helper uses only these ports. Neither the repository, its lock,
               // nor the productive API entry point is replaced with a test algorithm.
+              events: createEventRepository(db),
               checkoutRepository: createCheckoutRepository(db),
               paymentProvider: provider,
               paymentReturnOrigin: async () => 'https://nennbox.example.test',

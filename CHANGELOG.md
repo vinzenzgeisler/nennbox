@@ -17,6 +17,10 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ## [Unreleased]
 
+### Security
+
+- **Datenschutz im Archiv:** Löschläufe bereinigen auch Memory-Kopien und gespeicherte Aufgaben; Rechnungsnachweise und Zahlungsreferenzen haben getrennte verbindliche Fristen. Archivschreibschutz und Dateilöschung sind gegen konkurrierende Zugriffe abgesichert. (#280)
+
 ### Added
 
 - **Abschließen und Archivieren:** Veranstaltungen nach ihrem Ende abschließen, schreibgeschützt archivieren, im Archivfilter finden und als Vorlage verwenden. Sichere endgültige Löschung nur ohne Rechnungen und mit Namensbestätigung. (#280)

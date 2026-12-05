@@ -49,6 +49,17 @@ export function testDeps(wired: WiredForTest): ApiDeps {
   return {
     logger: silentLogger,
     ...wired,
+    events: {
+      ...wired.events,
+      // Synthetic repositories have no persistent indirect resources. Archive tests
+      // wire the resolver explicitly; direct events reuse the scenario's event data.
+      getMutationEvent:
+        wired.events.getMutationEvent ??
+        (async (ctx, target) =>
+          target.kind === 'event'
+            ? wired.events.getById(ctx, target.id)
+            : null),
+    },
     eventRetention: unwired('eventRetention', wired.eventRetention),
     eventSetup: unwired('eventSetup', wired.eventSetup),
     classes: unwired('classes', wired.classes),

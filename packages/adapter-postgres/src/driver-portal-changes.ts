@@ -1,3 +1,4 @@
+import { lockWritableEvent } from './event-write-guard.js';
 import { and, eq } from 'drizzle-orm';
 import {
   changeRightKeys,
@@ -227,19 +228,23 @@ export function createDriverPortalChanges(
     ) {
       const entry = await ownsEntry(ctx, token, entryId);
       if (!entry) return false;
-      const [row] = await db
-        .update(entryChangeRequests)
-        .set({ status: 'withdrawn', decidedBy: actor, decidedAt: new Date() })
-        .where(
-          and(
-            eq(entryChangeRequests.organizationId, ctx.organizationId),
-            eq(entryChangeRequests.entryId, entryId),
-            eq(entryChangeRequests.id, changeId),
-            eq(entryChangeRequests.status, 'pending'),
-          ),
-        )
-        .returning({ id: entryChangeRequests.id });
-      return Boolean(row);
+      return db.transaction(async (tx) => {
+        if (!(await lockWritableEvent(tx, ctx.organizationId, entry.eventId)))
+          return false;
+        const [row] = await tx
+          .update(entryChangeRequests)
+          .set({ status: 'withdrawn', decidedBy: actor, decidedAt: new Date() })
+          .where(
+            and(
+              eq(entryChangeRequests.organizationId, ctx.organizationId),
+              eq(entryChangeRequests.entryId, entryId),
+              eq(entryChangeRequests.id, changeId),
+              eq(entryChangeRequests.status, 'pending'),
+            ),
+          )
+          .returning({ id: entryChangeRequests.id });
+        return Boolean(row);
+      });
     },
   };
 }
