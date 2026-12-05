@@ -66,15 +66,13 @@ export async function transitionPersistedEvent(
       )
       .returning();
     if (row)
-      await tx
-        .insert(eventLifecycleAudit)
-        .values({
-          organizationId: organization,
-          eventId,
-          action: status,
-          actor,
-          details: { from },
-        });
+      await tx.insert(eventLifecycleAudit).values({
+        organizationId: organization,
+        eventId,
+        action: status,
+        actor,
+        details: { from },
+      });
     return row ?? null;
   });
 }

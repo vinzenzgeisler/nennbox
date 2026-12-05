@@ -62,15 +62,13 @@ describe.skipIf(!url)('archive and hard-deletion safety', () => {
         updateEvent(ctx, event.id, { name: 'Changed' }, deps),
       ).rejects.toThrow('read-only');
       await expect(
-        db
-          .insert(eventClasses)
-          .values({
-            organizationId: ctx.organizationId,
-            eventId: event.id,
-            name: 'GT',
-            code: 'GT',
-            vehicleType: 'car',
-          }),
+        db.insert(eventClasses).values({
+          organizationId: ctx.organizationId,
+          eventId: event.id,
+          name: 'GT',
+          code: 'GT',
+          vehicleType: 'car',
+        }),
       ).rejects.toThrow();
       await expect(deleteEvent(ctx, event.id, 'wrong', deps)).rejects.toThrow(
         'confirmation',
@@ -111,16 +109,14 @@ describe.skipIf(!url)('archive and hard-deletion safety', () => {
           bloodGroup: 'A+',
         })
         .returning();
-      await db
-        .insert(invoices)
-        .values({
-          organizationId: ctx.organizationId,
-          eventId: held.id,
-          registrationGroupId: group!.id,
-          totalCents: 1000,
-          currency: 'EUR',
-          paymentReference: 'test-' + crypto.randomUUID(),
-        });
+      await db.insert(invoices).values({
+        organizationId: ctx.organizationId,
+        eventId: held.id,
+        registrationGroupId: group!.id,
+        totalCents: 1000,
+        currency: 'EUR',
+        paymentReference: 'test-' + crypto.randomUUID(),
+      });
       await expect(
         deleteEvent(ctx, held.id, 'Accounting', deps),
       ).rejects.toThrow('Accounting records');

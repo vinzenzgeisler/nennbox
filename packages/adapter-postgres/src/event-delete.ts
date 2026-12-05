@@ -52,14 +52,12 @@ export async function deletePersistedEvent(
       union select organization_id, object_id from registration_form_upload where organization_id = ${ctx.organizationId} and event_id = ${eventId}
       on conflict (organization_id, object_id) do nothing
     `);
-    await tx
-      .insert(eventLifecycleAudit)
-      .values({
-        organizationId: ctx.organizationId,
-        eventId,
-        action: 'deleted',
-        actor: lifecycleActor(ctx),
-      });
+    await tx.insert(eventLifecycleAudit).values({
+      organizationId: ctx.organizationId,
+      eventId,
+      action: 'deleted',
+      actor: lifecycleActor(ctx),
+    });
     const persons = await tx.execute<{ id: string }>(
       sql`select distinct person_id as id from registration_group where organization_id = ${ctx.organizationId} and event_id = ${eventId}`,
     );
