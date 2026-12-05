@@ -25,6 +25,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Rechtstexte als Vorlagen:** Vereinsdaten vorausfüllen, Texte frei bearbeiten und bewusst als eigene Fassung übernehmen. Versionshinweise, öffentliche Datenschutz-/Teilnahmelinks, rechtliche Funktionshinweise und exakte Einwilligungsnachweise ergänzen die Anmeldung, den Teilnehmerbereich, Mails und Papierunterlagen. (#289; Refs #250)
 - **Fragen als Tickets:** Teilnehmende stellen Fragen direkt bei ihrer Nennung; das Nennbüro beantwortet sie im gemeinsamen Posteingang, ergänzt interne Notizen und ordnet Zuständigkeit und Bearbeitungsstatus zu. Antworten nutzen den Vereinsabsender und das gemeinsame Mail-Layout. Optional liest ein externes IMAP-Postfach Mail-Antworten ein; ohne IMAP bleiben Unterhaltungen in der App verfügbar. Tickets unterliegen dem Archivschreibschutz und der Teilnehmer-Löschfrist. (Refs #43, #250)
 - **Nicht zugeordnete E-Mails:** Antworten, die nicht übernommen werden konnten (unbestätigter Absender, unklarer Bezug, unlesbare Mail), erscheinen mit bereinigtem Text im Nennbüro und lassen sich einem Ticket als interne Notiz zuordnen oder verwerfen; Antworten unter oder zwischen zitiertem Text gehen nicht mehr verloren. Im Fragenformular steht ein Hinweis, keine Gesundheitsdaten zu senden. (#283)
 

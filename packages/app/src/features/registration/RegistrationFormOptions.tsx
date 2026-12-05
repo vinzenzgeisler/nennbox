@@ -1,3 +1,4 @@
+import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import {
   AppNotice,
   AppValueRow,
@@ -97,6 +98,8 @@ export function RegistrationFormOptions({
             const label = fieldLabels[key] ?? key;
             return (
               <div key={key}>
+                {key === 'bloodGroup' && <LegalEnablingHint kind="health" />}
+                {key === 'vehicleImage' && <LegalEnablingHint kind="media" />}
                 <AppValueRow label={label}>
                   <SegmentedControl
                     appearance="app"

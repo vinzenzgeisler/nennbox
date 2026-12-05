@@ -78,3 +78,59 @@ ausführen und prüfen; erst dann den Zugriff freigeben. Widerrufe und bereits
 ausgeführte Betroffenenlöschungen seit dem Sicherungszeitpunkt anhand eines
 geschützten Löschprotokolls erneut anwenden. Ein Restore darf keine neue
 Aufbewahrungsfrist auslösen.
+
+## Rechtstext-Vorlagen und eigene Fassungen
+
+Unter **Einstellungen → Rechtstexte** stehen Vorlagen für Datenschutz (Anmeldung
+und Teilnehmerbereich), Teilnahmebedingungen, Impressum-Hinweise, ausdrückliche
+Gesundheits-Einwilligung, optionale Medien-Einwilligung, Teilnehmer-Memory und den
+Papier-Haftverzicht bereit. Sie sind **Vorlage, keine Rechtsberatung**. Prüfen Sie
+vor Übernahme insbesondere die Vertretungsberechtigten, Registerangaben,
+Veranstaltungsregeln, Empfänger, AV-Verträge und gegebenenfalls Drittlandtransfers.
+Die Vorlagen begründen keine allgemeine rechtliche Freigabe für Ihren Verein.
+
+Name, Anschrift, Kontakt und hinterlegte Impressum-/Datenschutzlinks stammen aus
+**Einstellungen → Vereinsdaten**. Veranstaltungsdaten werden im Veranstaltungskontext
+ergänzt. Stripe wird nur bei aktiviertem Zahlungsdienst genannt; Mail-/SMTP-Anbieter
+und Hosting-/Selbsthosting-Betreiber sind entsprechend der tatsächlichen Installation
+zu konkretisieren. Ein SMTP-Hostname allein bezeichnet nicht zwingend den rechtlichen
+Dienstleister. Fehlende Betreiberinformationen werden nicht durch AWS-, MSC- oder
+andere erfundene Anbieterangaben ersetzt.
+
+Die Datenschutzvorlage folgt den oben beschriebenen NENNBOX-Fristen: konfigurierbare
+Teilnehmerfrist (Standard zwölf Monate), Gesundheitsdaten Veranstaltungsende + 14 Tage,
+Buchhaltung zehn und Finanzkorrespondenz sechs volle Kalenderjahre nach Ende des
+jeweiligen Jahres, gesondert eingewilligtes Memory standardmäßig 24 Monate seit
+letzter Nutzung. Die gesetzlichen Fristen sind Produktannahmen und müssen vor Ort
+für die tatsächlich betroffenen Belegarten geprüft werden. Keine pauschale Verlängerung
+für Gesundheitsdaten oder beliebige Notizen. Gesundheitsdaten, Beifahrerdaten und
+Notfallkontakte gehören nicht ins Memory.
+
+Die Übernahme speichert eine eigene unveränderliche Fassung. Spätere Änderungen
+von Vereinsdaten oder der mitgelieferten Vorlagen überschreiben diese nicht.
+Eine neue Vorlagenversion wird als verfügbares Update angezeigt; die Organisation
+prüft und übernimmt sie ausdrücklich. Eigene Freitexte werden als Text, nicht als
+HTML gerendert. Öffentliche Rechtstextseiten zeigen ausschließlich ausdrücklich übernommene Fassungen; unveröffentlichte Entwürfe liefern 404. Platzhalter müssen vor Veröffentlichung aufgelöst sein.
+Anmeldungsnachweise speichern die akzeptierte Fassung mit Wortlaut, Version,
+SHA-256 und Sprache; die Referenz umfasst die eindeutige Organisationsfassung.
+Ein geänderter Text erfordert eine neue Übernahme und bei offenen Formularen eine
+erneute Bestätigung. Bestehende veranstaltungsspezifische Texte bleiben zusätzlich
+bestehen und werden nicht still durch Organisationsvorlagen ersetzt.
+
+### Herkunft und Anpassung
+
+Die Vorlagenstruktur und die Teilnahme-/Haftverzichtstexte basieren auf dem
+juristisch geprüften MSC-Werkzeug: `docs/privacy/legal-texts-v1.md`,
+`api/src/routes/publicLegalTextsSource.ts` und `api/src/legal/waiverContract.ts`.
+Das gesamte dortige Datenschutzpaket (Inventare, VVT, Einwilligungsnachweise,
+Betroffenenrechte, Löschkonzept, TOMs und RacePic-Ergänzungen) wurde berücksichtigt.
+MSC-Identität, Anschrift, Register-/Steuerangaben, konkrete AWS-Infrastruktur,
+Veranstaltungstermine, Versicherungsgebühren und historische Veranstaltungsart
+sind keine allgemeinen NENNBOX-Fakten. RacePic-Gesichtserkennung, Fotozuordnung
+und Fotografen-Shop werden hier nicht als vorhandene NENNBOX-Funktionen zugesagt.
+Die neue Gesundheits-/Memory-Ergänzung und die Anpassung an die NENNBOX-Fristen
+sind keine unverändert übernommene juristische Freigabe. Die vorhandenen
+englischen Ausgangstexte werden strukturell getrennt gehalten; eigene deutsche
+Organisationsfassungen werden niemals automatisch übersetzt.
+
+Die API übernimmt `TICKET_IMAP_HOST` und optional `TICKET_IMAP_MAILBOX` (Standard `INBOX`) aus derselben Installation in den Datenschutzvorschlag. Zugangsdaten werden nie in Rechtstexte übernommen. Ticketnachrichten folgen der Teilnehmerfrist; geparkte Eingangsmails und Verarbeitungsdatensätze der 30-Tage-Frist.

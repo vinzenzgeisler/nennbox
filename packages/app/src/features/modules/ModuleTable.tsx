@@ -1,3 +1,4 @@
+import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import { AppButton, AppStatusPill, AppTable } from '@nennbox/ui';
 import type { Module } from './AdminModules.js';
 import { ModuleDisableButton } from './ModuleDisableButton.js';
@@ -27,7 +28,18 @@ export function ModuleTable({
           <td>
             <strong>{module.gallery.name[locale]}</strong>
           </td>
-          <td>{module.gallery.shortDescription[locale]}</td>
+          <td>
+            {module.gallery.shortDescription[locale]}
+            {module.id.includes('memory') && (
+              <LegalEnablingHint kind="memory" />
+            )}
+            {(module.id.includes('photo') || module.id.includes('media')) && (
+              <LegalEnablingHint kind="media" />
+            )}
+            {module.id.includes('health') && (
+              <LegalEnablingHint kind="health" />
+            )}
+          </td>
           <td>
             {module.status === 'unavailable' ? (
               <AppStatusPill status="neg">

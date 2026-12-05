@@ -63,6 +63,8 @@ export async function loadPassengerDetails(
             version: entryPassengerConsentEvidence.textVersion,
             language: entryPassengerConsentEvidence.language,
             textHash: entryPassengerConsentEvidence.textHash,
+            textSnapshot: entryPassengerConsentEvidence.textSnapshot,
+            requiredSnapshot: entryPassengerConsentEvidence.requiredSnapshot,
             acceptedAt: entryPassengerConsentEvidence.acceptedAt,
             terms: events.consentTerms,
           })

@@ -73,6 +73,16 @@ const smtp =
       })
     : undefined;
 const app = createProductApi({
+  legalTextContext: {
+    smtpProvider: config.SMTP_HOST ?? 'Nicht konfiguriert',
+    hostingOperator: organization.name,
+    ...(config.TICKET_IMAP_HOST
+      ? {
+          imapHost: config.TICKET_IMAP_HOST,
+          imapMailbox: config.TICKET_IMAP_MAILBOX ?? 'INBOX',
+        }
+      : {}),
+  },
   ...(config.CANONICAL_BASE_URL
     ? { paymentReturnOrigin: staticCanonicalOrigin(config.CANONICAL_BASE_URL) }
     : {}),

@@ -1,5 +1,6 @@
+import { LegalTextsSettings } from '../legal/LegalTextsSettings.js';
 import { ParticipantNotificationSettings } from '../participant-notifications/ParticipantNotificationSettings.js';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AppSettingsLayout,
   AppSettingsNav,
@@ -23,7 +24,16 @@ export function AccountSettings({
   onNavigate?: (id: string) => void;
   canManageModules?: boolean;
 }) {
-  const [section, setSection] = useState('overview');
+  const [section, setSection] = useState(() =>
+    window.location.hash.startsWith('#legal-texts') ? 'legal' : 'overview',
+  );
+  useEffect(() => {
+    const openLegal = () => {
+      if (window.location.hash.startsWith('#legal-texts')) setSection('legal');
+    };
+    window.addEventListener('hashchange', openLegal);
+    return () => window.removeEventListener('hashchange', openLegal);
+  }, []);
   const eventSettings = [
     {
       label: 'Eckdaten, Klassen und Gebühren',
@@ -45,12 +55,23 @@ export function AccountSettings({
             { id: 'registration', label: 'Nennformular' },
             { id: 'payments', label: 'Zahlungsarten' },
             { id: 'club', label: 'Vereinsdaten' },
+            { id: 'legal', label: 'Rechtstexte' },
             { id: 'team', label: 'Team' },
             { id: 'notifications', label: 'E-Mail-Vorlagen' },
             { id: 'domain', label: 'Domain' },
           ]}
           activeId={section}
-          onSelect={setSection}
+          onSelect={(id) => {
+            if (
+              id !== 'legal' &&
+              window.location.hash.startsWith('#legal-texts')
+            ) {
+              const url = new URL(window.location.href);
+              url.hash = '';
+              window.history.replaceState(window.history.state, '', url);
+            }
+            setSection(id);
+          }}
         />
       }
     >
@@ -87,6 +108,11 @@ export function AccountSettings({
           <AppSection title="Verein">
             <AppGrid columns="two">
               <AppSettingsCard
+                title="Rechtstexte"
+                description="Vorlagen prüfen, anpassen und ausdrücklich übernehmen"
+                onClick={() => setSection('legal')}
+              />
+              <AppSettingsCard
                 title="Vereinsdaten"
                 description="Name, Anschrift, Impressum und Datenschutz"
                 onClick={() => setSection('club')}
@@ -116,6 +142,8 @@ export function AccountSettings({
             </AppGrid>
           </AppSection>
         </div>
+      ) : section === 'legal' ? (
+        <LegalTextsSettings />
       ) : section === 'club' ? (
         <ClubSettings />
       ) : section === 'team' ? (

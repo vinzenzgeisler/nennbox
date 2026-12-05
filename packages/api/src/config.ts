@@ -76,6 +76,8 @@ const configSchema = z.object({
     .max(86_400)
     .default(60),
   ...mailConfigSchema.shape,
+  TICKET_IMAP_HOST: z.string().optional(),
+  TICKET_IMAP_MAILBOX: z.string().optional(),
   STORAGE_PROVIDER: z.enum(['disabled', 'local', 's3']).default('disabled'),
   STORAGE_LOCAL_ROOT: z.string().optional(),
   STORAGE_S3_BUCKET: z.string().optional(),

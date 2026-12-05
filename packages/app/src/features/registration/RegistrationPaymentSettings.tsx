@@ -1,3 +1,4 @@
+import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import {
   AppCheckbox,
   AppNotice,
@@ -61,6 +62,7 @@ export function RegistrationPaymentSettings({
   };
   return (
     <AppSection role="group" title="Zahlungsarten für diese Veranstaltung">
+      <LegalEnablingHint kind="privacy" />
       <p>
         Überweisung bleibt zusätzlich verfügbar, wenn eine Bankverbindung
         hinterlegt ist.

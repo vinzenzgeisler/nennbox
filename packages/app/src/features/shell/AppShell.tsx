@@ -1,3 +1,4 @@
+import { initialShellView, clearLegalHash } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
 import { ShellEventPicker, type EventOption } from './ShellEventPicker.js';
@@ -5,7 +6,7 @@ import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { usePaletteEntries } from './usePaletteEntries.js';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AdminNavigation,
   AppButton,
@@ -78,12 +79,20 @@ export function AppShell({
   const [commandOpen, setCommandOpen] = useState(false);
   useCommandShortcut(() => setCommandOpen((open) => !open));
   const [selection, setSelection] = useState<{ view: View; revision: number }>({
-    view:
-      typeof location !== 'undefined' && /\/tickets\/?$/.test(location.pathname)
-        ? 'tickets'
-        : initialView,
+    view: initialShellView(initialView),
     revision: 0,
   });
+  useEffect(() => {
+    const openLegal = () => {
+      if (window.location.hash.startsWith('#legal-texts'))
+        setSelection({
+          view: 'account',
+          revision: entriesNavigationRevision ?? 0,
+        });
+    };
+    window.addEventListener('hashchange', openLegal);
+    return () => window.removeEventListener('hashchange', openLegal);
+  }, [entriesNavigationRevision]);
   const view =
     (entriesNavigationRevision ?? 0) > selection.revision
       ? 'entries'
@@ -145,6 +154,7 @@ export function AppShell({
         : [],
     );
   const navigate = (id: string) => {
+    clearLegalHash();
     if (id === 'tickets') {
       const query = new URLSearchParams(location.search);
       if (activeEvent) query.set('eventId', activeEvent);

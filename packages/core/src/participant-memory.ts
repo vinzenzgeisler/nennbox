@@ -171,6 +171,7 @@ export interface ParticipantMemoryView {
     granted: boolean;
     grantedAt: string | null;
     wordingVersion: string;
+    terms?: { de: string; en: string };
   };
   /** Null without consent or without anything worth offering. */
   offer: ParticipantMemoryOffer | null;
