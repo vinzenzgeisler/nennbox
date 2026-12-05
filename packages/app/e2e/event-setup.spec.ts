@@ -462,6 +462,21 @@ test('admin creates a class, terms and opens its public registration in the UI',
     .getByRole('button', { name: 'Nennung jetzt schließen', exact: true })
     .click();
   await expect(lifecycle.getByRole('status')).toHaveText('Nennung geschlossen');
+  // Completion now requires an elapsed event. Keep the future registration
+  // fixture above, then advance only this test-owned event through its end.
+  const pastDay = (days: number) =>
+    new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+  await page.getByLabel('Beginn', { exact: true }).fill(pastDay(2));
+  await page.getByLabel('Ende', { exact: true }).fill(pastDay(1));
+  const dated = page.waitForResponse(
+    (response) =>
+      response.url().includes('/admin/events/') &&
+      response.request().method() === 'PATCH',
+  );
+  await page
+    .getByRole('button', { name: 'Änderungen speichern', exact: true })
+    .click();
+  expect((await dated).ok()).toBe(true);
   const finish = lifecycle.getByRole('button', {
     name: 'Veranstaltung abschließen',
     exact: true,
