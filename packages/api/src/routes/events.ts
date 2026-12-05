@@ -112,6 +112,12 @@ export function registerEventsRoutes(context: ApiRoutesContext): void {
         classes: deps.classes,
         pricing: deps.pricing,
         consents: deps.eventConsents,
+        paymentMethodAvailable: async (ctx, id) => {
+          const methods = await deps.paymentsArea.activeMethods(ctx, id);
+          return Boolean(
+            methods && (methods.transfer || methods.online || methods.onsite),
+          );
+        },
       });
       if (result.status === 'conflict')
         return c.json({ error: result.error }, 409);
@@ -127,6 +133,8 @@ export function registerEventsRoutes(context: ApiRoutesContext): void {
             'Zum Öffnen wird für mindestens eine offene Klasse ein Startgeld benötigt.',
           'participation-terms-required':
             'Zum Öffnen müssen veröffentlichte Teilnahmebedingungen hinterlegt sein.',
+          'payment-method-required':
+            'Zum Öffnen muss mindestens eine Zahlungsart eingerichtet sein (Überweisung mit Empfänger und IBAN, Online-Zahlung oder Zahlung vor Ort).',
         };
         return c.json(
           { error: result.issues.map((issue) => messages[issue]).join(' ') },

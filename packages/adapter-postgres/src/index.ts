@@ -102,6 +102,8 @@ export { advanceExpiredWaitlistOffers } from './waitlist-offer.js';
 export { createPaymentRefundRepository } from './payment-refunds.js';
 export { createRefundIntentRepository } from './payment-refund-intents.js';
 export { loadPaymentSettings } from './payment-settings.js';
+export { createPaymentsAreaRepository } from './payments-area-repository.js';
+export { runAutomaticReminders } from './payment-reminders.js';
 
 export { createWorkbasketRepository } from './workbasket.js';
 

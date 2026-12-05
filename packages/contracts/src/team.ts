@@ -14,6 +14,7 @@ export const teamRoles = {
       'entry:inspect',
       'entry:print',
       'payment:write',
+      'payment:refund',
       'timing:record',
       'timing:correct',
       'timing:publish',
@@ -34,8 +35,8 @@ export const teamRoles = {
   cashier: {
     label: 'Kasse',
     description:
-      'Erfasst Zahlungen und Erstattungen und kann Nennungen lesen, aber nicht bearbeiten.',
-    permissions: ['payment:write'],
+      'Bucht Zahlungen, versendet Erinnerungen und führt Erstattungen aus. Sieht Zahler und Nennungen der Gruppe, aber keine Gesundheits- oder Personendetails.',
+    permissions: ['payment:write', 'payment:refund'],
   },
   scrutineer: {
     label: 'Abnahme vor Ort',
