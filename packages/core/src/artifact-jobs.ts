@@ -10,5 +10,7 @@ export function queueArtifactJob(
   repository: ArtifactJobRepository,
   input: ArtifactJobEnqueueInput,
 ): Promise<ArtifactJobEnqueueResult> {
+  if (input.kind === 'entries_csv' && !ctx.permissions.has('role:admin'))
+    throw new Error('Forbidden');
   return repository.enqueue(ctx, input);
 }

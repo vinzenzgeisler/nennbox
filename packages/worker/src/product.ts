@@ -1,3 +1,4 @@
+import { createEventRetentionTask } from './event-retention.js';
 import { eq } from 'drizzle-orm';
 import {
   createArtifactJobRepository,
@@ -237,6 +238,15 @@ export function createProductWorker(
       artifactTasks,
       registrationUploadCleanupTasks,
       participantMemoryTasks,
+      {
+        event_retention: createEventRetentionTask({
+          db,
+          ...(storage ? { storage } : {}),
+          ...(edition.deploymentMode === 'community'
+            ? { communityOrganizationId: edition.organizationId }
+            : {}),
+        }),
+      },
       waitlistTasks,
       paymentTasks,
       mailTasks,

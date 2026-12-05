@@ -15,7 +15,7 @@ const EXPORT_HISTORY_LIMIT = 20;
 export function registerEntryExportRoutes(context: ApiRoutesContext): void {
   const { app, deps, requireMember } = context;
   app.get('/admin/events/:eventId/exports', async (c) => {
-    const guard = await requireMember(c.req.raw, 'entry:read');
+    const guard = await requireMember(c.req.raw, 'role:admin');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     const context = guard.context;
     const eventId = c.req.param('eventId');
@@ -66,6 +66,8 @@ export function registerEntryExportRoutes(context: ApiRoutesContext): void {
       return c.json({ error: 'Not found' }, 404);
     const job = await deps.artifactJobs.getById(context, id);
     if (!job) return c.json({ error: 'Not found' }, 404);
+    if (job.kind === 'entries_csv' && !context.permissions.has('role:admin'))
+      return c.json({ error: 'Forbidden' }, 403);
     if (job.kind !== 'entries_csv' && !context.permissions.has('entry:print'))
       return c.json({ error: 'Forbidden' }, 403);
     const now = Date.now();
@@ -97,6 +99,8 @@ export function registerEntryExportRoutes(context: ApiRoutesContext): void {
       return c.json({ error: 'Not found' }, 404);
     const job = await deps.artifactJobs.getById(context, id);
     if (!job) return c.json({ error: 'Not found' }, 404);
+    if (job.kind === 'entries_csv' && !context.permissions.has('role:admin'))
+      return c.json({ error: 'Forbidden' }, 403);
     if (job.kind !== 'entries_csv' && !context.permissions.has('entry:print'))
       return c.json({ error: 'Forbidden' }, 403);
     if (
@@ -119,7 +123,7 @@ export function registerExportStorageRoutes(
 ): void {
   const { app, deps, requireMember } = context;
   const enqueueEntryExport = async (c: Context) => {
-    const guard = await requireMember(c.req.raw, 'entry:read');
+    const guard = await requireMember(c.req.raw, 'role:admin');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     const context = guard.context;
     const parsedEventId = z.string().uuid().safeParse(c.req.param('eventId'));
@@ -209,6 +213,8 @@ export function registerExportStorageRoutes(
       return c.json({ error: 'Not found' }, 404);
     const job = await deps.artifactJobs.getById(context, id);
     if (!job) return c.json({ error: 'Not found' }, 404);
+    if (job.kind === 'entries_csv' && !context.permissions.has('role:admin'))
+      return c.json({ error: 'Forbidden' }, 403);
     if (job.kind !== 'entries_csv' && !context.permissions.has('entry:print'))
       return c.json({ error: 'Forbidden' }, 403);
     c.header('Cache-Control', 'private, no-store');
@@ -235,6 +241,8 @@ export function registerExportStorageRoutes(
       stored.ref.contentType !== job.contentType
     )
       return c.json({ error: 'Not found' }, 404);
+    if (job.kind === 'entries_csv')
+      await deps.artifactJobs.recordDownload?.(context, id);
     c.header('Content-Type', job.contentType);
     c.header(
       'Content-Disposition',

@@ -6,6 +6,11 @@ import type { PassengerMode } from './passengers.js';
 
 export interface EventRepository {
   listByOrganization(ctx: RequestContext): Promise<unknown[]>;
+  delete?(
+    ctx: RequestContext,
+    eventId: string,
+    confirmation: string,
+  ): Promise<boolean>;
   getById(ctx: RequestContext, eventId: string): Promise<Event | null>;
   getPublicBySlug?(
     ctx: RequestContext,
@@ -125,8 +130,8 @@ export function canRegister(
 const eventTransitions: Record<EventStatus, readonly EventStatus[]> = {
   draft: ['open'],
   open: ['closed'],
-  closed: ['open', 'completed', 'archived'],
-  completed: [],
+  closed: ['open', 'completed'],
+  completed: ['archived'],
   archived: [],
 };
 
@@ -167,6 +172,7 @@ export async function updateEvent(
   if (!ctx.permissions.has('event:write')) throw new Error('Forbidden');
   const current = await deps.events.getById(ctx, eventId);
   if (!current) return null;
+  assertEventWritable(current);
   validateEventInput(patch, true);
   validateEventInput({ ...current, ...patch });
   if (!deps.events.update) throw new Error('Event updates unavailable');
@@ -184,6 +190,10 @@ export async function transitionEvent(
   const event = await deps.events.getById(ctx, eventId);
   if (!event) return null;
   assertEventTransition(event.status, status);
+  if (status === 'completed' && event.endsOn >= now.toISOString().slice(0, 10))
+    throw new Error(
+      'Invalid event transition: Die Veranstaltung kann erst nach ihrem Ende abgeschlossen werden.',
+    );
   if (!deps.events.transition) throw new Error('Event transitions unavailable');
   if (
     status === 'open' &&
@@ -292,7 +302,9 @@ export async function createEventClass(
 ): Promise<EventClass> {
   if (!ctx.permissions.has('class:write')) throw new Error('Forbidden');
   validateClass(input);
-  if (!(await deps.events.getById(ctx, eventId))) throw new Error('Not found');
+  const event = await deps.events.getById(ctx, eventId);
+  if (!event) throw new Error('Not found');
+  assertEventWritable(event);
   return deps.classes.create(ctx, eventId, input);
 }
 
@@ -304,7 +316,29 @@ export async function updateEventClass(
   deps: { events: EventRepository; classes: EventClassRepository },
 ): Promise<EventClass | null> {
   if (!ctx.permissions.has('class:write')) throw new Error('Forbidden');
-  if (!(await deps.events.getById(ctx, eventId))) return null;
+  const event = await deps.events.getById(ctx, eventId);
+  if (!event) return null;
+  assertEventWritable(event);
   validateClass(patch, true);
   return deps.classes.update(ctx, eventId, classId, patch);
+}
+
+/** Retention erasure is a separate system operation, never an ordinary event edit. */
+export function assertEventWritable(event: Pick<Event, 'status'>): void {
+  if (event.status === 'archived')
+    throw new Error('Archived event is read-only');
+}
+
+export async function deleteEvent(
+  ctx: RequestContext,
+  eventId: string,
+  confirmation: string,
+  deps: { events: EventRepository },
+): Promise<boolean> {
+  if (!ctx.permissions.has('role:admin')) throw new Error('Forbidden');
+  const event = await deps.events.getById(ctx, eventId);
+  if (!event) return false;
+  if (confirmation !== event.name) throw new Error('Invalid confirmation');
+  if (!deps.events.delete) throw new Error('Event deletion unavailable');
+  return deps.events.delete(ctx, eventId, confirmation);
 }

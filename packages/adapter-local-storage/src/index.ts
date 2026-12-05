@@ -45,8 +45,7 @@ export function createLocalObjectStorage(root: string): ObjectStorageProvider {
     return path;
   }
   return {
-    async put({ organizationId, body, contentType }) {
-      const objectId = randomUUID();
+    async put({ organizationId, body, contentType, objectId = randomUUID() }) {
       const path = objectPath(organizationId, objectId);
       const ref: StoredObjectRef = {
         organizationId,
@@ -112,17 +111,14 @@ export function createLocalObjectStorage(root: string): ObjectStorageProvider {
     },
     async delete(organizationId, objectId) {
       const path = objectPath(organizationId, objectId);
-      const object = await this.get(organizationId, objectId);
-      if (!object) return;
-      await Promise.all([rm(path), rm(`${path}.json`)]).catch(
-        (cause: unknown) => {
-          throw new ProviderError(
-            'unavailable',
-            'Object storage delete failed',
-            { cause },
-          );
-        },
-      );
+      await Promise.all([
+        rm(path, { force: true }),
+        rm(`${path}.json`, { force: true }),
+      ]).catch((cause: unknown) => {
+        throw new ProviderError('unavailable', 'Object storage delete failed', {
+          cause,
+        });
+      });
     },
   };
 }

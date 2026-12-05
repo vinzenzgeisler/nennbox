@@ -31,6 +31,9 @@ export const organizations = pgTable(
     timezone: text('timezone').notNull(),
     locale: text('locale').notNull(),
     currency: text('currency').notNull().default('EUR'),
+    participantRetentionMonths: integer('participant_retention_months')
+      .notNull()
+      .default(12),
     participantNotificationSettings: jsonb(
       'participant_notification_settings',
     ).$type<import('@nennbox/core').ParticipantNotificationSettings | null>(),
@@ -60,6 +63,10 @@ export const organizations = pgTable(
       .defaultNow(),
   },
   (t) => [
+    check(
+      'organization_participant_retention_check',
+      sql`${t.participantRetentionMonths} between 3 and 36`,
+    ),
     check(
       'organization_status_check',
       sql`${t.status} in ('active','disabled')`,

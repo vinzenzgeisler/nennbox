@@ -153,6 +153,7 @@ const crontab = [
       ]
     : []),
   '17 * * * * participant_memory_cleanup',
+  '37 * * * * event_retention',
   ...(env.TEAM_INVITATION_TOKEN_KEY && smtp && canonicalBaseUrl
     ? ['* * * * * participant_memory_requests']
     : []),

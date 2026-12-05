@@ -60,3 +60,8 @@ Two-organization and decision/mail/history evidence lives in
 legacy-field preservation is checked in `form-config-migration.integration.test.ts`.
 The browser flow in `packages/app/e2e/form-configuration.spec.ts` exercises
 settings, participant requests and office approval against a real stack.
+
+Automatic event retention uses the same group-health eraser. A completed health
+phase seals further health-value writes transactionally, including approval
+requests and passenger emergency contacts; consent cannot override an elapsed
+retention phase. See [event archives and retention](event-archive-retention.md).

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import type { ArtifactJob } from '@nennbox/core';
+import type { ArtifactJob, StoredObjectRef } from '@nennbox/core';
 import { createArtifactTask } from './artifacts.js';
 
 const organizationId = '11111111-1111-4111-8111-111111111111';
@@ -78,12 +78,13 @@ describe('artifact PDF end-to-end', () => {
       release: async () => {
         job = { ...job, status: 'queued' };
       },
-      complete: async (
+      publishOutput: async (
         _ctx: unknown,
         _id: string,
         _claimToken: string,
-        ref: { objectId: string; sha256: string; contentType: string },
+        upload: (id: string) => Promise<StoredObjectRef>,
       ) => {
+        const ref = await upload(objectId);
         job = {
           ...job,
           status: 'ready',
@@ -92,6 +93,7 @@ describe('artifact PDF end-to-end', () => {
           contentType: ref.contentType,
         };
       },
+      complete: async () => {},
       fail: async () => {
         job = { ...job, status: 'failed' };
       },

@@ -49,6 +49,7 @@ export function testDeps(wired: WiredForTest): ApiDeps {
   return {
     logger: silentLogger,
     ...wired,
+    eventRetention: unwired('eventRetention', wired.eventRetention),
     eventSetup: unwired('eventSetup', wired.eventSetup),
     classes: unwired('classes', wired.classes),
     pricing: unwired('pricing', wired.pricing),

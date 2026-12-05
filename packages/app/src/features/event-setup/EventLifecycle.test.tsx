@@ -96,7 +96,8 @@ it('shows lifecycle conflicts and does not claim completion; completed events ha
       />,
     ),
   );
-  expect(host.querySelector('button')).toBeNull();
+  expect(host.textContent).not.toContain('wieder öffnen');
+  expect(host.textContent).toContain('Veranstaltung archivieren');
   act(() => root.unmount());
 });
 

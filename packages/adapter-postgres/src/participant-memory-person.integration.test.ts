@@ -34,6 +34,15 @@ describe.skipIf(!url)('participant memory: scoped to the person', () => {
     if (!handle) return;
     try {
       for (const id of orgs) {
+        await handle.db.transaction(async (tx) => {
+          await tx.execute(
+            sql`select set_config('app.event_maintenance','on',true)`,
+          );
+          await tx
+            .update(events)
+            .set({ status: 'closed' })
+            .where(eq(events.organizationId, id));
+        });
         await handle.db.delete(events).where(eq(events.organizationId, id));
         await handle.db.delete(organizations).where(eq(organizations.id, id));
       }

@@ -1,5 +1,5 @@
 import { useEventOnboarding } from './useEventOnboarding.js';
-import { SessionPermissions } from './SessionPermissions.js';
+import { SessionPermissions, eventPermissions } from './SessionPermissions.js';
 import {
   pushEntryEvent,
   usePreviewPreference,
@@ -160,9 +160,13 @@ export function AdminApplication() {
     upsertEvent,
     changeEvent,
   });
+  const archived =
+    events.find((event) => event.id === selectedEvent)?.status === 'archived';
   if (onboarding.wizard) return onboarding.wizard;
   return (
-    <SessionPermissions.Provider value={identity?.permissions ?? []}>
+    <SessionPermissions.Provider
+      value={eventPermissions(identity?.permissions, archived)}
+    >
       <AppShell
         initialView={onboarding.created ? 'setup' : 'entries'}
         onNewEvent={onboarding.start}
@@ -275,24 +279,27 @@ export function AdminApplication() {
               eventId={selectedEvent}
               seed={messageSeed ?? undefined}
             />
-          ) : view === 'setup' ||
-            view === 'workflow' ||
-            view === 'modules' ||
-            view === 'account' ? (
+          ) : (
             <SettingsViews
               view={view}
+              archived={archived}
               navigate={navigate}
               eventId={selectedEvent}
               canManageModules={identity?.canManageModules ?? false}
+              onDeleted={(id) => {
+                setEvents((current) =>
+                  current.filter((event) => event.id !== id),
+                );
+                changeEvent(events.find((event) => event.id !== id)?.id ?? '');
+              }}
               onNewEvent={onboarding.start}
               onCreated={onboarding.eventCreated}
               onDocumentsSaved={() => {
-                // Configuration changes invalidate the selected entry's document projection too.
                 setSelectedEntry(null);
                 entriesChanged();
               }}
             />
-          ) : null
+          )
         }
       </AppShell>
     </SessionPermissions.Provider>

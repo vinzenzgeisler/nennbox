@@ -23,6 +23,7 @@ import { eventConsentTermsAudit } from './schema/forms.js';
 
 import { organizationId } from '@nennbox/core';
 
+import { deletePersistedEvent, lifecycleActor } from './event-delete.js';
 import { eq, and } from 'drizzle-orm';
 
 import { sql } from 'drizzle-orm';
@@ -53,6 +54,8 @@ function mapEvent(row: typeof events.$inferSelect): Event {
 
 export function createEventRepository(db: Database): EventRepository {
   return {
+    delete: (ctx, eventId, confirmation) =>
+      deletePersistedEvent(db, ctx, eventId, confirmation),
     listByOrganization: async (ctx) => {
       await closeExpiredRegistration(db, ctx.organizationId);
       return (
@@ -158,6 +161,7 @@ export function createEventRepository(db: Database): EventRepository {
           and(
             eq(events.organizationId, ctx.organizationId),
             eq(events.id, eventId),
+            sql`${events.status} <> 'archived'`,
           ),
         )
         .returning();
@@ -171,6 +175,7 @@ export function createEventRepository(db: Database): EventRepository {
         from,
         status,
         now,
+        lifecycleActor(ctx),
       );
       return row ? mapEvent(row) : null;
     },

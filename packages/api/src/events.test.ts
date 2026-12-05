@@ -78,6 +78,7 @@ function readinessApp(
       listByOrganization: async () => [event],
       getById: async () => ({
         ...event,
+        endsOn: input.status === 'closed' ? '2020-06-02' : event.endsOn,
         status: input.status ?? event.status,
         registrationClosesAt: input.deadline ?? null,
       }),
@@ -205,7 +206,7 @@ describe('lifecycle conflicts', () => {
     ['draft', 'closed'],
     ['open', 'completed'],
     ['completed', 'closed'],
-    ['completed', 'archived'],
+    ['closed', 'archived'],
     ['closed', 'closed'],
   ] as const)('rejects %s -> %s with 409', async (status, target) => {
     const { app } = readinessApp({ status });
@@ -222,9 +223,9 @@ it.each([
   ['open', 'closed'],
   ['closed', 'open'],
   ['closed', 'completed'],
-  ['closed', 'archived'],
+  ['completed', 'archived'],
 ] as const)(
-  'supports %s -> %s without changing legacy archive behavior',
+  'supports %s -> %s after completion before archiving',
   async (status, target) => {
     const { app } = readinessApp({ status });
     const response = await app.request(`/admin/events/${eventId}/transitions`, {

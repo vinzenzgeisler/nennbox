@@ -28,3 +28,13 @@ export function sessionPermissions(session: {
 export function useSessionPermission(permission: string): boolean {
   return useContext(SessionPermissions).includes(permission);
 }
+
+/** Archived events retain read access without exposing event mutation controls. */
+export function eventPermissions(
+  permissions: readonly string[] = [],
+  archived = false,
+): readonly string[] {
+  return permissions.filter(
+    (permission) => !archived || !permission.endsWith(':write'),
+  );
+}

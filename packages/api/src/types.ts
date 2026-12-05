@@ -72,6 +72,7 @@ export interface CoreApiDeps {
   logger: Logger;
   organizations: OrganizationRepository;
   events: EventRepository;
+  eventRetention: import('@nennbox/core').EventRetentionRepository;
   eventSetup: EventSetupRepository;
   classes: EventClassRepository;
   pricing: EventClassPricingRepository;

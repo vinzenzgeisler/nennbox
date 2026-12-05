@@ -86,13 +86,15 @@ describe('artifact worker', () => {
           return { ...job, claimToken: 'claim-token' };
         },
         release: async () => {},
-        complete: async (ctx, jobId, claimToken, ref) => {
+        publishOutput: async (ctx, jobId, claimToken, upload) => {
+          const ref = await upload('44444444-4444-4444-8444-444444444444');
           expect(ctx.organizationId).toBe(org);
           expect(jobId).toBe(id);
           expect(claimToken).toBe('claim-token');
           expect(ref.organizationId).toBe(org);
           finished = true;
         },
+        complete: async () => {},
         fail: async () => {
           throw new Error('Should not be terminal');
         },

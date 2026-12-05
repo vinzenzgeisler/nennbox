@@ -139,6 +139,19 @@ describe.skipIf(!url)('event lifecycle persistence', () => {
         'closed',
         new Date(),
       );
+      expect(
+        await repository.transition!(
+          ctx,
+          expired!.id,
+          'closed',
+          'completed',
+          new Date(),
+        ),
+      ).toBeNull();
+      await repository.update!(ctx, expired!.id, {
+        startsOn: '2020-01-01',
+        endsOn: '2020-01-02',
+      });
       const completed = await repository.transition!(
         ctx,
         expired!.id,

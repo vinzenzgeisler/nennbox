@@ -158,3 +158,27 @@ Wie lange wiederkehrende Teilnehmende gespeichert bleiben, siehe
 `NENNBOX_TEST_DATABASE_URL` (Integrationstests), `NENNBOX_EXPECTED_REPO` (Fork-Prüfung
 von `scripts/validate-repo-identity.sh`) und die `COMMUNITY_*_PORT`-Variablen des
 lokalen Stacks (siehe [lokale Anleitung](local-stack.md)).
+
+## Datenschutz: Veranstaltungsarchive und Löschfristen
+
+Die Löschfristen laufen automatisch im Worker, unabhängig vom Archivstatus:
+Teilnehmerdaten standardmäßig zwölf Kalendermonate nach Veranstaltungsende,
+Gesundheitsdaten nach 14 Tagen. Administratoren können die Teilnehmerfrist im
+Veranstaltungsbereich auf 3–36 Monate einstellen; Abschalten ist ausgeschlossen.
+Die Vorschau zeigt Fristen und Datenkategorien, ohne eine Löschung auszulösen.
+Unterlagen, Portalzugänge und gespeicherte Nachrichten werden mit den
+Teilnehmerdaten entfernt. Dateilöschung wird bei Speicherfehlern wiederholt.
+Worker und Objektspeicher müssen deshalb dauerhaft betriebsfähig bleiben.
+
+Buchungsbelege bleiben erhalten. Nur die erforderliche Zahleridentität wird getrennt
+zehn Jahre ab Jahresende aufbewahrt, finanzielle Geschäftsbriefe sechs Jahre.
+Anschließend entfernt der Worker diese personenbezogenen Rechtsausnahmen.
+CSV-Exporte dürfen nur Administratoren erstellen/herunterladen; Vorgänge werden
+protokolliert. Archivierte Veranstaltungen sind schreibgeschützt. Endgültiges
+Löschen ist nur ohne Rechnungen und mit eingegebenem Veranstaltungsnamen möglich.
+
+Backups werden nicht nachträglich verändert. Zugriffsschutz und geregeltes
+Auslaufen bleiben Betreiberpflicht. Nach Wiederherstellung zuerst den Worker
+mit aktuellem Datum ausführen und ausstehende Löschungen abschließen, bevor die
+Installation wieder zugänglich wird. Details:
+[Architektur und Datenkategorien](../architecture/event-archive-retention.md).

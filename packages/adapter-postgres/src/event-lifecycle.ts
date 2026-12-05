@@ -1,6 +1,7 @@
 import type { EventStatus } from '@nennbox/core';
 import { and, eq, sql } from 'drizzle-orm';
 import { events } from './schema/organization.js';
+import { eventLifecycleAudit } from './schema/event-lifecycle-audit.js';
 import type { Database } from './database.js';
 
 /** Public writes enforce the cutoff immediately; admin reads materialize the status. */
@@ -33,6 +34,7 @@ export async function transitionPersistedEvent(
   from: EventStatus,
   status: EventStatus,
   now: Date,
+  actor: string,
 ) {
   return db.transaction(async (tx) => {
     const scope = and(
@@ -55,12 +57,24 @@ export async function transitionPersistedEvent(
         and(
           scope,
           eq(events.status, from),
-          status === 'open'
-            ? sql`(${events.registrationClosesAt} is null or ${events.registrationClosesAt} > clock_timestamp())`
-            : undefined,
+          status === 'completed'
+            ? sql`${events.endsOn} < (clock_timestamp() at time zone 'UTC')::date`
+            : status === 'open'
+              ? sql`(${events.registrationClosesAt} is null or ${events.registrationClosesAt} > clock_timestamp())`
+              : undefined,
         ),
       )
       .returning();
+    if (row)
+      await tx
+        .insert(eventLifecycleAudit)
+        .values({
+          organizationId: organization,
+          eventId,
+          action: status,
+          actor,
+          details: { from },
+        });
     return row ?? null;
   });
 }

@@ -51,9 +51,13 @@ export function createRegistrationUploadCleanupRepository(db: Database) {
       const claimed = await db.execute(sql`
         WITH candidates AS (
           SELECT organization_id, object_id
-          FROM registration_upload_cleanup
+          FROM registration_upload_cleanup q
           WHERE organization_id = ${organizationId}
             AND (claimed_until IS NULL OR claimed_until < now())
+            AND NOT EXISTS (SELECT 1 FROM entry_document d WHERE d.organization_id = q.organization_id AND d.object_id = q.object_id)
+            AND NOT EXISTS (SELECT 1 FROM registration_form_upload u WHERE u.organization_id = q.organization_id AND u.object_id = q.object_id)
+            AND NOT EXISTS (SELECT 1 FROM participant_memory_document m WHERE m.organization_id = q.organization_id AND m.object_id = q.object_id)
+            AND NOT EXISTS (SELECT 1 FROM artifact_job a WHERE a.organization_id = q.organization_id AND a.object_id = q.object_id)
           ORDER BY created_at, object_id
           LIMIT ${limit}
           FOR UPDATE SKIP LOCKED

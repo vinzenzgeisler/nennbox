@@ -19,6 +19,9 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Abschließen und Archivieren:** Veranstaltungen nach ihrem Ende abschließen, schreibgeschützt archivieren, im Archivfilter finden und als Vorlage verwenden. Sichere endgültige Löschung nur ohne Rechnungen und mit Namensbestätigung.
+- **Verbindliche Löschfristen:** Vorschau und Vereinsfrist von 3–36 Monaten (Standard zwölf), Gesundheitsdaten nach 14 Tagen, automatische Anonymisierung und wiederholbare Dateilöschung mit getrennten gesetzlichen Aufbewahrungen.
+
 - **Selbstbetrieb mit Docker:** Fertige App-/Worker- und Web-Images, PostgreSQL und
   Caddy mit automatischem HTTPS, erzeugten Geheimnissen und persistenten Uploads.
   Der [Docker-Quickstart](docs/self-hosting/quickstart.md) beschreibt Einrichtung,
@@ -142,6 +145,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   ([#255](https://github.com/vinzenzgeisler/nennbox/pull/255))
 
 ### Security
+
+- **Exportprotokoll:** CSV-Exporte nur für Administratoren; pseudonyme Anforderungs- und Downloadnachweise bleiben auch nach der Teilnehmerlöschung erhalten.
 
 - **Anmeldung:** Mail-Codes werden nur als Hash gespeichert, gelten einmal und
   erlauben höchstens fünf Versuche. Sessions liegen im `__Host-`-Cookie mit

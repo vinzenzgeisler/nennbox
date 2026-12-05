@@ -1,3 +1,4 @@
+import { useSessionPermission } from './SessionPermissions.js';
 import { assignedNumber } from '../entries/entryStartNumber.js';
 import { EntryDataHints } from '../entries/EntryDataHints.js';
 import { formatEntryHistoryLabel } from '../entries/EntryHistoryLabel.js';
@@ -60,6 +61,7 @@ export function EntryPreview({
   busy: boolean;
   feedback?: ReactNode;
 }) {
+  const canWrite = useSessionPermission('entry:write');
   const [now] = useState(() => Date.now());
   const details = entry.adminDetails;
   const status = entry.statusProjection?.dimensions;
@@ -192,14 +194,16 @@ export function EntryPreview({
             {canAdvance && nextStatus && next && (
               <AppButton
                 tone="primary"
-                disabled={busy}
+                disabled={busy || !canWrite}
                 onClick={() => void onNextAction(nextStatus)}
               >
                 {nextStatus === 'accepted' ? 'Zulassen' : next.label.de}
               </AppButton>
             )}
             {entry.availableActions?.includes('message') && (
-              <AppButton onClick={onMessage}>Unterlagen anfordern</AppButton>
+              <AppButton disabled={!canWrite} onClick={onMessage}>
+                Unterlagen anfordern
+              </AppButton>
             )}
           </div>
           {canAdvance && canAcceptNext && nextStatus && missing.length > 0 && (
