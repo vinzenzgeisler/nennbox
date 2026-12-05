@@ -19,8 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Abschließen und Archivieren:** Veranstaltungen nach ihrem Ende abschließen, schreibgeschützt archivieren, im Archivfilter finden und als Vorlage verwenden. Sichere endgültige Löschung nur ohne Rechnungen und mit Namensbestätigung.
-- **Verbindliche Löschfristen:** Vorschau und Vereinsfrist von 3–36 Monaten (Standard zwölf), Gesundheitsdaten nach 14 Tagen, automatische Anonymisierung und wiederholbare Dateilöschung mit getrennten gesetzlichen Aufbewahrungen.
+- **Abschließen und Archivieren:** Veranstaltungen nach ihrem Ende abschließen, schreibgeschützt archivieren, im Archivfilter finden und als Vorlage verwenden. Sichere endgültige Löschung nur ohne Rechnungen und mit Namensbestätigung. (#280)
+- **Verbindliche Löschfristen:** Vorschau und Vereinsfrist von 3–36 Monaten (Standard zwölf), Gesundheitsdaten nach 14 Tagen, automatische Anonymisierung und wiederholbare Dateilöschung mit getrennten gesetzlichen Aufbewahrungen. (#280)
 - **Teilnehmerbereich:** Aufgabenorientierte Übersicht mit Starts, Unterlagen, Zahlung,
   Daten und Veranstalternachrichten. Deutsche und englische Oberfläche, vorhandene
   Feldrechte und Freigabeanträge sowie Gesundheitslöschung bleiben direkt erreichbar.
@@ -164,7 +164,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Security
 
-- **Exportprotokoll:** CSV-Exporte nur für Administratoren; pseudonyme Anforderungs- und Downloadnachweise bleiben auch nach der Teilnehmerlöschung erhalten.
+- **Exportprotokoll:** CSV-Exporte nur für Administratoren; pseudonyme Anforderungs- und Downloadnachweise bleiben auch nach der Teilnehmerlöschung erhalten. (#280)
 
 - **Anmeldung:** Mail-Codes werden nur als Hash gespeichert, gelten einmal und
   erlauben höchstens fünf Versuche. Sessions liegen im `__Host-`-Cookie mit
