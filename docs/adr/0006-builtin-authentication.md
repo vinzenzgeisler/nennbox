@@ -1,14 +1,33 @@
 # ADR 0006: Built-in authentication and scoped role grants
 
-- Status: Proposed (Lead, 2026-11-30; owner decision 2026-11-29: replace Keycloak)
+- Status: Accepted (owner decision 2026-11-29: replace Keycloak); partially implemented
 - Scope: How staff sign in to NENNBOX in Community and Cloud, sessions, invitations,
   first administrator, external identity providers, role grants with scope
 - Related: ADR 0001 (editions), ADR 0004 (modules), ADR 0005 (product composition),
   issues #4, #35, #240; skills oidc-admin-bootstrap / community-oidc-browser-login (superseded)
 
+## Implementation status (2026-12-05)
+
+The owner-authorized replacement is an accepted decision, not a claim that every
+requirement below is implemented. This ADR amends the identity/OIDC requirements
+of ADRs 0001, 0002 and 0005.
+
+Implemented: configured Community email-code sign-in, cookie sessions, invitation
+acceptance and first-administrator setup; Keycloak is removed from the supplied
+stack. Email-code availability still requires explicit API/worker activation, a
+shared key, canonical origin and working mail.
+
+Incomplete: Cloud session-context integration, privilege-change session rotation,
+passkeys, device management, optional passwords, and server-side OIDC with explicit
+linking. Legacy bearer verification remains and takes precedence over cookies.
+These are obligations in [#248](https://github.com/vinzenzgeisler/nennbox/issues/248),
+not completed features. See [implementation details and remaining slices](../architecture/builtin-authentication.md).
+The Decision section records the target, including eventual bearer retirement and
+identity parity across editions; it must not be read as current capability.
+
 ## Context
 
-Community currently requires a separate Keycloak per installation. The full-stack
+**Historical context (2026-11-29):** Community required a separate Keycloak per installation. The full-stack
 audit of 2026-11-29 shows the cost: invited team members cannot join without the
 operator creating a Keycloak account first, the sign-in page is English and does not
 look like NENNBOX, and the Docker distribution needs a heavy extra service.
@@ -84,7 +103,8 @@ external provider) and its tenant host routing. Mail delivery is a prerequisite;
 without working SMTP the first-start wizard does not complete.
 
 ## Migration
-No production installations exist. Dev/demo seeds and e2e move to built-in auth.
+The original migration plan assumed no production installations; this ADR does
+not verify current deployment inventory. Dev/demo seeds and e2e use built-in auth.
 Keycloak leaves `docker-compose`, the smoke stack and CI. Existing memberships with
 `issuer = <keycloak>` are not migrated automatically; an optional OIDC link keeps
 them reachable if a deployment still configures that provider. Migrations follow

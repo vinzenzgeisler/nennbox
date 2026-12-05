@@ -1,7 +1,7 @@
-# Current MSC hardcodings and Cloud coupling inventory
+# Historical MSC hardcodings and Cloud coupling inventory
 
-This inventory is a **current fact** snapshot from 2026-08-15. It records verified
-findings that must drive follow-up work for the architecture in
+This inventory is a **historical predecessor snapshot** from 2026-08-15, not a
+current NENNBOX debt list. Its verified findings informed the architecture in
 [ADR 0001](../adr/0001-editions-shared-core-and-deployment-modes.md). Target ownership
 is described in the [repository/module map](repository-module-map.md). Resource-level
 security classification and negative tests are maintained in the
