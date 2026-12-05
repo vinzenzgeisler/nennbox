@@ -5,7 +5,7 @@
 # Base images are pinned by digest (multi-arch index) so a rebuild cannot silently pick up
 # a different image; Dependabot proposes updates (.github/dependabot.yml).
 
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS build
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS build
 WORKDIR /app
 # Manifests first: the dependency layer is reused until a lockfile or manifest changes.
 COPY package.json package-lock.json ./
@@ -34,7 +34,7 @@ RUN mv packages/app/dist /web \
  && find packages -path '*/dist/*' \( -name '*.test.*' -o -name '*.map' -o -name '*.tsbuildinfo' \) -delete \
  && rm -rf packages/app/dist packages/*/tsconfig*.json packages/*/*.config.ts
 
-FROM node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS app
+FROM node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c AS app
 ENV NODE_ENV=production
 WORKDIR /app
 RUN mkdir -p /data/secrets /data/uploads && chown -R node:node /data
