@@ -102,6 +102,13 @@ export function deriveInvoiceStatus(
   return receivedCents >= totalCents ? 'paid' : 'partially_paid';
 }
 
+/** How and when a payment booked by hand arrived; without it the row is a plain manual receipt. */
+export interface ManualPaymentOptions {
+  readonly method?: 'transfer' | 'cash' | 'card' | undefined;
+  /** Calendar day the money arrived (ISO date). */
+  readonly receivedOn?: string | undefined;
+}
+
 export interface InvoicePaymentRepository {
   /** Records money already returned by bank transfer; never initiates a transfer. */
   refundManual?(
@@ -121,6 +128,7 @@ export interface InvoicePaymentRepository {
     amountCents: number,
     actor: string,
     reason: string,
+    options?: ManualPaymentOptions,
   ): Promise<unknown | null>;
   correct(
     ctx: RequestContext,
@@ -137,6 +145,7 @@ export async function recordInvoicePayment(
   actor: string,
   reason: string,
   deps: { payments: InvoicePaymentRepository },
+  options?: ManualPaymentOptions,
 ): Promise<unknown | null> {
   if (!ctx.permissions.has('payment:write')) throw new Error('Forbidden');
   if (
@@ -146,13 +155,22 @@ export async function recordInvoicePayment(
     !reason.trim()
   )
     throw new Error('Invalid payment');
-  return deps.payments.record(
-    ctx,
-    invoiceId,
-    amountCents,
-    actor.trim(),
-    reason.trim(),
-  );
+  return options
+    ? deps.payments.record(
+        ctx,
+        invoiceId,
+        amountCents,
+        actor.trim(),
+        reason.trim(),
+        options,
+      )
+    : deps.payments.record(
+        ctx,
+        invoiceId,
+        amountCents,
+        actor.trim(),
+        reason.trim(),
+      );
 }
 
 export async function correctInvoicePayment(

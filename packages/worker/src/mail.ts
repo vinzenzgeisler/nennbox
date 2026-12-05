@@ -48,6 +48,9 @@ export const mailTemplateContracts = {
   refund: participantNotificationVariables,
   'document-rejected': participantNotificationVariables,
   'waitlist-promoted': participantNotificationVariables,
+  'payment-reminder-1': participantNotificationVariables,
+  'payment-reminder-2': participantNotificationVariables,
+  'payment-methods-changed': participantNotificationVariables,
   rejected: participantNotificationVariables,
   'status-change': [
     'recipientName',
@@ -237,6 +240,9 @@ export function renderMailTemplate(
       recipientName: '',
       reason: '',
       amount: '',
+      dueDate: '',
+      paymentReference: '',
+      paymentInfo: '',
       ...values,
     };
     for (const name of participantNotificationVariables) allowed.add(name);
@@ -301,7 +307,7 @@ export function renderMailTemplate(
       .trim(),
     text: replace(template.text, false),
     html:
-      key === 'message-campaign'
+      key === 'message-campaign' || /^payment-(reminder|methods)/.test(key)
         ? replace(template.html, true).replace(/\r?\n/g, '<br>')
         : replace(template.html, true),
   });

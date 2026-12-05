@@ -5,6 +5,7 @@ import type {
 import type { ObjectStorageProvider } from '@nennbox/core';
 import type { PublicRegistrationService } from '../services.js';
 import { registerWorkflowRoutes } from './workflow.js';
+import { guardMethodChange } from './payment-method-guard.js';
 
 import { z } from 'zod';
 import { validateRegistrationImage } from '../registration-assets.js';
@@ -42,13 +43,25 @@ export function registerRegistrationRoutes(context: ApiRoutesContext): void {
     const actor = context.subject
       ? `${context.subject.issuer}|${context.subject.subject}`
       : 'unknown';
-    return c.json({
-      config: await deps.registrationFormConfigs.updateOrganization(
-        context,
-        parsed.data,
-        actor,
-      ),
-    });
+    const change = {
+      kind: 'organization',
+      config: parsed.data as unknown as Record<string, unknown>,
+    } as const;
+    const guarded = await guardMethodChange(
+      deps.paymentsArea,
+      context,
+      c.req.raw,
+      change,
+    );
+    if ('block' in guarded) return guarded.block;
+    const saved = await deps.registrationFormConfigs.updateOrganization(
+      context,
+      parsed.data,
+      actor,
+    );
+    if (guarded.confirmed)
+      await deps.paymentsArea.confirmMethodChange(context, actor, change);
+    return c.json({ config: saved });
   });
   app.get('/admin/events/:eventId/registration-form-config', async (c) => {
     const guard = await requireMember(c.req.raw, 'event:read');
@@ -80,12 +93,26 @@ export function registerRegistrationRoutes(context: ApiRoutesContext): void {
     const actor = context.subject
       ? `${context.subject.issuer}|${context.subject.subject}`
       : 'unknown';
+    const change = {
+      kind: 'event',
+      eventId,
+      config: parsed.data as Record<string, unknown>,
+    } as const;
+    const guarded = await guardMethodChange(
+      deps.paymentsArea,
+      context,
+      c.req.raw,
+      change,
+    );
+    if ('block' in guarded) return guarded.block;
     const config = await deps.registrationFormConfigs.updateEvent(
       context,
       eventId,
       parsed.data as Record<string, unknown>,
       actor,
     );
+    if (config !== null && guarded.confirmed)
+      await deps.paymentsArea.confirmMethodChange(context, actor, change);
     return config === null
       ? c.json({ error: 'Not found' }, 404)
       : c.json({ config: RegistrationFormConfigPatchSchema.parse(config) });

@@ -65,6 +65,7 @@ function readinessApp(
       earlyBirdDiscountCents: number;
     }>;
     terms?: typeof validTerms | null;
+    methods?: { transfer: boolean; online: boolean; onsite: boolean };
   } = {},
 ) {
   let transitions = 0;
@@ -109,6 +110,10 @@ function readinessApp(
     eventConsents: {
       get: async () => (input.terms === undefined ? validTerms : input.terms),
       update: async () => validTerms,
+    },
+    paymentsArea: {
+      activeMethods: async () =>
+        input.methods ?? { transfer: true, online: false, onsite: false },
     },
     authenticator: {
       authenticate: async () => ({ issuer: 'test', subject: 'admin' }),
@@ -155,6 +160,26 @@ describe('opening an event', () => {
       expect(transitions()).toBe(0);
     },
   );
+
+  it('rejects opening without any usable payment method (#285)', async () => {
+    const { app, transitions } = readinessApp({
+      methods: { transfer: false, online: false, onsite: false },
+    });
+    const response = await open(app);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({
+      error: expect.stringContaining('Zahlungsart'),
+    });
+    expect(transitions()).toBe(0);
+  });
+
+  it('opens with on-site payment as the only method (#285)', async () => {
+    const { app, transitions } = readinessApp({
+      methods: { transfer: false, online: false, onsite: true },
+    });
+    expect((await open(app)).status).toBe(200);
+    expect(transitions()).toBe(1);
+  });
 
   it('maps incomplete price rule merges to 422', async () => {
     const { app } = readinessApp({ prices: [] });

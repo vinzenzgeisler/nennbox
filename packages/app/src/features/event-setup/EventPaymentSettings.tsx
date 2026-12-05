@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { AppActions, AppButton, AppNotice } from '@nennbox/ui';
+import { AppActions, AppButton, AppNotice, FormDialog } from '@nennbox/ui';
+import { PaymentMethodImpactSchema } from '@nennbox/contracts';
 import { RegistrationFormConfigPatchSchema } from '@nennbox/contracts';
 import { adminFetch } from '../../auth.js';
 import { RegistrationPaymentSettings } from '../registration/RegistrationPaymentSettings.js';
@@ -9,6 +10,24 @@ import {
 } from '../registration/useRegistrationConfig.js';
 
 type Notice = { text: string; tone: 'success' | 'error' };
+type Impact = {
+  openInvoices: number;
+  participants: number;
+  pendingCheckouts: number;
+};
+
+/** The server asks for a confirmation when a removed method still affects people who have to pay. */
+async function readImpact(response: Response): Promise<Impact | null> {
+  if (response.status !== 409) return null;
+  const body: unknown = await response.json().catch(() => null);
+  const preview = body as {
+    error?: string;
+    preview?: { impact?: unknown };
+  } | null;
+  if (preview?.error !== 'payment-change-confirmation-required') return null;
+  const impact = PaymentMethodImpactSchema.safeParse(preview.preview?.impact);
+  return impact.success ? impact.data : null;
+}
 
 /**
  * Payment methods and refund rule of one event, in the event setup next to the
@@ -23,6 +42,7 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [showProblems, setShowProblems] = useState(false);
   const [resetCount, setResetCount] = useState(0);
+  const [impact, setImpact] = useState<Impact | null>(null);
   if (error)
     return (
       <AppNotice tone="error">
@@ -32,7 +52,7 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
     );
   if (!loaded)
     return <p role="status">Zahlungseinstellungen werden geladen …</p>;
-  const save = async () => {
+  const save = async (confirmed = false) => {
     if (busy) return;
     if (problem) {
       setShowProblems(true);
@@ -58,13 +78,22 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
             );
       if (overrides.payments === undefined) delete patch.payments;
       else patch.payments = overrides.payments;
-      const response = await adminFetch(path, {
-        method: 'PUT',
-        credentials: 'same-origin',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(patch),
-      });
+      const response = await adminFetch(
+        confirmed ? `${path}?confirm=payment-change` : path,
+        {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(patch),
+        },
+      );
+      const pending = await readImpact(response.clone());
+      if (pending) {
+        setImpact(pending);
+        return;
+      }
       if (!response.ok) throw new Error();
+      setImpact(null);
       setNotice({
         text: 'Zahlungseinstellungen gespeichert.',
         tone: 'success',
@@ -118,6 +147,21 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
         </AppButton>
         {notice && <AppNotice tone={notice.tone}>{notice.text}</AppNotice>}
       </AppActions>
+      <FormDialog
+        open={impact !== null}
+        title="Zahlungsart wirklich ändern?"
+        message={
+          impact
+            ? `Die Änderung betrifft ${impact.openInvoices} offene Rechnung(en) von ${impact.participants} Zahler(n)${impact.pendingCheckouts ? `, ${impact.pendingCheckouts} Online-Zahlung(en) laufen gerade` : ''}. Bereits begonnene Zahlungen bleiben buchbar. Die Änderung wird protokolliert.`
+            : undefined
+        }
+        confirmLabel="Änderung bestätigen"
+        cancelLabel="Abbrechen"
+        closeLabel="Schließen"
+        busy={busy}
+        onClose={() => setImpact(null)}
+        onConfirm={() => void save(true)}
+      />
     </div>
   );
 }

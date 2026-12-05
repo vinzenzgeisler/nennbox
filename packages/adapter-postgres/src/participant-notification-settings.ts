@@ -4,6 +4,7 @@ import {
   participantNotificationHtml,
   participantNotificationKeys,
   ParticipantNotificationSettingsSchema,
+  readParticipantNotificationSettings,
 } from '@nennbox/core';
 import type {
   ParticipantNotificationKey,
@@ -25,7 +26,7 @@ export async function loadParticipantNotificationTemplate(
     .where(eq(organizations.id, organizationId));
   return (
     row?.settings
-      ? ParticipantNotificationSettingsSchema.parse(row.settings)
+      ? readParticipantNotificationSettings(row.settings)
       : defaultParticipantNotificationSettings()
   )[key][locale];
 }
@@ -39,7 +40,7 @@ export function createParticipantNotificationSettingsRepository(
         .from(organizations)
         .where(eq(organizations.id, ctx.organizationId));
       return row?.settings
-        ? ParticipantNotificationSettingsSchema.parse(row.settings)
+        ? readParticipantNotificationSettings(row.settings)
         : defaultParticipantNotificationSettings();
     },
     async update(ctx, settings: ParticipantNotificationSettings) {
@@ -71,9 +72,12 @@ export async function loadParticipantNotificationMailTemplate(
       locale === 'en' ? 'en' : 'de',
     );
     const label = locale === 'en' ? 'Go to your entry' : 'Zu deiner Nennung';
-    const text = /{{\s*portalUrl\s*}}/.test(settings.text)
-      ? settings.text
-      : `${settings.text}\n\n${label}: {{portalUrl}}`;
+    // Payment mails carry the payment options, not a link; the club decides which.
+    const text =
+      /{{\s*portalUrl\s*}}/.test(settings.text) ||
+      /^payment-(reminder|methods)/.test(key)
+        ? settings.text
+        : `${settings.text}\n\n${label}: {{portalUrl}}`;
     return {
       enabled: settings.enabled,
       subject: settings.subject,

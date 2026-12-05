@@ -90,6 +90,7 @@ export interface CoreApiDeps {
   printDocuments: PrintDocumentRepository;
   overview: OverviewRepository;
   payments: InvoicePaymentRepository;
+  paymentsArea: import('@nennbox/core').PaymentsAreaRepository;
   checkoutRepository?: CheckoutRepository;
   paymentProvider?: PaymentProvider;
   paymentRefunds?: PaymentRefundRepository;

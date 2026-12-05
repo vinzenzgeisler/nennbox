@@ -23,6 +23,7 @@ import {
   createEventRetentionRepository,
   createEventSetupRepository,
   createInvoicePaymentRepository,
+  createPaymentsAreaRepository,
   createCheckoutRepository,
   createPaymentRefundRepository,
   createRefundIntentRepository,
@@ -274,6 +275,9 @@ export function createProductApi(options: ProductApiOptions): Hono {
         : {}),
     }),
     payments: createInvoicePaymentRepository(db),
+    paymentsArea: createPaymentsAreaRepository(db, {
+      providerConfigured: Boolean(options.paymentProvider),
+    }),
     ...(options.paymentReturnOrigin
       ? { paymentReturnOrigin: options.paymentReturnOrigin }
       : {}),

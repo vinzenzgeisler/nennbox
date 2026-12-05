@@ -196,9 +196,50 @@ async function build(role: MembershipRole, withEvent = false) {
     paymentProvider:
       port<NonNullable<ApiDeps['paymentProvider']>>('paymentProvider'),
     payments: {
+      record: async () => {
+        writes();
+        return null;
+      },
       refundManual: async () => {
         writes();
         return null;
+      },
+    },
+    paymentsArea: {
+      previewMethodChange: async () => ({
+        removed: [],
+        accountChanged: false,
+        impact: { openInvoices: 0, participants: 0, pendingCheckouts: 0 },
+        eventIds: [],
+        needsConfirmation: false,
+      }),
+      confirmMethodChange: async () => {
+        writes();
+      },
+      saveTiming: async () => {
+        writes();
+        return null;
+      },
+      remind: async () => {
+        writes();
+        return { status: 'skipped' as const, reason: 'not_found' };
+      },
+      cancelInvoice: async () => {
+        writes();
+        return { ok: false as const, reason: 'not_found' };
+      },
+      detail: async () => null,
+      reopenRefund: async () => {
+        writes();
+        return { ok: false as const, reason: 'not_found' };
+      },
+      adjustRefund: async () => {
+        writes();
+        return { ok: false as const, reason: 'not_found' };
+      },
+      markRefundManual: async () => {
+        writes();
+        return { ok: false as const, reason: 'not_found' };
       },
     },
     paymentRefunds: port<NonNullable<ApiDeps['paymentRefunds']>>('refunds', {
@@ -345,6 +386,37 @@ const cases: RouteCase[] = [
   route('PUT', '/admin/organization/payment-recipient', 'admin'),
   route('DELETE', '/admin/organization/payment-recipient', 'admin'),
   route('POST', '/admin/invoices/:invoiceId/payments', 'cashier'),
+  route('POST', '/admin/invoices/:invoiceId/book', 'cashier', {
+    amountCents: 1250,
+    reason: 'Bar bezahlt',
+    method: 'cash',
+  }),
+  route('POST', '/admin/invoices/:invoiceId/reminders', 'cashier'),
+  route('POST', '/admin/invoices/:invoiceId/cancel', 'cashier', {
+    reason: 'Doppelt angelegt',
+  }),
+  route('POST', '/admin/events/:eventId/payments/bulk', 'cashier', {
+    action: 'remind',
+    invoiceIds: [id],
+  }),
+  route('PUT', '/admin/events/:eventId/payments/timing', 'admin', {
+    invoiceBasis: 'admission',
+    dueDays: 14,
+    dueCap: 'registration_close',
+    remindersAutomatic: false,
+    reminderLevels: 2,
+    reminderFirstDays: 5,
+    reminderSecondDays: 10,
+  }),
+  route('POST', '/admin/payment-refund-intents/:intentId/reopen', 'cashier'),
+  route('POST', '/admin/payment-refund-intents/:intentId/adjust', 'cashier', {
+    percent: 50,
+    reason: 'Kulanz',
+  }),
+  route('POST', '/admin/payment-refund-intents/:intentId/manual', 'cashier', {
+    amountCents: 1000,
+    reason: 'Überwiesen',
+  }),
   route('POST', '/admin/payments/:paymentId/corrections', 'cashier'),
   route('POST', '/admin/payments/:paymentId/manual-refunds', 'cashier', {
     amountCents: 1250,

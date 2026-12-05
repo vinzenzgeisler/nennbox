@@ -2,6 +2,7 @@ import type {
   ParticipantNotificationSettings,
   ParticipantNotificationKey,
 } from '@nennbox/contracts';
+import { ParticipantNotificationSettingsSchema as SettingsSchema } from '@nennbox/contracts';
 import type { RequestContext } from './context.js';
 export {
   participantNotificationKeys,
@@ -54,7 +55,31 @@ const messages: Record<
     'Waitlist place offered',
     'a place is available for your entry. Please check your offer and payment deadline in the portal.',
   ],
+  'payment-reminder-1': [
+    'Zahlungserinnerung',
+    'zu deiner Nennung ist noch ein Betrag von {{amount}} offen (Verwendungszweck {{paymentReference}}, fällig am {{dueDate}}). Falls du bereits bezahlt hast, ignoriere diese Nachricht bitte.',
+    'Payment reminder',
+    'an amount of {{amount}} is still open for your entry (reference {{paymentReference}}, due on {{dueDate}}). If you have already paid, please ignore this message.',
+  ],
+  'payment-reminder-2': [
+    'Zweite Zahlungserinnerung',
+    'wir haben noch keine Zahlung von {{amount}} zu deiner Nennung gefunden (Verwendungszweck {{paymentReference}}, fällig am {{dueDate}}). Bitte überweise den Betrag in den nächsten Tagen. Falls du bereits bezahlt hast, ignoriere diese Nachricht bitte.',
+    'Second payment reminder',
+    'we have not yet found your payment of {{amount}} for your entry (reference {{paymentReference}}, due on {{dueDate}}). Please pay within the next few days. If you have already paid, please ignore this message.',
+  ],
+  'payment-methods-changed': [
+    'Zahlungsinformationen geändert',
+    'die Zahlungsmöglichkeiten für deine Nennung haben sich geändert. Offen ist noch {{amount}} (Verwendungszweck {{paymentReference}}).',
+    'Payment details changed',
+    'the ways to pay for your entry have changed. {{amount}} is still open (reference {{paymentReference}}).',
+  ],
 };
+/** Keys whose mail carries the payment options instead of the link to the entry. */
+const paymentMailKeys = new Set<ParticipantNotificationKey>([
+  'payment-reminder-1',
+  'payment-reminder-2',
+  'payment-methods-changed',
+]);
 const htmlEscapes: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -83,23 +108,42 @@ export function participantNotificationHtml(text: string): string {
 export function defaultParticipantNotificationSettings(): ParticipantNotificationSettings {
   return Object.fromEntries(
     Object.entries(messages).map(
-      ([key, [deSubject, deText, enSubject, enText]]) => [
-        key,
-        {
-          de: {
-            enabled: true,
-            subject: `${deSubject}: {{eventName}}`,
-            text: `Hallo {{recipientName}},\n\n${deText}\n\nVeranstaltung: {{eventName}}\nZu deiner Nennung: {{portalUrl}}`,
+      ([key, [deSubject, deText, enSubject, enText]]) => {
+        const payment = paymentMailKeys.has(key as ParticipantNotificationKey);
+        return [
+          key,
+          {
+            de: {
+              enabled: true,
+              subject: `${deSubject}: {{eventName}}`,
+              text: payment
+                ? `Hallo {{recipientName}},\n\n${deText}\n\n{{paymentInfo}}\n\nVeranstaltung: {{eventName}}\nZu deiner Nennung: {{portalUrl}}`
+                : `Hallo {{recipientName}},\n\n${deText}\n\nVeranstaltung: {{eventName}}\nZu deiner Nennung: {{portalUrl}}`,
+            },
+            en: {
+              enabled: true,
+              subject: `${enSubject}: {{eventName}}`,
+              text: payment
+                ? `Hello {{recipientName}},\n\n${enText}\n\n{{paymentInfo}}\n\nEvent: {{eventName}}\nGo to your entry: {{portalUrl}}`
+                : `Hello {{recipientName}},\n\n${enText}\n\nEvent: {{eventName}}\nGo to your entry: {{portalUrl}}`,
+            },
           },
-          en: {
-            enabled: true,
-            subject: `${enSubject}: {{eventName}}`,
-            text: `Hello {{recipientName}},\n\n${enText}\n\nEvent: {{eventName}}\nGo to your entry: {{portalUrl}}`,
-          },
-        },
-      ],
+        ];
+      },
     ),
   ) as ParticipantNotificationSettings;
+}
+/**
+ * Reads stored settings. Keys added after the settings were saved (payment mails)
+ * fall back to their defaults, so an older organization keeps working unchanged.
+ */
+export function readParticipantNotificationSettings(
+  stored: unknown,
+): ParticipantNotificationSettings {
+  return SettingsSchema.parse({
+    ...defaultParticipantNotificationSettings(),
+    ...(stored && typeof stored === 'object' ? stored : {}),
+  });
 }
 export interface ParticipantNotificationSettingsRepository {
   get(

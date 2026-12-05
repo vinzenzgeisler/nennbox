@@ -49,7 +49,7 @@ it('shows all bilingual fields read-only for a non-admin', async () => {
       </SessionPermissions.Provider>,
     ),
   );
-  expect(container.querySelectorAll('fieldset')).toHaveLength(12);
+  expect(container.querySelectorAll('fieldset')).toHaveLength(18);
   expect(
     [...container.querySelectorAll('fieldset')].every(
       (field) => field.disabled,

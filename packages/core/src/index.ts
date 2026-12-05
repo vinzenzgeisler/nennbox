@@ -84,3 +84,4 @@ export * from './inbound-mail-source-routing.js';
 
 export * from './tickets.js';
 export * from './ticket-mailbox.js';
+export * from './payments-area.js';

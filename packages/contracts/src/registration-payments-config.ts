@@ -59,6 +59,8 @@ export const PaymentsConfigSchema = z.preprocess(
       onlineEnabled: z.boolean(),
       onlineMethods: z.array(z.enum(onlinePaymentMethods)).max(3),
       bankTransfer: z.boolean(),
+      /** Cash or card at the event. Not an online method: no pay link, booked by the office. */
+      onSite: z.boolean().optional(),
       refundPolicy: RefundPolicySchema.optional(),
       checkoutLifetimeMinutes: z.number().int().min(30).max(1440).optional(),
     })

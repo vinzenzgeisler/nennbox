@@ -99,6 +99,9 @@ export const paymentRefundIntents = pgTable(
     percent: integer('percent'),
     refundedCents: integer('refunded_cents').notNull().default(0),
     failure: text('failure'),
+    percentOverride: integer('percent_override'),
+    overrideReason: text('override_reason'),
+    overrideBy: text('override_by'),
     claimedAt: timestamp('claimed_at', { withTimezone: true }),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true })
       .notNull()

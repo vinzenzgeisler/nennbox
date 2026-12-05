@@ -147,3 +147,7 @@ export {
   type PrintDocumentsInput,
   type PrintDocumentEntry,
 } from './print-documents.js';
+export {
+  createPaymentReceiptPdf,
+  type PaymentReceiptInput,
+} from './payment-receipt.js';

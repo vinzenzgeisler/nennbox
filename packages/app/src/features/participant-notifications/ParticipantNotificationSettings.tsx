@@ -25,6 +25,9 @@ const labels: Record<ParticipantNotificationKey, string> = {
   refund: 'Rückerstattung',
   'document-rejected': 'Unterlage abgelehnt',
   'waitlist-promoted': 'Wartelistenangebot',
+  'payment-reminder-1': 'Zahlungserinnerung (Stufe 1)',
+  'payment-reminder-2': 'Zahlungserinnerung (Stufe 2)',
+  'payment-methods-changed': 'Zahlungsinformationen geändert',
 };
 export function ParticipantNotificationSettings() {
   const canEdit = useSessionPermission('organization:update');
