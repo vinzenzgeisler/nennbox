@@ -73,8 +73,12 @@ export function ClubSettings() {
   }
 
   return (
-    <section aria-label={text.title} lang={locale}>
-      <form noValidate onSubmit={(event) => void submit(event)}>
+    <div lang={locale}>
+      <form
+        className="nb-app-stack"
+        noValidate
+        onSubmit={(event) => void submit(event)}
+      >
         <AppSection title={text.title} description={text.description}>
           {!canEdit && <AppNotice>{text.readOnly}</AppNotice>}
           {loadFailed && <AppNotice tone="error">{text.loadFailed}</AppNotice>}
@@ -140,6 +144,6 @@ export function ClubSettings() {
         )}
         {state === 'saved' && <p role="status">{text.saved}</p>}
       </form>
-    </section>
+    </div>
   );
 }

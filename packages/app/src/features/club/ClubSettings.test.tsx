@@ -156,7 +156,7 @@ describe('ClubSettings', () => {
     await render(['organization:update']);
     expect(container.textContent).toContain('Club details');
     expect(container.textContent).toContain('Postal address');
-    expect(container.querySelector('section')!.lang).toBe('en');
+    expect(container.querySelector('[lang]')!.getAttribute('lang')).toBe('en');
   });
 
   it('shows an error when the club cannot be loaded', async () => {
