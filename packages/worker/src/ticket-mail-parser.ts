@@ -1,9 +1,13 @@
 import { simpleParser } from 'mailparser';
 import {
   INBOUND_MAIL_LIMITS,
+  InboundMailRejection,
   normalizeInboundMail,
+  sanitizeInboundHeader,
+  sanitizeInboundText,
   type ParsedInboundMail,
 } from '@nennbox/core';
+import { trustedDmarcPass } from './authentication-results.js';
 export async function parseTicketMail(
   source: Uint8Array,
   authservId?: string,
@@ -21,9 +25,14 @@ export async function parseTicketMail(
     mail.headers.get('auto-submitted') &&
     mail.headers.get('auto-submitted') !== 'no'
   )
-    throw new Error('automatic-mail');
-  if (mail.attachments.length) throw new Error('attachments-not-supported');
-  if (mail.from?.value.length !== 1) throw new Error('ambiguous-sender');
+    throw new InboundMailRejection('automatic-mail', info(mail));
+  if (mail.attachments.length)
+    throw new InboundMailRejection('attachments-not-supported', info(mail));
+  // Mailparser reads the first From; a verifier may read another. Refuse the ambiguity.
+  if (mail.headerLines.filter((h) => h.key === 'from').length > 1)
+    throw new InboundMailRejection('ambiguous-sender', info(mail));
+  if (mail.from?.value.length !== 1)
+    throw new InboundMailRejection('ambiguous-sender', info(mail));
   const values = [mail.to, mail.cc].flatMap((a) =>
     !a ? [] : Array.isArray(a) ? a : [a],
   );
@@ -41,27 +50,34 @@ export async function parseTicketMail(
   });
 }
 
-/** Only a provider that strips forged Authentication-Results for its own ID is trusted. */
+/** Header lines are in wire order (topmost first); NUL/C0 are removed before parsing. */
 function trustedSenderAuthentication(
   lines: readonly { key: string; line: string }[],
   authservId: string | undefined,
   sender: string,
 ): boolean {
-  if (!authservId) return false;
-  const results = lines
-    .filter((h) => h.key.toLowerCase() === 'authentication-results')
-    .map((h) =>
-      h.line
-        .replace(/\r?\n[ \t]+/g, ' ')
-        .replace(/^[^:]+:/, '')
-        .trim(),
-    )
-    .filter(
-      (h) => h.split(';')[0]?.trim().toLowerCase() === authservId.toLowerCase(),
-    );
-  if (results.length !== 1) return false;
-  return results[0]!.split(';').some((result) => {
-    const match = /^\s*dmarc=pass\s+.*?header\.from=([^\s;()]+)/i.exec(result);
-    return match?.[1]?.toLowerCase() === sender.split('@')[1]?.toLowerCase();
-  });
+  return trustedDmarcPass(
+    lines
+      .filter((h) => h.key.toLowerCase() === 'authentication-results')
+      .map((h) => sanitizeInboundText(h.line.replace(/^[^:]+:/, ''))),
+    authservId,
+    sender,
+  );
+}
+
+/** Minimal sanitized context for a refused mail so the office can recognise it. */
+function info(mail: {
+  from?: { value: { address?: string }[] };
+  subject?: string;
+}): { sender?: string; subject: string } {
+  const sender = sanitizeInboundHeader(mail.from?.value[0]?.address ?? '', 254);
+  return {
+    ...(/^[^\s<>@]+@[^\s<>@]+$/.test(sender)
+      ? { sender: sender.toLowerCase() }
+      : {}),
+    subject: sanitizeInboundHeader(
+      mail.subject ?? '',
+      INBOUND_MAIL_LIMITS.subjectChars,
+    ),
+  };
 }

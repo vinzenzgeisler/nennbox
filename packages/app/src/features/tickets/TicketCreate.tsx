@@ -59,6 +59,7 @@ export function TicketCreate({
       }}
     >
       <h3>{t.new}</h3>
+      {portal && <p role="note">{t.healthHint}</p>}
       {error && <p role="alert">{t.error}</p>}
       {!portal && (
         <>

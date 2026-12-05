@@ -40,6 +40,8 @@ const de = {
   refresh: 'Aktualisieren',
   intro:
     'Stelle eine Frage zu deiner Anmeldung. Antworten findest du hier im Teilnehmerbereich.',
+  healthHint:
+    'Bitte schreibe hier keine Gesundheitsdaten (z. B. Diagnosen oder Medikamente). Ticket-Texte werden auch per E-Mail zugestellt und nicht mit der Gesundheitsdaten-Löschung entfernt.',
 };
 export type TicketTranslations = { [K in keyof typeof de]: string };
 const en: TicketTranslations = {
@@ -82,5 +84,7 @@ const en: TicketTranslations = {
   refresh: 'Refresh',
   intro:
     'Ask a question about your registration. You can read replies here in the participant area.',
+  healthHint:
+    'Please do not write health data (such as diagnoses or medication) here. Ticket texts are also delivered by email and are not removed by the health-data erasure.',
 };
 export const ticketTranslations = { de, en };

@@ -29,8 +29,11 @@ Fristen prüfen und dokumentieren.
   Start auf diese Grenzen gesetzt und im Log gemeldet.
 - Tickets (Fragen und Antworten, interne Notizen) gehören zu den Teilnehmerdaten
   der Veranstaltung und werden zusammen mit ihnen
-  mit der Fristlöschung entfernt. Geparkte, nicht zuordenbare Eingangsmails (Absender,
-  Betreff, Text) werden nach 30 Tagen geleert. Archivierte Veranstaltungen
+  mit der Fristlöschung entfernt. Die Gesundheitsdaten-Löschung einer Anmeldung
+  erfasst Ticket-Texte **nicht**; Teilnehmende werden im Fragenformular gebeten,
+  keine Gesundheitsdaten zu schicken, da Ticket-Texte auch per E-Mail zugestellt
+  werden. Geparkte, nicht zuordenbare oder fehlerhafte Eingangsmails (Absender,
+  Betreff, Text) und alle Eingangsdatensätze werden nach 30 Tagen gelöscht. Archivierte Veranstaltungen
   nehmen keine neuen Ticketnachrichten an.
 - Rechnungen und Zahlungsbelege werden zehn volle Kalenderjahre nach Ende des
   Ausstellungsjahrs aufbewahrt (Ausstellung 2026: Löschung der Identitäts- und

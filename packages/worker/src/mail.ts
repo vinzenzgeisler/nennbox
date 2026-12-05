@@ -467,7 +467,8 @@ export function createMailOutboxTask(deps: {
   mail: MailProvider;
   canonicalOrigin: CanonicalOrigin;
   invitationTokenKey?: string;
-  ticketReplies?: { key: string; domain: string };
+  /** Signed reply addresses exist only for the organization served by the configured mailbox. */
+  ticketReplies?: { key: string; domain: string; organizationId: string };
   storage?: ObjectStorageProvider;
 }) {
   return async (payload: unknown, helpers: { job: { id: string } }) => {
@@ -622,7 +623,7 @@ export function createMailOutboxTask(deps: {
         },
         mail:
           (row.templateKey === 'ticket-message' || row.registrationGroupId) &&
-          deps.ticketReplies
+          deps.ticketReplies?.organizationId === ctx.organizationId
             ? {
                 ...deps.mail,
                 send: (message) =>

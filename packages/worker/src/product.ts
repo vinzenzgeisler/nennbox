@@ -73,7 +73,11 @@ export interface ProductWorkerOptions {
     readonly canonicalOrigin: CanonicalOrigin;
     readonly leaseMs: number;
     readonly invitationTokenKey?: string;
-    readonly ticketReplies?: { key: string; domain: string };
+    readonly ticketReplies?: {
+      key: string;
+      domain: string;
+      organizationId: string;
+    };
   };
   /** Online payment provider; without it no refund retry job is registered. */
   readonly payments?: {

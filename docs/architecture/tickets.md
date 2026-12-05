@@ -17,6 +17,8 @@ filters reject unknown fields, including organization spoofing.
 - `GET /admin/tickets/:id` returns the conversation, including office-only notes.
 - `PATCH /admin/tickets/:id` changes status or assignee.
 - `POST /admin/tickets/:id/messages` replies or adds an internal note.
+- `GET /admin/ticket-mailbox/parked` lists unattributed and failed inbound mail (`ticket:read`).
+- `POST /admin/ticket-mailbox/parked/assign` (`messageId`, `ticketId`) adds the mail text to a ticket as an internal note; `POST .../discard` (`messageId`) clears it (`ticket:write`).
 
 Statuses are `open`, `waiting_participant`, and `resolved`. A public office reply
 to an `open` ticket moves it to `waiting_participant`; any participant message
@@ -41,3 +43,12 @@ no-store caching. Invalid/foreign identifiers return non-disclosing errors.
 
 API authorization and scope tests live in `packages/api/src/tickets.test.ts`;
 `tickets-composition.test.ts` exercises production repository wiring without mail.
+
+## Data protection
+
+Ticket text is participant data: it is deleted with the participant data of the
+event (retention deletion, deletion of the registration group) and is **not**
+removed by the health-data erasure (`erase-group-health`), which only covers the
+registration's health fields. Ticket texts are also delivered by email, so the
+portal question form asks participants not to send health data through it.
+Staff should not copy health data into tickets either.

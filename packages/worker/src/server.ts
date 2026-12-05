@@ -157,11 +157,13 @@ const { taskList } = createProductWorker({
           provider: smtp,
           canonicalOrigin: staticCanonicalOrigin(canonicalBaseUrl),
           leaseMs,
-          ...(ticketMail
+          // Until a cloud webhook adapter exists only the mailbox tenant gets signed reply addresses.
+          ...(ticketMail && ticketOrganizationId
             ? {
                 ticketReplies: {
                   key: ticketMail.key,
                   domain: ticketMail.domain,
+                  organizationId: ticketOrganizationId,
                 },
               }
             : {}),

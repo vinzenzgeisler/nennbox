@@ -1,3 +1,9 @@
+import {
+  hasControlCharacter,
+  sanitizeInboundHeader,
+  stripInboundReply,
+} from './inbound-mail-text.js';
+
 /** Provider boundary: transport IDs are acknowledgements, never business identity. */
 export interface InboundMailPort {
   poll(): AsyncIterable<{
@@ -22,46 +28,63 @@ export interface ParsedInboundMail {
   subject: string;
   text: string;
 }
-/** Strip only explicit quote/signature boundaries; ordinary prose is preserved. */
-export function stripInboundReply(text: string): string {
-  const lines = text.replace(/\r\n?/g, '\n').split('\n');
-  const end = lines.findIndex(
-    (line) =>
-      /^\s*>/.test(line) ||
-      /^-- $/.test(line) ||
-      /^On .{1,300}wrote:\s*$/i.test(line) ||
-      /^Am .{1,300}schrieb .{0,200}:\s*$/i.test(line) ||
-      /^-{5,}\s*(Original Message|Ursprüngliche Nachricht)\s*-{5,}$/i.test(
-        line,
-      ),
-  );
-  return (end < 0 ? lines : lines.slice(0, end)).join('\n').trim();
+/** Raised for mail that is refused; carries only sanitized, length-limited sender/subject. */
+export class InboundMailRejection extends Error {
+  constructor(
+    readonly code: string,
+    readonly info: { sender?: string; subject?: string } = {},
+  ) {
+    super(code);
+  }
 }
+const addressShape = /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/;
+const address = {
+  test: (value: string) =>
+    !hasControlCharacter(value) && addressShape.test(value),
+};
+/** Normalizes before any persistence: no control characters survive, limits are enforced. */
 export function normalizeInboundMail(
   input: ParsedInboundMail,
 ): ParsedInboundMail {
-  if (!/^<[^<>\s\r\n]{1,250}>$/.test(input.messageId))
-    throw new Error('invalid-message-id');
-  const address = /^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/;
+  const subject = sanitizeInboundHeader(
+    input.subject,
+    INBOUND_MAIL_LIMITS.subjectChars,
+  );
+  const safeSender = address.test(input.sender)
+    ? input.sender.toLowerCase().slice(0, 254)
+    : undefined;
+  const reject = (code: string): never => {
+    throw new InboundMailRejection(code, {
+      ...(safeSender ? { sender: safeSender } : {}),
+      subject,
+    });
+  };
+  const messageId = [...input.messageId]
+    .filter(
+      (char) => !hasControlCharacter(char) && !/[\u2028\u2029]/.test(char),
+    )
+    .join('')
+    .trim();
+  if (!/^<[^<>\s]{1,250}>$/.test(messageId)) reject('invalid-message-id');
   if (
     !address.test(input.sender) ||
+    input.sender.length > 254 ||
     input.recipients.length > 30 ||
-    !input.recipients.every((a) => address.test(a))
+    !input.recipients.every((a) => a.length <= 254 && address.test(a))
   )
-    throw new Error('invalid-address');
+    reject('invalid-address');
   if (
     new TextEncoder().encode(input.text).length > INBOUND_MAIL_LIMITS.textBytes
   )
-    throw new Error('text-too-large');
+    reject('text-too-large');
   const text = stripInboundReply(input.text);
-  if (!text || text.includes('\0')) throw new Error('empty-or-invalid-text');
+  if (!text) reject('empty-or-invalid-text');
   return {
     ...input,
+    messageId,
     sender: input.sender.toLowerCase(),
     recipients: input.recipients.map((a) => a.toLowerCase()),
-    subject: input.subject
-      .replace(/[\r\n\u2028\u2029]/g, ' ')
-      .slice(0, INBOUND_MAIL_LIMITS.subjectChars),
+    subject,
     text,
   };
 }

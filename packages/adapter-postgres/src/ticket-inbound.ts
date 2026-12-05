@@ -2,7 +2,19 @@ import { ticketFromSourceMail } from './ticket-from-mail.js';
 import { randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { Database } from './database.js';
-import type { ParsedInboundMail } from '@nennbox/core';
+import {
+  sanitizeInboundHeader,
+  sanitizeInboundText,
+  type ParsedInboundMail,
+} from '@nennbox/core';
+
+/** Defense in depth: nothing unsanitized is ever written, whatever the caller passes. */
+const safe = {
+  line: (value: string | null | undefined, max: number) =>
+    value ? sanitizeInboundHeader(value, max) || null : null,
+  text: (value: string | null | undefined) =>
+    value ? sanitizeInboundText(value).slice(0, 20000) || null : null,
+};
 
 /** Separate claim + fenced transaction: a stalled poller cannot publish after reclamation. */
 export function createTicketInboundRepository(db: Database) {
@@ -25,7 +37,7 @@ export function createTicketInboundRepository(db: Database) {
     async settled(organizationId: string, messageId: string): Promise<boolean> {
       const result =
         await db.execute(sql`select 1 from ticket_inbound_mail where organization_id=${organizationId}::uuid
-        and message_id=${messageId} and status in ('published','parked')`);
+        and message_id=${messageId} and status in ('published','parked','failed','discarded')`);
       return result.rows.length > 0;
     },
     async finish(input: {
@@ -36,6 +48,7 @@ export function createTicketInboundRepository(db: Database) {
       sourceMailId?: string;
       mail?: ParsedInboundMail;
       reason?: string;
+      info?: { sender?: string; subject?: string };
     }): Promise<'published' | 'parked' | 'stale'> {
       return db.transaction(async (tx) => {
         const { organizationId: org, messageId, token, mail } = input;
@@ -57,7 +70,9 @@ export function createTicketInboundRepository(db: Database) {
           (input.sourceMailId && mail && !input.reason
             ? await ticketFromSourceMail(tx, org, input.sourceMailId, mail)
             : null);
-        let reason = input.reason ?? 'unroutable';
+        let reason =
+          input.reason ??
+          (input.sourceMailId ? 'source-unresolved' : 'unroutable');
         let published = false;
         let scopedTicketId: string | null = null;
         if (routedTicket && mail && !input.reason) {
@@ -91,18 +106,42 @@ export function createTicketInboundRepository(db: Database) {
             published = true;
           }
         }
-        await tx.execute(sql`update ticket_inbound_mail set status=${published ? 'published' : 'parked'},
+        // Parked mail always keeps sanitized, bounded content so the office can act on it.
+        const keep = !published;
+        await tx.execute(sql`update ticket_inbound_mail set status=${published ? 'published' : mail ? 'parked' : 'failed'},
           ticket_id=${scopedTicketId}::uuid,reason=${published ? null : reason},
-          sender=${!published && scopedTicketId ? (mail?.sender ?? null) : null},subject=${!published && scopedTicketId ? (mail?.subject ?? null) : null},
-          body=${!published && scopedTicketId ? (mail?.text.slice(0, 20000) ?? null) : null}
+          sender=${keep ? safe.line(mail?.sender ?? input.info?.sender, 254) : null},
+          subject=${keep ? safe.line(mail?.subject ?? input.info?.subject, 200) : null},
+          body=${keep ? safe.text(mail?.text) : null}
           where organization_id=${org}::uuid and message_id=${messageId} and claim_token=${token}::uuid`);
         return published ? 'published' : 'parked';
       });
     },
+    async fail(input: {
+      organizationId: string;
+      messageId: string;
+      reason: string;
+      info?: { sender?: string; subject?: string };
+    }): Promise<void> {
+      const messageId = safe.line(input.messageId, 256);
+      if (!messageId) throw new Error('invalid-message-id');
+      const reason = /^[a-z-]{1,40}$/.test(input.reason)
+        ? input.reason
+        : 'invalid-mail';
+      // Only the failed receipt: never overwrites a published/parked/discarded outcome.
+      await db.execute(sql`insert into ticket_inbound_mail
+        (organization_id,message_id,status,claim_token,lease_until,reason,sender,subject)
+        select ${input.organizationId}::uuid,${messageId},'failed',${randomUUID()}::uuid,now(),${reason},
+          ${safe.line(input.info?.sender, 254)},${safe.line(input.info?.subject, 200)}
+        where exists (select 1 from organization where id=${input.organizationId}::uuid)
+        on conflict (organization_id,message_id) do update
+          set status='failed',reason=excluded.reason,sender=excluded.sender,subject=excluded.subject,body=null
+          where ticket_inbound_mail.status='processing'`);
+    },
+    /** Receipts (including parked/failed content) live 30 days; then the row itself is deleted. */
     async cleanup(organizationId: string) {
-      await db.execute(sql`update ticket_inbound_mail set sender=null,subject=null,body=null
-        where organization_id=${organizationId}::uuid and created_at < now()-interval '30 days'
-        and (sender is not null or body is not null or subject is not null)`);
+      await db.execute(sql`delete from ticket_inbound_mail
+        where organization_id=${organizationId}::uuid and created_at < now()-interval '30 days'`);
     },
   };
 }

@@ -1,4 +1,8 @@
 import type { RequestContext } from './context.js';
+import {
+  sanitizeInboundHeader,
+  sanitizeInboundText,
+} from './inbound-mail-text.js';
 
 export const ticketStatuses = [
   'open',
@@ -104,7 +108,13 @@ export function validateTicketText(
     value.length > (field === 'subject' ? 200 : 20_000)
   )
     throw new Error(`Invalid ticket ${field}`);
-  return value.trim();
+  // Subjects become mail headers and list titles: one line, no control characters.
+  const text =
+    field === 'subject'
+      ? sanitizeInboundHeader(value, 200)
+      : sanitizeInboundText(value).trim();
+  if (!text) throw new Error(`Invalid ticket ${field}`);
+  return text;
 }
 export function assertTicketStatus(
   value: string,

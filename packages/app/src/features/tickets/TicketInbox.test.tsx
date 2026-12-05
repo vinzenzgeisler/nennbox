@@ -127,6 +127,19 @@ it('creates a general participant question without accepting scope or internal f
   });
 });
 
+it('warns participants not to send health data but not office staff', async () => {
+  publicFetch.mockImplementation(async () => response({ tickets: [] }));
+  await act(async () => root.render(<TicketInbox portal locale="en" />));
+  await click('New question');
+  expect(host.textContent).toContain('do not write health data');
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  admin.mockImplementation(async () => response({ tickets: [] }));
+  await act(async () => root.render(<TicketInbox eventId="event-one" />));
+  await click('Neue Frage');
+  expect(host.textContent).not.toContain('Gesundheitsdaten');
+});
+
 it('supports explicit internal office notes, assignment and status updates', async () => {
   admin.mockImplementation(async (url) =>
     response(
