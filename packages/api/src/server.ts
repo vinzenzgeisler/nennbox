@@ -79,6 +79,8 @@ const app = createProductApi({
     ...(config.TICKET_IMAP_HOST
       ? {
           imapHost: config.TICKET_IMAP_HOST,
+          imapOrganizationId:
+            config.TICKET_IMAP_ORGANIZATION_ID ?? organization.id,
           imapMailbox: config.TICKET_IMAP_MAILBOX ?? 'INBOX',
         }
       : {}),

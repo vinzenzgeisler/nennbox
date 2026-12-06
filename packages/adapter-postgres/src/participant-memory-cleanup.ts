@@ -60,6 +60,41 @@ export function createParticipantMemoryCleanup(
         );
         const cutoff = new Date(now.getTime() - days * DAY_MS);
         let removed = 0;
+        let supersededClosed = 0;
+        const terms = await currentMemoryTerms(tx, organizationId);
+        const openConsents = await tx
+          .select()
+          .from(participantMemoryConsents)
+          .where(
+            and(
+              eq(participantMemoryConsents.organizationId, organizationId),
+              sql`${participantMemoryConsents.revokedAt} is null`,
+            ),
+          );
+        for (const consent of openConsents) {
+          if (honorsMemoryVersion(terms, consent.wordingVersion)) continue;
+          if (consent.email)
+            removed += await purgeParticipantData(
+              tx,
+              organizationId,
+              consent.email,
+            );
+          await tx
+            .update(participantMemoryConsents)
+            .set({
+              revokedAt: now,
+              revokedReason: 'superseded',
+              email: null,
+              ownerPersonId: null,
+            })
+            .where(
+              and(
+                eq(participantMemoryConsents.organizationId, organizationId),
+                eq(participantMemoryConsents.id, consent.id),
+              ),
+            );
+          supersededClosed++;
+        }
 
         await tx
           .update(participantMemoryProfiles)
@@ -92,10 +127,7 @@ export function createParticipantMemoryCleanup(
             );
           if (
             !consent ||
-            !honorsMemoryVersion(
-              await currentMemoryTerms(tx, organizationId),
-              consent.wordingVersion,
-            ) ||
+            !honorsMemoryVersion(terms, consent.wordingVersion) ||
             consent.lastUsedAt <= cutoff
           )
             removed += await purgeParticipantData(tx, organizationId, email);
@@ -172,7 +204,7 @@ export function createParticipantMemoryCleanup(
               ),
             ),
           );
-        return { removed, consentsClosed: closed.length };
+        return { removed, consentsClosed: supersededClosed + closed.length };
       });
     },
   };

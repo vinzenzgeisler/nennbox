@@ -12,6 +12,7 @@ import { uuidPattern } from './database.js';
 import { organizations, events } from './schema/organization.js';
 import { organizationLegalTexts } from './legal-text-schema.js';
 import type { ConsentTerm } from './consent-terms.js';
+import { mergePaymentSettings } from './payment-settings.js';
 
 type Executor = Database | TransactionDatabase;
 export interface LegalTextRuntimeContext {
@@ -20,6 +21,7 @@ export interface LegalTextRuntimeContext {
   stripeEnabled?: boolean;
   imapHost?: string;
   imapMailbox?: string;
+  imapOrganizationId?: string;
 }
 const adoptedView = (row: typeof organizationLegalTexts.$inferSelect) => ({
   id: row.id,
@@ -100,7 +102,7 @@ export function createLegalTextRepository(
       hostingOperator:
         runtime.hostingOperator ?? 'Betreiber dieser Nennbox-Installation',
       participantRetentionMonths: org.participantRetentionMonths,
-      ...(runtime.imapHost
+      ...(runtime.imapHost && runtime.imapOrganizationId === ctx.organizationId
         ? {
             imapHost: runtime.imapHost,
             imapMailbox: runtime.imapMailbox ?? 'INBOX',
@@ -125,7 +127,12 @@ export function createLegalTextRepository(
               ? { eventName: event.name, eventDate: event.startsOn }
               : {}),
             ...context,
-            stripeEnabled: runtime.stripeEnabled ?? false,
+            stripeEnabled:
+              Boolean(runtime.stripeEnabled) &&
+              mergePaymentSettings(
+                org.registrationFormConfig,
+                event?.registrationFormConfig,
+              ).onlineEnabled,
           }),
           adopted: row ? adoptedView(row) : null,
           updateAvailable: Boolean(

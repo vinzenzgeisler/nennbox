@@ -18,6 +18,7 @@ import {
 import { describe, it, expect } from 'vitest';
 import {
   createDatabase,
+  migrate,
   ensureCommunityOrganization,
   createEventRepository,
   createEventSetupRepository,
@@ -1159,8 +1160,19 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
   });
   it('bootstraps idempotently and filters foreign event IDs', async () => {
     if (!url) throw new Error('NENNBOX_TEST_DATABASE_URL is required in CI');
-    const { db, pool } = await createDatabase(url);
+    // Community bootstrap requires an installation with no other tenants. Use a
+    // separate database so suite order cannot turn unrelated fixtures into failures.
+    const admin = await createDatabase(url);
+    const name = `nb_bootstrap_${crypto.randomUUID().replaceAll('-', '')}`;
+    const isolatedUrl = new URL(url);
+    isolatedUrl.pathname = `/${name}`;
+    let pool: Awaited<ReturnType<typeof createDatabase>>['pool'] | undefined;
     try {
+      await admin.pool.query(`create database ${name}`);
+      await migrate(isolatedUrl.toString());
+      const database = await createDatabase(isolatedUrl.toString());
+      pool = database.pool;
+      const db = database.db;
       const a = await ensureCommunityOrganization(db, {
         slug: 'tenant-a-test',
         name: 'A',
@@ -1262,7 +1274,12 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         }),
       ).rejects.toThrow(/slug/);
     } finally {
-      await pool.end();
+      await pool?.end();
+      try {
+        await admin.pool.query(`drop database if exists ${name}`);
+      } finally {
+        await admin.pool.end();
+      }
     }
   });
   it('cloud fixture limits CSV and PDF data to organization and selected event; isolates registration resources and serializes duplicate start numbers; records no audit event when cross-tenant entry creation is rejected', async () => {

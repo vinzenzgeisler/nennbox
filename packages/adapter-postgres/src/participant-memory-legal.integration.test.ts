@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
+  defaultParticipantMemoryRetention,
   legalTemplateVersion,
   participantMemoryConsentTerms,
 } from '@nennbox/core';
@@ -8,6 +9,8 @@ import {
   createDatabase,
   migrate,
   participantMemoryConsents,
+  participantMemoryProfiles,
+  createParticipantMemoryCleanup,
   createLegalTextRepository,
 } from './index.js';
 import { memoryFixture, adminContext } from './participant-memory-fixture.js';
@@ -63,6 +66,33 @@ describe.skipIf(!url)('adopted participant memory consent', () => {
       expect(
         await s.memory.grantConsent(s.ctx, s.identity!, 'org:' + first.id),
       ).toBe(false);
+      const cleanup = createParticipantMemoryCleanup(
+        db,
+        defaultParticipantMemoryRetention,
+      );
+      const now = new Date();
+      expect(
+        (await cleanup.cleanupOrganization(t.org.id, now)).consentsClosed,
+      ).toBe(1);
+      const [closed] = await db
+        .select()
+        .from(participantMemoryConsents)
+        .where(eq(participantMemoryConsents.id, evidence!.id));
+      expect(closed).toMatchObject({
+        email: null,
+        ownerPersonId: null,
+        revokedReason: 'superseded',
+        revokedAt: now,
+      });
+      expect(
+        await db
+          .select()
+          .from(participantMemoryProfiles)
+          .where(eq(participantMemoryProfiles.organizationId, t.org.id)),
+      ).toHaveLength(0);
+      expect(
+        (await cleanup.cleanupOrganization(t.org.id, now)).consentsClosed,
+      ).toBe(0);
       expect(
         await s.memory.grantConsent(s.ctx, s.identity!, 'org:' + next.id),
       ).toBe(true);

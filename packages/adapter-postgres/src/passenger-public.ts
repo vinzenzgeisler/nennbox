@@ -184,6 +184,16 @@ export function createPassengerPublicRepository(
           return matched.error === 'terms-mismatch'
             ? 'terms_mismatch'
             : 'terms_required';
+        // Emergency contacts follow the same explicit health-consent gate as registration.
+        const givesHealthData = [
+          details.emergencyContactName,
+          details.emergencyContactPhone,
+        ].some((value) => typeof value === 'string' && value.trim() !== '');
+        if (
+          givesHealthData &&
+          !matched.terms.some((term) => term.key === 'health')
+        )
+          return 'terms_required';
         await tx
           .update(entryPassengers)
           .set({

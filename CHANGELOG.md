@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Security
 
+- **Rechtstext-Datenschutz:** Ersetzte Memory-Einwilligungen werden beim Bereinigen sofort geschlossen und von Identitätsdaten getrennt. Dienstanbieter erscheinen nur bei aktivierter Onlinezahlung beziehungsweise beim zugeordneten Ticket-Postfach; Beifahrer-Notfallkontakte benötigen die eigene Gesundheitseinwilligung. (#289)
+
 - **Datenschutz im Archiv:** Löschläufe bereinigen auch Memory-Kopien und gespeicherte Aufgaben; Rechnungsnachweise und Zahlungsreferenzen haben getrennte verbindliche Fristen. Archivschreibschutz und Dateilöschung sind gegen konkurrierende Zugriffe abgesichert. (#280)
 - **Archiv und Fahrerportal:** Die Link-Anforderung antwortet für archivierte Veranstaltungen identisch für bekannte und unbekannte Adressen und schreibt nichts; Einlösen archivierter Links wird einheitlich abgelehnt („Link nicht verfügbar“). Abmelden und Sperren von Sitzungen und Links funktionieren weiterhin auch im Archiv. (#280)
 - **Ticket-Mail:** Eine einzelne fehlerhafte oder manipulierte Mail kann den Maileingang nicht mehr blockieren; NUL- und Steuerzeichen werden vor dem Speichern entfernt. Die Absenderprüfung (Authentication-Results) wertet nur den Header des eigenen Mailservers und nur dessen DMARC-Ergebnis aus; `TICKET_IMAP_AUTHSERV_ID` ist bei aktivem IMAP Pflicht. Mails mit doppeltem `From:` werden abgewiesen, Eingangsdatensätze nach 30 Tagen gelöscht. (#283)
