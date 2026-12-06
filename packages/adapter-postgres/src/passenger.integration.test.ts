@@ -352,6 +352,25 @@ describe.skipIf(!url)('co-driver, personal link and spare vehicle', () => {
         { key: 'participation', version: '1', hash: termsHash },
       ];
       expect(
+        await publicRepo.complete(
+          ctx(a.org.id),
+          token,
+          'de',
+          {
+            ...details,
+            emergencyContactName: 'Private contact',
+            emergencyContactPhone: '12345',
+          },
+          accepted,
+        ),
+      ).toBe('terms_required');
+      const [unchanged] = await db
+        .select()
+        .from(entryPassengers)
+        .where(eq(entryPassengers.id, links[0]!.passengerId));
+      expect(unchanged?.emergencyContactName).toBeNull();
+      expect(unchanged?.completedAt).toBeNull();
+      expect(
         await publicRepo.complete(ctx(a.org.id), token, 'de', details, []),
       ).toBe('terms_required');
       expect(

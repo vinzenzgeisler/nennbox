@@ -1,3 +1,4 @@
+import { withLegalLinks } from './mail-legal-links.js';
 import { sourceMailReplyAddress, ticketReplyAddress } from '@nennbox/core';
 import { renderMailLayout, type MailBranding } from './mail-layout.js';
 import { deriveTeamInvitationToken } from '@nennbox/adapter-postgres';
@@ -578,10 +579,14 @@ export function createMailOutboxTask(deps: {
         );
       variables[variableName] = url.href;
     }
-    const branding =
+    const branding = withLegalLinks(
       row.templateKey !== 'team-invitation' && deps.repository.branding
         ? await deps.repository.branding(ctx, row.eventId)
-        : undefined;
+        : undefined,
+      row.templateKey === 'team-invitation'
+        ? null
+        : await resolveCanonicalOrigin(deps.canonicalOrigin, ctx),
+    );
     if (branding?.logoObjectId && deps.storage) {
       try {
         const logo = await deps.storage.get(

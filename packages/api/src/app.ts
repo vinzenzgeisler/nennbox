@@ -1,3 +1,4 @@
+import { registerLegalTextRoutes } from './routes/legal-texts.js';
 import { ticketFailure } from './routes/ticket-failure.js';
 import { registerTicketRoutes } from './routes/tickets.js';
 import { registerTicketMailboxRoutes } from './routes/ticket-mailbox.js';
@@ -154,6 +155,7 @@ export function createApp(deps: ApiDeps) {
     }),
   );
   registerOrganizationRoutes(routes);
+  registerLegalTextRoutes(routes);
   registerTicketMailboxRoutes(routes);
   registerSelfHostingRoutes(routes);
   registerParticipantNotificationSettingsRoutes(routes);

@@ -1,3 +1,4 @@
+import { assertLegalLinks } from './support/legal-links.js';
 import {
   expect,
   test,
@@ -197,6 +198,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
     status: 'open',
   });
   await page.goto(`/events/${slug}/register`);
+  await assertLegalLinks(page, '.registration-site-footer');
   await page.getByLabel('Vorname', { exact: true }).fill('Fiona');
   await page.getByLabel('Nachname', { exact: true }).fill(`Fahrerin ${suffix}`);
   await page.getByLabel('Kontakt-E-Mail').fill(address);
@@ -210,7 +212,9 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   await page
     .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
     .click();
-  await page.getByRole('checkbox').check();
+  for (const consent of await page.getByRole('checkbox').all()) {
+    await consent.check();
+  }
   await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
   await page.getByLabel('Später bezahlen').check();
   const submitted = page.waitForResponse(
@@ -258,6 +262,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   ).toBeVisible();
   expect(guest.url()).not.toContain('token=');
   await expect(guest.getByText('Dir fehlt noch: Fahrzeugschein')).toBeVisible();
+  await assertLegalLinks(guest, '#portal-data');
   await shoot(guest, 'portal-before-upload');
   await guest.getByLabel('Jetzt hochladen').setInputFiles({
     name: 'fahrzeugschein.pdf',

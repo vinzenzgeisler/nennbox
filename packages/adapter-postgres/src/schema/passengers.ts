@@ -1,5 +1,6 @@
 import {
   pgTable,
+  boolean,
   uuid,
   text,
   date,
@@ -113,6 +114,8 @@ export const entryPassengerConsentEvidence = pgTable(
     textVersion: text('text_version').notNull(),
     language: text('language').notNull(),
     textHash: text('text_hash').notNull(),
+    textSnapshot: text('text_snapshot'),
+    requiredSnapshot: boolean('required_snapshot'),
     acceptedAt: timestamp('accepted_at', { withTimezone: true }).notNull(),
   },
   (t) => [

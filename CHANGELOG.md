@@ -19,12 +19,15 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Security
 
+- **Rechtstext-Datenschutz:** Ersetzte Memory-Einwilligungen werden beim Bereinigen sofort geschlossen und von Identitätsdaten getrennt. Dienstanbieter erscheinen nur bei aktivierter Onlinezahlung beziehungsweise beim zugeordneten Ticket-Postfach; Beifahrer-Notfallkontakte benötigen die eigene Gesundheitseinwilligung. (#289)
+
 - **Datenschutz im Archiv:** Löschläufe bereinigen auch Memory-Kopien und gespeicherte Aufgaben; Rechnungsnachweise und Zahlungsreferenzen haben getrennte verbindliche Fristen. Archivschreibschutz und Dateilöschung sind gegen konkurrierende Zugriffe abgesichert. (#280)
 - **Archiv und Fahrerportal:** Die Link-Anforderung antwortet für archivierte Veranstaltungen identisch für bekannte und unbekannte Adressen und schreibt nichts; Einlösen archivierter Links wird einheitlich abgelehnt („Link nicht verfügbar“). Abmelden und Sperren von Sitzungen und Links funktionieren weiterhin auch im Archiv. (#280)
 - **Ticket-Mail:** Eine einzelne fehlerhafte oder manipulierte Mail kann den Maileingang nicht mehr blockieren; NUL- und Steuerzeichen werden vor dem Speichern entfernt. Die Absenderprüfung (Authentication-Results) wertet nur den Header des eigenen Mailservers und nur dessen DMARC-Ergebnis aus; `TICKET_IMAP_AUTHSERV_ID` ist bei aktivem IMAP Pflicht. Mails mit doppeltem `From:` werden abgewiesen, Eingangsdatensätze nach 30 Tagen gelöscht. (#283)
 
 ### Added
 
+- **Rechtstexte als Vorlagen:** Vereinsdaten vorausfüllen, Texte frei bearbeiten und bewusst als eigene Fassung übernehmen. Versionshinweise, öffentliche Datenschutz-/Teilnahmelinks, rechtliche Funktionshinweise und exakte Einwilligungsnachweise ergänzen die Anmeldung, den Teilnehmerbereich, Mails und Papierunterlagen. (#289; Refs #250)
 - **Fragen als Tickets:** Teilnehmende stellen Fragen direkt bei ihrer Nennung; das Nennbüro beantwortet sie im gemeinsamen Posteingang, ergänzt interne Notizen und ordnet Zuständigkeit und Bearbeitungsstatus zu. Antworten nutzen den Vereinsabsender und das gemeinsame Mail-Layout. Optional liest ein externes IMAP-Postfach Mail-Antworten ein; ohne IMAP bleiben Unterhaltungen in der App verfügbar. Tickets unterliegen dem Archivschreibschutz und der Teilnehmer-Löschfrist. (Refs #43, #250)
 - **Nicht zugeordnete E-Mails:** Antworten, die nicht übernommen werden konnten (unbestätigter Absender, unklarer Bezug, unlesbare Mail), erscheinen mit bereinigtem Text im Nennbüro und lassen sich einem Ticket als interne Notiz zuordnen oder verwerfen; Antworten unter oder zwischen zitiertem Text gehen nicht mehr verloren. Im Fragenformular steht ein Hinweis, keine Gesundheitsdaten zu senden. (#283)
 

@@ -1,3 +1,4 @@
+import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import { ParkedTicketMail } from './TicketMailbox.js';
 import { TicketInbox } from './TicketInbox.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
@@ -8,6 +9,7 @@ export function AdminTickets({ eventId }: { eventId: string }) {
   if (!eventId) return <p>Bitte wähle eine Veranstaltung.</p>;
   return (
     <>
+      <LegalEnablingHint kind="privacy" />
       <TicketInbox
         key={eventId + query.toString()}
         eventId={eventId}

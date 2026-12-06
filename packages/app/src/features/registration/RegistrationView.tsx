@@ -1,3 +1,4 @@
+import { LegalLinks } from '../legal/PublicLegalText.js';
 import { Checkbox, Field, Steps } from '@nennbox/ui';
 import { RegistrationPayment } from './RegistrationPayment.js';
 import { Fragment } from 'react';
@@ -281,6 +282,7 @@ export function RegistrationView({
       <footer className="registration-site-footer">
         <span>{payload.organization.name}</span>
         <span>Nennung mit NENNBOX</span>
+        <LegalLinks locale={locale} />
       </footer>
     </section>
   );

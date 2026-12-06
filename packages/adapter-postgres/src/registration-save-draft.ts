@@ -1,3 +1,4 @@
+import { registrationLegalTerms } from './legal-texts.js';
 import type { RequestContext } from '@nennbox/core';
 import { randomBytes } from 'node:crypto';
 import { normalizeEmail } from '@nennbox/core';
@@ -59,7 +60,13 @@ export function createRegistrationSaveDraftMethods(
         // after acceptance of the current event's matching health-consent version.
         const accepted = safeDraftData.accepted as
           Record<string, unknown> | undefined;
-        const healthConsent = event.consentTerms?.some(
+        const healthConsent = (
+          await registrationLegalTerms(
+            tx,
+            ctx.organizationId,
+            event.consentTerms,
+          )
+        ).some(
           (term) =>
             term.key === 'health' &&
             term.language === language &&

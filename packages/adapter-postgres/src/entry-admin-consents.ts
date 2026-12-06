@@ -23,6 +23,8 @@ export async function loadConsentEvidence(
       version: consentEvidence.textVersion,
       language: consentEvidence.language,
       textHash: consentEvidence.textHash,
+      textSnapshot: consentEvidence.textSnapshot,
+      requiredSnapshot: consentEvidence.requiredSnapshot,
       acceptedAt: consentEvidence.acceptedAt,
       terms: events.consentTerms,
     })
@@ -56,6 +58,8 @@ export function toAdminConsent(row: {
   version: string;
   language: string;
   textHash: string;
+  textSnapshot?: string | null;
+  requiredSnapshot?: boolean | null;
   acceptedAt: Date;
   terms: Array<{
     key: string;
@@ -78,7 +82,7 @@ export function toAdminConsent(row: {
     version: row.version,
     language: row.language === 'en' ? 'en' : 'de',
     acceptedAt: row.acceptedAt.toISOString(),
-    text: term?.text ?? null,
-    required: term ? term.required !== false : null,
+    text: row.textSnapshot ?? term?.text ?? null,
+    required: row.requiredSnapshot ?? (term ? term.required !== false : null),
   };
 }

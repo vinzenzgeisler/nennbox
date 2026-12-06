@@ -1,3 +1,4 @@
+import { activeLegalTexts } from './legal-texts.js';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import {
   defaultPrintDocumentSettings,
@@ -37,13 +38,19 @@ export function createPrintDocumentRepository(
             eq(eventPrintSettings.eventId, eventId),
           ),
         );
-      return row
-        ? {
-            waiverText: row.waiverText,
-            stations: row.stations,
-            fields: row.fields,
-          }
-        : defaultPrintDocumentSettings();
+      if (row)
+        return {
+          waiverText: row.waiverText,
+          stations: row.stations,
+          fields: row.fields,
+        };
+      const waiver = (await activeLegalTexts(db, ctx.organizationId)).find(
+        (text) => text.kind === 'waiver',
+      );
+      return {
+        ...defaultPrintDocumentSettings(),
+        ...(waiver ? { waiverText: waiver.text } : {}),
+      };
     },
     saveSettings: async (ctx, eventId, settings) => {
       if (!(await ownsEvent(ctx.organizationId, eventId))) return false;

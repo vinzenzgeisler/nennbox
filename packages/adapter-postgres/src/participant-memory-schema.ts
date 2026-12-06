@@ -1,5 +1,6 @@
 import {
   pgTable,
+  jsonb,
   uuid,
   text,
   date,
@@ -61,6 +62,7 @@ export const participantMemoryConsents = pgTable(
       .defaultNow(),
     wordingVersion: text('wording_version').notNull(),
     wordingHash: text('wording_hash').notNull(),
+    wordingText: jsonb('wording_text').$type<{ de: string; en: string }>(),
     grantedAt: timestamp('granted_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

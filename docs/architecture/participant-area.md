@@ -74,7 +74,7 @@ Löschzugänge (Gesundheitsdaten) erhalten keinen Ticketzugriff, archivierte
 Veranstaltungen sind schreibgeschützt. Funktionslose Kontaktknöpfe gibt es weiterhin nicht.
 Veranstaltungsübergreifendes Teilnehmer-Gedächtnis und dessen separate
 Einwilligungen bleiben bei #195/#246/#247, statt die registrierungsgebundene
-Session zu einem Konto zu erweitern. 
+Session zu einem Konto zu erweitern.
 
 ## Design-Abgleich
 
