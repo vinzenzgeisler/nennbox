@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openPayments } from './payments-area.spec.js';
+import { openPayments } from './support/payments-area.js';
 
 // Books a part payment on a seeded open invoice and sends a reminder; mutates shared rows.
 test('books a part payment and sends a reminder from the open-items list', async ({

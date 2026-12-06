@@ -44,6 +44,10 @@ In der Nennphase gilt:
 - Entfernen einer Zahlungsart oder Ändern der Bankverbindung ist geführt: Ohne Bestätigung antwortet der Server mit 409 und der Vorschau (offene Rechnungen, betroffene Zahler, laufende Online-Zahlungen). Mit `?confirm=payment-change` wird die Änderung übernommen und im Audit (`event_payment_audit`) festgehalten. Angefangene Zahlungen bleiben buchbar.
 - Die Vorlage `payment-methods-changed` steht für die optionale Info-Mail an Betroffene bereit.
 
+## Archivschutz
+
+Zahlungsfristen (`event_payment_settings`) und Erinnerungsverlauf (`invoice_reminder`) sind auch direkt in der Datenbank archivgeschützt (Migration 0079). Das personenfreie `event_payment_audit` bleibt als Buchhaltungsprotokoll bewusst beschreibbar: auch ein Kassenbuch-Export nach Archivierung muss protokolliert werden.
+
 ## Geldlogik und Daten
 
 Alle Beträge sind ganze Cent. Das Ledger (`invoice_payment`) bleibt die einzige Wahrheit; Korrekturen und Erstattungen sind Gegenbuchungen mit eigener Zeile, Methode, Akteur und Grund. Das Kassenbuch weist Eingänge, Erstattungen und Korrekturen getrennt aus (positive Beträge), der Saldo ist Eingänge minus Erstattungen minus Korrekturen. Alle Lesemodelle und Aktionen sind mandantengebunden; fremde IDs liefern 404.
@@ -57,3 +61,12 @@ Rechnung stornieren (mit Grund) geht nur ohne Zahlungen und ohne laufende Online
 - Routen `packages/api/src/routes/payments-area*.ts`
 - Oberfläche `packages/app/src/features/payments/`
 - Job `packages/worker/src/payment-reminders-task.ts`
+
+## Migration order for the unreleased feature branches
+
+PR #289 legal texts must land before PR #290 payments. Both branches originally
+used migration 0078; payments now carries the identical legal migration as a
+prerequisite, followed by 0079 payments and 0080 archive guards. Journal indices,
+tags and timestamps are unique and strictly increasing. Neither branch has been
+deployed. Before landing #290, merge main containing #289 and preserve this order.
+A database upgraded through legal texts must still receive both payment migrations.

@@ -551,8 +551,22 @@
     {
       "idx": 78,
       "version": "7",
-      "when": 1796443124406,
-      "tag": "0078_payments_area",
+      "when": 1796450000000,
+      "tag": "0078_organization_legal_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796450000001,
+      "tag": "0079_payments_area",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796450000002,
+      "tag": "0080_payment_archive_guards",
       "breakpoints": true
     }
   ]

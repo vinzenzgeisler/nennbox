@@ -1,28 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { signInAsAdmin } from './support/admin-session.js';
+import { openPayments } from './support/payments-area.js';
 
 // Read-only tour of the payment area on the seeded event at the three design widths.
-export async function openPayments(page: Page, width: number) {
-  await signInAsAdmin(page);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Nennungen' }),
-  ).toBeVisible({ timeout: 60_000 });
-  await page
-    .getByRole('combobox', { name: 'Veranstaltung' })
-    .selectOption({ label: 'Historischer Bergpreis 2027' });
-  const nav = page.getByRole('link', { name: 'Zahlungen', exact: true });
-  if (width === 390 && !(await nav.first().isVisible()))
-    await page.getByText('Mehr', { exact: true }).click();
-  await page
-    .getByRole('button', { name: 'Zahlungen', exact: true })
-    .or(nav)
-    .first()
-    .click();
-  await expect(
-    page.getByRole('tablist', { name: 'Bereiche der Zahlungen' }),
-  ).toBeVisible();
-}
 
 for (const width of [1440, 1024, 390]) {
   test(`payment area shows overview, open items, journal and refunds at ${width}px`, async ({
