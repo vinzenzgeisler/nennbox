@@ -1,4 +1,3 @@
-import { createLegalTextRepository } from '@nennbox/adapter-postgres';
 import type { Hono } from 'hono';
 import {
   createPostgresTicketRepository,
@@ -64,7 +63,7 @@ import {
   type TenantRef,
   type PaymentProvider,
 } from '@nennbox/core';
-import { createApp } from './app.js';
+import { createApiLegalTextRepository, createApp } from './app.js';
 import type { RegistrationRateLimiter } from './rate-limit.js';
 import { timingModule } from './timing-module.js';
 import { installTimingRoutes } from './timing.js';
@@ -123,7 +122,6 @@ export interface ProductApiOptions {
   readonly paymentReturnOrigin?: CanonicalOrigin;
   readonly entitlements?: ModuleEntitlements;
   readonly oidcClient?: ApiDeps['oidcClient'];
-  /** Docker distribution: test mail, domain status, instance identity. */
   readonly legalTextContext?: import('@nennbox/adapter-postgres').LegalTextRuntimeContext;
   readonly selfHosting?: SelfHostingDeps;
   readonly rateLimits?: Pick<
@@ -228,10 +226,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
     tickets: createPostgresTicketRepository(db),
     ticketMailbox: createTicketMailboxRepository(db),
     organizations: createOrganizationRepository(db),
-    legalTexts: createLegalTextRepository(db, {
-      ...options.legalTextContext,
-      stripeEnabled: Boolean(options.paymentProvider),
-    }),
+    legalTexts: createApiLegalTextRepository(db, options),
     events: createEventRepository(db),
     eventRetention: createEventRetentionRepository(db),
     eventSetup: createEventSetupRepository(db),

@@ -82,6 +82,8 @@ function assertEditionWiring(deps: ApiDeps): void {
  * dependencies are mandatory in the type; edition inputs (storage, public
  * registration, event modules) decide which optional routes exist.
  */
+export { createApiLegalTextRepository } from './legal-texts.js';
+
 export function createApp(deps: ApiDeps) {
   assertEditionWiring(deps);
   if (deps.staffEmailCode)
