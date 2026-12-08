@@ -21,6 +21,7 @@ import { installModules } from './modules.js';
 import { registerEntriesRoutes } from './routes/entries.js';
 import { registerEventsRoutes } from './routes/events.js';
 import { registerMessageRoutes } from './routes/messages.js';
+import { registerPaymentsAreaRoutes } from './routes/payments-area.js';
 import { registerParticipantNotificationSettingsRoutes } from './routes/participant-notification-settings.js';
 import { registerOrganizationRoutes } from './routes/organization.js';
 import { registerSelfHostingRoutes } from './routes/self-hosting.js';
@@ -81,6 +82,8 @@ function assertEditionWiring(deps: ApiDeps): void {
  * dependencies are mandatory in the type; edition inputs (storage, public
  * registration, event modules) decide which optional routes exist.
  */
+export { createApiLegalTextRepository } from './legal-texts.js';
+
 export function createApp(deps: ApiDeps) {
   assertEditionWiring(deps);
   if (deps.staffEmailCode)
@@ -167,6 +170,7 @@ export function createApp(deps: ApiDeps) {
   registerPassengerAdminRoutes(routes);
   registerMessageRoutes(routes);
   registerPaymentsRoutes(routes);
+  registerPaymentsAreaRoutes(routes);
   registerPaymentProviderRoutes(routes);
   registerPaymentClientRoutes(routes);
   registerPaymentRefundRoutes(routes);

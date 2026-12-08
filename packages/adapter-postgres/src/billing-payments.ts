@@ -26,7 +26,7 @@ export function createInvoicePaymentRepository(
 ): InvoicePaymentRepository {
   return {
     refundManual: (ctx, input) => recordManualRefund(db, ctx, input),
-    record: async (ctx, invoiceId, amountCents, actor, reason) =>
+    record: async (ctx, invoiceId, amountCents, actor, reason, options) =>
       db.transaction(async (tx) => {
         const [invoice] = await tx
           .select()
@@ -52,6 +52,10 @@ export function createInvoicePaymentRepository(
             amountCents,
             actor,
             reason,
+            ...(options?.method ? { method: options.method } : {}),
+            ...(options?.receivedOn
+              ? { occurredAt: new Date(`${options.receivedOn}T12:00:00Z`) }
+              : {}),
           })
           .returning();
         await tx.insert(invoicePaymentAuditEvents).values({
@@ -106,7 +110,8 @@ export function createInvoicePaymentRepository(
         if (
           !original ||
           original.reversesPaymentId !== null ||
-          original.method !== 'manual' ||
+          original.method === 'online' ||
+          original.providerPaymentId !== null ||
           original.amountCents <= 0
         )
           return null;
@@ -138,6 +143,7 @@ export function createInvoicePaymentRepository(
             invoiceId: original.invoiceId,
             amountCents: -original.amountCents,
             reversesPaymentId: original.id,
+            method: original.method,
             actor,
             reason,
           })

@@ -309,6 +309,15 @@ describe('registration administration and public endpoints', () => {
         ]),
     };
     const writes: string[] = [];
+    api.paymentsArea = {
+      previewMethodChange: async () => ({
+        removed: [],
+        accountChanged: false,
+        impact: { openInvoices: 0, participants: 0, pendingCheckouts: 0 },
+        eventIds: [],
+        needsConfirmation: false,
+      }),
+    } as unknown as typeof api.paymentsArea;
     api.registrationFormConfigs = {
       getOrganization: async () => null,
       updateOrganization: async (_ctx, config, actor) => {

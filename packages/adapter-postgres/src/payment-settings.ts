@@ -13,6 +13,8 @@ export interface EffectivePaymentSettings {
   /** Restriction chosen by the organizer; empty leaves the choice to the provider. */
   readonly onlineMethods: readonly OnlinePaymentMethod[];
   readonly bankTransfer: boolean;
+  /** Cash or card at the event; booked by the office, never an online checkout. */
+  readonly onSite: boolean;
   readonly checkoutLifetimeMinutes: number;
   readonly refundPolicy: RefundPolicy;
 }
@@ -82,6 +84,7 @@ export function mergePaymentSettings(
     onlineEnabled: merged.onlineEnabled === true,
     onlineMethods: methods,
     bankTransfer: merged.bankTransfer !== false,
+    onSite: merged.onSite === true,
     checkoutLifetimeMinutes:
       Number.isInteger(merged.checkoutLifetimeMinutes) &&
       Number(merged.checkoutLifetimeMinutes) >= 30 &&

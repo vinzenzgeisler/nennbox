@@ -145,13 +145,17 @@ export async function request<T>(
   });
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
-    const message =
+    const raw =
       typeof body === 'object' &&
       body !== null &&
       'error' in body &&
       typeof body.error === 'string'
         ? body.error
         : undefined;
+    const message =
+      raw === 'payment-change-confirmation-required'
+        ? 'Die Änderung betrifft offene Rechnungen. Zahlungsarten ändern Sie geführt in den Zahlungseinstellungen der Veranstaltung; die Bankverbindung ändern Sie erst, wenn keine Rechnung mehr offen ist.'
+        : raw;
     throw new HttpError(
       message ?? `Speichern fehlgeschlagen (${response.status}).`,
       response.status,

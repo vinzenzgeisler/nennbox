@@ -315,6 +315,13 @@ describe.skipIf(!databaseUrl)(
       );
       const eventId = text(setup.id);
       expectStatus(
+        await call(a, 'PUT', '/admin/organization/payment-recipient', {
+          accountName: 'Club A',
+          iban: 'DE89370400440532013000',
+        }),
+        200,
+      );
+      expectStatus(
         await call(a, 'POST', `/admin/events/${eventId}/transitions`, {
           status: 'open',
         }),
@@ -397,13 +404,6 @@ describe.skipIf(!databaseUrl)(
           },
         ),
         201,
-      );
-      expectStatus(
-        await call(a, 'PUT', '/admin/organization/payment-recipient', {
-          accountName: 'Club A',
-          iban: 'DE89370400440532013000',
-        }),
-        200,
       );
       const [invoice] = await db
         .select()
@@ -1078,6 +1078,13 @@ describe.skipIf(!databaseUrl)(
         (await call(b, 'GET', '/admin/events')).body instanceof Array
           ? ((await call(b, 'GET', '/admin/events')).body as unknown[])[0]
           : {},
+      );
+      expectStatus(
+        await call(b, 'PUT', '/admin/organization/payment-recipient', {
+          accountName: 'Club B',
+          iban: 'DE89370400440532013000',
+        }),
+        200,
       );
       expectStatus(
         await call(b, 'POST', `/admin/events/${text(eventB.id)}/transitions`, {

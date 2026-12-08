@@ -8,9 +8,12 @@ import {
   check,
   integer,
   foreignKey,
+  boolean,
+  jsonb,
+  primaryKey,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import { organizations, eventClasses } from './organization.js';
+import { organizations, eventClasses, events } from './organization.js';
 import { registrationGroups } from './entries.js';
 
 export const eventClassPricingRules = pgTable(
@@ -85,6 +88,11 @@ export const invoices = pgTable(
     paymentReference: text('payment_reference').notNull(),
     status: text('status').notNull().default('open'),
     cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    cancelledReason: text('cancelled_reason'),
+    cancelledBy: text('cancelled_by'),
+    /** Maintained by database triggers from the event's due-date rule. */
+    dueAt: timestamp('due_at', { withTimezone: true }),
+    admittedAt: timestamp('admitted_at', { withTimezone: true }),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
@@ -154,7 +162,7 @@ export const invoicePayments = pgTable(
     ),
     check(
       'invoice_payment_method_check',
-      sql`${t.method} in ('manual','online')`,
+      sql`${t.method} in ('manual','online','transfer','cash','card')`,
     ),
     check('invoice_payment_amount_nonzero_check', sql`${t.amountCents} <> 0`),
     check('invoice_payment_actor_check', sql`length(trim(${t.actor})) > 0`),
@@ -182,3 +190,70 @@ export const invoicePaymentAuditEvents = pgTable(
     }).onDelete('cascade'),
   ],
 );
+
+/** Due-date and reminder rule of one event; no row means the defaults of the migration. */
+export const eventPaymentSettings = pgTable(
+  'event_payment_settings',
+  {
+    organizationId: uuid('organization_id').notNull(),
+    eventId: uuid('event_id').notNull(),
+    invoiceBasis: text('invoice_basis').notNull().default('admission'),
+    dueDays: integer('due_days').notNull().default(14),
+    dueCap: text('due_cap').notNull().default('registration_close'),
+    remindersAutomatic: boolean('reminders_automatic').notNull().default(false),
+    reminderLevels: integer('reminder_levels').notNull().default(2),
+    reminderFirstDays: integer('reminder_first_days').notNull().default(5),
+    reminderSecondDays: integer('reminder_second_days').notNull().default(10),
+    updatedBy: text('updated_by'),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.organizationId, t.eventId] }),
+    foreignKey({
+      columns: [t.organizationId, t.eventId],
+      foreignColumns: [events.organizationId, events.id],
+      name: 'event_payment_settings_event_fk',
+    }).onDelete('cascade'),
+  ],
+);
+/** Who reminded which invoice when, at which level, by hand or by the worker. */
+export const invoiceReminders = pgTable(
+  'invoice_reminder',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    organizationId: uuid('organization_id').notNull(),
+    invoiceId: uuid('invoice_id').notNull(),
+    level: integer('level').notNull(),
+    mode: text('mode').notNull(),
+    actor: text('actor').notNull(),
+    outboxId: uuid('outbox_id'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.organizationId, t.invoiceId],
+      foreignColumns: [invoices.organizationId, invoices.id],
+      name: 'invoice_reminder_invoice_fk',
+    }).onDelete('cascade'),
+  ],
+);
+export const eventPaymentAudit = pgTable('event_payment_audit', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  organizationId: uuid('organization_id')
+    .notNull()
+    .references(() => organizations.id, { onDelete: 'cascade' }),
+  eventId: uuid('event_id'),
+  action: text('action').notNull(),
+  actor: text('actor').notNull(),
+  details: jsonb('details')
+    .$type<Record<string, unknown>>()
+    .notNull()
+    .default({}),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

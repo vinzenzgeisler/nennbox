@@ -1,6 +1,7 @@
 import type { ApiRoutesContext } from './context.js';
 import { z } from 'zod';
 import { createInvoiceCheckout } from './invoice-checkout.js';
+import { guardMethodChange } from './payment-method-guard.js';
 import {
   recordInvoicePayment,
   correctInvoicePayment,
@@ -30,19 +31,37 @@ export function registerPaymentsRoutes(context: ApiRoutesContext): void {
       .strict()
       .safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: 'Invalid request' }, 400);
+    // A first bank account is not a change; replacing the account people were told to pay is.
+    const previous = await deps.paymentRecipients.get(context);
+    const accountChanges =
+      previous !== null &&
+      previous.iban.replace(/\s/g, '') !== parsed.data.iban.replace(/\s/g, '');
+    const guarded = accountChanges
+      ? await guardMethodChange(deps.paymentsArea, context, c.req.raw, {
+          kind: 'recipient',
+        })
+      : { confirmed: false };
+    if ('block' in guarded) return guarded.block;
     try {
-      return c.json({
-        recipient: await updatePaymentRecipient(
+      const saved = await updatePaymentRecipient(
+        context,
+        {
+          accountName: parsed.data.accountName,
+          address: parsed.data.address ?? null,
+          iban: parsed.data.iban,
+          ...(parsed.data.bic !== undefined ? { bic: parsed.data.bic } : {}),
+        },
+        { recipients: deps.paymentRecipients },
+      );
+      if (guarded.confirmed)
+        await deps.paymentsArea.confirmMethodChange(
           context,
-          {
-            accountName: parsed.data.accountName,
-            address: parsed.data.address ?? null,
-            iban: parsed.data.iban,
-            ...(parsed.data.bic !== undefined ? { bic: parsed.data.bic } : {}),
-          },
-          { recipients: deps.paymentRecipients },
-        ),
-      });
+          context.subject
+            ? `${context.subject.issuer}#${context.subject.subject}`
+            : context.correlationId,
+          { kind: 'recipient' },
+        );
+      return c.json({ recipient: saved });
     } catch {
       return c.json({ error: 'Invalid payment recipient' }, 400);
     }
@@ -52,7 +71,22 @@ export function registerPaymentsRoutes(context: ApiRoutesContext): void {
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     if (!deps.paymentRecipients.delete)
       return c.json({ error: 'Unavailable' }, 503);
+    const guarded = await guardMethodChange(
+      deps.paymentsArea,
+      guard.context,
+      c.req.raw,
+      { kind: 'recipient' },
+    );
+    if ('block' in guarded) return guarded.block;
     await deps.paymentRecipients.delete(guard.context);
+    if (guarded.confirmed)
+      await deps.paymentsArea.confirmMethodChange(
+        guard.context,
+        guard.context.subject
+          ? `${guard.context.subject.issuer}#${guard.context.subject.subject}`
+          : guard.context.correlationId,
+        { kind: 'recipient' },
+      );
     return c.json({ recipient: null });
   });
   app.post('/admin/invoices/:invoiceId/payments', async (c) => {

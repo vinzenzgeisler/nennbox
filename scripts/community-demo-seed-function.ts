@@ -13,8 +13,7 @@ import {
   ensureDemoVerificationTemplate,
 } from './community-demo-seed-enrichment.js';
 import { ensureDemoEvent } from './community-demo-setup.js';
-import { seedDemoDocuments } from './community-demo-documents.js';
-import { seedDemoMessages } from './community-demo-messages.js';
+import { seedDemoExtras } from './community-demo-extras.js';
 import {
   seedDemoStartNumbers,
   seedDemoDoubleStarter,
@@ -290,8 +289,7 @@ export async function seedCommunityDemo(
   );
   if (doubleStarterCreated) created++;
   await seedDemoStartNumbers(db, ctx, event.id);
-  await seedDemoDocuments(db, ctx, event.id, rows);
-  await seedDemoMessages(db, ctx, event.id, event.slug);
+  await seedDemoExtras(db, ctx, org.id, event, rows);
   const [{ total }] = await db
     .select({ total: sql<number>`count(*)::int` })
     .from(entries)

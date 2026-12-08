@@ -43,9 +43,15 @@ it('hides archived events by default, reveals them on demand, and keeps the sele
 
 it('keeps archived entry reads and removes mutation permissions', () => {
   expect(
+    eventPermissions(['role:admin', 'entry:read', 'entry:write'], true),
+  ).toEqual(['role:admin', 'entry:read']);
+});
+
+it('keeps payment permissions on archived events because accounting continues (#280, #285)', () => {
+  expect(
     eventPermissions(
-      ['role:admin', 'entry:read', 'entry:write', 'payment:write'],
+      ['entry:write', 'payment:write', 'payment:refund', 'event:write'],
       true,
     ),
-  ).toEqual(['role:admin', 'entry:read']);
+  ).toEqual(['payment:write', 'payment:refund']);
 });

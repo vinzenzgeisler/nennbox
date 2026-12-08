@@ -38,6 +38,7 @@ import { createParticipantMemoryCleanupTask } from './participant-memory-cleanup
 import { createParticipantMemoryRequestsTask } from './participant-memory-requests.js';
 import { createRefundRetryTask } from './refund-retry.js';
 import { createWaitlistDeadlineTask } from './waitlist-deadlines.js';
+import { createPaymentRemindersTask } from './payment-reminders-task.js';
 
 /** Jobs of the single server-configured organization only. */
 export interface CommunityWorkerEdition {
@@ -210,6 +211,19 @@ export function createProductWorker(
         }),
       }
     : {};
+  const paymentReminderTasks = mail
+    ? {
+        payment_reminders: createPaymentRemindersTask({
+          db,
+          deploymentMode: edition.deploymentMode,
+          canonicalOrigin: mail.canonicalOrigin,
+          providerConfigured: Boolean(options.payments),
+          ...(edition.deploymentMode === 'community'
+            ? { communityOrganizationId: edition.organizationId }
+            : {}),
+        }),
+      }
+    : {};
   const mailTasks = mail
     ? {
         mail_outbox: createMailOutboxTask({
@@ -255,6 +269,7 @@ export function createProductWorker(
       },
       waitlistTasks,
       paymentTasks,
+      paymentReminderTasks,
       mailTasks,
       staffEmailTasks,
     ),

@@ -131,6 +131,8 @@ describe.skipIf(!url)('archive identity mutation serialization', () => {
     // Accounting continues on archived events (late provider payments, refunds).
     'invoice_payment',
     'invoice_payment_audit_event',
+    // Journal export audits must remain writable after archival.
+    'event_payment_audit',
     'payment_checkout_session',
     'payment_provider_event',
     'payment_refund_intent',

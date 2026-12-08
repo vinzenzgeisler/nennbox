@@ -9,12 +9,17 @@ import type {
 } from './events.js';
 
 export type EventOpenReadinessIssue =
-  'class-required' | 'price-required' | 'participation-terms-required';
+  | 'class-required'
+  | 'price-required'
+  | 'participation-terms-required'
+  | 'payment-method-required';
 
 export function evaluateEventOpenReadiness(input: {
   classes: readonly Pick<EventClass, 'id' | 'closed'>[];
   prices: readonly Pick<ClassPriceRule, 'classId'>[];
   terms: readonly { key: string; text: string }[];
+  /** Whether at least one payment method is usable; left out where payments are not checked. */
+  paymentMethodAvailable?: boolean;
 }): { ready: boolean; issues: EventOpenReadinessIssue[] } {
   const openClasses = input.classes.filter((item) => !item.closed);
   const issues: EventOpenReadinessIssue[] = [];
@@ -31,6 +36,8 @@ export function evaluateEventOpenReadiness(input: {
     )
   )
     issues.push('participation-terms-required');
+  if (input.paymentMethodAvailable === false)
+    issues.push('payment-method-required');
   return { ready: issues.length === 0, issues };
 }
 
@@ -62,6 +69,11 @@ export async function openEvent(
         id: string,
       ): Promise<EventConsentTerm[] | null>;
     };
+    /** Without it the payment methods are not part of the check. */
+    paymentMethodAvailable?: (
+      context: RequestContext,
+      id: string,
+    ) => Promise<boolean>;
   },
 ): Promise<EventOpenResult> {
   if (!ctx.permissions.has('event:write')) return { status: 'forbidden' };
@@ -81,6 +93,14 @@ export async function openEvent(
     classes,
     prices,
     terms: terms ?? [],
+    ...(deps.paymentMethodAvailable
+      ? {
+          paymentMethodAvailable: await deps.paymentMethodAvailable(
+            ctx,
+            eventId,
+          ),
+        }
+      : {}),
   });
   if (!readiness.ready)
     return { status: 'not-ready', issues: readiness.issues };

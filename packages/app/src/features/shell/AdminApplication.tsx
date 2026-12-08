@@ -17,6 +17,7 @@ import { fetchAdminEntry } from './fetchAdminEntry.js';
 import type { WorkflowView } from '../entries/AdminEntriesModel.js';
 import { AdminEntries } from '../entries/AdminEntries.js';
 import { AppShell } from './AppShell.js';
+import { AdminPayments } from '../payments/AdminPayments.js';
 import { AdminOverview } from '../overview/AdminOverview.js';
 import { AdminExports } from '../exports/AdminExports.js';
 import type { EntryFilters } from '../overview/overviewModel.js';
@@ -230,15 +231,13 @@ export function AdminApplication() {
             />
           ) : view === 'exports' ? (
             <AdminExports eventId={selectedEvent} />
-          ) : view === 'entries' || view === 'payments' ? (
+          ) : view === 'payments' ? (
+            <AdminPayments eventId={selectedEvent} />
+          ) : view === 'entries' ? (
             <AdminEntries
               key={view}
               filterRevision={entriesTarget.revision}
-              initialFilters={
-                view === 'payments'
-                  ? { ...entriesTarget.filters, paymentStatus: 'outstanding' }
-                  : entriesTarget.filters
-              }
+              initialFilters={entriesTarget.filters}
               onFiltersConsumed={() =>
                 setEntriesTarget((current) => ({ ...current, filters: {} }))
               }

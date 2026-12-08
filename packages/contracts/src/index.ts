@@ -213,3 +213,6 @@ export { teamRoles, TeamRoleSchema, TeamResponse } from './team.js';
 export type { TeamRole, Team } from './team.js';
 
 export * from './participant-notifications.js';
+
+export * from './payments-area.js';
+export * from './payments-area-actions.js';

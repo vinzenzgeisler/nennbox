@@ -189,6 +189,7 @@ const crontab = [
     ? ['* * * * * participant_memory_requests']
     : []),
   '* * * * * waitlist_deadlines',
+  ...(smtp && canonicalBaseUrl ? ['*/15 * * * * payment_reminders'] : []),
   ...(paymentProvider ? ['*/5 * * * * payment_refund_retry'] : []),
 ];
 const runner = await run({

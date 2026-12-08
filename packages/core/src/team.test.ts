@@ -18,6 +18,7 @@ const writes = {
     'entry:print',
     'entry:inspect',
     'payment:write',
+    'payment:refund',
     'timing:record',
     'timing:correct',
     'timing:publish',
@@ -29,7 +30,7 @@ const writes = {
     'ticket:read',
     'ticket:write',
   ],
-  cashier: ['payment:write'],
+  cashier: ['payment:write', 'payment:refund'],
   scrutineer: ['entry:inspect'],
   viewer: [],
 };
