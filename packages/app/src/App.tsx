@@ -1,3 +1,5 @@
+import { PublicLegalText } from './features/legal/PublicLegalText.js';
+import { legalTitles, type LegalKind } from './features/legal/legalTexts.js';
 import { InvitationAcceptance } from './features/invitation/InvitationAcceptance.js';
 import { isInvitationRoute } from './features/invitation/invitation-session.js';
 import { SetupPage } from './features/setup/SetupPage.js';
@@ -43,6 +45,11 @@ export interface AppProps {
 
 export function App({ renderContribution }: AppProps = {}) {
   const [state, setState] = useState<State>({ kind: 'loading' });
+  const legalMatch = window.location.pathname.match(/^\/legal\/([^/]+)\/?$/);
+  const legalKind =
+    legalMatch?.[1] && Object.hasOwn(legalTitles, legalMatch[1])
+      ? (legalMatch[1] as LegalKind)
+      : null;
   const isInvitation = isInvitationRoute();
   const isOnboardingPreview =
     OnboardingPreview !== null &&
@@ -61,6 +68,7 @@ export function App({ renderContribution }: AppProps = {}) {
   const isComponentGallery = window.location.pathname === '/components';
   useEffect(() => {
     if (
+      legalKind ||
       isInvitation ||
       isSetup ||
       isAdmin ||
@@ -89,6 +97,7 @@ export function App({ renderContribution }: AppProps = {}) {
       current = false;
     };
   }, [
+    legalKind,
     isInvitation,
     isSetup,
     isAdmin,
@@ -96,6 +105,8 @@ export function App({ renderContribution }: AppProps = {}) {
     isOnboardingPreview,
     isRegistrationPreview,
   ]);
+
+  if (legalKind) return <PublicLegalText key={legalKind} kind={legalKind} />;
 
   if (isInvitation) return <InvitationAcceptance />;
 

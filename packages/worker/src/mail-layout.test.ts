@@ -72,7 +72,9 @@ describe('shared system mail layout', () => {
     expect(mail.html).toContain(
       'https://club.example.test/privacy?x=1&amp;y=2',
     );
-    expect(mail.text).toBe('Readable copy');
+    expect(mail.text).toBe(
+      'Readable copy\n\nDatenschutz: https://club.example.test/privacy?x=1&y=2',
+    );
   });
   it('keeps introductory copy before facts and the single primary action, independent of custom copy', () => {
     const mail = renderMailLayout({

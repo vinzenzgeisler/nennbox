@@ -1,22 +1,21 @@
 # Repository and module map
 
-This map separates the verified repository state on 2026-10-28 from accepted target
-ownership. Paths under `/home/node/.openclaw/workspace` and MSC references below are
-read-only evidence paths from the 2026-08-15 snapshot; they are historical evidence,
-not the current product or website layout.
+This map records public product boundaries and historical predecessor evidence.
+For the 2026-12-05 public source snapshot and remaining gaps, see the
+[architecture audit](architecture-audit-2026-12-05.md). Private implementation and
+deployment inventory are intentionally not published here.
 
 Status terms follow the definitions in the [repository README](../../README.md).
 
-## Current repository map
+## Current public repository map
 
-| Concern | Current repository/module | Status and evidence |
+| Concern | Repository/module | Status and evidence |
 |---|---|---|
-| Shared product | `vinzenzgeisler/nennbox` | **Current fact (repository name; product name NENNBOX):** public npm-workspaces monorepo with core, contracts, API, worker, UI, and adapters. Packages remain unreleased; this issue's pack contract is not a registry publication. |
-| Community distribution | `vinzenzgeisler/nennbox` | **Current fact:** not yet available; no supported installation, upgrade, backup, or restore bundle exists. |
-| Cloud repository | Private `vinzenzgeisler/nennbox-cloud` | **Current fact:** private repository exists and currently contains the product website only. Its presence does not prove a running Cloud platform. |
-| Product website | `vinzenzgeisler/nennbox-cloud/apps/website` | **Current fact:** private website app with its own build/deploy path; it is not a product runtime dependency. Website deployment does not establish Cloud subscriptions, product runtime, or tenant provisioning. |
-| Cloud runtime and control plane | Private `vinzenzgeisler/nennbox-cloud` | **Current fact:** no verified production runtime, tenant provisioning, subscription, billing, or entitlement implementation. These remain future work. |
-| MSC repositories | `MSC-Event-Backend`, `MSC-Event-Frontend`, and related references | **Historical reference only:** inspected snapshots documented below; they are read-only references and are not modified or consumed as product sources. |
+| Shared product | `vinzenzgeisler/nennbox` | Public workspaces: core, contracts, API, worker, app, UI, artifacts and adapters. See ADR 0002 for the unresolved core/contracts deviation. |
+| Community distribution | Root `docker-compose.yml`, `docs/self-hosting/` | Installation, upgrade, backup and restore tooling exists. This source inventory does not establish a supported or published release. |
+| Cloud runtime and control plane | Private boundary under ADR 0002 | Private implementation status and production readiness are not established by this public map. |
+| Product website | Private, operationally separate | No product runtime dependency; historical repository paths below do not establish the current deployment source. |
+| MSC repositories | Read-only references below | Historical evidence only; not current product source. |
 
 ### Repository naming note
 
@@ -35,8 +34,7 @@ billing as future work rather than implemented modules.
 
 ## Target repository and module ownership
 
-These are **target decisions**, not claims that extraction or implementation has
-happened. [ADR 0002](../adr/0002-product-repository-clean-start-and-package-boundaries.md)
+These are **ownership decisions**, not an implementation or readiness inventory. [ADR 0002](../adr/0002-product-repository-clean-start-and-package-boundaries.md)
 replaced the earlier plan to rename or transfer the MSC repositories: NENNBOX is a
 clean rebuild in this repository, and the MSC repositories remain read-only references.
 
@@ -48,12 +46,12 @@ clean rebuild in this repository, and the MSC repositories remain read-only refe
 | Domain workers | `vinzenzgeisler/nennbox` (`packages/worker`) | Public | Require server-issued organization context and provider ports. Do not copy worker logic into the Cloud control plane. |
 | Product frontend | `vinzenzgeisler/nennbox` (`packages/app`) | Public | Consume the server bootstrap and API contracts only. No client-owned authority, no MSC defaults, one build for all organizations. |
 | Provider adapters | `vinzenzgeisler/nennbox` (`packages/adapter-*`) | Public | Community references (OIDC, SMTP, local/S3-compatible storage) and reusable, secret-free AWS adapters (Cognito, SES, S3). |
-| Community distribution | `vinzenzgeisler/nennbox` (`deploy/community`) | Public | Container images and Compose first: web, API, workers, PostgreSQL, and reference adapters. Include upgrades, migrations, backup/restore, and health checks. |
+| Community distribution | `vinzenzgeisler/nennbox` (root `docker-compose.yml`, `docs/self-hosting/`) | Public | Container images and Compose first: web, API, workers, PostgreSQL, and reference adapters. Include upgrades, migrations, backup/restore, and health checks. |
 | Cloud runtime assembly and AWS infrastructure | Private `vinzenzgeisler/nennbox-cloud` | Private | AWS CDK, environment configuration, deployment workflows, and runtime entry points. Depends only on released public artifacts, ports, and contracts. |
 | Cloud control plane | Private `vinzenzgeisler/nennbox-cloud` | Private | Tenant and membership lifecycle, domain mapping, subscriptions/entitlements, billing integration, platform support, and audit. It calls public product contracts; it does not own copied domain logic. |
-| Product website | Private `vinzenzgeisler/nennbox-cloud/apps/website` | Private; separately deployable | Keep independent of product uptime and authentication. Claims about Community/Cloud availability must track release evidence. This is the current website boundary, not a claim about a future public promotion. |
+| Product website | Private website boundary | Private; separately deployable | Keep independent of product uptime and authentication. Deployment authority requires separate evidence; no public promotion is implied. |
 
-Current repository names above are verified on 2026-10-28. The MSC repository names
+Repository naming history above reflects the 2026-10-28 record. The MSC repository names
 below refer only to historical, read-only source snapshots.
 
 ## Dependency direction

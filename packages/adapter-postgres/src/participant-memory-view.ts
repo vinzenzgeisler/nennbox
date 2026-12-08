@@ -1,6 +1,6 @@
+import { currentMemoryTerms } from './participant-memory-terms.js';
 import { and, eq, gte, sql } from 'drizzle-orm';
 import {
-  participantMemoryConsentTerms,
   participantMemoryDriverFields,
   participantMemoryVehicleFields,
   type ParticipantMemoryBounds,
@@ -158,10 +158,12 @@ export function createParticipantMemoryView(
       return db.transaction(async (tx) => {
         const state = await gate(tx, identity, eventSlug);
         if (!state) return null;
+        const terms = await currentMemoryTerms(tx, identity.organizationId);
         const consent = {
           granted: Boolean(state.consent),
           grantedAt: state.consent?.grantedAt.toISOString() ?? null,
-          wordingVersion: participantMemoryConsentTerms.version,
+          wordingVersion: terms.version,
+          terms: terms.text,
         };
         if (!state.consent || !state.owner) return { consent, offer: null };
         const [profile] = await tx

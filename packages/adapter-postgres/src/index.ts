@@ -154,6 +154,12 @@ export { retentionAccountingIdentity } from './schema/retention-accounting.js';
 export { expireLegalPersonalData } from './retention-accounting.js';
 export { enableArchiveSystemOp } from './archive-system-op.js';
 
+export { createLegalTextRepository } from './legal-texts.js';
+export type {
+  LegalTextRepository,
+  LegalTextRuntimeContext,
+} from './legal-texts.js';
+export { organizationLegalTexts } from './legal-text-schema.js';
 export { createPostgresTicketRepository } from './tickets.js';
 export { createTicketMailboxRepository } from './ticket-mailbox.js';
 

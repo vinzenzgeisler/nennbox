@@ -1,3 +1,4 @@
+import { currentMemoryTerms } from './participant-memory-terms.js';
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import {
@@ -34,15 +35,14 @@ import {
   purgeParticipant,
 } from './participant-memory-support.js';
 
-export const consentWordingHash = () =>
+export const consentWordingHash = (
+  terms: {
+    version: string;
+    text: { de: string; en: string };
+  } = participantMemoryConsentTerms,
+) =>
   createHash('sha256')
-    .update(
-      JSON.stringify([
-        participantMemoryConsentTerms.version,
-        participantMemoryConsentTerms.text.de,
-        participantMemoryConsentTerms.text.en,
-      ]),
-    )
+    .update(JSON.stringify([terms.version, terms.text.de, terms.text.en]))
     .digest('hex');
 
 export function createParticipantMemoryConsent(
@@ -168,9 +168,9 @@ export function createParticipantMemoryConsent(
       identity: ParticipantMemoryIdentity,
       wordingVersion: string,
     ) {
-      if (wordingVersion !== participantMemoryConsentTerms.version)
-        return false;
       return db.transaction(async (tx) => {
+        const terms = await currentMemoryTerms(tx, identity.organizationId);
+        if (wordingVersion !== terms.version) return false;
         const { organizationId: org, email } = identity;
         await lockParticipant(tx, org, email);
         if (
@@ -195,7 +195,8 @@ export function createParticipantMemoryConsent(
             emailHash: participantMemoryEmailHash(tokenKey, org, email),
             ownerPersonId,
             wordingVersion,
-            wordingHash: consentWordingHash(),
+            wordingHash: consentWordingHash(terms),
+            wordingText: terms.text,
           });
         await tx
           .update(participantMemoryConsents)

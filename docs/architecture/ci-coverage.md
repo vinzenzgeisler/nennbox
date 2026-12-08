@@ -1,26 +1,23 @@
 # Required CI coverage and ownership
 
-This document is a **target decision** and release contract. It does not add a CI
-workflow for application/product tests and must not be cited as proof that those checks
-currently run. Issue #38 adds only a repository-local documentation validator for the
-[tenant resource inventory](../security/tenant-resource-inventory.md); it is not a
-product isolation test.
+This document defines the **target release contract**, not proof of passing
+runs or complete coverage. Edition architecture is accepted in
+[ADR 0001](../adr/0001-editions-shared-core-and-deployment-modes.md).
 
-The edition architecture is accepted in
-[ADR 0001](../adr/0001-editions-shared-core-and-deployment-modes.md). Current
-repository ownership is mapped in [the repository/module map](repository-module-map.md).
+## Current fact (2026-12-05)
 
-## Current fact
+[Public CI](../../.github/workflows/ci.yml) defines identity, lint/format,
+typecheck, security scan, unit tests, build, pack, boundary and documentation
+checks; PostgreSQL integration; `core (community)` and `core (cloud)`;
+Community restore/browser smoke; and Docker distribution smoke.
+The two core jobs set `NENNBOX_TEST_MODE` and run the same package test command.
+Their existence is not proof that every suite varies behavior by that flag, that
+every row below is covered, or that a run passed.
 
-- `MSC-Event-Backend/.github/workflows/ci-cd.yml` runs API tests and an infrastructure
-  build as a common validation job, then performs AWS/CDK environment-specific work.
-- `MSC-Event-Frontend/.github/workflows/ci-cd.yml` runs typecheck and build, then
-  performs Vercel-specific deployments. No frontend test command is declared in its
-  `package.json`.
-- No workflow in the inspected sources runs a `community`/`cloud` deployment-mode
-  matrix, starts a Community Compose installation, or provisions two Cloud tenants
-  for negative isolation tests.
-- No workflow was found in the marketing repository.
+The MSC workflows previously listed here were historical predecessor evidence,
+not the current product gates. Release-specific upgrade/recovery evidence, full
+row-to-check coverage and Cloud operational contracts still need explicit evidence.
+See the [audit](architecture-audit-2026-12-05.md) for scope and unresolved gaps.
 
 ## Mandatory matrix
 
@@ -33,7 +30,7 @@ the same artifact or commit is tested in both columns, not two rebuilt forks.
 | Core unit and contract tests | `mode=community`, provider fakes | `mode=cloud`, the same provider fakes | Registration, pricing, participant/vehicle validation, lifecycle, permissions, entitlement/capability evaluation, and API/message schemas produce mode-independent domain results | NENNBOX Core maintainers |
 | Server-authority tamper tests | Single configured organization | Two organizations, host and membership resolver | Client attempts to set mode, organization, role, permission, entitlement, or capability are ignored/rejected; server context wins | Backend/security owner |
 | Registration integration | Fresh PostgreSQL, one organization | Fresh PostgreSQL, organizations A and B | Configure event/classes, submit and verify an entry, calculate price, and reject closed registration; Cloud repeats foreign-ID attempts | Registration owner; security owner signs Cloud isolation |
-| Admin lifecycle and permissions | OIDC test identity in the one organization | Users with different memberships in A/B | Activate/close/archive event, update entry/payment/notes, and prove role permissions; an entitlement alone never grants access | Admin/IAM owner |
+| Admin lifecycle and permissions | Built-in auth test identity; legacy OIDC where applicable | Users with different memberships in A/B | Activate/close/archive event, update entry/payment/notes, and prove role permissions; an entitlement alone never grants access | Admin/IAM owner |
 | Documents and signing | Filesystem/S3-compatible test adapter | Tenant-prefixed managed-storage test adapter | Generate/download entry confirmation, waiver, and inspection documents; complete signing; reject another tenant's ID/key/token | Documents/signing owner |
 | Mail/outbox worker | SMTP capture adapter | Managed-mail test adapter with tenant sender rules | Queue, retry, render, attach, and deliver lifecycle/broadcast mail; job context is mandatory and tenant-scoped | Communication owner |
 | Export worker | Local object adapter | Tenant-prefixed managed-storage adapter | Generate and download an export; reject cross-tenant job and object access | Export owner |
@@ -101,9 +98,9 @@ server-authority tests.
 
 ## Follow-up obligations
 
-- Add testable deployment-mode/context seams before creating the matrix.
-- Add Community provider fixtures and an installable Compose distribution.
-- Add Cloud two-tenant fixtures, RLS/tenant-query checks, and control-plane contracts.
+- Maintain the implemented context seams, mode jobs, Community distribution and
+  two-tenant PostgreSQL suites; map their assertions to the required rows.
+- Supply missing Cloud control-plane and operational contract evidence.
 - Convert each row into required checks in the owning repository.
-- Publish the first release evidence only after the workflows exist and pass; do not
+- Publish release evidence only for the exact candidate whose workflows pass; do not
   backfill an “active” claim from this design document.

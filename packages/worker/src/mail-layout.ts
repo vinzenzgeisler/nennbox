@@ -5,6 +5,7 @@ export interface MailBranding {
   name?: string;
   color?: string;
   logoUrl?: string;
+  logoObjectId?: string;
   contactEmail?: string;
   address?: string;
   imprintUrl?: string;
@@ -122,5 +123,13 @@ export function renderMailLayout(input: {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .trim();
-  return { subject, html, text: input.text.trim() || fallbackText || subject };
+  const legalTextLinks = [
+    [en ? 'Legal notice' : 'Impressum', b.imprintUrl],
+    [en ? 'Privacy' : 'Datenschutz', b.privacyUrl],
+  ].filter(([, url]) => Boolean(safeUrl(url)));
+  const text = [
+    input.text.trim() || fallbackText || subject,
+    ...legalTextLinks.map(([label, url]) => label + ': ' + url),
+  ].join('\n\n');
+  return { subject, html, text };
 }
