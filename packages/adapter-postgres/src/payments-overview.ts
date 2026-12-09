@@ -9,16 +9,12 @@ const LEDGER = sql`left join lateral (
 /** Plain-language method of a ledger method; `manual` rows are older bank transfers. */
 const GROUPED_METHOD = sql`case p.method when 'manual' then 'transfer' else p.method end`;
 
-/** Soll, Ist, Offen and the distribution behind the "Überblick" of the payment area. */
-export async function loadPaymentOverview(
+/** Soll, Ist and open amounts of one event's invoices; the overview of the event and of the payment area read the same figures. */
+export async function loadInvoiceTotals(
   db: Reader,
   organizationId: string,
   eventId: string,
-  context: {
-    activeMethods: ActiveMethods;
-    refundsOpen: { count: number; cents: number };
-  },
-): Promise<PaymentOverview> {
+) {
   const [totals] = rowsOf<{
     currency: string | null;
     invoiced: number;
@@ -39,6 +35,28 @@ export async function loadPaymentOverview(
       from invoice i ${LEDGER}
       where i.organization_id = ${organizationId} and i.event_id = ${eventId}`),
   );
+  return {
+    currency: totals?.currency ?? null,
+    invoiced: totals?.invoiced ?? 0,
+    received: totals?.received ?? 0,
+    open: totals?.open ?? 0,
+    open_count: totals?.open_count ?? 0,
+    overdue: totals?.overdue ?? 0,
+    overdue_count: totals?.overdue_count ?? 0,
+  };
+}
+
+/** Soll, Ist, Offen and the distribution behind the "Überblick" of the payment area. */
+export async function loadPaymentOverview(
+  db: Reader,
+  organizationId: string,
+  eventId: string,
+  context: {
+    activeMethods: ActiveMethods;
+    refundsOpen: { count: number; cents: number };
+  },
+): Promise<PaymentOverview> {
+  const totals = await loadInvoiceTotals(db, organizationId, eventId);
   const [refunds] = rowsOf<{ refunded: number }>(
     await db.execute(sql`select coalesce(-sum(p.amount_cents), 0)::int as refunded
       from invoice_payment p join invoice i on i.organization_id = p.organization_id and i.id = p.invoice_id
@@ -81,15 +99,15 @@ export async function loadPaymentOverview(
   );
   const methods = new Map(byMethod.map((row) => [row.method, row]));
   return {
-    currency: totals?.currency ?? 'EUR',
+    currency: totals.currency ?? 'EUR',
     activeMethods: context.activeMethods,
     totals: {
-      invoicedCents: totals?.invoiced ?? 0,
-      receivedCents: totals?.received ?? 0,
-      openCents: totals?.open ?? 0,
-      openCount: totals?.open_count ?? 0,
-      overdueCents: totals?.overdue ?? 0,
-      overdueCount: totals?.overdue_count ?? 0,
+      invoicedCents: totals.invoiced,
+      receivedCents: totals.received,
+      openCents: totals.open,
+      openCount: totals.open_count,
+      overdueCents: totals.overdue,
+      overdueCount: totals.overdue_count,
       refundsOpenCents: context.refundsOpen.cents,
       refundsOpenCount: context.refundsOpen.count,
       refundedCents: refunds?.refunded ?? 0,
@@ -106,7 +124,7 @@ export async function loadPaymentOverview(
       failedRefunds: attention?.failed ?? 0,
       expiredCheckouts: attention?.expired ?? 0,
       pendingCheckouts: attention?.pending ?? 0,
-      overdueInvoices: totals?.overdue_count ?? 0,
+      overdueInvoices: totals.overdue_count,
     },
   };
 }

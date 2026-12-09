@@ -20,6 +20,32 @@ describe('event overview use case', () => {
       daysUntilRegistrationCloses: 4,
       missingDocuments: { count: 0 },
       warnings: [],
+      money: {
+        invoicedCents: 1200,
+        receivedCents: 0,
+        openCents: 1200,
+        currency: 'EUR',
+      },
+      phase: {
+        key: 'registration-open' as const,
+        milestone: {
+          kind: 'registration-closes' as const,
+          on: '2030-01-05',
+          days: 4,
+        },
+      },
+      registrationTrend: [],
+      documents: { total: 2, complete: 2 },
+      readiness: {
+        holdingPlace: 2,
+        accepted: 2,
+        paid: 1,
+        documentsComplete: 2,
+        startNumbered: 0,
+        waiverReceived: 0,
+      },
+      setup: null,
+      closing: { refundsOpenCount: 0, participantDeleteOn: null },
     };
     let calls = 0;
     const result = await getEventOverview(

@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { OverviewMetrics } from './OverviewMetrics.js';
 import { OverviewClasses } from './OverviewClasses.js';
 import { OverviewStatuses } from './OverviewStatuses.js';
+import { overviewFixture } from './overviewFixture.js';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -13,17 +14,21 @@ it('opens each entry metric, workflow status and class with only its intended fi
   const onOpenEntries = vi.fn();
   const host = document.createElement('div');
   const root = createRoot(host);
-  const overview = {
-    eventId: 'event',
+  const overview = overviewFixture({
     statuses: { shortlist: 3 },
     openPayments: { count: 2, amountCents: 1000, currency: 'EUR' },
     missingDocuments: { count: 1 },
     classes: [
-      { classId: 'touring', name: 'Touring', occupied: 3, capacity: 10 },
+      {
+        classId: 'touring',
+        name: 'Touring',
+        occupied: 3,
+        capacity: 10,
+        waitlisted: 0,
+        revenueCents: 0,
+      },
     ],
-    daysUntilRegistrationCloses: null,
-    warnings: [],
-  };
+  });
   act(() =>
     root.render(
       <>
