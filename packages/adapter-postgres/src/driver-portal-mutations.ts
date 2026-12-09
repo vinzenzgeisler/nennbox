@@ -120,10 +120,7 @@ export function createDriverPortalMutations(
             .where(
               and(
                 eq(participantMailTokens.organizationId, ctx.organizationId),
-                eq(
-                  participantMailTokens.registrationGroupId,
-                  entry.groupId,
-                ),
+                eq(participantMailTokens.registrationGroupId, entry.groupId),
                 isNull(participantMailTokens.revokedAt),
               ),
             );
