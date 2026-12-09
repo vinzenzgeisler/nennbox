@@ -6,6 +6,8 @@ import { uploadEntryDocument, ENTRY_DOCUMENT_MAX_BYTES } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
 import { registerDriverPortalPaymentRoute } from './driver-portal-payment.js';
 import { registerDriverPortalViewRoute } from './driver-portal-view.js';
+import { registerDriverPortalMailLinkRoutes } from './driver-portal-mail-link.js';
+import { registerDriverPortalSessionRoutes } from './driver-portal-session.js';
 import type {
   ApiRoutesContext,
   PublicRegistrationRouteDeps,
@@ -132,129 +134,8 @@ export function registerDriverPortalRoutes(
     budget(c, org, 'driver-portal-view', 60),
   );
   registerDriverPortalPaymentRoute(routes, portal, access);
-  app.post('/public/driver-portal/logout', async (c) => {
-    noStore(c);
-    if (!(await sameOrigin(c))) return c.json({ error: 'Unavailable' }, 403);
-    // Drop the server-side session, not just the cookie, so a copied cookie
-    // value stops working immediately.
-    const context = await resolvePublicContext(c.req.raw);
-    const token = cookieToken(c.req.raw);
-    if (context && token) await portal.logout(context, token);
-    c.header(
-      'Set-Cookie',
-      `${cookieName}=; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=0`,
-    );
-    return c.json({ done: true });
-  });
-  // "Überall abmelden": kills every credential of the session's registration
-  // group (mail tokens, legacy links, all sessions), not just the own cookie.
-  app.post('/public/driver-portal/logout-all', async (c) => {
-    noStore(c);
-    if (!(await sameOrigin(c))) return c.json({ error: 'Unavailable' }, 403);
-    const context = await resolvePublicContext(c.req.raw);
-    const token = cookieToken(c.req.raw);
-    if (!context || !token) return c.json({ done: true });
-    const blocked = await budget(
-      c,
-      context.organizationId,
-      'driver-portal-logout-all',
-      6,
-    );
-    if (blocked) return c.json({ error: 'Unavailable' }, blocked);
-    await portal.logoutAll(context, token);
-    c.header(
-      'Set-Cookie',
-      `${cookieName}=; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=0`,
-    );
-    return c.json({ done: true });
-  });
-  /**
-   * Masked resend target of a presented mail token. Only the token holder can
-   * ask, so showing the masked address reveals nothing new; an unknown or
-   * revoked token gets no address (the resend route still answers uniformly).
-   */
-  app.post('/public/driver-portal/mail-link/resend-info', async (c) => {
-    noStore(c);
-    if (!(await sameOrigin(c))) return c.json({ maskedEmail: null }, 200);
-    const context = await resolvePublicContext(c.req.raw);
-    const parsed = z
-      .object({ token: tokenSchema })
-      .strict()
-      .safeParse(await c.req.json().catch(() => null));
-    if (!context || !parsed.success) return c.json({ maskedEmail: null });
-    const info = await portal.mailLinkResendInfo(context, parsed.data.token);
-    return c.json({ maskedEmail: info?.maskedEmail ?? null });
-  });
-  /**
-   * One-click resend for an expired mailed link. The answer is uniform
-   * whatever the token's state: no oracle for guessing valid tokens (#291).
-   */
-  app.post('/public/driver-portal/mail-link/resend', async (c) => {
-    noStore(c);
-    if (!(await sameOrigin(c))) return c.json({ sent: true });
-    const context = await resolvePublicContext(c.req.raw);
-    const parsed = z
-      .object({
-        token: tokenSchema,
-        locale: z.enum(['de', 'en']).default('de'),
-      })
-      .strict()
-      .safeParse(await c.req.json().catch(() => null));
-    if (!context || !parsed.success) return c.json({ sent: true });
-    const blocked = await budget(
-      c,
-      context.organizationId,
-      'driver-portal-resend',
-      6,
-    );
-    if (blocked) return c.json({ sent: true });
-    await portal.resendLink(context, parsed.data.token, parsed.data.locale);
-    return c.json({ sent: true });
-  });
-  /** Mails a fresh 6-digit step-up code to the session's contact address. */
-  app.post('/public/driver-portal/step-up/request', async (c) => {
-    noStore(c);
-    if (!(await sameOrigin(c))) return c.json({ sent: true });
-    const context = await resolvePublicContext(c.req.raw);
-    const token = cookieToken(c.req.raw);
-    const parsed = z
-      .object({ locale: z.enum(['de', 'en']).default('de') })
-      .strict()
-      .safeParse(await c.req.json().catch(() => null));
-    if (!context || !token || !parsed.success) return c.json({ sent: true });
-    const blocked = await budget(
-      c,
-      context.organizationId,
-      'driver-portal-stepup-request',
-      6,
-    );
-    if (blocked) return c.json({ sent: true });
-    await portal.requestStepUp(context, token, parsed.data.locale);
-    return c.json({ sent: true });
-  });
-  /** Confirms a step-up code and opens the 15-minute window for sensitive actions. */
-  app.post('/public/driver-portal/step-up/confirm', async (c) => {
-    noStore(c);
-    if (!(await sameOrigin(c))) return c.json({ confirmed: false }, 404);
-    const context = await resolvePublicContext(c.req.raw);
-    const token = cookieToken(c.req.raw);
-    const parsed = z
-      .object({ code: z.string().regex(/^\d{6}$/) })
-      .strict()
-      .safeParse(await c.req.json().catch(() => null));
-    if (!context || !token || !parsed.success)
-      return c.json({ confirmed: false }, 404);
-    const blocked = await budget(
-      c,
-      context.organizationId,
-      'driver-portal-stepup-confirm',
-      12,
-    );
-    if (blocked) return c.json({ confirmed: false }, blocked);
-    return (await portal.confirmStepUp(context, token, parsed.data.code))
-      ? c.json({ confirmed: true })
-      : c.json({ confirmed: false }, 404);
-  });
+  registerDriverPortalSessionRoutes(routes, portal, cookieToken, budget);
+  registerDriverPortalMailLinkRoutes(routes, portal, cookieToken, budget);
   app.patch('/public/driver-portal/entries/:entryId', async (c) => {
     noStore(c);
     if (!(await sameOrigin(c))) return c.json({ error: 'Not found' }, 404);

@@ -142,6 +142,12 @@ async function build(role: MembershipRole, withEvent = false) {
     registrationFormConfigs: { updateEvent: async () => null },
     publicRegistrationRateLimits: { updateOrganization: async () => ({}) },
     entries: { getById: async () => null },
+    entryDetails: {
+      revokePortalAccess: async () => {
+        writes();
+        return false;
+      },
+    },
     entryChanges: {
       decide: async () => {
         writes();
@@ -376,6 +382,7 @@ const cases: RouteCase[] = [
   route('PATCH', '/admin/entries/:entryId/vehicle', 'office'),
   route('POST', '/admin/entries/:entryId/passenger', 'office'),
   route('POST', '/admin/entries/:entryId/passenger/link', 'office'),
+  route('POST', '/admin/entries/:entryId/portal-access/revoke', 'office'),
   route('POST', '/admin/events/:eventId/messages/recipients/preview', 'read'),
   route('POST', '/admin/events/:eventId/messages/templates', 'admin'),
   route('POST', '/admin/events/:eventId/messages/templates/preview', 'read'),

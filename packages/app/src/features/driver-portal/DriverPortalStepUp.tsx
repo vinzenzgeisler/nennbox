@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Banner, Button, Dialog, Field } from '@nennbox/ui';
 import { portalTranslations } from './portalTranslations.js';
-import { usePortalLocale } from './PortalLocale.js';
+import { usePortalLocale, type PortalLocale } from './PortalLocale.js';
 import { json, portalUrl } from './useDriverPortalAccess.js';
+
+type SessionKey = { open: boolean; locale: PortalLocale };
 
 /**
  * Step-up for sensitive participant data (#291): a fresh 6-digit code from
@@ -11,12 +13,10 @@ import { json, portalUrl } from './useDriverPortalAccess.js';
  */
 export function DriverPortalStepUp({
   open,
-  working,
   onClose,
   onConfirmed,
 }: {
   open: boolean;
-  working: boolean;
   onClose: () => void;
   onConfirmed: () => void;
 }) {
@@ -24,20 +24,36 @@ export function DriverPortalStepUp({
   const t = portalTranslations[locale];
   const [phase, setPhase] = useState<'send' | 'sent' | 'error'>('send');
   const [code, setCode] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  // Reset while rendering (React-sanctioned pattern), not in an effect: every
+  // (re)open or locale switch starts a fresh send phase with an empty field.
+  const [session, setSession] = useState<SessionKey>({ open, locale });
+  if (open !== session.open || (open && locale !== session.locale)) {
+    setSession({ open, locale });
+    if (open) {
+      setPhase('send');
+      setCode('');
+      setConfirming(false);
+    }
+  }
   useEffect(() => {
     if (!open) return;
-    setPhase('send');
-    setCode('');
-    setBusy(true);
+    let active = true;
     json(`${portalUrl}/step-up/request`, 'POST', { locale })
-      .then(() => setPhase('sent'))
-      .catch(() => setPhase('error'))
-      .finally(() => setBusy(false));
-  }, [open, locale]);
+      .then(() => {
+        if (active) setPhase('sent');
+      })
+      .catch(() => {
+        if (active) setPhase('error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [session, open, locale]);
+  const busy = phase === 'send' || confirming;
   const confirm = async () => {
     if (!/^\d{6}$/.test(code)) return;
-    setBusy(true);
+    setConfirming(true);
     try {
       await json(`${portalUrl}/step-up/confirm`, 'POST', { code });
       onConfirmed();
@@ -45,7 +61,7 @@ export function DriverPortalStepUp({
     } catch {
       setPhase('error');
     } finally {
-      setBusy(false);
+      setConfirming(false);
     }
   };
   return (

@@ -287,9 +287,13 @@ describe('mail outbox worker', () => {
         statusLabelDe: 'Angenommen',
         statusLabelEn: 'Accepted',
         driverNote: 'Bitte Unterlagen mitbringen',
+        portalUrl: 'https://example.test/events/bergpreis/my-entry',
       },
     );
     expect(rendered.text).toContain('Bitte Unterlagen mitbringen');
+    expect(rendered.text).toContain(
+      'https://example.test/events/bergpreis/my-entry',
+    );
   });
   it('escapes HTML values and rejects unknown placeholders', () => {
     expect(

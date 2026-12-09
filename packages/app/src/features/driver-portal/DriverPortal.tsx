@@ -1,10 +1,12 @@
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Banner, Button, Dialog, Field, Wordmark } from '@nennbox/ui';
+import { Banner, Button, Field, Wordmark } from '@nennbox/ui';
 import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
 import { DriverPortalStepUp } from './DriverPortalStepUp.js';
 import { DriverPortalReady } from './DriverPortalReady.js';
+import { DriverPortalDeadLink } from './DriverPortalDeadLink.js';
+import { DriverPortalWithdrawDialog } from './DriverPortalWithdrawDialog.js';
 import { DriverPortalRequestSent } from './DriverPortalRequestSent.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
@@ -56,55 +58,6 @@ export function DriverPortalContent({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
   const [stepUpOpen, setStepUpOpen] = useState(false);
-  // An expired mailed link keeps its token in the fragment; the one-click
-  // resend mails a fresh link to the address the old token names (#291). The
-  // state is captured once per invalid phase, so clearing the hash after a
-  // successful resend does not reset the confirmation.
-  const [deadLink, setDeadLink] = useState<{
-    token: string;
-    maskedEmail: string | null;
-    resent: boolean;
-  } | null>(null);
-  useEffect(() => {
-    if (phase !== 'invalid' || erasureEntryId) {
-      setDeadLink(null);
-      return;
-    }
-    const token = new URLSearchParams(location.hash.slice(1)).get('token');
-    if (!token) return;
-    setDeadLink({ token, maskedEmail: null, resent: false });
-    json(`${portalUrl}/mail-link/resend-info`, 'POST', { token })
-      .then((info: { maskedEmail?: string | null }) =>
-        setDeadLink((current) =>
-          current?.token === token
-            ? { ...current, maskedEmail: info.maskedEmail ?? null }
-            : current,
-        ),
-      )
-      .catch(() => undefined);
-  }, [phase, erasureEntryId]);
-  const resendDeadLink = async () => {
-    if (!deadLink) return;
-    setWorking(true);
-    try {
-      await json(`${portalUrl}/mail-link/resend`, 'POST', {
-        token: deadLink.token,
-        locale,
-      });
-      history.replaceState(
-        history.state,
-        '',
-        location.pathname + location.search,
-      );
-      setDeadLink((current) =>
-        current ? { ...current, resent: true } : current,
-      );
-    } catch {
-      setNotice(t.requestError, 'error');
-    } finally {
-      setWorking(false);
-    }
-  };
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (!params.has('payment')) return;
@@ -251,31 +204,11 @@ export function DriverPortalContent({
         )}
         {erasureEntryId && <WithdrawnHealthErasure entryId={erasureEntryId} />}
         {phase === 'invalid' && !erasureEntryId && (
-          <Banner tone="warning" title={t.invalid}>
-            {deadLink?.maskedEmail ? (
-              deadLink.resent ? (
-                t.resendDone
-              ) : (
-                <>
-                  {t.expiredResendHint}{' '}
-                  <Button
-                    variant="text"
-                    disabled={working}
-                    onClick={() => void resendDeadLink()}
-                  >
-                    {t.resendToMasked.replace('{email}', deadLink.maskedEmail)}
-                  </Button>
-                </>
-              )
-            ) : (
-              <>
-                {t.newLinkHint}{' '}
-                <Button variant="text" onClick={() => setPhase('request')}>
-                  {t.newLink}
-                </Button>
-              </>
-            )}
-          </Banner>
+          <DriverPortalDeadLink
+            working={working}
+            onNewLink={() => setPhase('request')}
+            onNotice={setNotice}
+          />
         )}
         {phase === 'sent' && (
           <DriverPortalRequestSent
@@ -333,32 +266,15 @@ export function DriverPortalContent({
       </div>
       <DriverPortalStepUp
         open={stepUpOpen}
-        working={working}
         onClose={() => setStepUpOpen(false)}
         onConfirmed={() => void refresh().catch(() => undefined)}
       />
-      <Dialog
-        open={!!withdrawId}
-        title={t.withdrawTitle}
-        closeLabel={t.close}
-        onClose={() => setWithdrawId(null)}
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => setWithdrawId(null)}>
-              {t.keep}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={working}
-              onClick={() => void withdraw()}
-            >
-              {t.confirmWithdraw}
-            </Button>
-          </>
-        }
-      >
-        <p>{t.withdrawHint}</p>
-      </Dialog>
+      <DriverPortalWithdrawDialog
+        withdrawId={withdrawId}
+        working={working}
+        onCancel={() => setWithdrawId(null)}
+        onConfirm={() => void withdraw()}
+      />
     </div>
   );
 }
