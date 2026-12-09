@@ -58,7 +58,12 @@ export function ReceivableDrawer({
     const outcome = await action();
     setBusy(false);
     if (outcome.ok) done();
-    else setMessage(outcome.message);
+    else {
+      setMessage(outcome.message);
+      // A refusal often means somebody else changed the invoice: show the current state.
+      reload();
+      onChanged();
+    }
   };
   const detail = state.status === 'ready' ? state.data : null;
   const receivable = detail?.receivable;
@@ -177,12 +182,16 @@ export function ReceivableDrawer({
             onClose={() => setDialog(null)}
             onConfirm={(input: BookInput) =>
               void run(() =>
-                paymentsApi.book(invoiceId, {
-                  amountCents: input.amountCents ?? receivable.openCents,
-                  method: input.method,
-                  reason: input.reason,
-                  receivedOn: input.receivedOn,
-                }),
+                paymentsApi.book(
+                  invoiceId,
+                  {
+                    amountCents: input.amountCents ?? receivable.openCents,
+                    method: input.method,
+                    reason: input.reason,
+                    receivedOn: input.receivedOn,
+                  },
+                  receivable.openCents,
+                ),
               )
             }
           />

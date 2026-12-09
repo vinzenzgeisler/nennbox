@@ -10,6 +10,7 @@ import {
   type PaymentTimingSettings,
 } from '@nennbox/contracts';
 import { adminFetch } from '../../auth.js';
+import { formatMoney } from '../../format.js';
 import { apiRequest } from '../remote/apiRequest.js';
 
 const enc = encodeURIComponent;
@@ -25,6 +26,7 @@ const query = (params: Record<string, string | number | undefined>) => {
 export type MutationOutcome =
   { ok: true; body: unknown } | { ok: false; message: string };
 
+/** Reasons the API names in a 409 answer. */
 const failures: Record<string, string> = {
   has_payments:
     'Die Rechnung hat bereits Zahlungen oder eine laufende Online-Zahlung und kann nicht storniert werden.',
@@ -33,12 +35,39 @@ const failures: Record<string, string> = {
   amount_unavailable: 'Der Betrag übersteigt, was online gezahlt wurde.',
   not_due: 'Es sind keine weiteren Erinnerungsstufen vorgesehen.',
   not_open: 'Die Rechnung ist nicht mehr offen.',
-  archived: 'Die Veranstaltung ist archiviert.',
+  archived:
+    'Die Veranstaltung ist archiviert. Das ist dort nicht mehr möglich; eingegangene Zahlungen lassen sich weiterhin buchen.',
   no_recipient: 'Für diese Nennung liegt keine E-Mail-Adresse vor.',
   duplicate: 'Diese Erinnerung wurde bereits versendet.',
+  not_found: 'Der Eintrag wurde nicht gefunden. Bitte lade die Ansicht neu.',
+  invalid:
+    'Die Eingaben sind ungültig. Bitte prüfe sie und versuche es erneut.',
 };
 export const failureText = (reason: string | undefined): string =>
   (reason && failures[reason]) || 'Die Aktion war nicht möglich.';
+
+/**
+ * The words for a refused action, from status and body. The API answers a missing record with a
+ * bare 404, invalid money input with 400 and states other than the expected with 409 + reason.
+ */
+export function failureMessage(status: number, payload: unknown): string {
+  const body = (payload ?? {}) as { error?: string; reason?: string };
+  if (status === 401)
+    return 'Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.';
+  if (status === 403) return 'Dafür fehlt dir die Berechtigung.';
+  if (status === 404) return failures.not_found!;
+  if (status === 400)
+    return body.error === 'Invalid payment'
+      ? 'Die Buchung wurde abgelehnt. Der Betrag muss größer als 0 sein und eine Notiz ist Pflicht.'
+      : 'Die Eingaben sind ungültig. Bitte prüfe Betrag, Datum, Prozentwert (0 bis 100) und Begründung.';
+  if (status === 409)
+    return body.reason
+      ? failureText(body.reason)
+      : 'Der Stand hat sich zwischenzeitlich geändert. Bitte lade die Ansicht neu und versuche es erneut.';
+  if (status >= 500)
+    return 'Der Server konnte die Aktion nicht ausführen. Bitte versuche es später erneut.';
+  return failureText(body.reason);
+}
 
 async function send(
   path: string,
@@ -54,13 +83,43 @@ async function send(
     });
     const payload: unknown = await response.json().catch(() => null);
     if (response.ok) return { ok: true, body: payload };
-    if (response.status === 403)
-      return { ok: false, message: 'Dafür fehlt dir die Berechtigung.' };
-    const reason = (payload as { reason?: string } | null)?.reason;
-    return { ok: false, message: failureText(reason) };
+    return { ok: false, message: failureMessage(response.status, payload) };
   } catch {
     return { ok: false, message: 'Der Server ist nicht erreichbar.' };
   }
+}
+
+type BookBody = {
+  amountCents: number;
+  method: 'transfer' | 'cash' | 'card';
+  reason: string;
+  receivedOn?: string;
+};
+
+/**
+ * Two people at the till can book the same invoice. The server books every valid request, so a
+ * second booking would silently overpay. Re-reading the invoice right before booking shows the
+ * other booking to the person who is about to repeat it. Not atomic, but it closes the window
+ * from "dialog opened" to "confirmed". A failing re-read does not block the booking.
+ */
+async function bookingConflict(
+  invoiceId: string,
+  expectedOpenCents: number,
+): Promise<string | null> {
+  try {
+    const fresh = await apiRequest(
+      `/admin/invoices/${enc(invoiceId)}/payment-detail`,
+      ReceivableDetailSchema,
+    );
+    const { status, openCents, currency } = fresh.receivable;
+    if (status === 'cancelled')
+      return 'Die Rechnung wurde inzwischen storniert. Es wurde nichts gebucht.';
+    if (openCents !== expectedOpenCents)
+      return `Auf dieser Rechnung wurde inzwischen gebucht, offen sind jetzt ${formatMoney(openCents, currency)}. Es wurde nichts gebucht. Prüfe die Buchungen, bevor du erneut buchst.`;
+  } catch {
+    // Unreadable now: let the booking itself answer.
+  }
+  return null;
 }
 
 export type ReceivableParams = {
@@ -112,15 +171,17 @@ export const paymentsApi = {
     }),
   saveTiming: (eventId: string, settings: PaymentTimingSettings) =>
     send(`${area(eventId)}/timing`, 'PUT', settings),
-  book: (
+  async book(
     invoiceId: string,
-    body: {
-      amountCents: number;
-      method: 'transfer' | 'cash' | 'card';
-      reason: string;
-      receivedOn?: string;
-    },
-  ) => send(`/admin/invoices/${enc(invoiceId)}/book`, 'POST', body),
+    body: BookBody,
+    expectedOpenCents?: number,
+  ): Promise<MutationOutcome> {
+    if (expectedOpenCents !== undefined) {
+      const conflict = await bookingConflict(invoiceId, expectedOpenCents);
+      if (conflict) return { ok: false, message: conflict };
+    }
+    return send(`/admin/invoices/${enc(invoiceId)}/book`, 'POST', body);
+  },
   remind: (invoiceId: string) =>
     send(`/admin/invoices/${enc(invoiceId)}/reminders`, 'POST', {}),
   cancel: (invoiceId: string, reason: string) =>
