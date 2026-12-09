@@ -143,6 +143,10 @@ export function createPaymentsAreaRepository(
         );
         if (!invoice) return { ok: false, reason: 'not_found' };
         if (invoice.status === 'cancelled') return { ok: true };
+        // Archived = frozen for the record: a cancellation rewrites the invoice document,
+        // unlike a late payment, which stays bookable (guard_archived_invoice, 0071).
+        if (invoice.event_status === 'archived')
+          return { ok: false, reason: 'archived' };
         if (invoice.net !== 0 || invoice.pending > 0)
           return { ok: false, reason: 'has_payments' };
         await tx.execute(sql`update invoice set status = ${deriveInvoiceStatus(invoice.total_cents, 0, true)},
