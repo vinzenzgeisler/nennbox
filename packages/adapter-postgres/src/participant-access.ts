@@ -144,6 +144,9 @@ export function createParticipantAccess(
       if (!origin) return null;
       const row = await resendTarget(ctx, token);
       if (!row?.contactEmail) return null;
+      // Archived events never mint a fresh link: uniform answer, no write.
+      if (row.eventStatus === 'archived')
+        return { maskedEmail: maskEmail(row.contactEmail) };
       // One fresh link per minute and group, whatever the presented token's
       // state: a spammed resend never floods the mailbox.
       const [recent] = await db

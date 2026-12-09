@@ -111,7 +111,12 @@ describe.skipIf(!url)('personal participant mail links (#291)', () => {
           )
         ).rows[0]!.n,
       ).toBe(1);
-      // Office revocation through the admin repository.
+      // Office revocation through the admin repository. Age the minted token
+      // first: #291 dedupes re-requests within a minute per group.
+      await pool.query(
+        "UPDATE participant_mail_token SET created_at=now()-interval '2 minutes' WHERE organization_id=$1",
+        [s.org.id],
+      );
       await portal.request(s.ctx, s.slug, 'erika@example.test', 'de');
       const mailToken2 = await mailTokenOf(pool, s.org.id);
       expect(await details.revokePortalAccess(s.ctx, entryId)).toBe(true);
@@ -125,11 +130,17 @@ describe.skipIf(!url)('personal participant mail links (#291)', () => {
         ).rows[0]!.n,
       ).toBe(1);
       // Expired link: resend target is masked, one click mails a fresh link
-      // to the CURRENT address; a flooded resend sends nothing more.
+      // to the CURRENT address; a flooded resend sends nothing more. Age the
+      // tokens again: #291 dedupes re-requests within a minute per group.
+      await pool.query(
+        "UPDATE participant_mail_token SET created_at=now()-interval '2 minutes' WHERE organization_id=$1",
+        [s.org.id],
+      );
       await portal.request(s.ctx, s.slug, 'erika@example.test', 'de');
       const dead = await mailTokenOf(pool, s.org.id);
+      // Age the token too: the one-click resend dedupes within a minute.
       await pool.query(
-        "UPDATE participant_mail_token SET expires_at=now()-interval '1 second' WHERE token_hash=$1",
+        "UPDATE participant_mail_token SET expires_at=now()-interval '1 second', created_at=now()-interval '2 minutes' WHERE token_hash=$1",
         [hashPersonalLinkToken(dead)],
       );
       expect(await portal.mailLinkResendInfo(s.ctx, dead)).toEqual({

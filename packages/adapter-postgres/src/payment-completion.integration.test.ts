@@ -349,7 +349,9 @@ describe.skipIf(!url)('payment completion (PostgreSQL)', () => {
         eventName: 'Bergpreis',
         amount: expect.stringContaining('42,00'),
         paymentReference: s.invoice.paymentReference,
-        portalUrl: expect.stringMatching(/^\/events\/event-.*\/my-entry$/),
+        portalUrl: expect.stringMatching(
+          /^\/events\/event-.*\/my-entry#token=[A-Za-z0-9_-]{40,64}$/,
+        ),
       });
     } finally {
       await cleanup(db, s.org.id);
@@ -746,7 +748,9 @@ describe.skipIf(!url)(
         expect(openMails[0]).toMatchObject({
           eventName: 'Bergpreis',
           paymentSummary: expect.stringContaining('Offener Betrag: 42,00'),
-          portalUrl: expect.stringMatching(/^\/events\/event-.*\/my-entry$/),
+          portalUrl: expect.stringMatching(
+            /^\/events\/event-.*\/my-entry#token=[A-Za-z0-9_-]{40,64}$/,
+          ),
         });
         const settledMails = await mailOf(settled);
         expect(settledMails).toHaveLength(1);

@@ -30,6 +30,12 @@ ALTER TABLE "driver_portal_session" ADD COLUMN "step_up_expires_at" timestamp wi
 ALTER TABLE "driver_portal_audit_event" ALTER COLUMN "session_id" DROP NOT NULL;--> statement-breakpoint
 ALTER TABLE "participant_mail_token" ADD CONSTRAINT "participant_mail_token_organization_id_event_id_registration_group_id_registration_group_organization_id_event_id_id_fk" FOREIGN KEY ("organization_id","event_id","registration_group_id") REFERENCES "public"."registration_group"("organization_id","event_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "participant_mail_token_group_idx" ON "participant_mail_token" USING btree ("organization_id","registration_group_id");--> statement-breakpoint
+-- Personal mail tokens freeze with the event: no mints on an archived event.
+-- Revoking a token ("überall abmelden", office revocation) is a security
+-- operation that must keep working, so exactly those updates stay exempt.
+CREATE TRIGGER "archive_read_only_ins" AFTER INSERT ON "participant_mail_token" REFERENCING NEW TABLE AS "new_rows" FOR EACH STATEMENT EXECUTE FUNCTION guard_archived_event_data();--> statement-breakpoint
+CREATE TRIGGER "archive_read_only" BEFORE UPDATE ON "participant_mail_token" FOR EACH ROW EXECUTE FUNCTION guard_archived_portal_update();--> statement-breakpoint
+CREATE TRIGGER "archive_read_only_del" AFTER DELETE ON "participant_mail_token" REFERENCING OLD TABLE AS "old_rows" FOR EACH STATEMENT EXECUTE FUNCTION guard_archived_event_data();--> statement-breakpoint
 CREATE INDEX "participant_step_up_code_session_idx" ON "participant_step_up_code" USING btree ("organization_id","session_id");--> statement-breakpoint
 CREATE INDEX "driver_portal_session_group_idx" ON "driver_portal_session" USING btree ("organization_id","registration_group_id");--> statement-breakpoint
 ALTER TABLE "email_outbox" ADD CONSTRAINT "email_outbox_template_key_check" CHECK ("email_outbox"."template_key" in ('verification','registration-resume','entry-received','accepted','rejected','status-change','message-campaign','passenger-link','driver-portal-link','payment-received','team-invitation','participant-memory-link','participant-memory-delete','refund','document-rejected','waitlist-promoted','change-request-decided','ticket-message','payment-reminder-1','payment-reminder-2','payment-methods-changed','driver-portal-stepup'));--> statement-breakpoint

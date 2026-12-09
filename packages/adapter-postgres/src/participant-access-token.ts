@@ -74,7 +74,8 @@ export const auditParticipantAccess = async (
  * mail keeps every mailed link valid for its full lifetime. Runs inside the
  * caller's transaction so a mail and its credential commit or roll back
  * together. Returns the token row id alongside the path so callers can build
- * a deterministic outbox idempotency key from it.
+ * a deterministic outbox idempotency key from it. Archived events get no
+ * token: the caller's plain portal path is the fallback.
  */
 export async function mintParticipantMailLink(
   tx: MailOutboxExecutor,
@@ -86,7 +87,11 @@ export async function mintParticipantMailLink(
   now = new Date(),
 ): Promise<{ path: string; tokenId: string } | null> {
   const [event] = await tx
-    .select({ slug: events.slug, endsOn: events.endsOn })
+    .select({
+      slug: events.slug,
+      endsOn: events.endsOn,
+      status: events.status,
+    })
     .from(events)
     .where(
       and(
@@ -95,7 +100,7 @@ export async function mintParticipantMailLink(
       ),
     )
     .limit(1);
-  if (!event) return null;
+  if (!event || event.status === 'archived') return null;
   const { token, tokenHash } = createPersonalLinkToken(
     PARTICIPANT_MAIL_TOKEN_TTL,
     now,
