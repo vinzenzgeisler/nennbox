@@ -18,7 +18,6 @@ import {
   trendSummary,
   type EntryFilters,
 } from './overviewModel.js';
-import { OverviewUnverified } from './OverviewUnverified.js';
 import './overview.css';
 
 type Props = {
@@ -144,11 +143,6 @@ function RegistrationFigures(props: Props) {
           value: day.count,
         }))}
       />
-      <OverviewUnverified
-        eventId={props.eventId}
-        warnings={overview.warnings}
-        onOpenEntries={onOpenEntries}
-      />
     </AppSection>
   );
 }
@@ -178,11 +172,6 @@ function ReadinessFigures(props: Props) {
           </AppValueRow>
         ))}
       </div>
-      <OverviewUnverified
-        eventId={props.eventId}
-        warnings={overview.warnings}
-        onOpenEntries={onOpenEntries}
-      />
     </AppSection>
   );
 }

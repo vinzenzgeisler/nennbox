@@ -10,6 +10,7 @@ import { useRemoteResource } from '../remote/useRemoteResource.js';
 import { OverviewClasses } from './OverviewClasses.js';
 import { OverviewFigures } from './OverviewFigures.js';
 import { OverviewPhase } from './OverviewPhase.js';
+import { OverviewUnverified } from './OverviewUnverified.js';
 import { overviewApi } from './overviewApi.js';
 import { totalEntries, type EntryFilters } from './overviewModel.js';
 
@@ -94,6 +95,11 @@ function OverviewForEvent({
         eventId={eventId}
         onOpenEntries={onOpenEntries}
         onOpenSettings={onOpenSettings}
+      />
+      <OverviewUnverified
+        eventId={eventId}
+        warnings={overview.warnings}
+        onOpenEntries={onOpenEntries}
       />
       {!hasContent && !preparing && (
         <AppEmptyState

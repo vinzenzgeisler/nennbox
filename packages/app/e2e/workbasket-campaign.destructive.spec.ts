@@ -44,21 +44,16 @@ for (const width of [1440]) {
         exact: true,
       });
       await expect(basket).toBeVisible();
-      const filters = basket.getByRole('navigation', {
-        name: 'Aufgaben nach Regel filtern',
+      await expect(basket.locator('.nb-workbasket-task').first()).toBeVisible({
+        timeout: 60_000,
       });
-      await expect(filters).toBeVisible({ timeout: 60_000 });
       const evidence = process.env.WORKBASKET_EVIDENCE;
-      const documentsFilter = filters.getByRole('button', {
-        name: /^Fehlende Unterlagen/,
-      });
-      await documentsFilter.click();
-      await expect(documentsFilter).toHaveAttribute('aria-pressed', 'true');
       // The earlier destructive deletion may resolve the demo duplicate. This
       // campaign concerns missing documents, so pin the rule instead of list order.
       const firstTask = basket
-        .getByRole('region', { name: /^Fehlende Unterlagen$/ })
+        .getByRole('region', { name: 'Unterlagen prüfen' })
         .locator('.nb-workbasket-task')
+        .filter({ hasText: 'Fehlende Unterlagen' })
         .first();
       await expect(firstTask).toBeVisible();
       await expect(

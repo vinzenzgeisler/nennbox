@@ -14,7 +14,7 @@ The script removes its containers and processes on completion.
 
 The browser run signs in once through the built-in email-code screen (global setup), uses the seeded Historischer
 Bergpreis 2027 (63 entries), and exercises real workbasket, warning, recipient
-preview, campaign and entry APIs. It checks live rule filtering, exact entry
+preview, campaign and entry APIs. It checks the grouped list, exact entry
 navigation, warning filtering, Escape, keyboard activation, reminder recipient
 counts and that no campaign is created before confirmation. The read-only cases never confirm a campaign.
 `workbasket-campaign.destructive.spec.ts` confirms a real document reminder
@@ -46,6 +46,6 @@ feedback and idempotent recovery after uncertain campaign responses.
 
 The inline list warning filter is explicitly scoped to the current page; it
 does not masquerade as a server-side whole-event filter. The workbasket overview
-itself contains all event findings with local paging. Configuration and editable
+itself contains all event findings, grouped by kind with five rows per group and the rest on demand. Configuration and editable
 rule-input metadata controls remain follow-up work. Capacity findings navigate
 to the affected class or entry and never promote from the advisory projection.
