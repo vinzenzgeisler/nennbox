@@ -10,7 +10,6 @@ import {
   driverPortalLinks,
   driverPortalSessions,
 } from './schema/driver-portal.js';
-import { participantMailTokens } from './schema/participant-access.js';
 import { entries } from './schema/entries.js';
 import type { Database } from './database.js';
 import { requestDriverPortalLink } from './driver-portal-request.js';
@@ -18,7 +17,8 @@ import {
   PARTICIPANT_SESSION_TTL,
   PARTICIPANT_STEP_UP_WINDOW,
   participantAccessTokenSchema,
-} from './participant-access.js';
+} from './participant-access-token.js';
+import { redeemMailToken } from './participant-redeem.js';
 import {
   isArchiveReadOnlyError,
   lockEventShared,
@@ -211,65 +211,8 @@ export function createDriverPortalAccess(
       const tokenHash = hashPersonalLinkToken(token);
       return db
         .transaction(async (tx) => {
-          const [mail] = await tx
-            .select({
-              eventId: participantMailTokens.eventId,
-              groupId: participantMailTokens.registrationGroupId,
-              createdAt: participantMailTokens.createdAt,
-            })
-            .from(participantMailTokens)
-            .where(
-              and(
-                eq(participantMailTokens.organizationId, ctx.organizationId),
-                eq(participantMailTokens.tokenHash, tokenHash),
-                isNull(participantMailTokens.revokedAt),
-                sql`${participantMailTokens.expiresAt} > now()`,
-              ),
-            )
-            .limit(1);
-          if (mail) {
-            if (
-              (await lockEventShared(tx, ctx.organizationId, mail.eventId)) !==
-              'writable'
-            )
-              return null;
-            if (
-              !(await hasActiveEntry(
-                tx,
-                ctx.organizationId,
-                mail.eventId,
-                mail.groupId,
-              ))
-            )
-              return null;
-            const sessionToken = createPersonalLinkToken(
-              PARTICIPANT_SESSION_TTL,
-            );
-            const [created] = await tx
-              .insert(driverPortalSessions)
-              .values({
-                organizationId: ctx.organizationId,
-                eventId: mail.eventId,
-                registrationGroupId: mail.groupId,
-                tokenHash: sessionToken.tokenHash,
-                expiresAt: sessionToken.expiresAt,
-                source: 'mail-link',
-                stepUpExpiresAt: stepUpFromLink(mail.createdAt),
-              })
-              .returning({ id: driverPortalSessions.id });
-            await tx.insert(driverPortalAuditEvents).values({
-              organizationId: ctx.organizationId,
-              eventId: mail.eventId,
-              registrationGroupId: mail.groupId,
-              sessionId: created!.id,
-              action: 'redeem',
-            });
-            return {
-              token: sessionToken.token,
-              source: 'mail-link' as const,
-              maxAgeSeconds: PARTICIPANT_SESSION_TTL / 1000,
-            };
-          }
+          const mail = await redeemMailToken(tx, ctx, tokenHash);
+          if (mail) return { ...mail, source: 'mail-link' as const };
           // Archived events never open a portal session. Check before any write and
           // answer like an unknown link; the link is left untouched.
           const [pending] = await tx

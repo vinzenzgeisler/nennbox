@@ -87,6 +87,7 @@ export function EntryDetailContent({
               passenger={entry.adminDetails!.passenger ?? null}
               busy={api.busy}
               onSave={api.saveDriver}
+              onRevokeAccess={api.revokePortalAccess}
             />
             <EntryVehicleSection
               warnings={warnings}

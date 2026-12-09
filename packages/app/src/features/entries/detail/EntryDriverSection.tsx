@@ -42,17 +42,21 @@ export function EntryDriverSection({
   passenger,
   busy,
   onSave,
+  onRevokeAccess,
 }: {
   warnings?: EntryWarning[] | undefined;
   driver: Driver;
   passenger: { firstName: string; lastName: string } | null;
   busy: boolean;
   onSave: (patch: EntryDriverUpdateRequest) => Promise<Outcome>;
+  onRevokeAccess?: (() => Promise<Outcome>) | undefined;
 }) {
   const canWrite = useSessionPermission('entry:write');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
+  const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [revokeError, setRevokeError] = useState('');
   const start = () => {
     setDraft({
       firstName: driver.firstName,
@@ -295,6 +299,50 @@ export function EntryDriverSection({
             </Value>
           </FieldItem>
         </FieldGrid>
+      )}
+      {canWrite && !editing && onRevokeAccess && (
+        <FormActions>
+          {confirmRevoke ? (
+            <>
+              <DetailNote>
+                Alle persönlichen Mail-Links und Anmeldungen dieser Nennung
+                werden unwiderruflich deaktiviert. Betroffene erhalten bei
+                Bedarf über „Link anfordern“ einen neuen Zugang.
+              </DetailNote>
+              <Button
+                size={40}
+                disabled={busy}
+                onClick={() => {
+                  setRevokeError('');
+                  void onRevokeAccess().then((result) => {
+                    setConfirmRevoke(false);
+                    if (!result.ok) setRevokeError(result.message);
+                  });
+                }}
+              >
+                Zugänge widerrufen
+              </Button>
+              <Button
+                variant="secondary"
+                size={40}
+                disabled={busy}
+                onClick={() => setConfirmRevoke(false)}
+              >
+                Abbrechen
+              </Button>
+              {revokeError && <Banner tone="error">{revokeError}</Banner>}
+            </>
+          ) : (
+            <Button
+              variant="secondary"
+              size={40}
+              disabled={busy}
+              onClick={() => setConfirmRevoke(true)}
+            >
+              Zugänge widerrufen …
+            </Button>
+          )}
+        </FormActions>
       )}
     </DetailSection>
   );

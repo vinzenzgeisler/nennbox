@@ -18,3 +18,4 @@ examples/print/
 .env.*
 !.env.example
 backups/
+/.openclaw/

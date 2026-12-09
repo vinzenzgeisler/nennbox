@@ -8,6 +8,7 @@ import {
   index,
 } from 'drizzle-orm/pg-core';
 import { registrationGroups } from './entries.js';
+import { driverPortalSessions } from './driver-portal.js';
 
 /**
  * Personal participant access (#291). Every participant mail carries a personal
@@ -66,6 +67,13 @@ export const participantStepUpCodes = pgTable(
     consumedAt: timestamp('consumed_at', { withTimezone: true }),
   },
   (t) => [
+    foreignKey({
+      columns: [t.organizationId, t.sessionId],
+      foreignColumns: [
+        driverPortalSessions.organizationId,
+        driverPortalSessions.id,
+      ],
+    }).onDelete('cascade'),
     index('participant_step_up_code_session_idx').on(
       t.organizationId,
       t.sessionId,

@@ -5,7 +5,7 @@ import { loadParticipantNotificationTemplate } from './participant-notification-
 import { countActiveEntries } from './entry-group-activity.js';
 import { composePaymentInfo } from './payment-info.js';
 import { formatMailAmount, loadInvoiceMailRecipient } from './payment-mail.js';
-import { mintParticipantMailLink } from './participant-access.js';
+import { mintParticipantMailLink } from './participant-access-token.js';
 import { loadActiveMethods, rowsOf } from './payments-area-common.js';
 import { organizationPaymentRecipients } from './schema/billing.js';
 import { eq } from 'drizzle-orm';
@@ -198,11 +198,13 @@ export async function sendPaymentReminder(
             payLink,
           }),
           portalUrl:
-            (await mintParticipantMailLink(tx, {
-              organizationId,
-              eventId: recipient.eventId,
-              registrationGroupId: recipient.groupId,
-            })) ?? '',
+            (
+              await mintParticipantMailLink(tx, {
+                organizationId,
+                eventId: recipient.eventId,
+                registrationGroupId: recipient.groupId,
+              })
+            )?.path ?? '',
         },
       },
       tx,

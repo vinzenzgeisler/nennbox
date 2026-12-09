@@ -1,11 +1,11 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
   resolveCanonicalOrigin,
   type CanonicalOrigin,
   type RequestContext,
 } from '@nennbox/core';
 import { entryStatusCategory } from './entry-status-category.js';
-import { mintParticipantMailLink } from './participant-access.js';
+import { mintParticipantMailLink } from './participant-access-token.js';
 import { participantMailTokens } from './schema/participant-access.js';
 import { registrationGroups, entries, people } from './schema/entries.js';
 import { events } from './schema/organization.js';
@@ -102,12 +102,12 @@ export async function requestDriverPortalLink(
           )
           .limit(1);
         if (recent) return;
-        const linkUrl = await mintParticipantMailLink(tx, {
+        const minted = await mintParticipantMailLink(tx, {
           organizationId: ctx.organizationId,
           eventId: target.eventId,
           registrationGroupId: target.groupId,
         });
-        if (!linkUrl) return;
+        if (!minted) return;
         await enqueueMailOutbox(
           db,
           ctx.organizationId,
@@ -118,11 +118,13 @@ export async function requestDriverPortalLink(
             templateVersion: 1,
             locale,
             recipient: target.contactEmail!,
-            idempotencyKey: `driver-portal-link:${target.groupId}:${crypto.randomUUID()}`,
+            // The minted token keys the outbox entry: re-enqueueing the same
+            // logical mail dedupes instead of double-mailing a retry.
+            idempotencyKey: `driver-portal-link:${minted.tokenId}`,
             variables: {
               recipientName: target.firstName,
               eventName: target.eventName,
-              linkUrl: new URL(linkUrl, origin).toString(),
+              linkUrl: new URL(minted.path, origin).toString(),
             },
           },
           tx,

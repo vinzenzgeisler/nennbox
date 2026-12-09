@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from './database.js';
 import { enqueueMailOutbox, type MailOutboxExecutor } from './mail-outbox.js';
-import { mintParticipantMailLink } from './participant-access.js';
+import { mintParticipantMailLink } from './participant-access-token.js';
 /** Call in the reply transaction: internal notes and participant messages can never mail participants. */
 export async function enqueueTicketReplyMail(
   db: Database,
@@ -35,11 +35,13 @@ export async function enqueueTicketReplyMail(
   // Ticket replies carry the personal link too (#291); without a registration
   // group the plain portal page is the honest target.
   const portalUrl = row.registration_group_id
-    ? ((await mintParticipantMailLink(executor, {
-        organizationId,
-        eventId: row.event_id,
-        registrationGroupId: row.registration_group_id,
-      })) ??
+    ? ((
+        await mintParticipantMailLink(executor, {
+          organizationId,
+          eventId: row.event_id,
+          registrationGroupId: row.registration_group_id,
+        })
+      )?.path ??
       (row.event_slug
         ? `/events/${encodeURIComponent(row.event_slug)}/my-entry`
         : ''))

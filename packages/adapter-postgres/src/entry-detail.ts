@@ -10,6 +10,7 @@ import {
 } from './schema/entries.js';
 import { entryDataAuditEvents } from './schema/entry-audit.js';
 import { listEntryMessages } from './entry-messages.js';
+import { revokeParticipantGroupAccess } from './participant-access-token.js';
 
 type Scalar = string | number | null;
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
@@ -175,6 +176,14 @@ export function createEntryDetailRepository(
                 eq(registrationGroups.id, group.id),
               ),
             );
+        // A new contact address invalidates every mailed link and session of
+        // this registration: the mailbox no longer belongs to the old holder (#291).
+        if ('contactEmail' in contactChanges)
+          await revokeParticipantGroupAccess(tx, ctx.organizationId, {
+            eventId: group.eventId,
+            registrationGroupId: group.id,
+            action: 'revoke',
+          });
         const mates = await tx
           .select({ id: entries.id })
           .from(entries)
@@ -269,6 +278,28 @@ export function createEntryDetailRepository(
         return 'updated';
       });
     },
+    revokePortalAccess: (ctx, entryId) =>
+      db.transaction(async (tx) => {
+        const entry = await loadEntry(tx, ctx, entryId);
+        if (!entry) return false;
+        const [group] = await tx
+          .select({ eventId: registrationGroups.eventId })
+          .from(registrationGroups)
+          .where(
+            and(
+              eq(registrationGroups.organizationId, ctx.organizationId),
+              eq(registrationGroups.id, entry.registrationGroupId),
+            ),
+          )
+          .limit(1);
+        if (!group) return false;
+        await revokeParticipantGroupAccess(tx, ctx.organizationId, {
+          eventId: group.eventId,
+          registrationGroupId: entry.registrationGroupId,
+          action: 'revoke',
+        });
+        return true;
+      }),
     listMessages: (ctx, entryId) => listEntryMessages(db, ctx, entryId),
   };
 }

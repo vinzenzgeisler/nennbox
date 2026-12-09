@@ -182,6 +182,12 @@ export interface EntryDetailRepository {
     patch: EntryVehiclePatch,
     actor: string,
   ): Promise<Exclude<EntryUpdateResult, 'person_shared'>>;
+  /**
+   * Nennbüro revocation (#291): invalidates every personal mail link, legacy
+   * portal link and session of the entry's registration group. True when the
+   * entry exists; the revocation itself is recorded in the portal audit trail.
+   */
+  revokePortalAccess(ctx: RequestContext, entryId: string): Promise<boolean>;
   /** Null when the entry does not exist in the caller's organization. */
   listMessages(
     ctx: RequestContext,

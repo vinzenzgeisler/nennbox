@@ -208,6 +208,14 @@ export function useEntryDetailApi(
         'Fahrzeugdaten ändern',
         true,
       ),
+    /** Invalidates every mailed link and session of this registration (#291). */
+    revokePortalAccess: () =>
+      run(
+        `${entryPath}/portal-access/revoke`,
+        { method: 'POST' },
+        'die persönlichen Zugänge widerrufen',
+        false,
+      ),
     addPassenger: (input: AdminPassengerCreateRequest) =>
       run(
         `${entryPath}/passenger`,

@@ -1,6 +1,6 @@
 import { loadParticipantNotificationTemplate } from './participant-notification-settings.js';
 import { notificationLocale } from './participant-notification-mail.js';
-import { mintParticipantMailLink } from './participant-access.js';
+import { mintParticipantMailLink } from './participant-access-token.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PaymentProviderEvent } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
@@ -92,11 +92,13 @@ const personalPortalUrl = async (
   organizationId: string,
   recipient: { eventId: string; groupId: string; eventSlug: string },
 ) =>
-  (await mintParticipantMailLink(tx, {
-    organizationId,
-    eventId: recipient.eventId,
-    registrationGroupId: recipient.groupId,
-  })) ?? portalPath(recipient.eventSlug);
+  (
+    await mintParticipantMailLink(tx, {
+      organizationId,
+      eventId: recipient.eventId,
+      registrationGroupId: recipient.groupId,
+    })
+  )?.path ?? portalPath(recipient.eventSlug);
 
 /** Payment confirmation for the payer; the outbox key keeps a replayed event from mailing twice. */
 export async function queuePaymentReceivedMail(

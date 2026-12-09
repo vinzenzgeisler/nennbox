@@ -7,6 +7,7 @@ import {
   foreignKey,
   check,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { registrationGroups } from './entries.js';
@@ -69,6 +70,11 @@ export const driverPortalSessions = pgTable(
     check(
       'driver_portal_session_source_check',
       sql`${t.source} in ('magic-link','mail-link')`,
+    ),
+    // Tenant-scoped unique target for the step-up code's session foreign key.
+    uniqueIndex('driver_portal_session_org_id_unique').on(
+      t.organizationId,
+      t.id,
     ),
     index('driver_portal_session_group_idx').on(
       t.organizationId,
