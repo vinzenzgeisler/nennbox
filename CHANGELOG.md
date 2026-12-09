@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Security
 
+- **Persönliche Mail-Links:** Jede Teilnehmer-Mail (Eingang, Status, Zahlung, Erinnerung, Ticket-Antwort, Änderungen) trägt einen persönlichen Anmeldelink. Das Token steht im URL-Fragment und wird per POST eingetauscht, bleibt also in Referer und Server-Logs unsichtbar; GET-voröffnende Mail-Scanner verbrauchen nichts. Links sind 30 Tage oder bis 14 Tage nach Veranstaltungsende mehrfach nutzbar, gelten nur für die eigene Nenngruppe und werden bei Adresswechsel, „Überall abmelden“, Nennbüro-Widerruf und vollständigem Rückzug ungültig. Die Geräte-Anmeldung gleitet 30 Tage (HttpOnly, SameSite=Strict); Gesundheitsdaten und die volle Datenansicht verlangen einen frischen Code ans Postfach oder einen Link, der höchstens 15 Minuten alt ist. Abgelaufene Links bieten mit einem Klick einen neuen Link an die weiterhin maskiert geschriebene Adresse; alle Antworten sind einheitlich, um nichts über gültige Adressen zu verraten. Jede Einlösung, jeder Widerruf und jede Step-up-Bestätigung wird protokolliert; das Nennbüro kann die Zugänge einer Nennung mit einem Klick widerrufen. Die Löschung von Gesundheitsdaten nach Rückzug bleibt ohne Step-up erreichbar. (#291)
+
 - **Zahlungsbereich:** Fristen und Erinnerungsverlauf sind auch in der Datenbank gegen Änderungen an archivierten Veranstaltungen geschützt; Kassenbuch-Exporte bleiben protokollierbar. (#290)
 - **Rechtstext-Datenschutz:** Ersetzte Memory-Einwilligungen werden beim Bereinigen sofort geschlossen und von Identitätsdaten getrennt. Dienstanbieter erscheinen nur bei aktivierter Onlinezahlung beziehungsweise beim zugeordneten Ticket-Postfach; Beifahrer-Notfallkontakte benötigen die eigene Gesundheitseinwilligung. (#289)
 

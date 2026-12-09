@@ -59,6 +59,41 @@ verarbeitet aber nur bei passender Adresse DB und Outbox – ein theoretisches
 Laufzeitunterschied-Orakel. Eine Angleichung (Dummy-Arbeit oder Entkopplung
 über die Outbox) ist bewusst nicht Teil dieses PR.
 
+## Persönliche Mail-Links und Step-up (#291)
+
+Seit #291 trägt jede Teilnehmer-Mail einen persönlichen Anmeldelink. Das Token
+(43 Zeichen base64url) steht im URL-Fragment (`/events/<slug>/my-entry#token=…`)
+und wird per `POST /public/driver-portal/redeem` gegen eine Sitzung getauscht;
+es landet damit weder in Referer noch in Server-Logs, und GET-voröffnende
+Mail-Scanner verbrauchen nichts. Die Token-Tabelle `participant_mail_token`
+verdient sich denselben Hash-at-Rest-Mechanismus wie die bisherigen
+Portal-Links (`personal-link-token.ts`); es gibt bewusst keinen zweiten
+Token-Stack: gemintete Mail-Token ersetzen den bisherigen Einweg-`driver_portal_link`
+als Inhalt der Link-Mail, Alt-Links bleiben nur noch bis zu ihrem Ablauf
+einlösbar (Rückbau der alten Tabelle ist Folgearbeit).
+
+Gültigkeit: 30 Tage oder bis 14 Tage nach Veranstaltungsende, je nachdem was
+später liegt; mehrfach nutzbar (jede Einlösung öffnet eine eigene
+Geräte-Sitzung). Widerrufen werden alle Credentials einer Nenngruppe gemeinsam
+(`revokeParticipantGroupAccess`): beim Adresswechsel, durch
+„Überall abmelden“ (`POST /logout-all`), durch den Nennbüro-Widerruf
+(`POST /admin/entries/:id/portal-access/revoke`) und durch den vollständigen
+Rückzug (dann bleibt nur die auf Löschung verengte Sitzung).
+
+Geräte-Sitzungen (`driver_portal_session.source='mail-link'`) gleiten 30 Tage
+(Cookie HttpOnly, SameSite=Strict, Max-Age aus der Einlösungsquelle),
+Erneuerung höchstens einmal täglich pro Sitzung. Sensible Aktionen
+(Gesundheitsdaten ansehen/ändern, volle Datenansicht) verlangen Step-up: ein
+Link, der höchstens 15 Minuten alt ist, oder ein 6-stelliger Code (10 Minuten,
+fünf Versuche, einmalig) an die Kontaktadresse
+(`POST /step-up/request`, `/step-up/confirm`). Erasure-only-Sitzungen erhalten
+keinen Code und keine Step-up-Pflicht – die Gesundheitsdaten-Löschung nach
+Rückzug darf nicht blockiert werden. Abgelaufene Mail-Links bieten im Portal
+einen Ein-Klick-Resend an die weiterhin maskiert dargestellte Adresse
+(`t***@beispiel.de`); alle Resend-Antworten sind einheitlich, um keine
+Enumeration zuzulassen. Jede Einlösung, Widerrufe und Step-up-Vorgänge werden
+in `driver_portal_audit_event` protokolliert (ohne personenbezogene Daten).
+
 ## Sprache und Erweiterungen
 
 Typisierte DE/EN-Wörterbücher folgen dem bestehenden Wörterbuchverfahren des
