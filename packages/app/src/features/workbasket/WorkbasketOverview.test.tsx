@@ -34,7 +34,7 @@ it('prioritizes warnings before reminders and ready tasks without changing evide
   expect(prioritizedTasks(tasks)).toEqual([tasks[2], tasks[1], tasks[0]]);
   expect(tasks[0]?.ruleId).toBe('ready');
 });
-it('shows API explanations, rule counts, live filtering and entry/class navigation', async () => {
+it('groups tasks by kind, keeps API explanations and entry/class navigation', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   request.mockResolvedValue(
     Response.json({
@@ -64,14 +64,13 @@ it('shows API explanations, rule counts, live filtering and entry/class navigati
     expect(host.textContent).toContain('Grund: year');
     expect(host.textContent).not.toContain('Betroffene Datenfelder');
     expect(host.textContent).not.toContain('Baujahr-Untergrenze');
-    const filter = [
-      ...host.querySelectorAll<HTMLButtonElement>('nav button'),
-    ].find((button) => button.textContent === 'Baujahr prüfen (1)')!;
-    await act(async () => {
-      filter.click();
-    });
-    expect(filter.getAttribute('aria-pressed')).toBe('true');
-    expect(host.textContent).not.toContain('Grund: ready');
+    const headings = [...host.querySelectorAll('h3')].map(
+      (heading) => heading.textContent,
+    );
+    // What looks wrong comes first, what can be admitted last.
+    expect(headings).toEqual(['Zu prüfen (2)', 'Freigaben (1)']);
+    expect(host.textContent).toContain('Baujahr prüfen');
+    expect(host.textContent).toContain('Grund: ready');
     await act(async () =>
       [...host.querySelectorAll('button')]
         .find(
@@ -80,11 +79,6 @@ it('shows API explanations, rule counts, live filtering and entry/class navigati
         .click(),
     );
     expect(open).toHaveBeenCalledWith('entry');
-    await act(async () => {
-      [...host.querySelectorAll<HTMLButtonElement>('nav button')]
-        .find((button) => button.textContent === 'Klasse fast voll (1)')!
-        .click();
-    });
     act(() =>
       [...host.querySelectorAll('button')]
         .find(
@@ -201,12 +195,57 @@ it('renders concrete API facts and gives both duplicate entries independent navi
         .click(),
     );
     expect(open).toHaveBeenLastCalledWith('other');
+    expect([...host.querySelectorAll('h3')].map((h) => h.textContent)).toEqual([
+      'Zu prüfen (1)',
+    ]);
+  } finally {
+    act(() => root.unmount());
+  }
+});
+
+it('shows at most five tasks per kind and the rest on demand', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const many = Array.from({ length: 7 }, (_, index) => ({
+    ...task('paymentOpen', 'task', `entry-${index}`),
+    entry: {
+      id: `entry-${index}`,
+      name: `Fahrer ${index}`,
+      startNumber: null,
+      organizationCode: null,
+      className: 'GT',
+      createdAt: '2026-11-13',
+    },
+  }));
+  request.mockResolvedValue(
+    Response.json({ tasks: many, counts: { paymentOpen: 7 }, generation: 1 }),
+  );
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const openList = vi.fn();
+  await act(async () =>
+    root.render(
+      <WorkbasketOverview
+        eventId="event"
+        onOpenEntry={vi.fn()}
+        onOpenClass={vi.fn()}
+        onOpenList={openList}
+      />,
+    ),
+  );
+  try {
+    expect(host.querySelectorAll('li.nb-workbasket-task')).toHaveLength(5);
+    const more = [...host.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Alle 7 anzeigen',
+    )!;
+    await act(async () => more.click());
+    expect(host.querySelectorAll('li.nb-workbasket-task')).toHaveLength(7);
+    expect(more.textContent).toBe('Weniger anzeigen');
     await act(async () =>
-      [...host.querySelectorAll<HTMLButtonElement>('nav button')]
-        .find((button) => button.textContent === 'Fehlende Unterlagen (0)')!
+      [...host.querySelectorAll('button')]
+        .find((button) => button.textContent === 'In der Nennungsliste öffnen')!
         .click(),
     );
-    expect(host.textContent).toContain('Hier ist nichts zu tun');
+    expect(openList).toHaveBeenCalledWith({ paymentStatus: 'outstanding' });
   } finally {
     act(() => root.unmount());
   }

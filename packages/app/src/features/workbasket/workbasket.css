@@ -131,3 +131,9 @@
   cursor: pointer;
   padding: var(--nb-space-2) var(--nb-space-3);
 }
+
+.nb-workbasket-rule {
+  display: block;
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+}

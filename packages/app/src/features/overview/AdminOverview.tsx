@@ -1,12 +1,6 @@
 import { WorkbasketOverview } from '../workbasket/WorkbasketOverview.js';
 import { useCallback, useEffect } from 'react';
-import {
-  AppEmptyState,
-  AppView,
-  AppGrid,
-  AppSection,
-  AppButton,
-} from '@nennbox/ui';
+import { AppEmptyState, AppView } from '@nennbox/ui';
 import {
   LoadingNotice,
   NoEventSelected,
@@ -14,35 +8,35 @@ import {
 } from '../remote/RemoteNotice.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
 import { OverviewClasses } from './OverviewClasses.js';
-import { OverviewMetrics } from './OverviewMetrics.js';
-import { OverviewStatuses } from './OverviewStatuses.js';
-import { OverviewWarnings } from './OverviewWarnings.js';
+import { OverviewFigures } from './OverviewFigures.js';
+import { OverviewPhase } from './OverviewPhase.js';
 import { overviewApi } from './overviewApi.js';
 import { totalEntries, type EntryFilters } from './overviewModel.js';
 
 type Props = {
   eventId: string;
-  unpublished?: boolean;
   onOpenSettings?: (() => void) | undefined;
   onOpenEntries: (filters: EntryFilters) => void;
   onTotalChange: (total: number) => void;
   onOpenEntry?: (id: string) => void;
 };
 
-/** Key figures of the selected event; keyed by event so nothing carries over. */
+/**
+ * The overview answers three questions in a fixed order: where do we stand (phase), what is
+ * to do today (the workbasket, one list), how is it going (figures of the phase, classes).
+ * Keyed by event so nothing carries over.
+ */
 export function AdminOverview({
   eventId,
   onOpenEntries,
   onTotalChange,
   onOpenEntry,
-  unpublished,
   onOpenSettings,
 }: Props) {
   return eventId ? (
     <OverviewForEvent
       key={eventId}
       eventId={eventId}
-      unpublished={unpublished ?? false}
       onOpenSettings={onOpenSettings}
       onOpenEntries={onOpenEntries}
       onTotalChange={onTotalChange}
@@ -58,7 +52,6 @@ function OverviewForEvent({
   onOpenEntries,
   onTotalChange,
   onOpenEntry,
-  unpublished,
   onOpenSettings,
 }: Props) {
   const load = useCallback(
@@ -84,53 +77,39 @@ function OverviewForEvent({
     );
   const overview = state.data;
   const hasContent = totalEntries(overview.statuses) > 0;
+  const preparing = overview.phase.key === 'preparation';
   return (
     <AppView>
-      {unpublished && onOpenSettings && (
-        <AppSection
-          title="Vor der Veröffentlichung"
-          description="Richte deine Veranstaltung in den Einstellungen fertig ein."
-        >
-          <ul>
-            <li>Eckdaten, Klassen und Gebühren prüfen</li>
-            <li>Nennformular, Unterlagen und Nennungsablauf prüfen</li>
-            <li>Zahlungsarten und E-Mail-Vorlagen prüfen</li>
-          </ul>
-          <AppButton onClick={onOpenSettings}>
-            Veranstaltung in den Einstellungen vorbereiten
-          </AppButton>
-        </AppSection>
-      )}
+      <OverviewPhase phase={overview.phase} />
       {onOpenEntry && (
         <WorkbasketOverview
           eventId={eventId}
           onOpenEntry={onOpenEntry}
           onOpenClass={(classId) => onOpenEntries({ classId })}
+          onOpenList={onOpenEntries}
         />
       )}
-      {!hasContent && (
+      <OverviewFigures
+        overview={overview}
+        eventId={eventId}
+        onOpenEntries={onOpenEntries}
+        onOpenSettings={onOpenSettings}
+      />
+      {!hasContent && !preparing && (
         <AppEmptyState
           title="Noch keine Nennungen"
           description="Sobald die ersten Nennungen eingehen, erscheinen hier Kennzahlen, Belegung und Hinweise."
         />
       )}
-      <OverviewWarnings
-        eventId={eventId}
-        warnings={overview.warnings}
-        onOpenEntries={onOpenEntries}
-      />
-      <OverviewMetrics overview={overview} onOpenEntries={onOpenEntries} />
-      <AppGrid columns="two">
-        <OverviewStatuses
+      {(hasContent || overview.classes.length > 0) && (
+        <OverviewClasses
+          classes={overview.classes}
+          currency={overview.money.currency}
           statuses={overview.statuses}
           workflowStatuses={overview.workflowStatuses}
           onOpenEntries={onOpenEntries}
         />
-        <OverviewClasses
-          classes={overview.classes}
-          onOpenEntries={onOpenEntries}
-        />
-      </AppGrid>
+      )}
     </AppView>
   );
 }

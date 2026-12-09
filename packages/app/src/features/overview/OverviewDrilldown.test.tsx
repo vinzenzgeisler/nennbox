@@ -2,9 +2,8 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import { OverviewMetrics } from './OverviewMetrics.js';
+import { OverviewFigures } from './OverviewFigures.js';
 import { OverviewClasses } from './OverviewClasses.js';
-import { OverviewStatuses } from './OverviewStatuses.js';
 import { overviewFixture } from './overviewFixture.js';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -32,8 +31,14 @@ it('opens each entry metric, workflow status and class with only its intended fi
   act(() =>
     root.render(
       <>
-        <OverviewMetrics overview={overview} onOpenEntries={onOpenEntries} />
-        <OverviewStatuses
+        <OverviewFigures
+          overview={overview}
+          eventId="event"
+          onOpenEntries={onOpenEntries}
+        />
+        <OverviewClasses
+          classes={overview.classes}
+          currency="EUR"
           statuses={overview.statuses}
           workflowStatuses={[
             {
@@ -43,10 +48,6 @@ it('opens each entry metric, workflow status and class with only its intended fi
               color: '#64748b',
             },
           ]}
-          onOpenEntries={onOpenEntries}
-        />
-        <OverviewClasses
-          classes={overview.classes}
           onOpenEntries={onOpenEntries}
         />
       </>,

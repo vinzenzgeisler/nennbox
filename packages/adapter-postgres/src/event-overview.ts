@@ -50,6 +50,23 @@ export function createOverviewRepository(db: Database): OverviewRepository {
 
       const statusCategory = entryStatusCategory();
       const today = localDay(now, event.timeZone);
+      const participantDeleteOn = planEventRetention(
+        event.endsOn,
+        event.retentionMonths,
+      ).participantDeleteOn;
+      const phase = deriveEventPhase(
+        {
+          status: event.status as EventStatus,
+          registrationOpensAt: event.registrationOpensAt?.toISOString() ?? null,
+          registrationClosesAt:
+            event.registrationClosesAt?.toISOString() ?? null,
+          startsOn: event.startsOn,
+          endsOn: event.endsOn,
+        },
+        now,
+        event.timeZone,
+        participantDeleteOn,
+      );
       const [
         statusRows,
         classRows,
@@ -128,7 +145,7 @@ export function createOverviewRepository(db: Database): OverviewRepository {
         ),
         loadReadiness(db, ctx.organizationId, eventId),
         loadRefundsOpenCount(db, ctx.organizationId, eventId),
-        event.status === 'draft'
+        phase.key === 'preparation'
           ? loadSetupChecklist(db, ctx.organizationId, eventId)
           : Promise.resolve(null),
       ]);
@@ -145,10 +162,6 @@ export function createOverviewRepository(db: Database): OverviewRepository {
             ),
           )
         : null;
-      const participantDeleteOn = planEventRetention(
-        event.endsOn,
-        event.retentionMonths,
-      ).participantDeleteOn;
       return {
         ok: true,
         overview: {
@@ -168,20 +181,7 @@ export function createOverviewRepository(db: Database): OverviewRepository {
             currency: event.currency,
           },
           classes: classRows,
-          phase: deriveEventPhase(
-            {
-              status: event.status as EventStatus,
-              registrationOpensAt:
-                event.registrationOpensAt?.toISOString() ?? null,
-              registrationClosesAt:
-                event.registrationClosesAt?.toISOString() ?? null,
-              startsOn: event.startsOn,
-              endsOn: event.endsOn,
-            },
-            now,
-            event.timeZone,
-            participantDeleteOn,
-          ),
+          phase,
           registrationTrend: trend,
           ...readiness,
           setup,

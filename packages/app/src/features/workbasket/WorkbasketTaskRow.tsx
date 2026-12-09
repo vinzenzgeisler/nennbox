@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { AppButton, Icon } from '@nennbox/ui';
+import { ruleLabels } from './workbasketModel.js';
 import type { WorkbasketTask } from './workbasketModel.js';
 
 type EntryDisplay = NonNullable<WorkbasketTask['entry']>;
@@ -51,6 +52,9 @@ export function WorkbasketTaskRow({
           </span>
         </span>
         <span id={descriptionId} className="nb-workbasket-detail">
+          <span className="nb-workbasket-rule">
+            {ruleLabels[task.ruleId] ?? task.ruleId}
+          </span>
           {task.detail?.de ?? task.reason}
         </span>
         <span id={ageId} className="nb-workbasket-meta">

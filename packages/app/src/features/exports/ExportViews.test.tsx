@@ -7,7 +7,7 @@ import type { ExportJob } from '@nennbox/contracts';
 import { ExportHistory } from './ExportHistory.js';
 import { ExportForm } from './ExportForm.js';
 import { initialDraft } from './exportModel.js';
-import { OverviewWarnings } from '../overview/OverviewWarnings.js';
+import { OverviewUnverified } from '../overview/OverviewUnverified.js';
 
 let root: ReturnType<typeof createRoot> | undefined;
 afterEach(() => {
@@ -65,7 +65,7 @@ describe('app view action wiring', () => {
     ];
     act(() =>
       root!.render(
-        <OverviewWarnings
+        <OverviewUnverified
           eventId="event-a"
           warnings={warnings}
           onOpenEntries={onOpenEntries}
@@ -73,14 +73,14 @@ describe('app view action wiring', () => {
       ),
     );
     expect(host.querySelector('section')?.getAttribute('aria-label')).toBe(
-      'Warnungen',
+      'Hinweise',
     );
     act(() => host.querySelector('button')!.click());
     expect(onOpenEntries).toHaveBeenCalledWith({
       verificationStatus: 'unverified',
     });
     const stale = renderToStaticMarkup(
-      <OverviewWarnings
+      <OverviewUnverified
         eventId="event-b"
         warnings={warnings}
         onOpenEntries={onOpenEntries}
