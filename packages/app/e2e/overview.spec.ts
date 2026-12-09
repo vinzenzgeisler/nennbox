@@ -78,7 +78,10 @@ for (const width of [1440, 1024, 390]) {
       await expect(
         classes.getByRole('list', { name: 'Nennungen je Status' }),
       ).toBeVisible();
-      await expect(classes.getByRole('meter').first()).toBeVisible();
+      // Every class row opens its entries; the demo classes have no limit, so no meter is drawn.
+      await expect(
+        classes.getByRole('button', { name: /: Nennungen öffnen$/ }).first(),
+      ).toBeVisible();
 
       // The order is the answer: phase, tasks, figures, classes.
       const tops = await Promise.all(

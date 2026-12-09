@@ -49,6 +49,9 @@ export function createOverviewRepository(db: Database): OverviewRepository {
       if (!event) return { ok: false, error: 'event-not-found' };
 
       const statusCategory = entryStatusCategory();
+      // The class query left-joins entries: a class without entries has an all-NULL entry row,
+      // and the category function raises on unknown (here NULL) statuses.
+      const classCategory = sql`case when ${entries.id} is null then null else ${statusCategory} end`;
       const today = localDay(now, event.timeZone);
       const participantDeleteOn = planEventRetention(
         event.endsOn,
@@ -101,10 +104,10 @@ export function createOverviewRepository(db: Database): OverviewRepository {
             classId: eventClasses.id,
             name: eventClasses.name,
             capacity: eventClasses.maxParticipants,
-            occupied: sql<number>`(count(${entries.id}) filter (where ${entryHoldsClassSeat()}))::int`,
-            waitlisted: sql<number>`(count(${entries.id}) filter (where ${statusCategory} = 'waitlisted'))::int`,
+            occupied: sql<number>`(count(${entries.id}) filter (where ${entryHoldsClassSeat(sql`now()`, classCategory)}))::int`,
+            waitlisted: sql<number>`(count(${entries.id}) filter (where ${classCategory} = 'waitlisted'))::int`,
             // Fees of the places the class holds, from the price snapshot each entry carries.
-            revenueCents: sql<number>`coalesce(sum((${entries.priceSnapshot}->>'totalCents')::int) filter (where ${entryHoldsPlace(statusCategory)} and ${statusCategory} <> 'waitlisted'), 0)::int`,
+            revenueCents: sql<number>`coalesce(sum((${entries.priceSnapshot}->>'totalCents')::int) filter (where ${entryHoldsPlace(classCategory)} and ${classCategory} <> 'waitlisted'), 0)::int`,
           })
           .from(eventClasses)
           .leftJoin(

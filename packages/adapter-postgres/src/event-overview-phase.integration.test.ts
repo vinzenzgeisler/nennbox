@@ -73,6 +73,16 @@ describe.skipIf(!url)('PostgreSQL event overview phase figures', () => {
           sortOrder: 1,
         })
         .returning();
+      // A class without any entry must not break the aggregate (all-NULL entry row of the left join).
+      await db.insert(eventClasses).values({
+        organizationId: org,
+        eventId: event!.id,
+        name: 'Leer',
+        code: `EM-${suffix}`,
+        vehicleType: 'car',
+        maxParticipants: null,
+        sortOrder: 2,
+      });
       const [person] = await db
         .insert(people)
         .values({
@@ -212,6 +222,14 @@ describe.skipIf(!url)('PostgreSQL event overview phase figures', () => {
           waitlisted: 1,
           // Waitlisted (no start fee yet) and withdrawn entries carry no fee here.
           revenueCents: 9000,
+        },
+        {
+          classId: expect.any(String),
+          name: 'Leer',
+          occupied: 0,
+          capacity: null,
+          waitlisted: 0,
+          revenueCents: 0,
         },
       ]);
       expect(overview.setup).toBeNull();
