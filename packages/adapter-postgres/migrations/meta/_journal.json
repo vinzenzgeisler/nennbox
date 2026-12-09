@@ -568,6 +568,13 @@
       "when": 1796450000002,
       "tag": "0080_payment_archive_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796722712576,
+      "tag": "0081_participant_personal_access",
+      "breakpoints": true
     }
   ]
 }

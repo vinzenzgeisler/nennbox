@@ -25,11 +25,19 @@ export async function loadPortalChangeView(
   eventId: string,
   groupId: string,
   entryIds: string[],
+  /**
+   * Health values are sensitive (#291): without a fresh confirmation they stay
+   * hidden and the portal offers the step-up instead. Rights and requests of
+   * health fields are hidden together with their values.
+   */
+  stepUpValid = false,
 ) {
   const policy = await loadEventChangePolicy(db, ctx.organizationId, eventId);
   const healthConsent = await hasHealthConsent(db, ctx.organizationId, groupId);
+  const healthLocked = healthConsent && !stepUpValid;
   const visible = changeRightKeys.filter((key) => {
-    if (healthChangeKeys.includes(key) && !healthConsent) return false;
+    if (healthChangeKeys.includes(key) && (healthLocked || !healthConsent))
+      return false;
     const stateKey = changeStateKeys[key as keyof typeof changeStateKeys];
     return !stateKey || policy.states[stateKey] !== 'hidden';
   });
@@ -73,6 +81,7 @@ export async function loadPortalChangeView(
   return {
     rights: Object.fromEntries(visible.map((key) => [key, policy.rights[key]])),
     healthConsent,
+    healthLocked,
     values,
     changes,
   };

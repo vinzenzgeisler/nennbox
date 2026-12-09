@@ -45,6 +45,17 @@ export const driverPortalSessions = pgTable(
   {
     ...accessColumns(),
     healthErasureOnly: boolean('health_erasure_only').notNull().default(false),
+    /**
+     * magic-link: short-lived session from the classic link request (fixed
+     * expiry). mail-link: 30-day sliding session redeemed from a personal
+     * mail link (#291).
+     */
+    source: text('source').notNull().default('magic-link'),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    /** Sensitive actions need a confirmation no older than 15 minutes. */
+    stepUpExpiresAt: timestamp('step_up_expires_at', { withTimezone: true }),
   },
   (t) => [
     foreignKey({
@@ -55,9 +66,17 @@ export const driverPortalSessions = pgTable(
         registrationGroups.id,
       ],
     }).onDelete('cascade'),
+    check(
+      'driver_portal_session_source_check',
+      sql`${t.source} in ('magic-link','mail-link')`,
+    ),
+    index('driver_portal_session_group_idx').on(
+      t.organizationId,
+      t.registrationGroupId,
+    ),
   ],
 );
-/** Security trail for portal sessions; holds no personal data. */
+/** Security trail for portal sessions; holds no personal data. Office revocations have no session. */
 export const driverPortalAuditEvents = pgTable(
   'driver_portal_audit_event',
   {
@@ -65,7 +84,7 @@ export const driverPortalAuditEvents = pgTable(
     organizationId: uuid('organization_id').notNull(),
     eventId: uuid('event_id').notNull(),
     registrationGroupId: uuid('registration_group_id').notNull(),
-    sessionId: uuid('session_id').notNull(),
+    sessionId: uuid('session_id'),
     action: text('action').notNull(),
     occurredAt: timestamp('occurred_at', { withTimezone: true })
       .notNull()
@@ -81,7 +100,10 @@ export const driverPortalAuditEvents = pgTable(
       ],
       name: 'driver_portal_audit_group_fk',
     }).onDelete('cascade'),
-    check('driver_portal_audit_action_check', sql`${t.action} in ('logout')`),
+    check(
+      'driver_portal_audit_action_check',
+      sql`${t.action} in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm')`,
+    ),
     index('driver_portal_audit_group_idx').on(
       t.organizationId,
       t.registrationGroupId,

@@ -203,6 +203,7 @@ export function createDriverPortalView(
         access.eventId,
         access.groupId,
         rows.map((row) => row.id),
+        access.stepUpValid,
       );
       return {
         eventName: event.name,
@@ -260,6 +261,7 @@ export function createDriverPortalView(
           : null,
         changeRights: change.rights,
         healthConsent: change.healthConsent,
+        healthLocked: change.healthLocked,
         changes: change.changes,
       };
     },

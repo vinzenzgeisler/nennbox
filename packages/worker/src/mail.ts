@@ -60,11 +60,13 @@ export const mailTemplateContracts = {
     'statusLabelDe',
     'statusLabelEn',
     'driverNote',
+    'portalUrl',
   ],
   'message-campaign': ['subject', 'body'],
-  'ticket-message': ['subject', 'body', 'ticketId'],
+  'ticket-message': ['subject', 'body', 'ticketId', 'portalUrl'],
   'passenger-link': ['recipientName', 'driverName', 'eventName', 'linkUrl'],
   'driver-portal-link': ['recipientName', 'eventName', 'linkUrl'],
+  'driver-portal-stepup': ['recipientName', 'eventName', 'code'],
   'change-request-decided': [
     'recipientName',
     'eventName',
@@ -161,18 +163,26 @@ const defaultCopy = {
   'status-change': {
     de: {
       subject: 'Neuer Nennungsstatus: {{eventName}}',
-      text: 'Hallo {{recipientName}}, der Status deiner Nennung für {{eventName}} ist jetzt {{statusLabelDe}} ({{statusKey}}). {{driverNote}}',
-      html: '<p>Hallo {{recipientName}},</p><p>Der Status deiner Nennung für {{eventName}} ist jetzt {{statusLabelDe}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p>',
+      text: 'Hallo {{recipientName}}, der Status deiner Nennung für {{eventName}} ist jetzt {{statusLabelDe}} ({{statusKey}}). {{driverNote}}\n\nZu deiner Nennung: {{portalUrl}}',
+      html: '<p>Hallo {{recipientName}},</p><p>Der Status deiner Nennung für {{eventName}} ist jetzt {{statusLabelDe}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p><p><a href="{{portalUrl}}">Zu deiner Nennung</a></p>',
     },
     en: {
       subject: 'Entry status updated: {{eventName}}',
-      text: 'Hello {{recipientName}}, your entry status for {{eventName}} is now {{statusLabelEn}} ({{statusKey}}). {{driverNote}}',
-      html: '<p>Hello {{recipientName}},</p><p>Your entry status for {{eventName}} is now {{statusLabelEn}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p>',
+      text: 'Hello {{recipientName}}, your entry status for {{eventName}} is now {{statusLabelEn}} ({{statusKey}}). {{driverNote}}\n\nGo to your entry: {{portalUrl}}',
+      html: '<p>Hello {{recipientName}},</p><p>Your entry status for {{eventName}} is now {{statusLabelEn}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p><p><a href="{{portalUrl}}">Go to your entry</a></p>',
     },
   },
   'ticket-message': {
-    de: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
-    en: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
+    de: {
+      subject: '{{subject}}',
+      text: '{{body}}\n\nZu deiner Nennung: {{portalUrl}}',
+      html: '<p>{{body}}</p><p><a href="{{portalUrl}}">Zu deiner Nennung</a></p>',
+    },
+    en: {
+      subject: '{{subject}}',
+      text: '{{body}}\n\nGo to your entry: {{portalUrl}}',
+      html: '<p>{{body}}</p><p><a href="{{portalUrl}}">Go to your entry</a></p>',
+    },
   },
   'message-campaign': {
     de: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
@@ -193,13 +203,25 @@ const defaultCopy = {
   'driver-portal-link': {
     de: {
       subject: 'Deine Nennung: {{eventName}}',
-      text: 'Hallo {{recipientName}}, dein persönlicher Link zu deiner Nennung: {{linkUrl}} Der Link gilt 30 Minuten und kann nur einmal verwendet werden.',
-      html: '<p>Hallo {{recipientName}},</p><p><a href="{{linkUrl}}">Meine Nennung öffnen</a></p><p>Der Link gilt 30 Minuten und kann nur einmal verwendet werden.</p>',
+      text: 'Hallo {{recipientName}}, dein persönlicher Link zu deiner Nennung: {{linkUrl}} Der Link gilt 30 Tage und funktioniert auf all deinen Geräten. Du musst nichts weiter tun, wenn du ihn nicht angefordert hast.',
+      html: '<p>Hallo {{recipientName}},</p><p><a href="{{linkUrl}}">Meine Nennung öffnen</a></p><p>Der Link gilt 30 Tage und funktioniert auf all deinen Geräten. Du musst nichts weiter tun, wenn du ihn nicht angefordert hast.</p>',
     },
     en: {
       subject: 'Your entry: {{eventName}}',
-      text: 'Hello {{recipientName}}, your personal entry link: {{linkUrl}} This link is valid for 30 minutes and can be used once.',
-      html: '<p>Hello {{recipientName}},</p><p><a href="{{linkUrl}}">Open my entry</a></p><p>This link is valid for 30 minutes and can be used once.</p>',
+      text: 'Hello {{recipientName}}, your personal entry link: {{linkUrl}} The link is valid for 30 days and works on all your devices. If you did not request it, you can simply ignore this message.',
+      html: '<p>Hello {{recipientName}},</p><p><a href="{{linkUrl}}">Open my entry</a></p><p>The link is valid for 30 days and works on all your devices. If you did not request it, you can simply ignore this message.</p>',
+    },
+  },
+  'driver-portal-stepup': {
+    de: {
+      subject: 'Dein Bestätigungscode: {{eventName}}',
+      text: 'Hallo {{recipientName}}, dein Bestätigungscode für sensible Änderungen an deiner Nennung für {{eventName}} lautet: {{code}} Der Code gilt 10 Minuten und kann nur einmal verwendet werden.',
+      html: '<p>Hallo {{recipientName}},</p><p>dein Bestätigungscode für sensible Änderungen an deiner Nennung für {{eventName}} lautet:</p><p><strong>{{code}}</strong></p><p>Der Code gilt 10 Minuten und kann nur einmal verwendet werden.</p>',
+    },
+    en: {
+      subject: 'Your confirmation code: {{eventName}}',
+      text: 'Hello {{recipientName}}, your confirmation code for sensitive changes to your entry for {{eventName}} is: {{code}} The code is valid for 10 minutes and can only be used once.',
+      html: '<p>Hello {{recipientName}},</p><p>your confirmation code for sensitive changes to your entry for {{eventName}} is:</p><p><strong>{{code}}</strong></p><p>The code is valid for 10 minutes and can only be used once.</p>',
     },
   },
   'change-request-decided': {
@@ -568,6 +590,8 @@ export function createMailOutboxTask(deps: {
       'change-request-decided': 'portalUrl',
       'entry-received': 'portalUrl',
       'payment-received': 'portalUrl',
+      'status-change': 'portalUrl',
+      'ticket-message': 'portalUrl',
       accepted: 'portalUrl',
       rejected: 'portalUrl',
       refund: 'portalUrl',
