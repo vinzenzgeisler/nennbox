@@ -18,6 +18,8 @@ export function DriverPortalReady({
   cancelPayment,
   setWithdrawId,
   onLogout,
+  onLogoutAll,
+  onUnlockHealth,
 }: {
   view: View;
   working: boolean;
@@ -28,6 +30,8 @@ export function DriverPortalReady({
   cancelPayment: () => Promise<void>;
   setWithdrawId: (id: string) => void;
   onLogout: () => void;
+  onLogoutAll: () => void;
+  onUnlockHealth: () => void;
 }) {
   const { locale } = usePortalLocale();
   const t = portalTranslations[locale];
@@ -66,6 +70,14 @@ export function DriverPortalReady({
         <Banner tone="warning" title={`${pending.length} ${t.pending}`}>
           {t.approvalHint}
           <a href={`#entry-${pending[0]!.entryId}`}>{t.requestsLink}</a>
+        </Banner>
+      )}
+      {view.healthLocked === true && view.healthConsent === true && (
+        <Banner tone="warning" title={t.stepUpTitle}>
+          {t.stepUpHint}{' '}
+          <Button variant="text" onClick={onUnlockHealth}>
+            {t.stepUpUnlock}
+          </Button>
         </Banner>
       )}
       <div className="driver-portal-grid">
@@ -121,6 +133,9 @@ export function DriverPortalReady({
       </div>
       <Button variant="text" onClick={onLogout}>
         {t.logout}
+      </Button>
+      <Button variant="text" onClick={onLogoutAll}>
+        {t.logoutAll}
       </Button>
     </>
   );

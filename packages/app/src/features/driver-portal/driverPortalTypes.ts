@@ -50,6 +50,8 @@ export type View = {
   } | null;
   changeRights?: Partial<Record<ChangeRightKey, FieldChangeRight>>;
   healthConsent?: boolean;
+  /** Health data stays hidden until a step-up (fresh code or fresh link) unlocks it. */
+  healthLocked?: boolean;
   changes?: EntryChange[];
 };
 

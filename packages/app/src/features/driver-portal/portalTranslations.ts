@@ -29,6 +29,22 @@ export const portalTranslations = {
     invalid: 'Link nicht mehr gültig',
     newLinkHint: 'Fordere bitte einen neuen Link an.',
     newLink: 'Neuen Link anfordern',
+    expiredResendHint:
+      'Dieser Link ist abgelaufen. Du kannst dir mit einem Klick einen neuen an deine Adresse schicken lassen.',
+    resendToMasked: 'Neuen Link an {email} schicken',
+    resendDone: 'Wir haben dir einen neuen Link geschickt.',
+    stepUpTitle: 'Gesundheitsdaten entsperren',
+    stepUpHint:
+      'Aus Sicherheitsgründen braucht es für die Gesundheitsdaten einen frischen Code. Wir schicken ihn an deine hinterlegte Adresse.',
+    stepUpSend: 'Code schicken',
+    stepUpSent:
+      'Falls für diese Nennung Gesundheitsdaten hinterlegt sind, haben wir dir einen 6-stelligen Code geschickt.',
+    stepUpCode: '6-stelliger Code',
+    stepUpConfirm: 'Entsperren',
+    stepUpError:
+      'Der Code passt nicht oder ist abgelaufen. Bitte prüfe die E-Mail und versuche es erneut.',
+    stepUpUnlock: 'Gesundheitsdaten entsperren …',
+    logoutAll: 'Überall abmelden',
     sent: 'Bitte prüfe dein Postfach',
     sentTo:
       'Wir haben, falls zu dieser Adresse eine verifizierte Nennung vorliegt, einen Link an {email} geschickt. Er gilt 30 Minuten und kann einmal verwendet werden.',
@@ -129,6 +145,22 @@ export const portalTranslations = {
     invalid: 'Link no longer valid',
     newLinkHint: 'Please request a new link.',
     newLink: 'Request a new link',
+    expiredResendHint:
+      'This link has expired. You can have a new one sent to your address with one click.',
+    resendToMasked: 'Send a new link to {email}',
+    resendDone: 'We have sent you a new link.',
+    stepUpTitle: 'Unlock health data',
+    stepUpHint:
+      'For security, health data needs a fresh code. We will send it to your registered address.',
+    stepUpSend: 'Send code',
+    stepUpSent:
+      'If health data is stored for this entry, we have sent you a 6-digit code.',
+    stepUpCode: '6-digit code',
+    stepUpConfirm: 'Unlock',
+    stepUpError:
+      'The code does not match or has expired. Please check the e-mail and try again.',
+    stepUpUnlock: 'Unlock health data …',
+    logoutAll: 'Sign out everywhere',
     sent: 'Please check your inbox',
     sentTo:
       'If a verified entry exists for this address, we sent a link to {email}. It is valid for 30 minutes and can be used once.',
