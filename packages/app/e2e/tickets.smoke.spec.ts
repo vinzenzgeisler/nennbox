@@ -208,9 +208,17 @@ test('participant question, office reply and internal note stay in their authori
     await guest
       .getByLabel('Nachricht', { exact: true })
       .fill('Kann ich am Freitag anreisen?');
+    // The typed question can be on screen before the server has stored it: wait for the create
+    // request, then read the office list.
+    const created = guest.waitForResponse(
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === '/public/driver-portal/tickets',
+    );
     await guest
       .getByRole('button', { name: 'Frage senden', exact: true })
       .click();
+    expect((await created).status()).toBe(201);
     await expect(
       guest.getByText('Kann ich am Freitag anreisen?', { exact: true }),
     ).toBeVisible();
