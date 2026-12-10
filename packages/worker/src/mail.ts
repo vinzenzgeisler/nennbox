@@ -598,6 +598,9 @@ export function createMailOutboxTask(deps: {
       refund: 'portalUrl',
       'document-rejected': 'portalUrl',
       'waitlist-promoted': 'portalUrl',
+      'payment-reminder-1': 'portalUrl',
+      'payment-reminder-2': 'portalUrl',
+      'payment-methods-changed': 'portalUrl',
     }[row.templateKey as string];
     withParticipantAccess(
       row.templateKey,

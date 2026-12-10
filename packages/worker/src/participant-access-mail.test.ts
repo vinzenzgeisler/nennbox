@@ -101,6 +101,23 @@ describe('participant access in the mail worker (#291)', () => {
     );
   });
 
+  it.each(['payment-reminder-1', 'payment-reminder-2'] as const)(
+    'turns the relative portal link of %s into an absolute personal link (review P1-3)',
+    async (templateKey) => {
+      const token = deriveParticipantAccessToken(key, nonce);
+      const sent = await deliver(templateKey, {
+        recipientName: 'Max',
+        eventName: 'Bergpreis',
+        portalUrl: '/events/bergpreis/my-entry',
+        accessNonce: nonce,
+      });
+      expect(sent.text).toContain(
+        `https://example.test/events/bergpreis/my-entry#token=${token}`,
+      );
+      expect(sent.text).not.toMatch(/(^|\s)\/events\//);
+    },
+  );
+
   it('sends the plain portal link when the outbox row has no nonce', async () => {
     const sent = await deliver('payment-received', {
       recipientName: 'Max',
