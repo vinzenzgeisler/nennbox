@@ -156,8 +156,13 @@ export function registerDriverPortalRoutes(
     );
     if (result.result === 'not_found')
       return c.json({ error: 'Not found' }, 404);
-    if (result.result === 'refused')
+    if (result.result === 'refused') {
+      // A sensitive field without a fresh step-up asks for the step-up, no
+      // matter what else was wrong with the request (#291).
+      if (result.refused.some(({ reason }) => reason === 'step_up'))
+        return c.json({ error: 'step_up_required' }, 403);
       return c.json({ error: 'refused', refused: result.refused }, 422);
+    }
     return c.json({
       applied: result.applied,
       requested: result.requested,
@@ -202,7 +207,14 @@ export function registerDriverPortalRoutes(
         12,
       );
       if (blocked) return c.json({ error: 'Unavailable' }, blocked);
-      return (await portal.deleteHealthData(context, token, entryId.data))
+      const deleted = await portal.deleteHealthData(
+        context,
+        token,
+        entryId.data,
+      );
+      if (deleted === 'step_up_required')
+        return c.json({ error: 'step_up_required' }, 403);
+      return deleted
         ? c.json({ deleted: true })
         : c.json({ error: 'Not found' }, 404);
     },

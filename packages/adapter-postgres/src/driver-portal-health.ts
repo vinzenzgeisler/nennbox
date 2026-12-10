@@ -34,15 +34,19 @@ export function createDriverPortalHealth(
     },
     /**
      * Deletes the health data of the registration (blood group, emergency contact) and every
-     * trace of its values in the data history and in open change requests.
+     * trace of its values in the data history and in open change requests. An ordinary session
+     * needs a fresh step-up first (#291); only a session narrowed by a withdrawal erases
+     * without one: erasure stays the participant's right after leaving.
      */
     async deleteHealthData(
       ctx: RequestContext,
       token: string,
       entryId: string,
-    ) {
+    ): Promise<boolean | 'step_up_required'> {
       const entry = await ownsEntry(ctx, token, entryId);
       if (!entry) return false;
+      if (!entry.healthErasureOnly && !entry.stepUpValid)
+        return 'step_up_required';
       await db.transaction(async (tx) => {
         // Lock order: event (share) first. Erasure itself is a system operation
         // and stays possible on archived events.

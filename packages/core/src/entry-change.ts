@@ -103,6 +103,16 @@ export const healthChangeKeys: readonly ChangeRightKey[] = [
 ];
 
 /**
+ * Fields only a participant with a fresh step-up (a code mailed to the contact
+ * address, #291) may read, change or clear through the portal. The server
+ * enforces it per field, before values are compared, so a refused field never
+ * answers "unchanged".
+ */
+export const stepUpChangeKeys: readonly ChangeRightKey[] = [
+  ...healthChangeKeys,
+];
+
+/**
  * A field that the form does not ask for (state `hidden`) is not changed here either; a field
  * the form requires cannot be emptied. Empty is `null` after validation.
  */
@@ -133,7 +143,9 @@ export type ChangeRefusal =
   /** The name, birth date or country belongs to a person other registrations use too. */
   | 'shared'
   /** Health data is stored only with the participant's consent. */
-  | 'consent';
+  | 'consent'
+  /** The field is sensitive: the session needs a fresh step-up first (#291). */
+  | 'step_up';
 
 export interface FieldChangeOutcome {
   /** Changed at once (right: free). */

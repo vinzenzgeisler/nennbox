@@ -120,7 +120,13 @@ export function createDriverPortalAccess(
         ),
       )
       .limit(1);
-    return entry ?? null;
+    return entry
+      ? {
+          ...entry,
+          stepUpValid: access.stepUpValid,
+          healthErasureOnly: access.healthErasureOnly,
+        }
+      : null;
   };
   /** The fresh-link step-up: a link no older than 15 minutes vouches for the mailbox. */
   const stepUpFromLink = (linkCreatedAt: Date) => {
@@ -140,12 +146,6 @@ export function createDriverPortalAccess(
   };
   return {
     session,
-    /**
-     * Any live session of this tenant, erasure-only or not. Routes use it to
-     * decide step-up enforcement; it authorizes nothing by itself.
-     */
-    anySession: (ctx: RequestContext, token: string) =>
-      tokenSession(ctx, token, false),
     healthErasureSession: async (ctx: RequestContext, token: string) => {
       const access = await tokenSession(ctx, token, false);
       return access?.healthErasureOnly ? access : null;
