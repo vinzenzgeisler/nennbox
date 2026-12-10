@@ -27,7 +27,9 @@ Notizen und Wartelistenplätze verwenden die vorhandenen Implementierungen aus
 ## Datensicht und Löschung
 
 Die Datensicht enthält nur die Angaben dieser abgegebenen Anmeldung.
-Gesundheitsdaten werden nur bei bestehender Einwilligung angezeigt. Löschung
+Gesundheitsdaten werden nur bei bestehender Einwilligung und nach Step-up
+angezeigt; Geburtsdatum, Anschrift, Telefon und Führerscheinnummer ebenfalls nur
+nach Step-up (Abschnitt „Persönliche Mail-Links und Step-up“). Löschung
 entfernt Blutgruppe und Notfallkontakt aus der Anmeldung und Änderungshistorie;
 auch offene Anträge dazu werden zurückgenommen. Andere Angaben und Nennungen
 bleiben erhalten.
@@ -61,38 +63,118 @@ Laufzeitunterschied-Orakel. Eine Angleichung (Dummy-Arbeit oder Entkopplung
 
 ## Persönliche Mail-Links und Step-up (#291)
 
-Seit #291 trägt jede Teilnehmer-Mail einen persönlichen Anmeldelink. Das Token
-(43 Zeichen base64url) steht im URL-Fragment (`/events/<slug>/my-entry#token=…`)
-und wird per `POST /public/driver-portal/redeem` gegen eine Sitzung getauscht;
-es landet damit weder in Referer noch in Server-Logs, und GET-voröffnende
-Mail-Scanner verbrauchen nichts. Die Token-Tabelle `participant_mail_token`
-verdient sich denselben Hash-at-Rest-Mechanismus wie die bisherigen
-Portal-Links (`personal-link-token.ts`); es gibt bewusst keinen zweiten
-Token-Stack: gemintete Mail-Token ersetzen den bisherigen Einweg-`driver_portal_link`
-als Inhalt der Link-Mail, Alt-Links bleiben nur noch bis zu ihrem Ablauf
-einlösbar (Rückbau der alten Tabelle ist Folgearbeit).
+Seit #291 trägt jede Teilnehmer-Mail einen persönlichen Anmeldelink: Eingang,
+Status, Zahlung, Zahlungserinnerung (1 und 2), Dokument-Rückfragen,
+Ticket-Antworten, Änderungsentscheidungen und die Link-Anforderung selbst. Die
+Mailtexte von Eingang und Zahlung sagen „Direkt zu deiner Nennung“; es gibt dort
+keine Zugangslink-Anforderung mehr. Das Token (43 Zeichen base64url) steht im
+URL-Fragment (`/events/<slug>/my-entry#token=…`) und wird per
+`POST /public/driver-portal/redeem` gegen eine Sitzung getauscht. Es landet
+damit weder in Referer noch in Server-Logs, und GET-voröffnende Mail-Scanner
+verbrauchen nichts.
 
-Gültigkeit: 30 Tage oder bis 14 Tage nach Veranstaltungsende, je nachdem was
-später liegt; mehrfach nutzbar (jede Einlösung öffnet eine eigene
-Geräte-Sitzung). Widerrufen werden alle Credentials einer Nenngruppe gemeinsam
-(`revokeParticipantGroupAccess`): beim Adresswechsel, durch
-„Überall abmelden“ (`POST /logout-all`), durch den Nennbüro-Widerruf
-(`POST /admin/entries/:id/portal-access/revoke`) und durch den vollständigen
-Rückzug (dann bleibt nur die auf Löschung verengte Sitzung).
+### Speicherung der Credentials
 
-Geräte-Sitzungen (`driver_portal_session.source='mail-link'`) gleiten 30 Tage
-(Cookie HttpOnly, SameSite=Strict, Max-Age aus der Einlösungsquelle),
-Erneuerung höchstens einmal täglich pro Sitzung. Sensible Aktionen
-(Gesundheitsdaten ansehen/ändern, volle Datenansicht) verlangen Step-up: ein
-Link, der höchstens 15 Minuten alt ist, oder ein 6-stelliger Code (10 Minuten,
-fünf Versuche, einmalig) an die Kontaktadresse
-(`POST /step-up/request`, `/step-up/confirm`). Erasure-only-Sitzungen erhalten
-keinen Code und keine Step-up-Pflicht – die Gesundheitsdaten-Löschung nach
-Rückzug darf nicht blockiert werden. Abgelaufene Mail-Links bieten im Portal
-einen Ein-Klick-Resend an die weiterhin maskiert dargestellte Adresse
-(`t***@beispiel.de`); alle Resend-Antworten sind einheitlich, um keine
-Enumeration zuzulassen. Jede Einlösung, Widerrufe und Step-up-Vorgänge werden
-in `driver_portal_audit_event` protokolliert (ohne personenbezogene Daten).
+- `participant_mail_token` speichert nur `sha256(token)`.
+- Die Outbox (`email_outbox.variables`) enthält **kein** Token und keinen Code,
+  sondern den Pfad ohne Fragment und eine öffentliche Zufalls-Nonce
+  (`accessNonce`, 43 Zeichen); die Token-ID steckt nur im Idempotenzschlüssel
+  des Outbox-Eintrags. Das Token und die sechs Ziffern
+  eines Step-up-Codes leitet der Worker beim Rendern per HMAC-SHA256 aus der
+  Nonce ab (Schlüssel `TEAM_INVITATION_TOKEN_KEY`, Zweck `access` bzw.
+  `step-up` Teil der MAC-Eingabe) und hängt `#token=` erst dann an. Dasselbe
+  Muster nutzen Team-Einladung und Teilnehmer-Gedächtnis. Ein Datenbank-Dump
+  oder Backup allein enthält damit keinen einlösbaren Zugang.
+- Codes liegen in `participant_step_up_code` nur als Schlüssel-Hash (HMAC).
+- Ohne konfigurierten Schlüssel entsteht kein Token; die Mail trägt dann den
+  Pfad ohne Fragment.
+- Alle Teilnehmer-Mails mit Link brauchen im Worker die Zuordnung der
+  Link-Variable (`portalUrl` bzw. `linkUrl` je Vorlage), damit der relative
+  Pfad gegen die kanonische Origin der Organisation absolut wird, auch bei
+  `payment-reminder-1` und `-2`.
+
+### Empfänger und Gültigkeit
+
+- `mintParticipantMailLink` verlangt den Empfänger und erzeugt nur dann ein
+  Token, wenn er (getrimmt, ohne Groß-/Kleinschreibung) der aktuellen
+  Kontaktadresse der Nenngruppe entspricht (`coalesce(contact_email,
+  person.email)`). Das gilt für jeden Aufrufer. Eine Ticket-Antwort an eine
+  andere Adresse (Beifahrer, Eltern, Tippfehler, alte Adresse) trägt nur den
+  Portalpfad ohne Token.
+- Gültig sind Links 30 Tage oder bis 14 Tage nach Veranstaltungsende, je
+  nachdem was später liegt, und mehrfach nutzbar (jede Einlösung öffnet eine
+  eigene Geräte-Sitzung). Sie gelten nur für die eigene Nenngruppe.
+- Widerrufen werden alle Credentials einer Nenngruppe gemeinsam
+  (`revokeParticipantGroupAccess`): durch „Überall abmelden“
+  (`POST /logout-all`), durch den Nennbüro-Widerruf
+  (`POST /admin/entries/:id/portal-access/revoke`), beim Ändern der
+  Kontaktadresse über `contactEmail` und durch den vollständigen Rückzug (dann
+  bleibt nur die auf Löschung verengte Sitzung). „E-Mail ändern“ durch die
+  Teilnehmenden gibt es noch nicht; ein Adresswechsel über die Fallback-Adresse
+  der Person (`person.email`) löst den Widerruf nicht aus (Folgearbeit).
+- Rückbau des alten Einweg-`driver_portal_link` und Vereinheitlichung des
+  Teilnehmer-Gedächtnisses sind Folgearbeit (#305, #307); bis dahin sind
+  Alt-Links nur bis zu ihrem Ablauf einlösbar.
+
+### Sitzung
+
+Geräte-Sitzungen (`driver_portal_session.source='mail-link'`) gleiten 30 Tage:
+Aktivität verlängert `expires_at` höchstens einmal täglich, und der Server
+setzt dabei in der Antwort von `GET /public/driver-portal` das Cookie mit
+denselben Attributen neu (`HttpOnly; SameSite=Strict;
+Path=/public/driver-portal; Max-Age=2592000`, `Secure` je nach Origin). Eine
+absolute Obergrenze gibt es nicht. Eine Sitzung gehört zur Nenngruppe, nicht zur
+Adresse; bei Adresswechsel werden alle Sitzungen widerrufen.
+
+### Step-up
+
+Ohne Step-up sieht eine Sitzung Name, Klasse, Status, Startnummer, Fahrzeug,
+Unterlagen- und Zahlungsstand. Folgende Angaben verlangen ihn **serverseitig**,
+jeweils für Lesen, Ändern und Leeren:
+
+- Gesundheitsdaten (Blutgruppe, Notfallkontakt mit Name und Telefon),
+- Geburtsdatum, Anschrift (Straße, PLZ, Ort), Telefon und Führerscheinnummer.
+
+`GET /public/driver-portal` liefert ohne Step-up weder Werte, Rechte noch
+Änderungsanträge dieser Felder; `lockedFields` nennt nur die Namen der
+verdeckten Angaben. `PATCH /public/driver-portal/entries/:id` lehnt einen
+geschützten Schlüssel ohne Step-up mit `403 step_up_required` ab, **bevor**
+Werte verglichen werden; ein gleicher Wert antwortet also nie „unchanged“.
+`DELETE …/health-data` verlangt Step-up ebenfalls. Das Portal zeigt die
+verdeckten Angaben mit „Anzeigen“ und öffnet bei jeder `403` den
+Step-up-Dialog.
+
+Step-up gilt 15 Minuten und entsteht durch einen Link, der höchstens 15
+Minuten alt ist, oder durch einen 6-stelligen Code an die Kontaktadresse
+(`POST /step-up/request`, `/step-up/confirm`):
+
+- Code: 10 Minuten gültig, einmalig, höchstens 5 Versuche. Der Versuchszähler
+  zählt atomar (`attempts = attempts + 1 … WHERE attempts < 5`), danach scheitert
+  auch der richtige Code.
+- Pro Sitzung höchstens 3 Codes in 15 Minuten; zusätzlich Ratenbegrenzung je
+  Client (Anfrage 6, Bestätigung 12 je Minute).
+- Erasure-only-Sitzungen (nach vollständigem Rückzug) erhalten keinen Code und
+  brauchen keinen Step-up: Die Gesundheitsdaten-Löschung darf nicht blockiert
+  werden.
+
+Restrisiko: Ein Mail-Scanner, der JavaScript ausführt und den Link per POST
+einlöst, erhält bei einem Link unter 15 Minuten Alter auch den Step-up.
+
+### Neuversand und Dedupe
+
+Abgelaufene Mail-Links bieten im Portal einen Ein-Klick-Resend an die
+maskiert dargestellte Adresse (`t***@beispiel.de`). Die Antworten sind
+einheitlich, um keine Enumeration zuzulassen; neue Links gehen immer an die
+aktuelle Kontaktadresse. Eine Minute lang erzeugen Link-Anforderung
+(`POST /request`) und Resend pro Nenngruppe nur eine Mail; **widerrufene**
+Token zählen dabei nicht. Die Sperre gilt nur dort: Jede Teilnehmer-Mail
+(Eingang, Zahlung, Status …) bekommt auch innerhalb einer Minute ihren
+eigenen Link.
+
+Jede Einlösung, jeder Widerruf und jede Step-up-Vorgang wird in
+`driver_portal_audit_event` protokolliert (ohne personenbezogene Daten).
+Abgelaufene Token, Codes und Sitzungen werden noch nicht automatisch gelöscht
+(Folgearbeit).
 
 ## Sprache und Erweiterungen
 
