@@ -110,6 +110,31 @@ it('starts selecting on a touch long press and swallows the click after it', () 
   expect(onOpen).toHaveBeenCalledTimes(1);
 });
 
+it('swallows the release click even when it lands on another element', () => {
+  const onLongPress = vi.fn();
+  const onOpen = vi.fn();
+  mount(row({ onLongPress, onOpen }));
+  const main = host.querySelector<HTMLElement>('.nb-mrow-main')!;
+  pointer(main, 'pointerdown');
+  act(() => vi.advanceTimersByTime(600));
+  const elsewhere = document.createElement('button');
+  const other = vi.fn();
+  elsewhere.addEventListener('click', other);
+  host.append(elsewhere);
+  pointer(main, 'pointerup');
+  act(() => elsewhere.click());
+  expect(other).not.toHaveBeenCalled();
+  act(() => elsewhere.click());
+  expect(other).toHaveBeenCalledTimes(1);
+  // No click after the release: the shield expires instead of eating a later tap.
+  pointer(main, 'pointerdown');
+  act(() => vi.advanceTimersByTime(600));
+  pointer(main, 'pointerup');
+  act(() => vi.advanceTimersByTime(400));
+  act(() => elsewhere.click());
+  expect(other).toHaveBeenCalledTimes(2);
+});
+
 it('cancels the long press on release, on movement and for mouse pointers', () => {
   const onLongPress = vi.fn();
   mount(row({ onLongPress }));
