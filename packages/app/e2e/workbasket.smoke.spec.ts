@@ -146,11 +146,12 @@ for (const width of [1440, 1024, 390]) {
       const filter = phone
         ? page.getByRole('dialog', { name: 'Filter und Sortierung' })
         : page;
+      // Once a filter is active the button also says how many.
       const openFilter = () =>
         page
           .getByRole('button', {
-            name: phone ? 'Filter und Sortierung' : 'Filter',
-            exact: true,
+            name: phone ? /^Filter und Sortierung/ : 'Filter',
+            exact: !phone,
           })
           .click();
       await openFilter();
