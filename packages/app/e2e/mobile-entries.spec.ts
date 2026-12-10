@@ -177,13 +177,13 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await expect(filter).toHaveCount(0);
 
   // The "…" menu holds print and the selection entry; selection has a button path.
-  await page.getByRole('button', { name: 'Aktionen für die Liste' }).click();
+  await page.locator('summary[aria-label="Aktionen für die Liste"]').click();
   await expect(page.getByRole('menuitem', { name: /^Drucken/ })).toBeVisible();
   await page.getByRole('menuitem', { name: /^Drucken/ }).click();
   const print = page.getByRole('dialog', { name: 'Drucken' });
   await expect(print).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Aktionen für die Liste' }).click();
+  await page.locator('summary[aria-label="Aktionen für die Liste"]').click();
   await page.getByRole('menuitem', { name: 'Auswählen' }).click();
   const bar = page.getByRole('region', { name: 'Massenaktionen' });
   await expect(bar).toContainText('0 von');
