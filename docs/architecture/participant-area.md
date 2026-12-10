@@ -112,9 +112,10 @@ verbrauchen nichts.
   bleibt nur die auf Löschung verengte Sitzung). „E-Mail ändern“ durch die
   Teilnehmenden gibt es noch nicht; ein Adresswechsel über die Fallback-Adresse
   der Person (`person.email`) löst den Widerruf nicht aus (Folgearbeit).
-- Rückbau des alten Einweg-`driver_portal_link` und Vereinheitlichung des
-  Teilnehmer-Gedächtnisses sind Folgearbeit (#305, #307); bis dahin sind
-  Alt-Links nur bis zu ihrem Ablauf einlösbar.
+- Rückbau des alten Einweg-`driver_portal_link` ist Folgearbeit (#305);
+  Alt-Links sind bis zu ihrem Ablauf einlösbar. Weitere Folgepunkte aus dem
+  Security-Review (u. a. Vereinheitlichung des Teilnehmer-Gedächtnisses,
+  Bereinigung abgelaufener Token) sammelt #307.
 
 ### Sitzung
 
@@ -174,7 +175,7 @@ eigenen Link.
 Jede Einlösung, jeder Widerruf und jede Step-up-Vorgang wird in
 `driver_portal_audit_event` protokolliert (ohne personenbezogene Daten).
 Abgelaufene Token, Codes und Sitzungen werden noch nicht automatisch gelöscht
-(Folgearbeit).
+(Folgearbeit, #307).
 
 ## Sprache und Erweiterungen
 
