@@ -97,9 +97,18 @@ test('Bergpreis documents match the A7/A4 reference at three widths', async ({
     [390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await expect(row.locator('.nb-app-dots i').nth(1)).toHaveClass(
-      'nb-app-dot-missing',
-    );
+    // At phone width the list shows the compact row with a symbol per missing item (#292).
+    if (width === 390)
+      await expect(
+        page
+          .locator('.nb-mrow')
+          .filter({ hasText: 'Thomas Berger' })
+          .getByRole('img', { name: 'Unterlagen fehlen' }),
+      ).toBeVisible();
+    else
+      await expect(row.locator('.nb-app-dots i').nth(1)).toHaveClass(
+        'nb-app-dot-missing',
+      );
     if (dir)
       await page.screenshot({
         path: `${dir}/ist-list-${width}x${height}.png`,

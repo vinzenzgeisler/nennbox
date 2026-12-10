@@ -141,20 +141,39 @@ for (const width of [1440, 1024, 390]) {
       await expect(
         page.getByRole('region', { name: 'Nennung im Detail', exact: true }),
       ).not.toBeVisible();
-      await page.getByRole('button', { name: 'Filter', exact: true }).click();
-      const warnings = page.getByRole('combobox', {
+      // The phone list (#292) filters in a bottom sheet and shows removable chips.
+      const phone = width === 390;
+      const filter = phone
+        ? page.getByRole('dialog', { name: 'Filter und Sortierung' })
+        : page;
+      const openFilter = () =>
+        page
+          .getByRole('button', {
+            name: phone ? 'Filter und Sortierung' : 'Filter',
+            exact: true,
+          })
+          .click();
+      await openFilter();
+      const warnings = filter.getByRole('combobox', {
         name: 'Warnungen auf dieser Seite',
       });
       await expect(warnings).toBeEnabled();
       await warnings.selectOption('with');
+      if (phone)
+        await filter.getByRole('button', { name: /anzeigen$/ }).click();
       await expect(
         page.getByRole('button', { name: 'Warnungsfilter entfernen' }),
       ).toContainText('Mit Warnungen');
-      await expect(page.locator('.nb-entry-list-row').first()).toBeVisible();
+      await expect(
+        page.locator(phone ? '.nb-mrow' : '.nb-entry-list-row').first(),
+      ).toBeVisible();
       if (evidence)
         await page.screenshot({ path: `${evidence}/list-${width}.png` });
+      if (phone) await openFilter();
       await warnings.selectOption('without');
       await warnings.selectOption('all');
+      if (phone)
+        await filter.getByRole('button', { name: /anzeigen$/ }).click();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
