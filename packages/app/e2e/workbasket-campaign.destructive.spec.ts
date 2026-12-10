@@ -59,8 +59,13 @@ for (const width of [1440]) {
       await expect(
         firstTask.locator('.nb-workbasket-identity strong'),
       ).not.toBeEmpty();
+      // The detail cell now leads with the rule label (rows of one group can
+      // carry different rules), so the sentence is no longer the whole text.
+      await expect(firstTask.locator('.nb-workbasket-rule')).toHaveText(
+        'Fehlende Unterlagen',
+      );
       await expect(firstTask.locator('.nb-workbasket-detail')).toContainText(
-        /^Fahrerlizenz, Fahrzeugschein fehlen seit \d+ Tagen\.$/,
+        /Fahrerlizenz, Fahrzeugschein fehlen seit \d+ Tagen\.$/,
       );
       const campaigns: string[] = [];
       page.on('request', (request) => {
