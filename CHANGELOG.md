@@ -141,6 +141,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Zahlungsbereich:** Eine Rechnung auf einer archivierten Veranstaltung lässt sich nicht mehr stornieren; statt eines Serverfehlers erscheint der Hinweis, dass die Veranstaltung archiviert ist. Später eingegangene Zahlungen lassen sich dort weiterhin buchen. Fehlermeldungen beim Buchen, Stornieren und bei Erstattungen sind genauer („nicht gefunden“, ungültige Eingaben, Zustand geändert), und wer bucht, sieht sofort, wenn eine andere Kassenkraft die Rechnung inzwischen bezahlt oder storniert hat. (#297, #300)
+
 - **Dokumentation:** Die Architekturübersicht trennt historische Entscheidungen, bereits vorhandene Funktionen und offene Arbeiten klarer; alle sechs Architekturentscheidungen sind vollständig verlinkt. (#296)
 
 - **Persönlicher Link und Teilnehmerzugang hinter HTTPS-Proxy:** Hinter einem
