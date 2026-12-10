@@ -2,14 +2,14 @@
   min-width: 0;
 }
 
-.nb-mobile-entries .nb-number-search {
-  margin: 0 calc(-1 * var(--nb-page-gutter, 0));
-  padding-inline: var(--nb-page-gutter, 0);
+.nb-mobile-entries .nb-number-search,
+.nb-mobile-entries .nb-select-bar,
+.nb-mobile-entries .nb-filter-chips {
+  padding-inline: var(--nb-space-4);
 }
 
-.nb-mobile-entries .nb-select-bar {
-  margin: 0 calc(-1 * var(--nb-page-gutter, 0));
-  padding-inline: var(--nb-page-gutter, 0);
+.nb-mobile-entries .nb-mrow-main {
+  padding-left: var(--nb-space-4);
 }
 
 .nb-mobile-tool {

@@ -68,7 +68,7 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await expect(
     page.locator('.nb-mrow img, .nb-mrow .nb-app-thumb'),
   ).toHaveCount(0);
-  await expect(page.locator('.nb-mrow')).not.toContainText(/\d von 4/);
+  await expect(page.locator('.nb-mrows')).not.toContainText(/\d von 4/);
   const heights = await rows.evaluateAll((items) =>
     items.map((item) => Math.round(item.getBoundingClientRect().height)),
   );
