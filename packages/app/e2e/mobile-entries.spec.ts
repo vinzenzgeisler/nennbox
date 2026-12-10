@@ -204,7 +204,7 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
 
   // Row menu offers the same path without any gesture.
   await page
-    .getByRole('button', { name: /^Weitere Aktionen für / })
+    .locator('summary[aria-label^="Weitere Aktionen für "]')
     .first()
     .click();
   await page.getByRole('menuitem', { name: 'Auswählen' }).click();
