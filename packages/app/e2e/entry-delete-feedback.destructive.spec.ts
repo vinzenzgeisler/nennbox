@@ -28,11 +28,27 @@ test('deleting an entry confirms and reports back at 390px', async ({
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible({ timeout: 15_000 });
   // The event list has no ORDER BY, so the first event depends on earlier
-  // specs. Always work on the seeded demo event, as the comment above says.
-  await page
-    .getByRole('combobox', { name: 'Veranstaltung', exact: true })
-    .selectOption({ label: 'Historischer Bergpreis 2027' });
+  // specs and can be one without entries. Keep the first event when it has
+  // rows (the usual case); otherwise take the first one that has some.
   const row = page.locator('.nb-entry-list-row').first();
+  const picker = page.getByRole('combobox', {
+    name: 'Veranstaltung',
+    exact: true,
+  });
+  const hasRows = () =>
+    row.waitFor({ state: 'visible', timeout: 5_000 }).then(
+      () => true,
+      () => false,
+    );
+  if (!(await hasRows())) {
+    const options = (await picker.locator('option').allTextContents()).slice(2);
+    let found = false;
+    for (const label of options) {
+      await picker.selectOption({ label });
+      if ((found = await hasRows())) break;
+    }
+    expect(found, 'an event with entries exists').toBe(true);
+  }
   await expect(row).toBeVisible();
   await row.locator('[data-entry-action]').dblclick();
   const detail = page.locator('.nb-entry-page');
