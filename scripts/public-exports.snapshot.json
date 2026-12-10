@@ -1138,6 +1138,7 @@
     "DataTable",
     "DateInput",
     "DateInputProps",
+    "DetailActionBar",
     "DetailHeader",
     "DetailLayout",
     "DetailNote",
