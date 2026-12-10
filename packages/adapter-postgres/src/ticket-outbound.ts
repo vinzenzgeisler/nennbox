@@ -1,7 +1,10 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from './database.js';
 import { enqueueMailOutbox, type MailOutboxExecutor } from './mail-outbox.js';
-import { mintParticipantMailLink } from './participant-access-token.js';
+import {
+  mintParticipantMailLink,
+  participantLinkVariables,
+} from './participant-access-token.js';
 /** Call in the reply transaction: internal notes and participant messages can never mail participants. */
 export async function enqueueTicketReplyMail(
   db: Database,
@@ -32,23 +35,25 @@ export async function enqueueTicketReplyMail(
       }
     | undefined;
   if (!row) return null;
-  // Ticket replies carry the personal link too (#291); without a registration
-  // group the plain portal page is the honest target.
-  const portalUrl = row.registration_group_id
-    ? ((
-        await mintParticipantMailLink(executor, {
+  // Ticket replies carry the personal link too (#291), but only when the
+  // ticket's address is the group's current contact address; every other
+  // recipient gets the plain portal path. Without a registration group the
+  // plain portal page is the honest target.
+  const portalPath = row.event_slug
+    ? `/events/${encodeURIComponent(row.event_slug)}/my-entry`
+    : '';
+  const portal = participantLinkVariables(
+    row.registration_group_id
+      ? await mintParticipantMailLink(executor, {
           organizationId,
           eventId: row.event_id,
           registrationGroupId: row.registration_group_id,
           recipient: row.participant_email,
         })
-      )?.path ??
-      (row.event_slug
-        ? `/events/${encodeURIComponent(row.event_slug)}/my-entry`
-        : ''))
-    : row.event_slug
-      ? `/events/${encodeURIComponent(row.event_slug)}/my-entry`
-      : '';
+      : null,
+    'portalUrl',
+    portalPath,
+  );
   return enqueueMailOutbox(
     db,
     organizationId,
@@ -64,7 +69,7 @@ export async function enqueueTicketReplyMail(
         ticketId,
         subject: row.subject,
         body: row.body,
-        portalUrl,
+        ...portal,
       },
     },
     executor,

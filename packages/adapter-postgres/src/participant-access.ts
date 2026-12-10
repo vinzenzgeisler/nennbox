@@ -9,6 +9,7 @@ import {
   maskEmail,
   mintParticipantMailLink,
   participantAccessTokenSchema,
+  participantLinkVariables,
   revokeParticipantGroupAccess,
   type AccessWriteExecutor,
 } from './participant-access-token.js';
@@ -140,8 +141,7 @@ export function createParticipantAccess(
      * holder. The route answers uniformly, whatever the token's state.
      */
     async resendLink(ctx: RequestContext, token: string, locale: 'de' | 'en') {
-      const origin = await resolveCanonicalOrigin(canonicalOrigin, ctx);
-      if (!origin) return null;
+      if (!(await resolveCanonicalOrigin(canonicalOrigin, ctx))) return null;
       const row = await resendTarget(ctx, token);
       if (!row?.contactEmail) return null;
       // Archived events never mint a fresh link: uniform answer, no write.
@@ -183,7 +183,7 @@ export function createParticipantAccess(
             variables: {
               recipientName: row.firstName,
               eventName: row.eventName,
-              linkUrl: new URL(minted.path, origin).toString(),
+              ...participantLinkVariables(minted, 'linkUrl', minted.path),
             },
           },
           tx,

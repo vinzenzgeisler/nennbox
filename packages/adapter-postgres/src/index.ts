@@ -123,6 +123,11 @@ export { deriveParticipantMemoryToken } from './participant-memory-token.js';
 export { createTeamRepository } from './team.js';
 
 export { deriveTeamInvitationToken } from './team-token.js';
+export {
+  configureParticipantAccessKey,
+  deriveParticipantAccessToken,
+  deriveParticipantStepUpCode,
+} from './participant-access-key.js';
 
 export { createPrintDocumentRepository } from './print-documents.js';
 export * from './schema/print-documents.js';

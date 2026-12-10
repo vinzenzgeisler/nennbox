@@ -3,9 +3,11 @@ import { createDatabase } from './database-service.js';
 import { seedPaths } from './entry-status-path-fixture.js';
 import { createPostgresTicketRepository } from './tickets.js';
 import { mintParticipantMailLink } from './participant-access-token.js';
+import { useTestParticipantAccessKey } from './participant-access-fixture.js';
 import type { RequestContext } from '@nennbox/core';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
+useTestParticipantAccessKey();
 
 /** Review finding P0-2 (PR #306): a personal link only ever goes to the group's current contact address. */
 describe.skipIf(!url)(

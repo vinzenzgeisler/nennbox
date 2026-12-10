@@ -10,6 +10,12 @@ import {
   PARTICIPANT_STEP_UP_WINDOW,
   participantAccessTokenSchema,
 } from './participant-access-token.js';
+import {
+  deriveParticipantStepUpCode,
+  hashParticipantStepUpCode,
+  newParticipantAccessNonce,
+  participantAccessKey,
+} from './participant-access-key.js';
 import { participantStepUpCodes } from './schema/participant-access.js';
 import { driverPortalSessions } from './schema/driver-portal.js';
 import { registrationGroups, people } from './schema/entries.js';
@@ -94,9 +100,13 @@ export async function requestParticipantStepUp(
     )
     .limit(1);
   if (!target?.contactEmail) return false;
-  const code = String(
-    crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000,
-  ).padStart(6, '0');
+  // Keyed derivation, as for personal links: the outbox keeps a public nonce,
+  // the worker derives the six digits at send time, the database keeps only a
+  // keyed hash (#291, review P1-2).
+  const key = participantAccessKey();
+  if (!key) return false;
+  const nonce = newParticipantAccessNonce();
+  const code = deriveParticipantStepUpCode(key, nonce);
   return db.transaction(async (tx) => {
     // Serialize requests per session, then cap them: every code is a fresh
     // mail to the owner and a fresh set of guesses, so a holder of a forwarded
@@ -138,7 +148,7 @@ export async function requestParticipantStepUp(
       .values({
         organizationId: ctx.organizationId,
         sessionId: session.id,
-        codeHash: hashPersonalLinkToken(code),
+        codeHash: hashParticipantStepUpCode(key, session.id, code),
         expiresAt: new Date(now.getTime() + PARTICIPANT_STEP_UP_CODE_TTL),
       })
       .returning({ id: participantStepUpCodes.id });
@@ -165,7 +175,7 @@ export async function requestParticipantStepUp(
         variables: {
           recipientName: target.firstName,
           eventName: target.eventName,
-          code,
+          accessNonce: nonce,
         },
       },
       tx,
@@ -182,7 +192,8 @@ export async function confirmParticipantStepUp(
   code: string,
 ) {
   const session = await stepUpSession(db, ctx, token);
-  if (!session || session.healthErasureOnly) return false;
+  const key = participantAccessKey();
+  if (!session || session.healthErasureOnly || !key) return false;
   return db.transaction(async (tx) => {
     const [row] = await tx
       .select()
@@ -214,7 +225,10 @@ export async function confirmParticipantStepUp(
         ),
       )
       .returning({ codeHash: participantStepUpCodes.codeHash });
-    if (!attempt || attempt.codeHash !== hashPersonalLinkToken(code))
+    if (
+      !attempt ||
+      attempt.codeHash !== hashParticipantStepUpCode(key, session.id, code)
+    )
       return false;
     // Single use, also against two parallel correct confirmations.
     const [consumed] = await tx

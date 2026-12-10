@@ -5,7 +5,10 @@ import {
   type RequestContext,
 } from '@nennbox/core';
 import { entryStatusCategory } from './entry-status-category.js';
-import { mintParticipantMailLink } from './participant-access-token.js';
+import {
+  mintParticipantMailLink,
+  participantLinkVariables,
+} from './participant-access-token.js';
 import { participantMailTokens } from './schema/participant-access.js';
 import { registrationGroups, entries, people } from './schema/entries.js';
 import { events } from './schema/organization.js';
@@ -30,8 +33,8 @@ export async function requestDriverPortalLink(
   email: string,
   locale: 'de' | 'en',
 ) {
-  const origin = await resolveCanonicalOrigin(canonicalOrigin, ctx);
-  if (!origin) return;
+  // The worker binds the relative link to this origin when it renders the mail.
+  if (!(await resolveCanonicalOrigin(canonicalOrigin, ctx))) return;
   const targets = await db
     .select({
       groupId: registrationGroups.id,
@@ -125,7 +128,7 @@ export async function requestDriverPortalLink(
             variables: {
               recipientName: target.firstName,
               eventName: target.eventName,
-              linkUrl: new URL(minted.path, origin).toString(),
+              ...participantLinkVariables(minted, 'linkUrl', minted.path),
             },
           },
           tx,

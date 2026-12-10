@@ -7,7 +7,10 @@ import {
   type ChangeValue,
 } from '@nennbox/core';
 import { enqueueMailOutbox, type MailOutboxExecutor } from './mail-outbox.js';
-import { mintParticipantMailLink } from './participant-access-token.js';
+import {
+  mintParticipantMailLink,
+  participantLinkVariables,
+} from './participant-access-token.js';
 import { entries, people, registrationGroups } from './schema/entries.js';
 import { events } from './schema/organization.js';
 import { notificationLocale } from './participant-notification-mail.js';
@@ -89,16 +92,16 @@ export async function queueChangeDecisionMail(
       variables: {
         recipientName: recipient.name,
         eventName: recipient.eventName,
-        portalUrl:
-          (
-            await mintParticipantMailLink(tx, {
-              organizationId,
-              eventId: recipient.eventId,
-              registrationGroupId: recipient.groupId,
-              recipient: recipient.email,
-            })
-          )?.path ??
+        ...participantLinkVariables(
+          await mintParticipantMailLink(tx, {
+            organizationId,
+            eventId: recipient.eventId,
+            registrationGroupId: recipient.groupId,
+            recipient: recipient.email,
+          }),
+          'portalUrl',
           `/events/${encodeURIComponent(recipient.eventSlug)}/my-entry`,
+        ),
         decision: decision.accepted
           ? locale === 'en'
             ? 'approved'

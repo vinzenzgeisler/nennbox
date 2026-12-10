@@ -3,8 +3,13 @@ import { createDatabase } from './database-service.js';
 import { seedPaths } from './entry-status-path-fixture.js';
 import { createDriverPortalRepository } from './driver-portal.js';
 import { hashPersonalLinkToken } from './personal-link-token.js';
+import {
+  stepUpCodeOf,
+  useTestParticipantAccessKey,
+} from './participant-access-fixture.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
+useTestParticipantAccessKey();
 
 /** Review finding P1-1 (PR #306): attempts count atomically, codes are limited per session. */
 describe.skipIf(!url)('step-up code limits (#291)', () => {
@@ -34,13 +39,7 @@ describe.skipIf(!url)('step-up code limits (#291)', () => {
           )
         ).rows[0]!.n,
       );
-    const lastCode = async () =>
-      (
-        await pool.query(
-          "SELECT variables->>'code' AS code FROM email_outbox WHERE organization_id=$1 AND template_key='driver-portal-stepup' ORDER BY created_at DESC LIMIT 1",
-          [s.org.id],
-        )
-      ).rows[0]!.code as string;
+    const lastCode = () => stepUpCodeOf(pool, s.org.id);
     const attempts = async () =>
       Number(
         (

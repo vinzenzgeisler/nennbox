@@ -5,6 +5,7 @@ import {
   organizations,
   ensureCommunityOrganization,
   getOrganizationMailConfiguration,
+  configureParticipantAccessKey,
   migrate,
 } from '@nennbox/adapter-postgres';
 import { eq } from 'drizzle-orm';
@@ -21,6 +22,8 @@ import { createProductApi } from './product.js';
 import { createStripePaymentProvider } from '@nennbox/adapter-stripe';
 
 const config = loadConfig(process.env);
+// Personal participant links and step-up codes are derived with this shared key (#291).
+configureParticipantAccessKey(config.TEAM_INVITATION_TOKEN_KEY);
 for (const warning of config.configWarnings)
   console.warn(`NENNBOX: ${warning}`);
 try {

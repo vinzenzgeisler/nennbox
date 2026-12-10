@@ -21,6 +21,7 @@ import type {
 import { JobEnvelope, MESSAGE_ATTACHMENT_LIMITS } from '@nennbox/contracts';
 import { createJobContext } from './index.js';
 import { mailRetryAt } from './mail-retry.js';
+import { withParticipantAccess } from './participant-access-mail.js';
 import {
   participantMemoryLink,
   participantMemoryMailContracts,
@@ -598,6 +599,12 @@ export function createMailOutboxTask(deps: {
       'document-rejected': 'portalUrl',
       'waitlist-promoted': 'portalUrl',
     }[row.templateKey as string];
+    withParticipantAccess(
+      row.templateKey,
+      deps.invitationTokenKey,
+      variables,
+      linkVariable,
+    );
     if (linkVariable) {
       const variableName = linkVariable;
       const origin = await resolveCanonicalOrigin(deps.canonicalOrigin, ctx);

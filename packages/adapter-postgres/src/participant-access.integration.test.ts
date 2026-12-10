@@ -4,20 +4,15 @@ import { seedPaths } from './entry-status-path-fixture.js';
 import { createDriverPortalRepository } from './driver-portal.js';
 import { createEntryDetailRepository } from './entry-detail.js';
 import { hashPersonalLinkToken } from './personal-link-token.js';
+import {
+  mailTokenOf,
+  stepUpCodeOf,
+  useTestParticipantAccessKey,
+} from './participant-access-fixture.js';
 import type { EntryDriverPatch } from '@nennbox/core';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
-
-const mailTokenOf = async (pool: import('pg').Pool, org: string) => {
-  const {
-    rows: [row],
-  } = await pool.query(
-    "SELECT variables->>'linkUrl' AS link FROM email_outbox WHERE organization_id=$1 AND template_key='driver-portal-link' ORDER BY created_at DESC LIMIT 1",
-    [org],
-  );
-  const fragment = new URL(row!.link as string).hash;
-  return new URLSearchParams(fragment.slice(1)).get('token')!;
-};
+useTestParticipantAccessKey();
 
 const outboxCount = async (pool: import('pg').Pool, org: string, key: string) =>
   Number(
@@ -211,12 +206,7 @@ describe.skipIf(!url)('personal participant mail links (#291)', () => {
       expect(await outboxCount(pool, s.org.id, 'driver-portal-stepup')).toBe(
         stepUpMails + 1,
       );
-      const code = (
-        await pool.query(
-          "SELECT variables->>'code' AS code FROM email_outbox WHERE organization_id=$1 AND template_key='driver-portal-stepup' ORDER BY created_at DESC LIMIT 1",
-          [s.org.id],
-        )
-      ).rows[0]!.code as string;
+      const code = await stepUpCodeOf(pool, s.org.id);
       expect(code).toMatch(/^\d{6}$/);
       expect(await portal.confirmStepUp(s.ctx, session.token, '000000')).toBe(
         false,

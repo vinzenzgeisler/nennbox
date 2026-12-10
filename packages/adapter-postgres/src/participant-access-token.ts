@@ -1,5 +1,10 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { createPersonalLinkToken } from './personal-link-token.js';
+import { hashPersonalLinkToken } from './personal-link-token.js';
+import {
+  deriveParticipantAccessToken,
+  newParticipantAccessNonce,
+  participantAccessKey,
+} from './participant-access-key.js';
 import { participantMailTokens } from './schema/participant-access.js';
 import {
   driverPortalAuditEvents,
@@ -110,13 +115,37 @@ export const currentGroupContactEmail = async (
   return row?.email ?? null;
 };
 
+export interface MintedParticipantLink {
+  /** The portal path of the event, never carrying the token. */
+  path: string;
+  tokenId: string | null;
+  /** Public nonce for the outbox; the worker derives the token from it (#291, review P1-2). */
+  accessNonce: string | null;
+}
+
+/**
+ * The outbox variables of a mail that links into the participant area: the
+ * plain path under the template's link variable and, when a credential was
+ * minted, the nonce the worker turns into `#token=…` at send time. The token
+ * itself never touches the outbox.
+ */
+export const participantLinkVariables = (
+  minted: MintedParticipantLink | null,
+  variable: 'portalUrl' | 'linkUrl',
+  fallbackPath: string,
+): Record<string, string> => ({
+  [variable]: minted?.path ?? fallbackPath,
+  ...(minted?.accessNonce ? { accessNonce: minted.accessNonce } : {}),
+});
+
 /**
  * Mints the personal link a participant mail carries. One token per mail: the
  * hash-at-rest design cannot reproduce an earlier link, and a fresh token per
  * mail keeps every mailed link valid for its full lifetime. Runs inside the
  * caller's transaction so a mail and its credential commit or roll back
  * together. Returns the token row id alongside the path so callers can build
- * a deterministic outbox idempotency key from it.
+ * a deterministic outbox idempotency key from it. The token is derived from a
+ * nonce with the server key; callers store the nonce, never the token.
  *
  * Invariant: a token only ever goes to the registration group's current
  * contact address. A ticket reply to a co-driver, a parent or a mistyped or
@@ -135,7 +164,7 @@ export async function mintParticipantMailLink(
     recipient: string | null | undefined;
   },
   now = new Date(),
-): Promise<{ path: string; tokenId: string | null } | null> {
+): Promise<MintedParticipantLink | null> {
   const [event] = await tx
     .select({
       slug: events.slug,
@@ -152,7 +181,8 @@ export async function mintParticipantMailLink(
     .limit(1);
   if (!event) return null;
   const portalPath = `/events/${encodeURIComponent(event.slug)}/my-entry`;
-  if (event.status === 'archived') return { path: portalPath, tokenId: null };
+  if (event.status === 'archived')
+    return { path: portalPath, tokenId: null, accessNonce: null };
   const recipient = normalizeAddress(args.recipient);
   const current = normalizeAddress(
     await currentGroupContactEmail(
@@ -162,11 +192,12 @@ export async function mintParticipantMailLink(
       args.registrationGroupId,
     ),
   );
-  if (!recipient || recipient !== current)
-    return { path: portalPath, tokenId: null };
-  const { token, tokenHash } = createPersonalLinkToken(
-    PARTICIPANT_MAIL_TOKEN_TTL,
-    now,
+  const key = participantAccessKey();
+  const plain = { path: portalPath, tokenId: null, accessNonce: null };
+  if (!key || !recipient || recipient !== current) return plain;
+  const accessNonce = newParticipantAccessNonce();
+  const tokenHash = hashPersonalLinkToken(
+    deriveParticipantAccessToken(key, accessNonce),
   );
   const [created] = await tx
     .insert(participantMailTokens)
@@ -178,11 +209,8 @@ export async function mintParticipantMailLink(
       expiresAt: mailTokenValidity(event.endsOn, now),
     })
     .returning({ id: participantMailTokens.id });
-  if (!created) return { path: portalPath, tokenId: null };
-  return {
-    path: `${portalPath}#token=${encodeURIComponent(token)}`,
-    tokenId: created.id,
-  };
+  if (!created) return plain;
+  return { path: portalPath, tokenId: created.id, accessNonce };
 }
 
 /**

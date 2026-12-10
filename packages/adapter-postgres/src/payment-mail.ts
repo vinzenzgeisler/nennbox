@@ -1,6 +1,9 @@
 import { loadParticipantNotificationTemplate } from './participant-notification-settings.js';
 import { notificationLocale } from './participant-notification-mail.js';
-import { mintParticipantMailLink } from './participant-access-token.js';
+import {
+  mintParticipantMailLink,
+  participantLinkVariables,
+} from './participant-access-token.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PaymentProviderEvent } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
@@ -87,7 +90,7 @@ const portalPath = (slug: string) =>
  * credential commit or roll back together. Falls back to the plain portal path
  * when the event is gone (the mail then behaves like before #291).
  */
-const personalPortalUrl = async (
+const personalPortalLink = async (
   tx: Parameters<typeof mintParticipantMailLink>[0],
   organizationId: string,
   recipient: {
@@ -97,14 +100,16 @@ const personalPortalUrl = async (
     email: string | null;
   },
 ) =>
-  (
+  participantLinkVariables(
     await mintParticipantMailLink(tx, {
       organizationId,
       eventId: recipient.eventId,
       registrationGroupId: recipient.groupId,
       recipient: recipient.email,
-    })
-  )?.path ?? portalPath(recipient.eventSlug);
+    }),
+    'portalUrl',
+    portalPath(recipient.eventSlug),
+  );
 
 /** Payment confirmation for the payer; the outbox key keeps a replayed event from mailing twice. */
 export async function queuePaymentReceivedMail(
@@ -146,7 +151,7 @@ export async function queuePaymentReceivedMail(
         eventName: recipient.eventName,
         amount: formatMailAmount(event.amountCents, event.currency, locale),
         paymentReference: recipient.paymentReference,
-        portalUrl: await personalPortalUrl(tx, event.organizationId, recipient),
+        ...(await personalPortalLink(tx, event.organizationId, recipient)),
       },
     },
     tx,
@@ -191,7 +196,7 @@ export async function queueEntryReceivedMail(
         recipientName: recipient.recipientName,
         eventName: recipient.eventName,
         paymentSummary,
-        portalUrl: await personalPortalUrl(tx, args.organizationId, recipient),
+        ...(await personalPortalLink(tx, args.organizationId, recipient)),
       },
     },
     tx,
