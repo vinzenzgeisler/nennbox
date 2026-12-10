@@ -1042,6 +1042,7 @@
     "staffSessionCookie",
     "staffSessionPolicy",
     "staticCanonicalOrigin",
+    "stepUpChangeKeys",
     "stripInboundReply",
     "suggestEventConfig",
     "ticketReplyAddress",
