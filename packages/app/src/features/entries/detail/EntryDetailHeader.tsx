@@ -5,9 +5,12 @@ import type { EntryResponse as Entry } from '@nennbox/contracts';
 export function EntryDetailHeader({
   entry,
   actions,
+  compact = false,
 }: {
   entry: Entry;
   actions: ReactNode;
+  /** Phone: no placeholder picture, only a real vehicle photo. */
+  compact?: boolean;
 }) {
   const details = entry.adminDetails!;
   return (
@@ -20,7 +23,7 @@ export function EntryDetailHeader({
             alt="Fahrzeugbild"
           />
         ) : (
-          <AppThumb className="nb-entry-identity-image" />
+          !compact && <AppThumb className="nb-entry-identity-image" />
         )}
         <div>
           <h1>{details.driver.name}</h1>

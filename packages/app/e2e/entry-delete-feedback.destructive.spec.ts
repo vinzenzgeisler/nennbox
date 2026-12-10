@@ -27,13 +27,19 @@ test('deleting an entry confirms and reports back at 390px', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible({ timeout: 15_000 });
-  const row = page.locator('.nb-entry-list-row').first();
+  // Phone list (#292): a compact row opens on tap, and the actions sit in the
+  // bottom bar with their destructive part in the "Weitere Aktionen" sheet.
+  const row = page.locator('.nb-mrow').first();
   await expect(row).toBeVisible();
-  await row.locator('[data-entry-action]').dblclick();
+  await row.locator('[data-entry-action]').click();
   const detail = page.locator('.nb-entry-page');
   await expect(detail).toBeVisible();
-  const destructive = detail
-    .locator('.nb-entry-sidebar-actions')
+  await page
+    .getByRole('region', { name: 'Aktionen' })
+    .getByRole('button', { name: 'Weitere Aktionen' })
+    .click();
+  const destructive = page
+    .getByRole('dialog', { name: 'Aktionen' })
     .locator('.nb-entry-danger-actions');
   await destructive.getByRole('button', { name: 'Nennung löschen …' }).click();
   const dialog = page.getByRole('dialog', {

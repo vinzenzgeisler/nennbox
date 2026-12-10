@@ -5,8 +5,10 @@ import type { EntryQuickActionRequest } from './entryQuickActions.js';
 import { EntryDetailDialogs } from './detail/EntryDetailDialogs.js';
 import { entryStatusDialog } from './detail/entryStatusDialog.js';
 import { EntryDetailContent } from './detail/EntryDetailContent.js';
-import { useMemo, useState } from 'react';
-import { AppButton, EntryDetailPage } from '@nennbox/ui';
+import { useMemo, useState, type ComponentProps } from 'react';
+import { AppButton, EntryDetailPage, useCompactTouch } from '@nennbox/ui';
+import { EntryMobileActions } from './detail/EntryMobileActions.js';
+import { EntrySidebarActions } from './detail/EntrySidebarActions.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { Outcome, WorkflowView } from './AdminEntriesModel.js';
 import type { Pending } from './detail/EntryDetailPending.js';
@@ -68,6 +70,7 @@ export function AdminEntryDetail({
   onUpdated: (entry: Entry | null, refresh?: boolean) => void;
   onMessage?: ((seed: MessageSeed) => void) | undefined;
 }) {
+  const compact = useCompactTouch();
   const warnings = useEntryWarnings(selected.eventId, selected.id, selected);
   const [localTab, setLocalTab] = useState('overview');
   const tab = activeTab ?? localTab;
@@ -178,6 +181,19 @@ export function AdminEntryDetail({
     else setPending({ kind: 'status', step });
   };
 
+  const railProps: ComponentProps<typeof EntryActionRail> = {
+    entry: selected,
+    workflow,
+    busy: busy || api.busy,
+    onStatus: changeDetailStatus,
+    onVerify: () => setPending({ kind: 'verify' }),
+    onPayment: () => setPending({ kind: 'payment' }),
+    onDimension: (action) => setPending({ kind: 'dimension', action }),
+    onAdminAction: (action) => setPending({ kind: 'admin', action }),
+    onPassenger: (action) => setPending({ kind: 'passenger', action }),
+    onMessage: writeMessage,
+    onRequestDocument: requestDocument,
+  };
   return (
     <section aria-label="Nennung im Detail" className="admin-detail-view">
       <EntryDetailPage
@@ -208,29 +224,7 @@ export function AdminEntryDetail({
         progress={<EntryAdmissionProgress entry={selected} />}
         sidebar={
           <>
-            <section className="nb-entry-sidebar-actions" aria-label="Aktionen">
-              <h2>Aktionen</h2>
-              <EntryActionRail
-                hidePrimary
-                entry={selected}
-                workflow={workflow}
-                busy={busy || api.busy}
-                onStatus={changeDetailStatus}
-                onVerify={() => setPending({ kind: 'verify' })}
-                onPayment={() => setPending({ kind: 'payment' })}
-                onDimension={(action) =>
-                  setPending({ kind: 'dimension', action })
-                }
-                onAdminAction={(action) =>
-                  setPending({ kind: 'admin', action })
-                }
-                onPassenger={(action) =>
-                  setPending({ kind: 'passenger', action })
-                }
-                onMessage={writeMessage}
-                onRequestDocument={requestDocument}
-              />
-            </section>
+            {!compact && <EntrySidebarActions {...railProps} />}
             <EntryProperties
               warnings={warnings.warnings}
               recent={timeline}
@@ -251,8 +245,10 @@ export function AdminEntryDetail({
         header={
           <EntryDetailHeader
             entry={selected}
+            compact={compact}
             actions={
               <EntryDetailActions
+                compact={compact}
                 selected={selected}
                 workflow={workflow}
                 busy={busy || api.busy}
@@ -282,6 +278,7 @@ export function AdminEntryDetail({
           setPending={setPending}
         />
       </EntryDetailPage>
+      {compact && <EntryMobileActions {...railProps} />}
       <EntryStatusToast notice={notice} clear={() => setNotice(null)} />
       <EntryDetailDialogs
         entry={selected}

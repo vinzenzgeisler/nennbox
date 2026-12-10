@@ -1,0 +1,145 @@
+.nb-number-search {
+  --nb-number-pad-h: calc(4 * 52px + 3 * 8px + 3 * var(--nb-space-3) + 44px);
+  position: sticky;
+  z-index: var(--layer-sheet);
+  top: 0;
+  padding: var(--nb-space-2) 0;
+  background: var(--nb-bg);
+}
+.nb-number-search-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--nb-space-2);
+}
+.nb-number-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 var(--nb-space-3);
+  gap: var(--nb-space-2);
+  border-radius: var(--nb-radius-md);
+  background: var(--nb-bg);
+  box-shadow: inset 0 0 0 1px var(--nb-border-strong);
+  color: var(--nb-fg-muted);
+}
+.nb-number-search-field:focus-within {
+  box-shadow: var(--nb-focus-ring);
+}
+.nb-number-search-field .nb-icon {
+  width: 18px;
+  height: 18px;
+}
+.nb-number-search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--nb-fg);
+  font-size: 16px; /* iOS zooms into smaller fields */
+}
+.is-numeric .nb-number-search-field input {
+  font: 600 18px var(--nb-font-mono);
+  letter-spacing: 0.04em;
+}
+.nb-number-search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+.nb-number-search-clear,
+.nb-number-search-mode {
+  display: grid;
+  min-width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--nb-radius-md);
+  background: transparent;
+  color: var(--nb-fg-secondary);
+  cursor: pointer;
+}
+.nb-number-search-clear {
+  min-width: 32px;
+  height: 32px;
+  margin-right: calc(-1 * var(--nb-space-2));
+}
+.nb-number-search-clear svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.nb-number-search-mode {
+  box-shadow: inset 0 0 0 1px var(--nb-border-strong);
+  font: 600 var(--nb-text-base) var(--nb-font-mono);
+}
+.nb-number-search-mode[aria-pressed='true'] {
+  background: var(--nb-brand);
+  color: var(--nb-bg);
+  box-shadow: none;
+}
+.nb-number-search :where(button, input):focus-visible {
+  outline: none;
+  box-shadow: var(--nb-focus-ring);
+}
+.nb-number-search-pad {
+  position: fixed;
+  z-index: var(--layer-sheet);
+  right: 0;
+  bottom: var(--mobile-nav-clearance, 0px);
+  left: 0;
+  padding: var(--nb-space-3);
+  border-top: 1px solid var(--nb-border);
+  background: var(--nb-bg-subtle);
+}
+.nb-number-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.nb-number-pad-key {
+  height: 52px;
+  border: 0;
+  border-radius: var(--nb-radius-lg);
+  background: var(--nb-bg);
+  box-shadow: inset 0 0 0 1px var(--nb-border-strong);
+  color: var(--nb-fg);
+  font: 600 22px var(--nb-font);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nb-number-pad-key.is-action {
+  font-size: 16px;
+  font-weight: 500;
+}
+.nb-number-pad-key:active:not(:disabled) {
+  background: var(--nb-bg-hover);
+}
+.nb-number-pad-key:disabled {
+  color: var(--nb-fg-faint);
+  cursor: default;
+}
+.nb-number-pad-key:focus-visible {
+  outline: none;
+  box-shadow: var(--nb-focus-ring);
+}
+.nb-number-search-done {
+  width: 100%;
+  height: 44px;
+  margin-top: var(--nb-space-3);
+  border: 0;
+  border-radius: var(--nb-radius-md);
+  background: var(--nb-brand);
+  color: var(--nb-bg);
+  font-weight: 500;
+  cursor: pointer;
+}
+body:has(.nb-number-search-pad) {
+  padding-bottom: var(--nb-number-pad-h, 308px);
+}

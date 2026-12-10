@@ -1,6 +1,14 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useRuntimeCapability } from '../shell/RuntimeCapabilities.js';
-import { AppActions, AppButton, FormDialog, SelectField } from '@nennbox/ui';
+import {
+  AppActions,
+  AppButton,
+  FormDialog,
+  Icon,
+  Menu,
+  MenuItem,
+  SelectField,
+} from '@nennbox/ui';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import type { EntryQuery } from '../entries/AdminEntriesModel.js';
 import { PRINT_LABELS, printRequest, type PrintKind } from './printApi.js';
@@ -13,11 +21,19 @@ export function PrintDocuments({
   filters,
   entryId,
   selectedIds = [],
+  presentation = 'inline',
+  menuLead,
 }: {
   eventId: string;
   filters?: EntryQuery;
   entryId?: string;
   selectedIds?: readonly string[];
+  /**
+   * `inline`: Drucken and Druckeinstellungen as buttons (desktop). `menu`: both
+   * as items of one "…" menu, after `menuLead` (phone). `button`: only Drucken.
+   */
+  presentation?: 'inline' | 'menu' | 'button';
+  menuLead?: ReactNode;
 }) {
   const hasPrintPermission = useSessionPermission('entry:print');
   const printAvailable = useRuntimeCapability('documents.print');
@@ -33,8 +49,17 @@ export function PrintDocuments({
     scope === 'filtered' &&
     (filters?.missingDocuments === 'true' ||
       filters?.paymentStatus === 'outstanding');
-  if (!eventId || (!hasPrintPermission && (!canConfigure || entryId)))
+  if (
+    !eventId ||
+    (presentation !== 'menu' &&
+      !hasPrintPermission &&
+      (!canConfigure || entryId))
+  )
     return null;
+  const openPrint = () => {
+    setScope(selectedIds.length ? 'selection' : 'filtered');
+    setOpen(true);
+  };
   const query = scope === 'filtered' ? filters : undefined;
   const selection = scope === 'selection' ? selectedIds : undefined;
   const acceptedOnly = scope === 'accepted';
@@ -52,24 +77,36 @@ export function PrintDocuments({
     print.job.requestKey === currentRequest.key;
   return (
     <section className="nb-print-documents" aria-label="Ausdrucke">
-      <AppActions>
-        {canPrint && (
-          <AppButton
-            tone="secondary"
-            onClick={() => {
-              setScope(selectedIds.length ? 'selection' : 'filtered');
-              setOpen(true);
-            }}
-          >
-            Drucken
-          </AppButton>
-        )}
-        {canConfigure && !entryId && (
-          <AppButton tone="ghost" onClick={() => setSettingsOpen(true)}>
-            Druckeinstellungen
-          </AppButton>
-        )}
-      </AppActions>
+      {presentation === 'menu' ? (
+        <Menu label="Aktionen für die Liste">
+          {menuLead}
+          {canPrint && (
+            <MenuItem onClick={openPrint}>
+              <Icon name="export" />
+              Drucken
+            </MenuItem>
+          )}
+          {canConfigure && !entryId && (
+            <MenuItem onClick={() => setSettingsOpen(true)}>
+              <Icon name="settings" />
+              Druckeinstellungen
+            </MenuItem>
+          )}
+        </Menu>
+      ) : (
+        <AppActions>
+          {canPrint && (
+            <AppButton tone="secondary" onClick={openPrint}>
+              Drucken
+            </AppButton>
+          )}
+          {canConfigure && !entryId && presentation === 'inline' && (
+            <AppButton tone="ghost" onClick={() => setSettingsOpen(true)}>
+              Druckeinstellungen
+            </AppButton>
+          )}
+        </AppActions>
+      )}
       {hasPrintPermission && !printAvailable && (
         <p role="status">
           Drucken ist derzeit nicht verfügbar. Die PDF-Erstellung ist für diese

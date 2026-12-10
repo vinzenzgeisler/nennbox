@@ -7,11 +7,14 @@ export function EntryDetailActions({
   workflow,
   busy,
   onStatus,
+  compact = false,
 }: {
   selected: Entry;
   workflow: WorkflowView | null;
   busy: boolean;
   onStatus: (step: StatusStep) => void;
+  /** Phone: the buttons live in the bottom action bar, only the status stays up here. */
+  compact?: boolean;
 }) {
   const steps = statusSteps(selected, workflow);
   const options = [...steps.others, ...(steps.primary ? [steps.primary] : [])];
@@ -49,7 +52,7 @@ export function EntryDetailActions({
           if (step) onStatus(step);
         }}
       />
-      {['rejected', 'accepted'].map((category) => {
+      {(compact ? [] : ['rejected', 'accepted']).map((category) => {
         const step = options.find(
           (item) =>
             workflow?.statuses.find(
