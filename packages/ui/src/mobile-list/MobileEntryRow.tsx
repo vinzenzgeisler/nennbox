@@ -34,6 +34,7 @@ export function MobileEntryRow({
   onLongPress,
   menu,
   openActionId,
+  children,
 }: {
   number: string | null;
   /** Shown instead of the number when none is assigned, e.g. the wish. */
@@ -53,6 +54,8 @@ export function MobileEntryRow({
   onLongPress: () => void;
   menu?: React.ReactNode;
   openActionId?: string;
+  /** Overlays that belong to this row, e.g. its status sheet. */
+  children?: React.ReactNode;
 }) {
   const press = useLongPress(onLongPress);
   return (
@@ -113,6 +116,7 @@ export function MobileEntryRow({
         )}
       </button>
       {!selecting && menu}
+      {children}
     </li>
   );
 }
