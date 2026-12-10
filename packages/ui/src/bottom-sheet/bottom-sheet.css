@@ -134,3 +134,12 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* Several actions in the footer: they share the width and wrap instead of overflowing. */
+.nb-bottom-sheet footer > .nb-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nb-space-2);
+}
+.nb-sheet-actions > * {
+  flex: 1 1 auto;
+}

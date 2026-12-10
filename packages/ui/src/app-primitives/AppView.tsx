@@ -6,8 +6,18 @@ import {
   type TextareaHTMLAttributes,
 } from 'react';
 
-export function AppView({ children }: { children: ReactNode }) {
-  return <div className="nb-app-view">{children}</div>;
+export function AppView({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string | undefined;
+}) {
+  return (
+    <div className={className ? `nb-app-view ${className}` : 'nb-app-view'}>
+      {children}
+    </div>
+  );
 }
 export function AppGrid({
   children,

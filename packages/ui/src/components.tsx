@@ -75,3 +75,4 @@ export * from './mobile-list/MobileEntryRow.js';
 export * from './mobile-list/MobileRow.js';
 export * from './mobile-list/SelectModeBar.js';
 export * from './mobile-list/FilterChips.js';
+export * from './mobile-list/MobileSearch.js';

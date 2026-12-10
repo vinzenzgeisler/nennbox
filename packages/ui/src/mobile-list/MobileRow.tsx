@@ -18,6 +18,7 @@ export function MobileRow({
   tone,
   emphasis = false,
   dimmed = false,
+  disabled = false,
   selecting = false,
   checked = false,
   selectLabel,
@@ -37,6 +38,8 @@ export function MobileRow({
   /** Bold title and a dot for items that need attention, e.g. unread tickets. */
   emphasis?: boolean;
   dimmed?: boolean;
+  /** Visible but not selectable while selecting, e.g. an item without an open amount. */
+  disabled?: boolean;
   selecting?: boolean;
   checked?: boolean;
   /** Spoken name of the checkbox while selecting. */
@@ -55,6 +58,7 @@ export function MobileRow({
       <button
         type="button"
         className="nb-mrow-main"
+        disabled={disabled && selecting}
         {...(selecting
           ? {
               role: 'checkbox',
