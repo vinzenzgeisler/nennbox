@@ -5,6 +5,8 @@ import {
   auditParticipantAccess,
   PARTICIPANT_STEP_UP_CODE_TTL,
   PARTICIPANT_STEP_UP_MAX_ATTEMPTS,
+  PARTICIPANT_STEP_UP_MAX_REQUESTS,
+  PARTICIPANT_STEP_UP_REQUEST_WINDOW,
   PARTICIPANT_STEP_UP_WINDOW,
   participantAccessTokenSchema,
 } from './participant-access-token.js';
@@ -96,6 +98,30 @@ export async function requestParticipantStepUp(
     crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000,
   ).padStart(6, '0');
   return db.transaction(async (tx) => {
+    // Serialize requests per session, then cap them: every code is a fresh
+    // mail to the owner and a fresh set of guesses, so a holder of a forwarded
+    // link must not be able to mint codes without limit (#291, review P1-1).
+    await tx
+      .select({ id: driverPortalSessions.id })
+      .from(driverPortalSessions)
+      .where(
+        and(
+          eq(driverPortalSessions.organizationId, ctx.organizationId),
+          eq(driverPortalSessions.id, session.id),
+        ),
+      )
+      .for('update');
+    const [recent] = await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(participantStepUpCodes)
+      .where(
+        and(
+          eq(participantStepUpCodes.organizationId, ctx.organizationId),
+          eq(participantStepUpCodes.sessionId, session.id),
+          sql`${participantStepUpCodes.createdAt} > now() - ${`${PARTICIPANT_STEP_UP_REQUEST_WINDOW / 60_000} minutes`}::interval`,
+        ),
+      );
+    if ((recent?.n ?? 0) >= PARTICIPANT_STEP_UP_MAX_REQUESTS) return false;
     const now = new Date();
     await tx
       .update(participantStepUpCodes)
@@ -171,29 +197,38 @@ export async function confirmParticipantStepUp(
       )
       .orderBy(desc(participantStepUpCodes.createdAt))
       .limit(1);
-    if (!row || row.attempts >= PARTICIPANT_STEP_UP_MAX_ATTEMPTS) return false;
+    if (!row) return false;
     const now = new Date();
-    if (row.codeHash !== hashPersonalLinkToken(code)) {
-      await tx
-        .update(participantStepUpCodes)
-        .set({ attempts: row.attempts + 1 })
-        .where(
-          and(
-            eq(participantStepUpCodes.id, row.id),
-            eq(participantStepUpCodes.organizationId, ctx.organizationId),
-          ),
-        );
+    // Count the attempt first and atomically: parallel guesses each take their
+    // own increment, and the sixth one finds no row to try against, so the
+    // limit holds under concurrency (#291, review P1-1).
+    const [attempt] = await tx
+      .update(participantStepUpCodes)
+      .set({ attempts: sql`${participantStepUpCodes.attempts} + 1` })
+      .where(
+        and(
+          eq(participantStepUpCodes.id, row.id),
+          eq(participantStepUpCodes.organizationId, ctx.organizationId),
+          isNull(participantStepUpCodes.consumedAt),
+          sql`${participantStepUpCodes.attempts} < ${PARTICIPANT_STEP_UP_MAX_ATTEMPTS}`,
+        ),
+      )
+      .returning({ codeHash: participantStepUpCodes.codeHash });
+    if (!attempt || attempt.codeHash !== hashPersonalLinkToken(code))
       return false;
-    }
-    await tx
+    // Single use, also against two parallel correct confirmations.
+    const [consumed] = await tx
       .update(participantStepUpCodes)
       .set({ consumedAt: now })
       .where(
         and(
           eq(participantStepUpCodes.id, row.id),
           eq(participantStepUpCodes.organizationId, ctx.organizationId),
+          isNull(participantStepUpCodes.consumedAt),
         ),
-      );
+      )
+      .returning({ id: participantStepUpCodes.id });
+    if (!consumed) return false;
     await tx
       .update(driverPortalSessions)
       .set({

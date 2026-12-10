@@ -26,6 +26,9 @@ export const PARTICIPANT_STEP_UP_WINDOW = 15 * 60_000;
 /** Step-up codes: 6 digits, 10 minutes, single use, five attempts. */
 export const PARTICIPANT_STEP_UP_CODE_TTL = 10 * 60_000;
 export const PARTICIPANT_STEP_UP_MAX_ATTEMPTS = 5;
+/** At most three codes per session in 15 minutes: a code is a mail to the owner and a fresh set of guesses. */
+export const PARTICIPANT_STEP_UP_MAX_REQUESTS = 3;
+export const PARTICIPANT_STEP_UP_REQUEST_WINDOW = 15 * 60_000;
 
 export const participantAccessTokenSchema = /^[A-Za-z0-9_-]{40,64}$/;
 
