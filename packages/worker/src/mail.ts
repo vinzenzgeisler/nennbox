@@ -128,25 +128,25 @@ const defaultCopy = {
   'entry-received': {
     de: {
       subject: 'Nennung eingegangen: {{eventName}}',
-      text: 'Hallo {{recipientName}}, deine Nennung für {{eventName}} ist eingegangen. {{paymentSummary}} Auf „Meine Nennung“ kannst du dir einen persönlichen Zugangslink per E-Mail zuschicken lassen und dort deine Nennung ansehen und bezahlen: {{portalUrl}}',
-      html: '<p>Hallo {{recipientName}}, deine Nennung für {{eventName}} ist eingegangen.</p><p>{{paymentSummary}}</p><p><a href="{{portalUrl}}">Meine Nennung: Zugangslink anfordern</a></p><p>Dort lässt du dir einen persönlichen Link per E-Mail schicken, mit dem du deine Nennung ansiehst und bezahlst.</p>',
+      text: 'Hallo {{recipientName}}, deine Nennung für {{eventName}} ist eingegangen. {{paymentSummary}} Direkt zu deiner Nennung, um sie anzusehen und zu bezahlen: {{portalUrl}} Der Link ist nur für dich gedacht, bitte leite ihn nicht weiter.',
+      html: '<p>Hallo {{recipientName}}, deine Nennung für {{eventName}} ist eingegangen.</p><p>{{paymentSummary}}</p><p><a href="{{portalUrl}}">Direkt zu deiner Nennung</a></p><p>Dort siehst du deine Nennung und bezahlst. Der Link ist nur für dich gedacht, bitte leite ihn nicht weiter.</p>',
     },
     en: {
       subject: 'Entry received: {{eventName}}',
-      text: 'Hello {{recipientName}}, your entry for {{eventName}} was received. {{paymentSummary}} On “My entry” you can have a personal access link sent to you by email to view your entry and pay: {{portalUrl}}',
-      html: '<p>Hello {{recipientName}}, your entry for {{eventName}} was received.</p><p>{{paymentSummary}}</p><p><a href="{{portalUrl}}">My entry: request access link</a></p><p>There you can have a personal link sent to you by email to view your entry and pay.</p>',
+      text: 'Hello {{recipientName}}, your entry for {{eventName}} was received. {{paymentSummary}} Go straight to your entry to view it and pay: {{portalUrl}} The link is meant for you only, please do not forward it.',
+      html: '<p>Hello {{recipientName}}, your entry for {{eventName}} was received.</p><p>{{paymentSummary}}</p><p><a href="{{portalUrl}}">Go straight to your entry</a></p><p>There you view your entry and pay. The link is meant for you only, please do not forward it.</p>',
     },
   },
   'payment-received': {
     de: {
       subject: 'Zahlung eingegangen: {{eventName}}',
-      text: 'Hallo {{recipientName}}, deine Zahlung von {{amount}} für {{eventName}} ist eingegangen (Verwendungszweck {{paymentReference}}). Vielen Dank! Deine Nennung siehst du unter „Meine Nennung“; dort lässt du dir einen persönlichen Zugangslink per E-Mail schicken: {{portalUrl}}',
-      html: '<p>Hallo {{recipientName}}, deine Zahlung von {{amount}} für {{eventName}} ist eingegangen (Verwendungszweck {{paymentReference}}). Vielen Dank!</p><p><a href="{{portalUrl}}">Meine Nennung: Zugangslink anfordern</a></p>',
+      text: 'Hallo {{recipientName}}, deine Zahlung von {{amount}} für {{eventName}} ist eingegangen (Verwendungszweck {{paymentReference}}). Vielen Dank! Direkt zu deiner Nennung: {{portalUrl}} Der Link ist nur für dich gedacht, bitte leite ihn nicht weiter.',
+      html: '<p>Hallo {{recipientName}}, deine Zahlung von {{amount}} für {{eventName}} ist eingegangen (Verwendungszweck {{paymentReference}}). Vielen Dank!</p><p><a href="{{portalUrl}}">Direkt zu deiner Nennung</a></p><p>Der Link ist nur für dich gedacht, bitte leite ihn nicht weiter.</p>',
     },
     en: {
       subject: 'Payment received: {{eventName}}',
-      text: 'Hello {{recipientName}}, we received your payment of {{amount}} for {{eventName}} (reference {{paymentReference}}). Thank you! You can see your entry under “My entry”, where you have a personal access link sent to you by email: {{portalUrl}}',
-      html: '<p>Hello {{recipientName}}, we received your payment of {{amount}} for {{eventName}} (reference {{paymentReference}}). Thank you!</p><p><a href="{{portalUrl}}">My entry: request access link</a></p>',
+      text: 'Hello {{recipientName}}, we received your payment of {{amount}} for {{eventName}} (reference {{paymentReference}}). Thank you! Go straight to your entry: {{portalUrl}} The link is meant for you only, please do not forward it.',
+      html: '<p>Hello {{recipientName}}, we received your payment of {{amount}} for {{eventName}} (reference {{paymentReference}}). Thank you!</p><p><a href="{{portalUrl}}">Go straight to your entry</a></p><p>The link is meant for you only, please do not forward it.</p>',
     },
   },
   accepted: {
