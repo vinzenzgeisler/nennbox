@@ -25,6 +25,11 @@ import {
   type Database,
 } from '@nennbox/adapter-postgres';
 import {
+  participantTokenOf,
+  useTestParticipantAccessKey,
+} from './participant-access-support.js';
+useTestParticipantAccessKey();
+import {
   createRequestContext,
   organizationId,
   permissionsForRole,
@@ -89,10 +94,7 @@ describe.skipIf(!databaseUrl)(
             eq(emailOutbox.templateKey, 'driver-portal-link'),
           ),
         );
-    const tokenOf = (mail: { variables: Record<string, unknown> }) =>
-      new URLSearchParams(
-        new URL(String(mail.variables.linkUrl)).hash.slice(1),
-      ).get('token')!;
+    const tokenOf = participantTokenOf;
 
     beforeAll(async () => {
       await migrate(databaseUrl!);

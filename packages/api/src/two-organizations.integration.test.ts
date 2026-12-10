@@ -23,6 +23,11 @@ import {
   type Database,
 } from '@nennbox/adapter-postgres';
 import {
+  participantTokenOf,
+  useTestParticipantAccessKey,
+} from './participant-access-support.js';
+useTestParticipantAccessKey();
+import {
   createRequestContext,
   organizationId,
   permissionsForRole,
@@ -1251,11 +1256,11 @@ describe.skipIf(!databaseUrl)(
         );
       expect(links).toHaveLength(1);
       expect(links[0]?.recipient).toBe(targetEmail);
-      const linkUrl = String(links[0]?.variables.linkUrl);
-      expect(linkUrl.startsWith(a.origin)).toBe(true);
-      const token = new URLSearchParams(new URL(linkUrl).hash.slice(1)).get(
-        'token',
-      )!;
+      // The outbox keeps the plain path and a nonce; the worker makes the
+      // absolute `#token=` link from them at send time.
+      expect(String(links[0]?.variables.linkUrl)).toMatch(/\/my-entry$/);
+      expect(JSON.stringify(links[0]?.variables)).not.toContain('token=');
+      const token = participantTokenOf(links[0]!);
       expect(token).toMatch(/^[A-Za-z0-9_-]{40,64}$/);
       expect(
         (
@@ -1451,9 +1456,7 @@ describe.skipIf(!databaseUrl)(
             eq(emailOutbox.idempotencyKey, `driver-portal-link:${last!.id}`),
           ),
         );
-      const lastToken = new URLSearchParams(
-        new URL(String(newerMail[0]?.variables.linkUrl)).hash.slice(1),
-      ).get('token');
+      const lastToken = participantTokenOf(newerMail[0]!);
       expect(
         (
           await request(a, 'POST', '/public/driver-portal/redeem', {

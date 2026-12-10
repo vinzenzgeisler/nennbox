@@ -148,9 +148,11 @@ describe.skipIf(!url)('driver portal follows the pinned category', () => {
       db,
       staticCanonicalOrigin('https://entries.example.test'),
     );
+  // The phone number is protected (#291): these sessions carry a fresh step-up,
+  // as the tests are about entry status, not about the step-up.
   const session = (s: Paths, pool: Pool) =>
     pool.query(
-      "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour')",
+      "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at,step_up_expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour',now()+interval '15 minutes')",
       [s.org.id, s.event.id, s.group.id, hashPersonalLinkToken(token)],
     );
 

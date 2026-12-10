@@ -19,6 +19,11 @@ import {
   type Database,
 } from '@nennbox/adapter-postgres';
 import {
+  participantTokenOf,
+  useTestParticipantAccessKey,
+} from './participant-access-support.js';
+useTestParticipantAccessKey();
+import {
   createRequestContext,
   organizationId,
   type PaymentProvider,
@@ -251,9 +256,7 @@ describe.skipIf(!databaseUrl)(
         .select()
         .from(emailOutbox)
         .where(eq(emailOutbox.organizationId, tenant.id));
-      const token = new URLSearchParams(
-        new URL(String(mail?.variables.linkUrl)).hash.slice(1),
-      ).get('token')!;
+      const token = participantTokenOf(mail!);
       const redeemed = await request(
         tenant,
         'POST',
