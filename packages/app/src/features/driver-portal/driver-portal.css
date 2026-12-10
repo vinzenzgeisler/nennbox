@@ -315,6 +315,7 @@
   padding: 0;
   list-style: none;
 }
+
 .driver-portal-protected li {
   display: flex;
   justify-content: space-between;

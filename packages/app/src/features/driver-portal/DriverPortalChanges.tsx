@@ -1,4 +1,5 @@
 import { usePortalLocale } from './PortalLocale.js';
+import { DriverPortalProtectedFields } from './DriverPortalProtectedFields.js';
 import { DriverPortalChangeRequests } from './DriverPortalChangeRequests.js';
 import { useState } from 'react';
 import {
@@ -227,27 +228,11 @@ export function DriverPortalChanges({
           </form>
         </FormSection>
       )}
-      {(view.lockedFields ?? []).length > 0 && (
-        <FormSection
-          title={t.protectedDetails}
-          variant="registration"
-          description={t.protectedDetailsHint}
-        >
-          <ul className="driver-portal-protected">
-            {view.lockedFields!.map((key) => (
-              <li key={key}>
-                <span>{t.fieldLabels[key]}</span>
-                <span aria-hidden="true">••••••</span>
-              </li>
-            ))}
-          </ul>
-          {onUnlock && (
-            <Button variant="secondary" disabled={working} onClick={onUnlock}>
-              {t.showProtected}
-            </Button>
-          )}
-        </FormSection>
-      )}
+      <DriverPortalProtectedFields
+        fields={view.lockedFields ?? []}
+        working={working}
+        onUnlock={onUnlock}
+      />
       <DriverPortalChangeRequests
         requests={requests}
         working={working}

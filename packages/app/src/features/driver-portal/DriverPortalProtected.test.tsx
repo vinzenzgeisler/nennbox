@@ -14,7 +14,7 @@ const entry = {
   statusLabelDe: 'Angenommen',
   waitlistPosition: null,
   notes: [],
-  startNumber: 7,
+  startNumber: '7',
   vehicle: 'Auto',
   documents: [],
   values: { firstName: 'Test', displacement: 1990 },
@@ -60,10 +60,6 @@ afterEach(async () => {
 });
 const render = () =>
   act(async () => root.render(<DriverPortal eventSlug="test" />));
-const buttons = (label: string) =>
-  [...document.querySelectorAll('button')].filter(
-    (item) => item.textContent === label,
-  );
 const stepUpRequests = () =>
   fetchMock.mock.calls.filter(([url]) =>
     String(url).endsWith('/step-up/request'),

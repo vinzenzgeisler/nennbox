@@ -947,6 +947,7 @@
     "hasControlCharacter",
     "healthChangeKeys",
     "holdsClassSeat",
+    "identityChangeKeys",
     "isHonoredParticipantMemoryWording",
     "isMembershipRole",
     "isSecureStaffOrigin",
