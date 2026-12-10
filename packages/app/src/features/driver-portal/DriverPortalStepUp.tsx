@@ -8,8 +8,9 @@ type SessionKey = { open: boolean; locale: PortalLocale };
 
 /**
  * Step-up for sensitive participant data (#291): a fresh 6-digit code from
- * the mailbox (or a link younger than 15 minutes) unlocks health data for
- * 15 minutes. Erasure-only sessions never reach this dialog.
+ * the mailbox (or a link younger than 15 minutes) unlocks health data and the
+ * identifying details (birth date, address, phone, licence number) for 15
+ * minutes. Erasure-only sessions never reach this dialog.
  */
 export function DriverPortalStepUp({
   open,
