@@ -195,7 +195,10 @@ export function evaluateWorkbasket(
         ],
         'task',
         {
-          available: Math.max(0, Math.floor(maximum - occupied)),
+          // null = class without limit (Infinity would not survive JSON).
+          available: Number.isFinite(maximum)
+            ? Math.max(0, Math.floor(maximum - occupied))
+            : null,
           position: entry.waitlistPosition ?? null,
         },
       );

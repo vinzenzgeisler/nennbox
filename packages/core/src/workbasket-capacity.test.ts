@@ -88,6 +88,13 @@ describe('#29 capacity integration contract', () => {
     );
     expect(tasks.some((t) => t.ruleId === 'waitlistPromotion')).toBe(true);
     expect(tasks.some((t) => t.ruleId === 'capacityNear')).toBe(false);
+    const promotion = tasks.find((t) => t.ruleId === 'waitlistPromotion');
+    expect(promotion?.values?.available).toBeNull();
+    expect(promotion?.detail?.de).toBe(
+      'Klasse ohne Teilnehmerlimit – Nachrücken möglich; Wartelistenplatz nicht vergeben — Nachrücken prüfen.',
+    );
+    expect(promotion?.detail?.en).not.toMatch(/Infinity|null/);
+    expect(promotion?.detail?.de).not.toMatch(/Infinity|null/);
   });
   it('retains submillisecond ordering instead of falling back to UUID', () => {
     const tasks = evaluateWorkbasket(
