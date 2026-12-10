@@ -66,15 +66,18 @@ export function createDriverPortalAccess(
         ),
       )
       .limit(1);
+    // Sliding 30-day device session: activity renews it, at most one write
+    // per day. A narrowed (erasure-only) session never grows again. The
+    // caller learns about a renewal so it can renew the cookie with it,
+    // otherwise the browser would drop the cookie after 30 days regardless.
+    let sessionRenewal: { maxAgeSeconds: number } | null = null;
     if (
       row &&
       row.source === 'mail-link' &&
       !row.healthErasureOnly &&
       row.expiresAt.getTime() - Date.now() < RENEWAL_THRESHOLD
     ) {
-      // Sliding 30-day device session: activity renews it, at most one write
-      // per day. A narrowed (erasure-only) session never grows again.
-      await db
+      const [renewed] = await db
         .update(driverPortalSessions)
         .set({
           lastSeenAt: new Date(),
@@ -87,9 +90,12 @@ export function createDriverPortalAccess(
             isNull(driverPortalSessions.revokedAt),
           ),
         )
-        .catch(() => undefined);
+        .returning({ id: driverPortalSessions.id })
+        .catch(() => []);
+      if (renewed)
+        sessionRenewal = { maxAgeSeconds: PARTICIPANT_SESSION_TTL / 1000 };
     }
-    return row ?? null;
+    return row ? { ...row, sessionRenewal } : null;
   };
   const session = (ctx: RequestContext, token: string) =>
     tokenSession(ctx, token, true);

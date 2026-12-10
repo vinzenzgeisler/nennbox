@@ -7,7 +7,11 @@ import type { RequestContext } from '@nennbox/core';
 import { registerDriverPortalPaymentRoute } from './driver-portal-payment.js';
 import { registerDriverPortalViewRoute } from './driver-portal-view.js';
 import { registerDriverPortalMailLinkRoutes } from './driver-portal-mail-link.js';
-import { registerDriverPortalSessionRoutes } from './driver-portal-session.js';
+import {
+  portalSessionCookie,
+  portalSessionCookieName,
+  registerDriverPortalSessionRoutes,
+} from './driver-portal-session.js';
 import type {
   ApiRoutesContext,
   PublicRegistrationRouteDeps,
@@ -21,7 +25,7 @@ const requestSchema = z
     locale: z.enum(['de', 'en']).default('de'),
   })
   .strict();
-const cookieName = 'driver_portal_session';
+const cookieName = portalSessionCookieName;
 const cookieToken = (request: Request) => {
   const raw = request.headers
     .get('cookie')
@@ -126,7 +130,11 @@ export function registerDriverPortalRoutes(
     // single-use link; the repository decides per source (#291).
     c.header(
       'Set-Cookie',
-      `${cookieName}=${token.token}; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=${token.maxAgeSeconds}${(await originGuard.isSecure(c)) ? '; Secure' : ''}`,
+      portalSessionCookie(
+        token.token,
+        token.maxAgeSeconds,
+        await originGuard.isSecure(c),
+      ),
     );
     return c.json({ authenticated: true });
   });

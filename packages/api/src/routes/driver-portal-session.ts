@@ -12,6 +12,14 @@ type PortalSessionBudget = (
   limit: number,
 ) => Promise<429 | 503 | null>;
 
+export const portalSessionCookieName = 'driver_portal_session';
+/** One place for the session cookie attributes: login, sliding renewal and the clearing cookie all agree. */
+export const portalSessionCookie = (
+  token: string,
+  maxAgeSeconds: number,
+  secure: boolean,
+) =>
+  `${portalSessionCookieName}=${token}; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=${maxAgeSeconds}${secure ? '; Secure' : ''}`;
 const clearCookie =
   'driver_portal_session=; HttpOnly; SameSite=Strict; Path=/public/driver-portal; Max-Age=0';
 

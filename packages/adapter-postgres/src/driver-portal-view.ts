@@ -263,6 +263,8 @@ export function createDriverPortalView(
         healthConsent: change.healthConsent,
         healthLocked: change.healthLocked,
         changes: change.changes,
+        /** For the route only (it renews the cookie and drops this from the answer). */
+        sessionRenewal: access.sessionRenewal,
       };
     },
   };
