@@ -25,9 +25,23 @@ describe.skipIf(!url)('step-up enforcement for health data (#291)', () => {
           fields: {
             bloodGroup: { state: 'optional' },
             emergencyContact: { state: 'optional' },
+            dateOfBirth: { state: 'optional' },
+            phone: { state: 'optional' },
+            street: { state: 'optional' },
+            postalCode: { state: 'optional' },
+            city: { state: 'optional' },
+            licenseNumber: { state: 'optional' },
           },
         }),
       ],
+    );
+    await pool.query(
+      "UPDATE registration_group SET phone='0151 123', street='Rennweg 1', postal_code='70173', city='Stuttgart', license_number='B123456' WHERE id=$1",
+      [s.group.id],
+    );
+    await pool.query(
+      "UPDATE person SET date_of_birth='1987-05-04' WHERE id=(SELECT person_id FROM registration_group WHERE id=$1)",
+      [s.group.id],
     );
     const session = async (token: string, stepUp: boolean) =>
       pool.query(
@@ -143,6 +157,85 @@ describe.skipIf(!url)('step-up enforcement for health data (#291)', () => {
         true,
       );
       expect((await stored()).blood_group).toBeNull();
+    } finally {
+      await s.cleanup();
+      await pool.end();
+    }
+  });
+
+  const identity = [
+    'dateOfBirth',
+    'phone',
+    'street',
+    'postalCode',
+    'city',
+    'licenseNumber',
+  ];
+
+  it('hides birth date, address, phone and licence number without step-up and names only the masked fields (review P1-5)', async () => {
+    const { s, pool, session, portal } = await setup('p-su-view');
+    try {
+      const locked = 'f'.repeat(43);
+      const unlocked = 'g'.repeat(43);
+      await session(locked, false);
+      await session(unlocked, true);
+      const before = (await portal.view(s.ctx, locked))!;
+      expect(before.stepUpLocked).toBe(true);
+      expect([...before.lockedFields].sort()).toEqual([...identity].sort());
+      const values = before.entries[0]!.values as Record<string, unknown>;
+      for (const key of [...identity, 'bloodGroup', 'emergencyContact'])
+        expect(values).not.toHaveProperty(key);
+      expect(JSON.stringify(before)).not.toMatch(
+        /1987|0151 123|Rennweg|70173|Stuttgart|B123456/,
+      );
+      // Name, class, status, vehicle and the payment state stay visible.
+      expect(before.entries[0]).toMatchObject({
+        driverName: expect.any(String),
+        className: expect.any(String),
+        statusCategory: expect.any(String),
+      });
+      expect(values).toHaveProperty('make');
+      expect(before.changeRights).not.toHaveProperty('phone');
+      const after = (await portal.view(s.ctx, unlocked))!;
+      expect(after.stepUpLocked).toBe(false);
+      expect(after.lockedFields).toEqual([]);
+      expect(after.entries[0]!.values).toMatchObject({
+        dateOfBirth: '1987-05-04',
+        phone: '0151 123',
+        street: 'Rennweg 1',
+        postalCode: '70173',
+        city: 'Stuttgart',
+        licenseNumber: 'B123456',
+      });
+    } finally {
+      await s.cleanup();
+      await pool.end();
+    }
+  });
+
+  it('refuses reading or changing identity fields through PATCH without step-up, "unchanged" included', async () => {
+    const { s, pool, entryId, session, portal } = await setup('p-su-identity');
+    try {
+      const token = 'h'.repeat(43);
+      await session(token, false);
+      for (const [key, guess] of [
+        ['dateOfBirth', '1987-05-04'],
+        ['dateOfBirth', '1990-01-01'],
+        ['phone', '0151 123'],
+        ['licenseNumber', 'B123456'],
+        ['street', 'Rennweg 1'],
+      ] as const)
+        expect(
+          await portal.submitChanges(s.ctx, token, entryId, { [key]: guess }),
+        ).toEqual({
+          result: 'refused',
+          refused: [{ key, reason: 'step_up' }],
+        });
+      const up = 'i'.repeat(43);
+      await session(up, true);
+      expect(
+        await portal.submitChanges(s.ctx, up, entryId, { phone: '0151 123' }),
+      ).toMatchObject({ result: 'ok', unchanged: ['phone'] });
     } finally {
       await s.cleanup();
       await pool.end();

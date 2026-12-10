@@ -104,12 +104,24 @@ export const healthChangeKeys: readonly ChangeRightKey[] = [
 
 /**
  * Fields only a participant with a fresh step-up (a code mailed to the contact
- * address, #291) may read, change or clear through the portal. The server
- * enforces it per field, before values are compared, so a refused field never
- * answers "unchanged".
+ * address, or a link younger than 15 minutes, #291) may read, change or clear
+ * through the portal: health data and the identifying personal data (birth
+ * date, address, phone, licence number). Name, class, status, start number,
+ * payment and document state stay visible without a code. The server enforces
+ * it per field, before values are compared, so a refused field never answers
+ * "unchanged" and never reveals a stored value.
  */
+export const identityChangeKeys: readonly ChangeRightKey[] = [
+  'dateOfBirth',
+  'phone',
+  'street',
+  'postalCode',
+  'city',
+  'licenseNumber',
+];
 export const stepUpChangeKeys: readonly ChangeRightKey[] = [
   ...healthChangeKeys,
+  ...identityChangeKeys,
 ];
 
 /**

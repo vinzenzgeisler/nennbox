@@ -19,7 +19,7 @@ export function DriverPortalReady({
   setWithdrawId,
   onLogout,
   onLogoutAll,
-  onUnlockHealth,
+  onUnlock,
 }: {
   view: View;
   working: boolean;
@@ -31,7 +31,7 @@ export function DriverPortalReady({
   setWithdrawId: (id: string) => void;
   onLogout: () => void;
   onLogoutAll: () => void;
-  onUnlockHealth: () => void;
+  onUnlock: () => void;
 }) {
   const { locale } = usePortalLocale();
   const t = portalTranslations[locale];
@@ -72,10 +72,10 @@ export function DriverPortalReady({
           <a href={`#entry-${pending[0]!.entryId}`}>{t.requestsLink}</a>
         </Banner>
       )}
-      {view.healthLocked === true && view.healthConsent === true && (
+      {view.stepUpLocked === true && (
         <Banner tone="warning" title={t.stepUpTitle}>
           {t.stepUpHint}{' '}
-          <Button variant="text" onClick={onUnlockHealth}>
+          <Button variant="text" onClick={onUnlock}>
             {t.stepUpUnlock}
           </Button>
         </Banner>
@@ -91,6 +91,7 @@ export function DriverPortalReady({
               upload={upload}
               changeActions={changeActions}
               setWithdrawId={setWithdrawId}
+              onUnlock={onUnlock}
             />
           ))}
         </div>

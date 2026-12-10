@@ -33,17 +33,17 @@ export const portalTranslations = {
       'Dieser Link ist abgelaufen. Du kannst dir mit einem Klick einen neuen an deine Adresse schicken lassen.',
     resendToMasked: 'Neuen Link an {email} schicken',
     resendDone: 'Wir haben dir einen neuen Link geschickt.',
-    stepUpTitle: 'Gesundheitsdaten entsperren',
+    stepUpTitle: 'Geschützte Angaben anzeigen',
     stepUpHint:
-      'Aus Sicherheitsgründen braucht es für die Gesundheitsdaten einen frischen Code. Wir schicken ihn an deine hinterlegte Adresse.',
+      'Aus Sicherheitsgründen braucht es für Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten einen frischen Code. Wir schicken ihn an deine hinterlegte Adresse.',
     stepUpSend: 'Code schicken',
     stepUpSent:
-      'Falls für diese Nennung Gesundheitsdaten hinterlegt sind, haben wir dir einen 6-stelligen Code geschickt.',
+      'Wir haben dir einen 6-stelligen Code an deine hinterlegte Adresse geschickt. Er gilt 10 Minuten.',
     stepUpCode: '6-stelliger Code',
-    stepUpConfirm: 'Entsperren',
+    stepUpConfirm: 'Anzeigen',
     stepUpError:
       'Der Code passt nicht oder ist abgelaufen. Bitte prüfe die E-Mail und versuche es erneut.',
-    stepUpUnlock: 'Gesundheitsdaten entsperren …',
+    stepUpUnlock: 'Geschützte Angaben anzeigen …',
     logoutAll: 'Überall abmelden',
     sent: 'Bitte prüfe dein Postfach',
     sentTo:
@@ -149,17 +149,17 @@ export const portalTranslations = {
       'This link has expired. You can have a new one sent to your address with one click.',
     resendToMasked: 'Send a new link to {email}',
     resendDone: 'We have sent you a new link.',
-    stepUpTitle: 'Unlock health data',
+    stepUpTitle: 'Show protected details',
     stepUpHint:
-      'For security, health data needs a fresh code. We will send it to your registered address.',
+      'For security, your date of birth, address, phone, licence number and health data need a fresh code. We will send it to your registered address.',
     stepUpSend: 'Send code',
     stepUpSent:
-      'If health data is stored for this entry, we have sent you a 6-digit code.',
+      'We have sent a 6-digit code to your registered address. It is valid for 10 minutes.',
     stepUpCode: '6-digit code',
-    stepUpConfirm: 'Unlock',
+    stepUpConfirm: 'Show',
     stepUpError:
       'The code does not match or has expired. Please check the e-mail and try again.',
-    stepUpUnlock: 'Unlock health data …',
+    stepUpUnlock: 'Show protected details …',
     logoutAll: 'Sign out everywhere',
     sent: 'Please check your inbox',
     sentTo:

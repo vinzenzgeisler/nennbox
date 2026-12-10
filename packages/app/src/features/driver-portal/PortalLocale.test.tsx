@@ -185,6 +185,7 @@ it('uses English notices for change action success and failure', async () => {
       refresh: async () => {},
       setWorking: vi.fn(),
       setNotice,
+      onStepUpRequired: vi.fn(),
     });
     return (
       <Button onClick={() => void actions.save('entry', { phone: '123' })}>

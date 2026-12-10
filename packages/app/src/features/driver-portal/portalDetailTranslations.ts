@@ -11,9 +11,15 @@ export const portalDetailTranslations = {
     emergencyPhone: 'Telefon Notfallkontakt',
     notGiven: 'Keine Angabe',
     saveChanges: 'Änderungen speichern',
+    protectedDetails: 'Geschützte Angaben',
+    protectedDetailsHint:
+      'Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten zeigen wir erst nach einer Bestätigung mit einem Code an deine hinterlegte Adresse.',
+    showProtected: 'Anzeigen',
+    stepUpNeeded:
+      'Dafür brauchst du zuerst einen frischen Code. Wir schicken ihn an deine hinterlegte Adresse.',
     healthData: 'Gesundheitsdaten',
     healthConsent:
-      'Blutgruppe und Notfallkontakt werden mit deiner Einwilligung gespeichert. Du kannst diese Daten jederzeit löschen, auch bei gesperrten Feldern oder einer zurückgezogenen Nennung.',
+      'Blutgruppe und Notfallkontakt werden mit deiner Einwilligung gespeichert. Du kannst diese Daten jederzeit löschen, auch bei gesperrten Feldern; dafür bestätigst du kurz mit einem Code. Nach einer zurückgezogenen Nennung löschst du sie ohne Code.',
     healthNoConsent:
       'Ohne Einwilligung werden hier keine Gesundheitsdaten angezeigt oder zur Bearbeitung angeboten.',
     deleteHealth: 'Gesundheitsdaten löschen',
@@ -113,9 +119,15 @@ export const portalDetailTranslations = {
     emergencyPhone: 'Emergency contact phone',
     notGiven: 'Not provided',
     saveChanges: 'Save changes',
+    protectedDetails: 'Protected details',
+    protectedDetailsHint:
+      'We show your date of birth, address, phone, licence number and health data only after you confirm with a code sent to your registered address.',
+    showProtected: 'Show',
+    stepUpNeeded:
+      'You need a fresh code for this first. We will send it to your registered address.',
     healthData: 'Health data',
     healthConsent:
-      'Your blood group and emergency contact are stored with your consent. You can delete these details at any time, even if fields are locked or your entry has been withdrawn.',
+      'Your blood group and emergency contact are stored with your consent. You can delete these details at any time, even if fields are locked; confirm with a code first. After a withdrawn entry you delete them without a code.',
     healthNoConsent:
       'Without consent, no health data is displayed or available to edit here.',
     deleteHealth: 'Delete health data',

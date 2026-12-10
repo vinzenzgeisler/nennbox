@@ -52,6 +52,9 @@ export type View = {
   healthConsent?: boolean;
   /** Health data stays hidden until a step-up (fresh code or fresh link) unlocks it. */
   healthLocked?: boolean;
+  /** Without a step-up the identifying details stay hidden; only their names are listed in `lockedFields`. */
+  stepUpLocked?: boolean;
+  lockedFields?: ChangeRightKey[];
   changes?: EntryChange[];
 };
 

@@ -30,11 +30,13 @@ export function DriverPortalChanges({
   view,
   working,
   actions,
+  onUnlock,
 }: {
   entry: Entry;
   view: View;
   working: boolean;
   actions: PortalChangeActions;
+  onUnlock?: () => void;
 }) {
   const { t } = usePortalLocale();
   const [draft, setDraft] = useState<PortalChanges>({});
@@ -223,6 +225,27 @@ export function DriverPortalChanges({
                 </Button>
               )}
           </form>
+        </FormSection>
+      )}
+      {(view.lockedFields ?? []).length > 0 && (
+        <FormSection
+          title={t.protectedDetails}
+          variant="registration"
+          description={t.protectedDetailsHint}
+        >
+          <ul className="driver-portal-protected">
+            {view.lockedFields!.map((key) => (
+              <li key={key}>
+                <span>{t.fieldLabels[key]}</span>
+                <span aria-hidden="true">••••••</span>
+              </li>
+            ))}
+          </ul>
+          {onUnlock && (
+            <Button variant="secondary" disabled={working} onClick={onUnlock}>
+              {t.showProtected}
+            </Button>
+          )}
         </FormSection>
       )}
       <DriverPortalChangeRequests

@@ -129,6 +129,7 @@ export function DriverPortalContent({
     refresh,
     setWorking,
     setNotice,
+    onStepUpRequired: () => setStepUpOpen(true),
   });
   const withdraw = async () => {
     if (!withdrawId) return;
@@ -260,7 +261,7 @@ export function DriverPortalContent({
                 setPhase('request');
               });
             }}
-            onUnlockHealth={() => setStepUpOpen(true)}
+            onUnlock={() => setStepUpOpen(true)}
           />
         )}
       </div>

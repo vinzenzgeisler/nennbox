@@ -10,6 +10,7 @@ export function DriverPortalEntry({
   upload,
   changeActions,
   setWithdrawId,
+  onUnlock,
 }: {
   entry: Entry;
   view: View;
@@ -17,6 +18,7 @@ export function DriverPortalEntry({
   upload: (entryId: string, typeKey: string, file: File) => Promise<void>;
   changeActions: PortalChangeActions;
   setWithdrawId: (id: string) => void;
+  onUnlock: () => void;
 }) {
   const { locale } = usePortalLocale();
   const t = portalTranslations[locale];
@@ -113,6 +115,7 @@ export function DriverPortalEntry({
           view={view}
           working={working}
           actions={changeActions}
+          onUnlock={onUnlock}
         />
       </details>
       {entry.statusCategory !== 'withdrawn' && (
