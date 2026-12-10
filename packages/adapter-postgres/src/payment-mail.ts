@@ -90,13 +90,19 @@ const portalPath = (slug: string) =>
 const personalPortalUrl = async (
   tx: Parameters<typeof mintParticipantMailLink>[0],
   organizationId: string,
-  recipient: { eventId: string; groupId: string; eventSlug: string },
+  recipient: {
+    eventId: string;
+    groupId: string;
+    eventSlug: string;
+    email: string | null;
+  },
 ) =>
   (
     await mintParticipantMailLink(tx, {
       organizationId,
       eventId: recipient.eventId,
       registrationGroupId: recipient.groupId,
+      recipient: recipient.email,
     })
   )?.path ?? portalPath(recipient.eventSlug);
 

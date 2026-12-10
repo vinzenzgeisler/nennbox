@@ -104,6 +104,7 @@ export async function queueWorkflowStatusMail(
                 organizationId: ctx.organizationId,
                 eventId: row.eventId,
                 registrationGroupId: row.registrationGroupId,
+                recipient: recipient.email,
               })
             )?.path ?? '',
         },

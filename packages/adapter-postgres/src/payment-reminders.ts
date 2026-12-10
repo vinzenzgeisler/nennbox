@@ -203,6 +203,7 @@ export async function sendPaymentReminder(
                 organizationId,
                 eventId: recipient.eventId,
                 registrationGroupId: recipient.groupId,
+                recipient: recipient.email,
               })
             )?.path ?? '',
         },

@@ -40,6 +40,7 @@ export async function enqueueTicketReplyMail(
           organizationId,
           eventId: row.event_id,
           registrationGroupId: row.registration_group_id,
+          recipient: row.participant_email,
         })
       )?.path ??
       (row.event_slug

@@ -95,6 +95,7 @@ export async function queueChangeDecisionMail(
               organizationId,
               eventId: recipient.eventId,
               registrationGroupId: recipient.groupId,
+              recipient: recipient.email,
             })
           )?.path ??
           `/events/${encodeURIComponent(recipient.eventSlug)}/my-entry`,

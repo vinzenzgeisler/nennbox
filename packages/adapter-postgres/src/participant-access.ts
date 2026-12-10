@@ -166,8 +166,9 @@ export function createParticipantAccess(
           organizationId: ctx.organizationId,
           eventId: row.eventId,
           registrationGroupId: row.groupId,
+          recipient: row.contactEmail,
         });
-        if (!minted) return false;
+        if (!minted?.tokenId) return false;
         await enqueueMailOutbox(
           db,
           ctx.organizationId,

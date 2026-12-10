@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { createPersonalLinkToken } from './personal-link-token.js';
 import { participantMailTokens } from './schema/participant-access.js';
 import {
@@ -6,6 +6,7 @@ import {
   driverPortalLinks,
   driverPortalSessions,
 } from './schema/driver-portal.js';
+import { registrationGroups, people } from './schema/entries.js';
 import { events } from './schema/organization.js';
 import type { MailOutboxExecutor } from './mail-outbox.js';
 import type { Database } from './database.js';
@@ -68,14 +69,58 @@ export const auditParticipantAccess = async (
   });
 };
 
+const normalizeAddress = (address: string | null | undefined) =>
+  (address ?? '').trim().toLowerCase();
+
+/**
+ * The address a registration group currently answers to: the group's contact
+ * address, the person's own address as the fallback.
+ */
+export const currentGroupContactEmail = async (
+  tx: MailOutboxExecutor,
+  organizationId: string,
+  eventId: string,
+  registrationGroupId: string,
+) => {
+  const [row] = await tx
+    .select({
+      email: sql<
+        string | null
+      >`coalesce(${registrationGroups.contactEmail}, ${people.email})`,
+    })
+    .from(registrationGroups)
+    .innerJoin(
+      people,
+      and(
+        eq(people.organizationId, registrationGroups.organizationId),
+        eq(people.id, registrationGroups.personId),
+      ),
+    )
+    .where(
+      and(
+        eq(registrationGroups.organizationId, organizationId),
+        eq(registrationGroups.eventId, eventId),
+        eq(registrationGroups.id, registrationGroupId),
+      ),
+    )
+    .limit(1);
+  return row?.email ?? null;
+};
+
 /**
  * Mints the personal link a participant mail carries. One token per mail: the
  * hash-at-rest design cannot reproduce an earlier link, and a fresh token per
  * mail keeps every mailed link valid for its full lifetime. Runs inside the
  * caller's transaction so a mail and its credential commit or roll back
  * together. Returns the token row id alongside the path so callers can build
- * a deterministic outbox idempotency key from it. Archived events get no
- * token: the caller's plain portal path is the fallback.
+ * a deterministic outbox idempotency key from it.
+ *
+ * Invariant: a token only ever goes to the registration group's current
+ * contact address. A ticket reply to a co-driver, a parent or a mistyped or
+ * outdated address gets the plain portal path (`tokenId: null`) and no
+ * credential, so no mail can hand a group's access to another person (audit
+ * 05.12.). Archived events get no token either. `null` means the event itself
+ * is gone; callers then keep their own fallback.
  */
 export async function mintParticipantMailLink(
   tx: MailOutboxExecutor,
@@ -83,9 +128,11 @@ export async function mintParticipantMailLink(
     organizationId: string;
     eventId: string;
     registrationGroupId: string;
+    /** The address the mail goes to. */
+    recipient: string | null | undefined;
   },
   now = new Date(),
-): Promise<{ path: string; tokenId: string } | null> {
+): Promise<{ path: string; tokenId: string | null } | null> {
   const [event] = await tx
     .select({
       slug: events.slug,
@@ -100,7 +147,20 @@ export async function mintParticipantMailLink(
       ),
     )
     .limit(1);
-  if (!event || event.status === 'archived') return null;
+  if (!event) return null;
+  const portalPath = `/events/${encodeURIComponent(event.slug)}/my-entry`;
+  if (event.status === 'archived') return { path: portalPath, tokenId: null };
+  const recipient = normalizeAddress(args.recipient);
+  const current = normalizeAddress(
+    await currentGroupContactEmail(
+      tx,
+      args.organizationId,
+      args.eventId,
+      args.registrationGroupId,
+    ),
+  );
+  if (!recipient || recipient !== current)
+    return { path: portalPath, tokenId: null };
   const { token, tokenHash } = createPersonalLinkToken(
     PARTICIPANT_MAIL_TOKEN_TTL,
     now,
@@ -115,9 +175,9 @@ export async function mintParticipantMailLink(
       expiresAt: mailTokenValidity(event.endsOn, now),
     })
     .returning({ id: participantMailTokens.id });
-  if (!created) return null;
+  if (!created) return { path: portalPath, tokenId: null };
   return {
-    path: `/events/${encodeURIComponent(event.slug)}/my-entry#token=${encodeURIComponent(token)}`,
+    path: `${portalPath}#token=${encodeURIComponent(token)}`,
     tokenId: created.id,
   };
 }

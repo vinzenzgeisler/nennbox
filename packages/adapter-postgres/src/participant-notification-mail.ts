@@ -107,6 +107,7 @@ async function queueGroupNotification(
               organizationId,
               eventId: recipient.eventId,
               registrationGroupId: groupId,
+              recipient: recipient.email,
             })
           )?.path ??
           `/events/${encodeURIComponent(recipient.eventSlug)}/my-entry`,

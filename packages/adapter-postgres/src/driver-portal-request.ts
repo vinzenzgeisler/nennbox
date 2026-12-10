@@ -106,8 +106,9 @@ export async function requestDriverPortalLink(
           organizationId: ctx.organizationId,
           eventId: target.eventId,
           registrationGroupId: target.groupId,
+          recipient: target.contactEmail,
         });
-        if (!minted) return;
+        if (!minted?.tokenId) return;
         await enqueueMailOutbox(
           db,
           ctx.organizationId,
