@@ -231,3 +231,33 @@
   outline: none;
   box-shadow: var(--nb-focus-ring);
 }
+.nb-mrow-plain .nb-mrow-main {
+  padding-left: var(--nb-space-4);
+}
+.nb-mrow-plain.is-emphasis .nb-mrow-text strong {
+  font-weight: 700;
+}
+.nb-mrow-value {
+  display: grid;
+  flex: none;
+  max-width: 45%;
+  justify-items: end;
+  gap: 2px;
+  text-align: right;
+}
+.nb-mrow-value strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.nb-mrow-value small {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nb-mrow-plain .nb-mrow-sub .nb-mrow-detail {
+  min-width: 0;
+}
