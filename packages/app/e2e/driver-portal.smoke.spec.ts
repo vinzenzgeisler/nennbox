@@ -8,6 +8,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
+import { ensurePaymentRecipient } from './support/payment-recipient.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
@@ -133,11 +134,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
     ).toBe(status);
     return response.json();
   };
-  await call('/admin/organization/payment-recipient', 'PUT', {
-    accountName: 'Rallye Club',
-    iban: 'DE89370400440532013000',
-    bic: 'COBADEFFXXX',
-  });
+  await ensurePaymentRecipient(call);
   const suffix = randomUUID().slice(0, 8);
   const slug = `portal-${suffix}`;
   const address = `portal-${suffix}@example.test`;

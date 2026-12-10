@@ -10,6 +10,7 @@ import {
   openEventSetup,
   signInAsAdmin,
 } from './support/admin-session.js';
+import { ensurePaymentRecipient } from './support/payment-recipient.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 
@@ -39,12 +40,8 @@ async function prepare(page: Page, request: APIRequestContext) {
     ).toBeTruthy();
     return response.json();
   };
-  // The bank account is organization-wide; the same account as the other specs is no change.
-  await call('/admin/organization/payment-recipient', 'PUT', {
-    accountName: 'Rallye Club',
-    iban: 'DE89370400440532013000',
-    bic: 'COBADEFFXXX',
-  });
+  // The bank account is organization-wide and shared: only set one when there is none.
+  await ensurePaymentRecipient(call);
   const suffix = randomUUID().slice(0, 8);
   const name = `Zahlungsarten ${suffix}`;
   const event = (await call('/admin/events', 'POST', {
