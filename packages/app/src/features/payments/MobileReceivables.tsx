@@ -1,0 +1,183 @@
+import { useState } from 'react';
+import {
+  AppButton,
+  BottomSheet,
+  FilterChips,
+  type FilterChip,
+  Icon,
+  Menu,
+  MenuItem,
+  MobileRow,
+  MobileSearch,
+} from '@nennbox/ui';
+import type { Receivable } from '@nennbox/contracts';
+import { formatMoney } from '../../format.js';
+import {
+  ReceivableFilterFields,
+  type ReceivableFilterState,
+} from './ReceivableFilters.js';
+import {
+  dueShort,
+  entryLabel,
+  payerLabel,
+  receivableTone,
+  statusLabel,
+} from './paymentsModel.js';
+
+const scopeLabel = { open: 'Offene Posten', paid: 'Bezahlt', all: 'Alle' };
+
+/** Phone search with the filter sheet; the same fields as the desktop toolbar. */
+export function MobileReceivableFilters({
+  value,
+  methodOptions,
+  total,
+  onChange,
+}: {
+  value: ReceivableFilterState;
+  methodOptions: ReadonlyArray<readonly [string, string]>;
+  total: number | null;
+  onChange: (patch: Partial<ReceivableFilterState>) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const methodText = methodOptions.find(([id]) => id === value.method)?.[1];
+  const active: FilterChip[] = [];
+  if (value.filter !== 'all')
+    active.push({
+      id: 'filter',
+      label: value.filter === 'overdue' ? 'Überfällig' : 'Teilbezahlt',
+      removeLabel: 'Filter entfernen: Überfällig oder Teilbezahlt',
+      onRemove: () => onChange({ filter: 'all' }),
+    });
+  if (value.method)
+    active.push({
+      id: 'method',
+      label: methodText ?? value.method,
+      removeLabel: `Filter entfernen: ${methodText ?? value.method}`,
+      onRemove: () => onChange({ method: '' }),
+    });
+  const count = active.length + (value.sort === 'due' ? 0 : 1);
+  return (
+    <>
+      <MobileSearch
+        value={value.search}
+        onChange={(search) => onChange({ search })}
+        label="Suche"
+        placeholder="Name, E-Mail, Verwendungszweck"
+        clearLabel="Leeren"
+        actions={
+          <AppButton
+            tone="ghost"
+            className="nb-mobile-tool"
+            aria-haspopup="dialog"
+            aria-label={
+              count
+                ? `Filter und Sortierung (${count} aktiv)`
+                : 'Filter und Sortierung'
+            }
+            onClick={() => setOpen(true)}
+          >
+            <Icon name="filter" />
+            {count > 0 && <span>{count}</span>}
+          </AppButton>
+        }
+      />
+      <FilterChips
+        label="Anzeige und aktive Filter"
+        chips={[
+          {
+            id: 'scope',
+            label: `Anzeigen: ${scopeLabel[value.scope]}`,
+            onPress: () => setOpen(true),
+            haspopup: true,
+          },
+          ...active,
+        ]}
+      />
+      <BottomSheet
+        open={open}
+        title="Filter und Sortierung"
+        closeLabel="Schließen"
+        onClose={() => setOpen(false)}
+        footer={
+          <AppButton tone="primary" onClick={() => setOpen(false)}>
+            {total === 1
+              ? '1 Rechnung anzeigen'
+              : `${total ?? 0} Rechnungen anzeigen`}
+          </AppButton>
+        }
+      >
+        <div className="nb-mobile-filter-fields">
+          <ReceivableFilterFields
+            value={value}
+            methodOptions={methodOptions}
+            onChange={onChange}
+          />
+        </div>
+      </BottomSheet>
+    </>
+  );
+}
+
+/** Compact rows: payer, entries and status on the left, what is open and when on the right. */
+export function MobileReceivableList({
+  items,
+  canWrite,
+  selecting,
+  selected,
+  onToggle,
+  onStartSelecting,
+  onOpen,
+}: {
+  items: Receivable[];
+  canWrite: boolean;
+  selecting: boolean;
+  selected: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  onStartSelecting: (id: string) => void;
+  onOpen: (id: string) => void;
+}) {
+  return (
+    <ul className="nb-mrows" aria-label="Offene Posten">
+      {items.map((row) => {
+        const selectable = canWrite && row.openCents > 0;
+        const payer = payerLabel(row);
+        return (
+          <MobileRow
+            key={row.invoiceId}
+            title={payer}
+            detail={`${statusLabel[row.status]} · ${entryLabel(row)}`}
+            tone={receivableTone(row)}
+            value={formatMoney(
+              row.openCents > 0 ? row.openCents : row.totalCents,
+              row.currency,
+            )}
+            valueNote={dueShort(row)}
+            selecting={selecting}
+            disabled={!selectable}
+            checked={selected.has(row.invoiceId)}
+            selectLabel={`${payer} auswählen`}
+            onOpen={() => onOpen(row.invoiceId)}
+            onToggle={() => onToggle(row.invoiceId)}
+            {...(selectable
+              ? { onLongPress: () => onStartSelecting(row.invoiceId) }
+              : {})}
+            menu={
+              <Menu label={`Weitere Aktionen für ${payer}`}>
+                <MenuItem onClick={() => onOpen(row.invoiceId)}>
+                  <Icon name="next" />
+                  Öffnen
+                </MenuItem>
+                {selectable && (
+                  <MenuItem onClick={() => onStartSelecting(row.invoiceId)}>
+                    <Icon name="check" />
+                    Auswählen
+                  </MenuItem>
+                )}
+              </Menu>
+            }
+          />
+        );
+      })}
+    </ul>
+  );
+}

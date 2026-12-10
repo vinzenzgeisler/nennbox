@@ -10,16 +10,15 @@ export type ReceivableFilterState = {
   sort: ReceivableParams['sort'];
 };
 
-/** Search and filters of the open-items list; only the offered payment methods appear. */
-export function ReceivableFilters({
-  value,
-  methodOptions,
-  onChange,
-}: {
+type FilterProps = {
   value: ReceivableFilterState;
   methodOptions: ReadonlyArray<readonly [string, string]>;
   onChange: (patch: Partial<ReceivableFilterState>) => void;
-}) {
+};
+
+/** Search and filters of the open-items list; only the offered payment methods appear. */
+export function ReceivableFilters(props: FilterProps) {
+  const { value, onChange } = props;
   return (
     <div className="nb-pay-toolbar" role="search">
       <AppTextInput
@@ -28,6 +27,19 @@ export function ReceivableFilters({
         value={value.search}
         onChange={(event) => onChange({ search: event.target.value })}
       />
+      <ReceivableFilterFields {...props} />
+    </div>
+  );
+}
+
+/** The selects and the quick filter; shared by the desktop toolbar and the phone sheet. */
+export function ReceivableFilterFields({
+  value,
+  methodOptions,
+  onChange,
+}: FilterProps) {
+  return (
+    <>
       <AppSelect
         label="Anzeigen"
         value={value.scope}
@@ -79,6 +91,6 @@ export function ReceivableFilters({
           { value: 'partial', label: 'Teilbezahlt' },
         ]}
       />
-    </div>
+    </>
   );
 }

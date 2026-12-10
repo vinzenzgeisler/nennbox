@@ -68,3 +68,21 @@ export const entryLabel = (receivable: Receivable): string =>
     )
     .join(', ') || '–';
 export const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** Short second line for phone rows: "3 Tg. überfällig", "fällig 12.12.2026", "bezahlt". */
+export function dueShort(receivable: Receivable): string {
+  if (receivable.status === 'paid') return 'bezahlt';
+  if (receivable.status === 'cancelled') return 'storniert';
+  if (!receivable.dueAt) return 'Zulassung offen';
+  return receivable.overdueDays && receivable.overdueDays > 0
+    ? `${receivable.overdueDays} Tg. überfällig`
+    : `fällig ${formatDay(receivable.dueAt)}`;
+}
+export function receivableTone(
+  receivable: Receivable,
+): 'offen' | 'vor' | 'zu' | 'neg' | 'ab' {
+  if (receivable.status === 'paid') return 'zu';
+  if (receivable.status === 'cancelled') return 'ab';
+  if (receivable.overdueDays && receivable.overdueDays > 0) return 'neg';
+  return receivable.status === 'partially_paid' ? 'vor' : 'offen';
+}
