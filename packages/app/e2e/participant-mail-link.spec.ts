@@ -100,6 +100,12 @@ test('personal mail link opens the portal twice and sign-out-everywhere ends bot
     },
     201,
   );
+  await call(`/admin/events/${event.id}/pricing/${klass.id}`, 'PUT', {
+    baseCents: 0,
+    additionalEntryAdjustmentCents: 0,
+    earlyBirdDeadline: null,
+    earlyBirdDiscountCents: 0,
+  });
   const terms = 'Ich akzeptiere die Teilnahmebedingungen des Link-Tests.';
   await call(`/admin/events/${event.id}/consents`, 'PUT', {
     terms: [
@@ -168,7 +174,9 @@ test('personal mail link opens the portal twice and sign-out-everywhere ends bot
     first.getByRole('heading', { level: 1, name: 'Persönliche-Link-Rallye' }),
   ).toBeVisible({ timeout: 60_000 });
   expect(new URL(first.url()).hash).toBe('');
-  await expect(first.getByRole('button', { name: 'Abmelden' })).toBeVisible();
+  await expect(
+    first.getByRole('button', { name: 'Abmelden', exact: true }),
+  ).toBeVisible();
   // Second open of the same mailed link (a forwarded copy, a second device, a
   // mail scanner that followed it earlier): still a full session of its own.
   const second = await (await browser.newContext()).newPage();
