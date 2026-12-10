@@ -27,6 +27,11 @@ test('deleting an entry confirms and reports back at 390px', async ({
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible({ timeout: 15_000 });
+  // The event list has no ORDER BY, so the first event depends on earlier
+  // specs. Always work on the seeded demo event, as the comment above says.
+  await page
+    .getByRole('combobox', { name: 'Veranstaltung', exact: true })
+    .selectOption({ label: 'Historischer Bergpreis 2027' });
   const row = page.locator('.nb-entry-list-row').first();
   await expect(row).toBeVisible();
   await row.locator('[data-entry-action]').dblclick();
