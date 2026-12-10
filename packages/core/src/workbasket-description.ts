@@ -102,8 +102,13 @@ export function describeWorkbasketTasks(
         en = `${v.occupied} of ${v.maximum} places occupied.`;
         break;
       case 'waitlistPromotion':
-        de = `${v.available} freie Klassenplätze; Wartelistenplatz ${v.position ?? 'nicht vergeben'} — Nachrücken prüfen.`;
-        en = `${v.available} class places available; waitlist position ${v.position ?? 'unassigned'} — review promotion.`;
+        if (v.available == null) {
+          de = `Klasse ohne Teilnehmerlimit – Nachrücken möglich; Wartelistenplatz ${v.position ?? 'nicht vergeben'} — Nachrücken prüfen.`;
+          en = `Class without participant limit — promotion possible; waitlist position ${v.position ?? 'unassigned'} — review promotion.`;
+        } else {
+          de = `${v.available} freie Klassenplätze; Wartelistenplatz ${v.position ?? 'nicht vergeben'} — Nachrücken prüfen.`;
+          en = `${v.available} class places available; waitlist position ${v.position ?? 'unassigned'} — review promotion.`;
+        }
         break;
       default: {
         const descriptions = relatedEntries.map((other) => {

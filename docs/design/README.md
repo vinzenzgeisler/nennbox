@@ -9,6 +9,8 @@ product-wide implementation inventory. See the [architecture audit](../architect
 
 ## Verwaltungs-App (Claude-Design 2026-11-22)
 
+Die Bedienung auf dem Handy (Bottom-Sheets, Ziffernblock-Suche, Auswahlmodus) beschreibt [admin-mobile.md](admin-mobile.md).
+
 The administrative app uses the separate, scoped `@nennbox/ui/app-tokens.css` token set, reproduced from the design handoff. It applies only to `.nb-admin-workspace` and `.nb-app-design`; the public website and registration form continue using the original `tokens.css` foundation below. App typography is locally bundled Inter 400/500/600 with tabular numerals and cv11, and JetBrains Mono 400/500 for codes. The app uses 6/8/12 px radii, 32 px controls and the reference motion/shadows. Shared app primitives are implemented in `packages/ui/src/app-primitives/` and shown in `/components`. The old foundation below remains authoritative for the public registration experience.
 
 

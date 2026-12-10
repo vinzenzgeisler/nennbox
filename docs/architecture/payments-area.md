@@ -48,6 +48,8 @@ In der Nennphase gilt:
 
 Zahlungsfristen (`event_payment_settings`) und Erinnerungsverlauf (`invoice_reminder`) sind auch direkt in der Datenbank archivgeschützt (Migration 0079). Das personenfreie `event_payment_audit` bleibt als Buchhaltungsprotokoll bewusst beschreibbar: auch ein Kassenbuch-Export nach Archivierung muss protokolliert werden.
 
+Eine **Rechnung stornieren** ändert das Rechnungsdokument und ist auf archivierten Veranstaltungen deshalb nicht mehr möglich: die API antwortet `409` mit `reason: "archived"` (kein Datenbankfehler). **Zahlungen buchen** bleibt dagegen erlaubt, weil eingegangenes Geld verbucht werden muss. Der Archivschutz der Rechnungstabelle (`guard_archived_invoice`, 0071) erlaubt weiterhin nur die zahlungsabgeleiteten Spalten `status` und `paid_at`; er wird nicht um die Storno-Spalten erweitert.
+
 ## Geldlogik und Daten
 
 Alle Beträge sind ganze Cent. Das Ledger (`invoice_payment`) bleibt die einzige Wahrheit; Korrekturen und Erstattungen sind Gegenbuchungen mit eigener Zeile, Methode, Akteur und Grund. Das Kassenbuch weist Eingänge, Erstattungen und Korrekturen getrennt aus (positive Beträge), der Saldo ist Eingänge minus Erstattungen minus Korrekturen. Alle Lesemodelle und Aktionen sind mandantengebunden; fremde IDs liefern 404.

@@ -1,6 +1,7 @@
 import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useState } from 'react';
+import { MobileEntryList } from './MobileEntryList.js';
 import { useEntryWarnings } from './warnings/useEntryWarnings.js';
 import { warningsForEntry } from './warnings/entryWarnings.js';
 import { EntryWarningsStatus } from './warnings/EntryWarnings.js';
@@ -10,6 +11,7 @@ import type { EntryResponse as Entry } from '@nennbox/contracts';
 import {
   DataTable,
   Pagination,
+  useCompactTouch,
   SelectionBar,
   TabList,
   TabPanel,
@@ -25,7 +27,7 @@ import { AdminEntryFilters } from './AdminEntryFilters.js';
 import { AdminEntryListStatus } from './AdminEntryListStatus.js';
 
 type Selection = { eventId: string; ids: Set<string> };
-type Props = {
+export type AdminEntryListProps = {
   printFilters?: EntryQuery;
   onQuickAction?: OnEntryQuickAction | undefined;
   canMessage?: boolean | undefined;
@@ -58,8 +60,9 @@ type Props = {
   totalPages: number;
   setPage: Dispatch<SetStateAction<number>>;
 };
-export function AdminEntryList(props: Props) {
+export function AdminEntryList(props: AdminEntryListProps) {
   const canWrite = useSessionPermission('entry:write');
+  const compact = useCompactTouch();
   const {
     preview,
     mobilePreviewOpen,
@@ -103,6 +106,23 @@ export function AdminEntryList(props: Props) {
               : !warnedIds.has(entry.id)),
         );
   if (!eventId) return null;
+  if (compact)
+    return (
+      <MobileEntryList
+        {...props}
+        visibleItems={visibleItems}
+        warnings={warningState.warnings}
+        warningsStatus={warningState.status}
+        warningsRetry={warningState.retry}
+        canWrite={canWrite}
+        warningFilter={{
+          value: warningFilter,
+          onChange: setWarningFilter,
+          disabled: warningState.status !== 'ready',
+          count: items.filter((entry) => warnedIds.has(entry.id)).length,
+        }}
+      />
+    );
   const countAll = Object.values(counts).reduce((sum, value) => sum + value, 0);
   const content = (
     <>

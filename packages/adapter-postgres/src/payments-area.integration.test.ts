@@ -290,6 +290,56 @@ describe.skipIf(!url)('payment area (#285)', () => {
     }
   });
 
+  it('refuses to cancel an invoice of an archived event (409 reason) while late payments stay bookable (#297)', async () => {
+    const { pool, seed, repo, payments, withPermissions, invoice } =
+      await setup();
+    const a = await seed('cancel-archived');
+    try {
+      const writer = withPermissions(a, 'payment:read', 'payment:write');
+      const inv = await invoice(a, 2000);
+      await pool.query("update event set status='archived' where id=$1", [
+        a.event.id,
+      ]);
+      // Not a database error (SQLSTATE 55000 -> HTTP 500): a defined, refused outcome.
+      expect(
+        await repo.cancelInvoice(writer, inv.id, 'Doppelt angelegt', 'x'),
+      ).toEqual({ ok: false, reason: 'archived' });
+      const row = await pool.query(
+        'select status, cancelled_at, cancelled_reason, cancelled_by from invoice where id=$1',
+        [inv.id],
+      );
+      expect(row.rows[0]).toMatchObject({
+        status: 'open',
+        cancelled_at: null,
+        cancelled_reason: null,
+        cancelled_by: null,
+      });
+      // Received money stays bookable on archived events.
+      await expect(
+        payments.record(writer, inv.id, 500, 'k', 'Spät eingegangen', {
+          method: 'transfer',
+        }),
+      ).resolves.toMatchObject({ amountCents: 500 });
+    } finally {
+      // Fixture cleanup deletes the event: lift the archive under the server-owned bypass.
+      const client = await pool.connect();
+      try {
+        await client.query('begin');
+        await client.query(
+          "select set_config('app.event_maintenance','on',true)",
+        );
+        await client.query("update event set status='open' where id=$1", [
+          a.event.id,
+        ]);
+        await client.query('commit');
+      } finally {
+        client.release();
+      }
+      await seed.cleanup();
+      await pool.end();
+    }
+  });
+
   it('counts the open invoices a removed method or a new bank account affects', async () => {
     const { pool, seed, repo, withPermissions, invoice } = await setup();
     try {

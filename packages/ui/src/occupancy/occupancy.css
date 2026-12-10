@@ -47,3 +47,10 @@
   color: var(--nb-warn-fg);
   font-weight: 500;
 }
+
+.nb-occupancy-meta {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+}

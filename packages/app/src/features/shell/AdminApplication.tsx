@@ -199,10 +199,6 @@ export function AdminApplication() {
           view === 'overview' ? (
             <AdminOverview
               eventId={selectedEvent}
-              unpublished={
-                events.find((event) => event.id === selectedEvent)?.status ===
-                'draft'
-              }
               onOpenSettings={
                 identity?.permissions?.includes('role:admin')
                   ? () => navigate('account')

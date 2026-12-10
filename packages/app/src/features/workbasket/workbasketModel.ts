@@ -62,3 +62,85 @@ export function prioritizedTasks(tasks: WorkbasketTask[]) {
     .sort((a, b) => rank(a.task) - rank(b.task) || a.index - b.index)
     .map(({ task }) => task);
 }
+
+export const TASKS_PER_GROUP = 5;
+
+/** Filters the list jump of a task group uses; only filters the entry list really offers. */
+export type TaskListFilter =
+  { missingDocuments: 'true' } | { paymentStatus: 'outstanding' };
+
+export interface TaskKind {
+  key: 'review' | 'changes' | 'documents' | 'payments' | 'approvals';
+  title: string;
+  rules: readonly string[];
+  /** Rule whose confirmed bulk action (reminder or admission) belongs to this group. */
+  bulkRule?: 'ready' | 'missingDocuments' | 'paymentOpen';
+  listFilter?: TaskListFilter;
+}
+
+/**
+ * The kinds of work the office sees, in the order they are worked off: what looks wrong
+ * first, then requests, documents, money, and finally what can be admitted. Rules the
+ * engine adds later land in "Zu prüfen" until they are placed deliberately.
+ */
+export const taskKinds: readonly TaskKind[] = [
+  {
+    key: 'review',
+    title: 'Zu prüfen',
+    rules: [
+      'displacement',
+      'year',
+      'duplicateStartNumber',
+      'duplicatePerson',
+      'duplicateVehicle',
+      'capacityNear',
+    ],
+  },
+  { key: 'changes', title: 'Änderungsanfragen', rules: ['entryChanges'] },
+  {
+    key: 'documents',
+    title: 'Unterlagen prüfen',
+    rules: [
+      'missingDocuments',
+      'expiredDocument',
+      'expiredLicense',
+      'minorGuardian',
+    ],
+    bulkRule: 'missingDocuments',
+    listFilter: { missingDocuments: 'true' },
+  },
+  {
+    key: 'payments',
+    title: 'Zahlungen',
+    rules: ['paymentOpen'],
+    bulkRule: 'paymentOpen',
+    listFilter: { paymentStatus: 'outstanding' },
+  },
+  {
+    key: 'approvals',
+    title: 'Freigaben',
+    rules: ['ready', 'waitlistPromotion'],
+    bulkRule: 'ready',
+  },
+];
+
+export interface TaskGroup {
+  kind: TaskKind;
+  tasks: WorkbasketTask[];
+}
+
+/** One list, grouped by kind of work; empty kinds are left out. Order inside a group is the engine's priority. */
+export function groupTasks(tasks: WorkbasketTask[]): TaskGroup[] {
+  const known = new Set(taskKinds.flatMap((kind) => kind.rules));
+  const ordered = prioritizedTasks(tasks);
+  return taskKinds
+    .map((kind) => ({
+      kind,
+      tasks: ordered.filter((task) =>
+        kind.key === 'review'
+          ? kind.rules.includes(task.ruleId) || !known.has(task.ruleId)
+          : kind.rules.includes(task.ruleId),
+      ),
+    }))
+    .filter((group) => group.tasks.length > 0);
+}

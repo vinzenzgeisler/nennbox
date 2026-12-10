@@ -9,6 +9,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import { EntryResponse, type EntryResponse as Entry } from '@nennbox/contracts';
 import { CompletionDots, EntryListRow, EntryStatusMenu } from '@nennbox/ui';
 import { completionStates } from './completionStates.js';
+import { statusTone } from './statusTone.js';
 import { request } from './AdminEntriesModel.js';
 import type { WorkflowView } from './AdminEntriesModel.js';
 type Selection = { eventId: string; ids: Set<string> };
@@ -183,14 +184,4 @@ export function AdminEntryRow({
       }
     />
   );
-}
-
-function statusTone(
-  category: string | undefined,
-): 'offen' | 'vor' | 'zu' | 'neg' | 'ab' {
-  if (category === 'accepted') return 'zu';
-  if (category === 'waitlisted') return 'vor';
-  if (category === 'rejected') return 'neg';
-  if (category === 'withdrawn') return 'ab';
-  return 'offen';
 }

@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { MobileEntryRow } from './MobileEntryRow.js';
+import { SelectModeBar } from './SelectModeBar.js';
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: ReturnType<typeof createRoot>;
+let host: HTMLDivElement;
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  act(() => root?.unmount());
+  host?.remove();
+});
+function mount(node: React.ReactNode) {
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root.render(<ul>{node}</ul>));
+}
+const row = (over: Partial<Parameters<typeof MobileEntryRow>[0]> = {}) => (
+  <MobileEntryRow
+    number="47"
+    name="Tom Probe"
+    detail="Klasse C"
+    status="Zugelassen"
+    tone="zu"
+    missing={[
+      { key: 'payment', label: 'Zahlung fehlt', icon: 'payment' },
+      { key: 'documents', label: 'Unterlagen fehlen', icon: 'document' },
+    ]}
+    selecting={false}
+    checked={false}
+    selectLabel="Tom Probe auswählen"
+    onOpen={vi.fn()}
+    onToggle={vi.fn()}
+    onLongPress={vi.fn()}
+    {...over}
+  />
+);
+function pointer(target: Element, type: string, init: PointerEventInit = {}) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.assign(event, {
+    pointerType: 'touch',
+    clientX: 0,
+    clientY: 0,
+    ...init,
+  });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+  return event;
+}
+
+it('shows number, name, status, class and a symbol per missing item, without an image or counter', () => {
+  mount(row());
+  const text = host.textContent!;
+  expect(text).toContain('47');
+  expect(text).toContain('Tom Probe');
+  expect(text).toContain('Zugelassen');
+  expect(text).toContain('Klasse C');
+  expect(text).not.toMatch(/\d von \d/);
+  expect(host.querySelector('img')).toBeNull();
+  expect(
+    [...host.querySelectorAll('[role="img"]')].map((item) =>
+      item.getAttribute('aria-label'),
+    ),
+  ).toEqual(['Zahlung fehlt', 'Unterlagen fehlen']);
+  expect(host.querySelector('.nb-mrow-dot')!.getAttribute('data-tone')).toBe(
+    'zu',
+  );
+});
+
+it('marks an unassigned number as a wish for assistive technology', () => {
+  mount(row({ number: null, numberLabel: '12' }));
+  expect(
+    host.querySelector('.nb-mrow-number')!.getAttribute('aria-label'),
+  ).toBe('Wunschnummer 12');
+  mount(row({ number: null, numberLabel: null }));
+  expect(host.querySelector('.nb-mrow-number')!.textContent).toBe('–');
+});
+
+it('opens on tap and has no checkbox outside selection mode', () => {
+  const onOpen = vi.fn();
+  mount(row({ onOpen }));
+  expect(host.querySelector('[role="checkbox"]')).toBeNull();
+  act(() => host.querySelector<HTMLElement>('.nb-mrow-main')!.click());
+  expect(onOpen).toHaveBeenCalledTimes(1);
+});
+
+it('starts selecting on a touch long press and swallows the click after it', () => {
+  const onLongPress = vi.fn();
+  const onOpen = vi.fn();
+  mount(row({ onLongPress, onOpen }));
+  const main = host.querySelector<HTMLElement>('.nb-mrow-main')!;
+  pointer(main, 'pointerdown');
+  act(() => vi.advanceTimersByTime(499));
+  expect(onLongPress).not.toHaveBeenCalled();
+  act(() => vi.advanceTimersByTime(2));
+  expect(onLongPress).toHaveBeenCalledTimes(1);
+  pointer(main, 'pointerup');
+  act(() => main.click());
+  expect(onOpen).not.toHaveBeenCalled();
+  act(() => main.click());
+  expect(onOpen).toHaveBeenCalledTimes(1);
+});
+
+it('swallows the release click even when it lands on another element', () => {
+  const onLongPress = vi.fn();
+  const onOpen = vi.fn();
+  mount(row({ onLongPress, onOpen }));
+  const main = host.querySelector<HTMLElement>('.nb-mrow-main')!;
+  pointer(main, 'pointerdown');
+  act(() => vi.advanceTimersByTime(600));
+  const elsewhere = document.createElement('button');
+  const other = vi.fn();
+  elsewhere.addEventListener('click', other);
+  host.append(elsewhere);
+  pointer(main, 'pointerup');
+  act(() => elsewhere.click());
+  expect(other).not.toHaveBeenCalled();
+  act(() => elsewhere.click());
+  expect(other).toHaveBeenCalledTimes(1);
+  // No click after the release: the shield expires instead of eating a later tap.
+  pointer(main, 'pointerdown');
+  act(() => vi.advanceTimersByTime(600));
+  pointer(main, 'pointerup');
+  act(() => vi.advanceTimersByTime(400));
+  act(() => elsewhere.click());
+  expect(other).toHaveBeenCalledTimes(2);
+});
+
+it('cancels the long press on release, on movement and for mouse pointers', () => {
+  const onLongPress = vi.fn();
+  mount(row({ onLongPress }));
+  const main = host.querySelector<HTMLElement>('.nb-mrow-main')!;
+  pointer(main, 'pointerdown');
+  pointer(main, 'pointerup');
+  act(() => vi.advanceTimersByTime(800));
+  pointer(main, 'pointerdown');
+  pointer(main, 'pointermove', { clientX: 40, clientY: 0 });
+  act(() => vi.advanceTimersByTime(800));
+  pointer(main, 'pointerdown', { pointerType: 'mouse' });
+  act(() => vi.advanceTimersByTime(800));
+  expect(onLongPress).not.toHaveBeenCalled();
+});
+
+it('becomes a checkbox in selection mode and toggles on tap', () => {
+  const onToggle = vi.fn();
+  const onOpen = vi.fn();
+  mount(row({ selecting: true, checked: true, onToggle, onOpen }));
+  const box = host.querySelector<HTMLElement>('[role="checkbox"]')!;
+  expect(box.getAttribute('aria-checked')).toBe('true');
+  expect(box.getAttribute('aria-label')).toBe('Tom Probe auswählen');
+  act(() => box.click());
+  expect(onToggle).toHaveBeenCalledTimes(1);
+  expect(onOpen).not.toHaveBeenCalled();
+});
+
+it('hides the row menu while selecting', () => {
+  mount(row({ menu: <b className="menu" /> }));
+  expect(host.querySelector('.menu')).not.toBeNull();
+  mount(row({ menu: <b className="menu" />, selecting: true }));
+  expect(host.querySelector('.menu')).toBeNull();
+});
+
+it('selection bar announces the count and offers Fertig and Alle', () => {
+  const onDone = vi.fn();
+  const onAll = vi.fn();
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  act(() =>
+    root.render(
+      <SelectModeBar
+        label="Auswahl"
+        summary="2 ausgewählt"
+        doneLabel="Fertig"
+        onDone={onDone}
+        selectAllLabel="Alle"
+        onSelectAll={onAll}
+      >
+        <button type="button">Zulassen</button>
+      </SelectModeBar>,
+    ),
+  );
+  expect(
+    host.querySelector('[role="region"]')!.getAttribute('aria-label'),
+  ).toBe('Auswahl');
+  expect(host.querySelector('[role="status"]')!.textContent).toBe(
+    '2 ausgewählt',
+  );
+  expect(document.activeElement!.textContent).toBe('Fertig');
+  const buttons = host.querySelectorAll('button');
+  act(() => buttons[0]!.click());
+  act(() => buttons[1]!.click());
+  expect(onDone).toHaveBeenCalledTimes(1);
+  expect(onAll).toHaveBeenCalledTimes(1);
+});

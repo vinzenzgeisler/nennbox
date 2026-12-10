@@ -31,9 +31,12 @@ for (const width of [1440, 1024, 390]) {
     await page
       .getByRole('combobox', { name: 'Veranstaltung' })
       .selectOption({ label: 'Historischer Bergpreis 2027' });
-    const row = page.locator('.nb-entry-list-row').first();
+    // The phone list (#292) has its own compact rows; a tap opens the detail.
+    const phone = width === 390;
+    const row = page.locator(phone ? '.nb-mrow' : '.nb-entry-list-row').first();
     await expect(row).toBeVisible();
-    await row.locator('[data-entry-action]').dblclick();
+    if (phone) await row.locator('[data-entry-action]').click();
+    else await row.locator('[data-entry-action]').dblclick();
     const detail = page.locator('.nb-entry-page');
     await expect(detail).toBeVisible();
     let navigations = 0;
@@ -63,7 +66,19 @@ for (const width of [1440, 1024, 390]) {
     await tabs.first().click();
     await expect(detail.getByRole('tabpanel')).toContainText('Fahrer');
     expect(navigations).toBe(0);
-    const actions = detail.locator('.nb-entry-sidebar-actions');
+    // Phone: the sidebar actions moved into the bottom action bar and its sheet.
+    const openActions = () =>
+      page
+        .getByRole('region', { name: 'Aktionen' })
+        .getByRole('button', { name: 'Weitere Aktionen' })
+        .click();
+    if (phone) {
+      await expect(detail.locator('.nb-entry-sidebar-actions')).toHaveCount(0);
+      await openActions();
+    }
+    const actions = phone
+      ? page.getByRole('dialog', { name: 'Aktionen' })
+      : detail.locator('.nb-entry-sidebar-actions');
     const destructive = actions.locator('.nb-entry-danger-actions');
     await expect(destructive).toBeVisible();
     expect(
@@ -86,6 +101,8 @@ for (const width of [1440, 1024, 390]) {
       await expect(page.getByRole('dialog')).not.toBeVisible();
       await expect(detail).toBeVisible();
     }
+    // Choosing a sheet action closes the sheet; reopen it for the next one.
+    if (phone && reject && (await reject.count())) await openActions();
     await destructive
       .getByRole('button', { name: 'Nennung löschen …' })
       .click();
@@ -101,7 +118,13 @@ for (const width of [1440, 1024, 390]) {
     await expect(summary.locator('..')).not.toHaveAttribute('open', '');
     await tabs.first().focus();
     const metrics = await page.evaluate(() => {
-      const actions = document.querySelector('.nb-entry-sidebar-actions')!;
+      const actions = document.querySelector('.nb-entry-sidebar-actions');
+      if (!actions)
+        return {
+          innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          headingToGroup: 0,
+        };
       const heading = actions.querySelector('h2')!.getBoundingClientRect();
       const group = actions
         .querySelector('.nb-action-group')!

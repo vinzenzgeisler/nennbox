@@ -1,22 +1,15 @@
 import { useId, useState } from 'react';
 import './filters.css';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
-import { AppButton, FilterBar, SelectField, TextInput } from '@nennbox/ui';
+import { AppButton, FilterBar, TextInput } from '@nennbox/ui';
 import type { EntryQuery } from './AdminEntriesModel.js';
+import type { EntryWarningFilterState } from './warnings/EntryWarningFilter.js';
 import {
-  EntryWarningFilter,
-  warningFilterChip,
-  type EntryWarningFilterState,
-} from './warnings/EntryWarningFilter.js';
-
-const paymentLabels: Record<string, string> = {
-  outstanding: 'Offen oder teilweise bezahlt',
-  open: 'Offen',
-  partially_paid: 'Teilweise bezahlt',
-  paid: 'Bezahlt',
-  not_required: 'Nicht erforderlich',
-  not_relevant: 'Nicht relevant',
-};
+  EntryFilterFields,
+  EntrySortField,
+  activeEntryFilters,
+  sortLabels,
+} from './EntryFilterFields.js';
 
 export function AdminEntryFilters({
   draft,
@@ -37,51 +30,7 @@ export function AdminEntryFilters({
   const [sortOpen, setSortOpen] = useState(false);
   const filterId = useId();
   const sortId = useId();
-  const sortLabels: Record<string, string> = {
-    createdAt: 'Neueste zuerst',
-    requestedStartNumber: 'Wunschstartnummer',
-    acceptanceStatus: 'Nennungsstatus',
-    verificationStatus: 'E-Mail-Prüfung',
-  };
-  const activeFilters = [
-    ...(draft.waiverReceived
-      ? [
-          {
-            id: 'waiverReceived',
-            label: `Haftverzicht: ${draft.waiverReceived === 'true' ? 'Eingegangen' : 'Ausstehend'}`,
-            removeLabel: 'Haftverzichtsfilter entfernen',
-          },
-        ]
-      : []),
-    ...(draft.classId
-      ? [
-          {
-            id: 'classId',
-            label: `Klasse: ${classes.find((item) => item.id === draft.classId)?.name ?? draft.classId}`,
-            removeLabel: 'Klassenfilter entfernen',
-          },
-        ]
-      : []),
-    ...(draft.paymentStatus
-      ? [
-          {
-            id: 'paymentStatus',
-            label: `Zahlung: ${paymentLabels[draft.paymentStatus] ?? draft.paymentStatus}`,
-            removeLabel: 'Zahlungsfilter entfernen',
-          },
-        ]
-      : []),
-    ...(draft.missingDocuments === 'true'
-      ? [
-          {
-            id: 'missingDocuments',
-            label: 'Unterlagen fehlen',
-            removeLabel: 'Filter fehlende Unterlagen entfernen',
-          },
-        ]
-      : []),
-    ...warningFilterChip(warningFilter),
-  ];
+  const activeFilters = activeEntryFilters(draft, classes, warningFilter);
   return (
     <FilterBar
       label="Nennungen filtern"
@@ -134,64 +83,15 @@ export function AdminEntryFilters({
         className="nb-entry-filter-options"
         hidden={!filtersOpen}
       >
-        <SelectField
-          label="Klasse"
-          value={draft.classId}
-          onChange={(e) =>
-            setDraft((value) => ({ ...value, classId: e.target.value }))
-          }
-        >
-          <option value="">Alle</option>
-          {classes.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Zahlung"
-          value={draft.paymentStatus}
-          onChange={(e) =>
-            setDraft((value) => ({
-              ...value,
-              paymentStatus: e.target.value,
-            }))
-          }
-        >
-          <option value="">Alle</option>
-          {Object.entries(paymentLabels).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </SelectField>
-        <SelectField
-          label="Haftverzicht"
-          value={draft.waiverReceived ?? ''}
-          onChange={(event) =>
-            setDraft((value) => ({
-              ...value,
-              waiverReceived: event.target.value,
-            }))
-          }
-        >
-          <option value="">Alle</option>
-          <option value="true">Eingegangen</option>
-          <option value="false">Ausstehend</option>
-        </SelectField>
-        {warningFilter && <EntryWarningFilter {...warningFilter} />}
+        <EntryFilterFields
+          draft={draft}
+          setDraft={setDraft}
+          classes={classes}
+          warningFilter={warningFilter}
+        />
       </div>
       <div id={sortId} className="nb-entry-filter-options" hidden={!sortOpen}>
-        <SelectField
-          label="Sortierung"
-          value={draft.sort}
-          onChange={(e) => changeSort(e.target.value)}
-        >
-          <option value="createdAt">Neueste zuerst</option>
-          <option value="requestedStartNumber">Wunschstartnummer</option>
-          <option value="acceptanceStatus">Nennungsstatus</option>
-          <option value="verificationStatus">E-Mail-Prüfung</option>
-        </SelectField>
+        <EntrySortField draft={draft} changeSort={changeSort} />
       </div>
     </FilterBar>
   );

@@ -1,0 +1,26 @@
+.nb-minibars {
+  display: grid;
+  gap: var(--nb-space-2);
+  margin: 0;
+}
+.nb-minibars-chart {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--nb-space-1);
+  height: calc(var(--nb-space-10) * 1.5);
+}
+.nb-minibars-bar {
+  height: var(--nb-minibar);
+  min-height: var(--nb-space-1);
+  border-radius: var(--nb-radius-sm);
+  background: var(--nb-brand-accent);
+}
+.nb-minibars-bar.is-empty {
+  background: var(--nb-border);
+}
+.nb-minibars figcaption {
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+}

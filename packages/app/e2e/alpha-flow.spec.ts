@@ -3,6 +3,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
+import { ensurePaymentRecipient } from './support/payment-recipient.js';
 
 // The payment test continues with the entry that the lifecycle test registered.
 test.describe.configure({ mode: 'serial' });
@@ -69,11 +70,7 @@ test('Community registration and admin lifecycle with API setup', async ({
   const communityOrganizationId = (
     await (await api('/runtime/bootstrap')).json()
   ).organization.id as string;
-  await call('/admin/organization/payment-recipient', 'PUT', {
-    accountName: 'MSC Alpha',
-    iban: 'DE89370400440532013000',
-    bic: 'COBADEFFXXX',
-  });
+  await ensurePaymentRecipient(call, 'MSC Alpha');
   const slug = `alpha-${randomUUID().slice(0, 8)}`;
   const event = await call(
     '/admin/events',
@@ -461,7 +458,7 @@ test('Community registration and admin lifecycle with API setup', async ({
     .getByRole('combobox', { name: 'Veranstaltung' })
     .selectOption(event.id);
   await page.getByRole('button', { name: 'Übersicht' }).click();
-  await expect(page.getByRole('region', { name: 'Warnungen' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Hinweise' })).toContainText(
     'ohne bestätigte E-Mail-Adresse',
   );
   const filteredRequest = page.waitForRequest(
@@ -623,8 +620,7 @@ test('Community registration and admin lifecycle with API setup', async ({
     ).toBeVisible();
     await expect(
       page.getByRole('heading', {
-        name:
-          view === 'Übersicht' ? 'Nennungen je Status' : 'Nennliste als CSV',
+        name: view === 'Übersicht' ? 'Klassenbelegung' : 'Nennliste als CSV',
       }),
     ).toBeVisible();
     for (const [width, height] of [

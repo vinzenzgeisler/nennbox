@@ -24,14 +24,16 @@ function rows(statuses: Record<string, number>) {
       onOpenEntries={() => {}}
     />,
   );
-  return Array.from(host.querySelectorAll('.nb-app-value-row')).map((row) => ({
-    label: row.querySelector('.nb-app-pill')?.textContent,
-    count: row.querySelector('button')?.textContent,
-  }));
+  return Array.from(host.querySelectorAll('.nb-overview-statuses li')).map(
+    (row) => ({
+      label: row.querySelector('.nb-app-pill')?.textContent,
+      count: row.querySelector('button')?.textContent,
+    }),
+  );
 }
 
 describe('overview status rows', () => {
-  it('renders every demo workflow category with a visible label, including zero counts', () => {
+  it('renders each workflow category somebody is in, with a visible label and in workflow order', () => {
     expect(
       rows({
         withdrawn: 0,
@@ -44,15 +46,12 @@ describe('overview status rows', () => {
       { label: 'Offen', count: '5' },
       { label: 'Vorauswahl', count: '3' },
       { label: 'Zugelassen', count: '12' },
-      { label: 'Abgelehnt', count: '0' },
-      { label: 'Abgesagt', count: '0' },
     ]);
   });
   it('keeps custom and unnamed categories readable instead of rendering blank pills', () => {
     expect(rows({ '': 2, '   ': 0, 'Eigene Prüfung': 4 })).toEqual(
       expect.arrayContaining([
         { label: 'Unbekannter Status', count: '2' },
-        { label: 'Unbekannter Status', count: '0' },
         { label: 'Eigene Prüfung', count: '4' },
       ]),
     );

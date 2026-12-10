@@ -42,17 +42,13 @@ for (const width of [1440, 1024, 390]) {
         exact: true,
       });
       await expect(basket).toBeVisible();
-      const filters = basket.getByRole('navigation', {
-        name: 'Aufgaben nach Regel filtern',
+      // One list, grouped by kind of work; the rule only shows as a label on each row.
+      await expect(basket.locator('.nb-workbasket-task').first()).toBeVisible({
+        timeout: 60_000,
       });
-      await expect(filters).toBeVisible({ timeout: 60_000 });
-      const documentsFilter = filters.getByRole('button', {
-        name: /^Fehlende Unterlagen/,
-      });
-      await documentsFilter.click();
-      await expect(documentsFilter).toHaveAttribute('aria-pressed', 'true');
-      await filters.getByRole('button', { name: /^Alle Aufgaben/ }).click();
-      await expect(basket.locator('.nb-workbasket-task').first()).toBeVisible();
+      await expect(
+        basket.getByRole('region', { name: 'Unterlagen prüfen' }),
+      ).toBeVisible();
       const firstTask = basket.locator('.nb-workbasket-task').first();
       await expect(
         firstTask.locator('.nb-workbasket-identity strong'),
@@ -68,7 +64,7 @@ for (const width of [1440, 1024, 390]) {
       ).toHaveCount(2);
       await expect(
         basket.getByRole('navigation', { name: 'Aufgaben nach Regel filtern' }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       const measurements = await page.evaluate(() => ({
         innerWidth,
         documentWidth: document.documentElement.scrollWidth,
@@ -145,20 +141,40 @@ for (const width of [1440, 1024, 390]) {
       await expect(
         page.getByRole('region', { name: 'Nennung im Detail', exact: true }),
       ).not.toBeVisible();
-      await page.getByRole('button', { name: 'Filter', exact: true }).click();
-      const warnings = page.getByRole('combobox', {
+      // The phone list (#292) filters in a bottom sheet and shows removable chips.
+      const phone = width === 390;
+      const filter = phone
+        ? page.getByRole('dialog', { name: 'Filter und Sortierung' })
+        : page;
+      // Once a filter is active the button also says how many.
+      const openFilter = () =>
+        page
+          .getByRole('button', {
+            name: phone ? /^Filter und Sortierung/ : 'Filter',
+            exact: !phone,
+          })
+          .click();
+      await openFilter();
+      const warnings = filter.getByRole('combobox', {
         name: 'Warnungen auf dieser Seite',
       });
       await expect(warnings).toBeEnabled();
       await warnings.selectOption('with');
+      if (phone)
+        await filter.getByRole('button', { name: /anzeigen$/ }).click();
       await expect(
         page.getByRole('button', { name: 'Warnungsfilter entfernen' }),
       ).toContainText('Mit Warnungen');
-      await expect(page.locator('.nb-entry-list-row').first()).toBeVisible();
+      await expect(
+        page.locator(phone ? '.nb-mrow' : '.nb-entry-list-row').first(),
+      ).toBeVisible();
       if (evidence)
         await page.screenshot({ path: `${evidence}/list-${width}.png` });
+      if (phone) await openFilter();
       await warnings.selectOption('without');
       await warnings.selectOption('all');
+      if (phone)
+        await filter.getByRole('button', { name: /anzeigen$/ }).click();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
