@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { AppButton } from '../app-primitives/AppPrimitives.js';
 
 type OccupancyStyle = CSSProperties & Record<`--${string}`, string>;
@@ -23,6 +23,7 @@ export function OccupancyBar({
   fullLabel,
   valueText,
   onOpenEntries,
+  meta,
 }: {
   label: string;
   occupied: number;
@@ -31,6 +32,8 @@ export function OccupancyBar({
   fullLabel: string;
   valueText: string;
   onOpenEntries?: () => void;
+  /** Secondary facts of the class, e.g. waitlist and fees. */
+  meta?: ReactNode;
 }) {
   const full = capacity !== null && occupied >= capacity;
   const style: OccupancyStyle = {
@@ -71,6 +74,7 @@ export function OccupancyBar({
         )}
         {full && <b>{fullLabel}</b>}
       </span>
+      {meta && <span className="nb-occupancy-meta">{meta}</span>}
     </div>
   );
 }

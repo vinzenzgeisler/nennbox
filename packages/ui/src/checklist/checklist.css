@@ -1,0 +1,54 @@
+.nb-checklist {
+  display: grid;
+  gap: var(--nb-space-3);
+}
+.nb-checklist-progress {
+  display: grid;
+  gap: var(--nb-space-2);
+  margin: 0;
+  color: var(--nb-fg-secondary);
+  font-size: var(--nb-text-sm);
+}
+.nb-checklist-meter {
+  height: var(--nb-space-2);
+  border-radius: var(--nb-radius-full);
+  background: var(--nb-bg-hover);
+  background-image: linear-gradient(
+    to right,
+    var(--nb-ok) var(--nb-checklist),
+    transparent var(--nb-checklist)
+  );
+}
+.nb-checklist ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nb-checklist li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--nb-space-3);
+  min-height: var(--nb-row-h);
+  padding: var(--nb-space-2) var(--nb-space-3);
+  border-bottom: 1px solid var(--nb-border-row);
+}
+.nb-checklist-mark {
+  display: grid;
+  place-items: center;
+  width: var(--nb-space-5);
+  height: var(--nb-space-5);
+  border: 1px solid var(--nb-border-strong);
+  border-radius: var(--nb-radius-full);
+  font-size: var(--nb-text-sm);
+}
+.nb-checklist li.is-done .nb-checklist-mark {
+  border-color: var(--nb-ok);
+  background: var(--nb-ok);
+  color: var(--nb-bg);
+}
+.nb-checklist-state {
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+}

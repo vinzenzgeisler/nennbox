@@ -116,9 +116,11 @@ read reuse, time expiry, configuration inheritance and cross-tenant denial.
 
 ## Administrative UI
 
-The overview starts with “Heute zu tun”. Findings are ordered by warning,
-reminder/capacity task, then admission. Rule counts, reasons and evidence come
-from the server projection; filtering and paging only change presentation.
+“Heute zu tun” is the one task list of the [overview](overview.md). Findings are grouped by
+kind of work (Zu prüfen, Änderungsanfragen, Unterlagen prüfen, Zahlungen, Freigaben), each group
+shows at most five rows with “Alle anzeigen”, and the confirmed bulk action (reminder or
+admission) sits with its group. Reasons and evidence come from the server projection; grouping,
+priority and paging only change presentation.
 Entry tasks open their exact entry; class tasks open the class-filtered list.
 The entry list shows compact findings with a filter explicitly scoped to the
 current page. Detail findings sit beside the implicated driver, vehicle,

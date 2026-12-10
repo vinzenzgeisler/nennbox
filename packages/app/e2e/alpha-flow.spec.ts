@@ -458,7 +458,7 @@ test('Community registration and admin lifecycle with API setup', async ({
     .getByRole('combobox', { name: 'Veranstaltung' })
     .selectOption(event.id);
   await page.getByRole('button', { name: 'Übersicht' }).click();
-  await expect(page.getByRole('region', { name: 'Warnungen' })).toContainText(
+  await expect(page.getByRole('region', { name: 'Hinweise' })).toContainText(
     'ohne bestätigte E-Mail-Adresse',
   );
   const filteredRequest = page.waitForRequest(
@@ -620,8 +620,7 @@ test('Community registration and admin lifecycle with API setup', async ({
     ).toBeVisible();
     await expect(
       page.getByRole('heading', {
-        name:
-          view === 'Übersicht' ? 'Nennungen je Status' : 'Nennliste als CSV',
+        name: view === 'Übersicht' ? 'Klassenbelegung' : 'Nennliste als CSV',
       }),
     ).toBeVisible();
     for (const [width, height] of [

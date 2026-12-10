@@ -1,0 +1,57 @@
+.nb-phasebar {
+  display: grid;
+  gap: var(--nb-space-3);
+}
+.nb-phasebar-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--nb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nb-phasebar-steps li {
+  display: grid;
+  gap: var(--nb-space-2);
+  min-width: 0;
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+  overflow-wrap: anywhere;
+}
+.nb-phasebar-steps li::before {
+  content: '';
+  height: var(--nb-space-1);
+  border-radius: var(--nb-radius-full);
+  background: var(--nb-border);
+}
+.nb-phasebar-steps li.is-done {
+  color: var(--nb-fg-secondary);
+}
+.nb-phasebar-steps li.is-done::before {
+  background: var(--nb-ok);
+}
+.nb-phasebar-steps li.is-current {
+  color: var(--nb-fg);
+  font-weight: 600;
+}
+.nb-phasebar-steps li.is-current::before {
+  background: var(--nb-brand-accent);
+}
+.nb-phasebar-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nb-phasebar-milestone {
+  margin: 0;
+  font-size: var(--nb-text-lg);
+  font-weight: 600;
+}
+@media (width >= 48rem) {
+  .nb-phasebar-steps {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}

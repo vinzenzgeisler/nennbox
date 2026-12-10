@@ -42,17 +42,13 @@ for (const width of [1440, 1024, 390]) {
         exact: true,
       });
       await expect(basket).toBeVisible();
-      const filters = basket.getByRole('navigation', {
-        name: 'Aufgaben nach Regel filtern',
+      // One list, grouped by kind of work; the rule only shows as a label on each row.
+      await expect(basket.locator('.nb-workbasket-task').first()).toBeVisible({
+        timeout: 60_000,
       });
-      await expect(filters).toBeVisible({ timeout: 60_000 });
-      const documentsFilter = filters.getByRole('button', {
-        name: /^Fehlende Unterlagen/,
-      });
-      await documentsFilter.click();
-      await expect(documentsFilter).toHaveAttribute('aria-pressed', 'true');
-      await filters.getByRole('button', { name: /^Alle Aufgaben/ }).click();
-      await expect(basket.locator('.nb-workbasket-task').first()).toBeVisible();
+      await expect(
+        basket.getByRole('region', { name: 'Unterlagen prüfen' }),
+      ).toBeVisible();
       const firstTask = basket.locator('.nb-workbasket-task').first();
       await expect(
         firstTask.locator('.nb-workbasket-identity strong'),
@@ -68,7 +64,7 @@ for (const width of [1440, 1024, 390]) {
       ).toHaveCount(2);
       await expect(
         basket.getByRole('navigation', { name: 'Aufgaben nach Regel filtern' }),
-      ).toBeVisible();
+      ).toHaveCount(0);
       const measurements = await page.evaluate(() => ({
         innerWidth,
         documentWidth: document.documentElement.scrollWidth,

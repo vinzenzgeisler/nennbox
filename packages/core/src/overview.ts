@@ -1,32 +1,7 @@
+import type { EventOverview } from '@nennbox/contracts';
 import type { RequestContext } from './context.js';
 
-export interface OverviewWarning {
-  readonly type: 'unverified-email';
-  readonly count: number;
-  readonly filter: {
-    readonly verificationStatus: 'unverified';
-    readonly eventId: string;
-  };
-}
-
-export interface EventOverview {
-  readonly eventId: string;
-  readonly statuses: Readonly<Record<string, number>>;
-  readonly openPayments: {
-    readonly count: number;
-    readonly amountCents: number;
-    readonly currency: string;
-  };
-  readonly classes: readonly {
-    readonly classId: string;
-    readonly name: string;
-    readonly occupied: number;
-    readonly capacity: number | null;
-  }[];
-  readonly daysUntilRegistrationCloses: number | null;
-  readonly warnings: readonly OverviewWarning[];
-  readonly missingDocuments: { readonly count: number };
-}
+export type { EventOverview, OverviewWarning } from '@nennbox/contracts';
 
 export type OverviewRepositoryResult =
   | { readonly ok: true; readonly overview: EventOverview }

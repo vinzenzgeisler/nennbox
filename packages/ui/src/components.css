@@ -61,6 +61,9 @@
 @import './message-layout/message-layout.css';
 @import url('./metric/metric.css');
 @import url('./occupancy/occupancy.css');
+@import url('./phase-bar/phase-bar.css');
+@import url('./mini-bars/mini-bars.css');
+@import url('./checklist/checklist.css');
 
 @import url('./workspace/completion-dots.css');
 @import url('./workspace/entry-status-menu.css');

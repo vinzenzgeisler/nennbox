@@ -5,20 +5,27 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AdminOverview } from './AdminOverview.js';
 import { overviewApi } from './overviewApi.js';
 import { ApiRequestError } from '../remote/apiRequest.js';
+import { overviewFixture } from './overviewFixture.js';
 vi.mock('./overviewApi.js', () => ({ overviewApi: { load: vi.fn() } }));
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 const empty = {
-  eventId: 'draft',
-  statuses: {},
+  ...overviewFixture({
+    eventId: 'draft',
+    classes: [
+      {
+        classId: 'tour',
+        name: 'Tour',
+        occupied: 0,
+        capacity: 10,
+        waitlisted: 0,
+        revenueCents: 0,
+      },
+    ],
+  }),
   workflowStatuses: [],
-  warnings: [],
-  openPayments: { count: 0, amountCents: 0, currency: 'EUR' },
-  missingDocuments: { count: 0 },
-  daysUntilRegistrationCloses: null,
-  classes: [{ classId: 'tour', name: 'Tour', occupied: 0, capacity: 10 }],
 };
 it('shows an empty state for no entries even if configured classes exist', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
