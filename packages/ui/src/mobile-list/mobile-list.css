@@ -198,3 +198,36 @@
   outline: none;
   box-shadow: var(--nb-focus-ring);
 }
+.nb-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nb-space-2);
+  padding: var(--nb-space-1) 0 var(--nb-space-2);
+}
+.nb-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nb-space-2);
+  min-height: 36px;
+  padding: 0 var(--nb-space-3);
+  border: 0;
+  border-radius: var(--nb-radius-md);
+  background: var(--nb-bg-subtle);
+  color: var(--nb-fg-secondary);
+  font-size: var(--nb-text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.nb-filter-chip svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nb-filter-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--nb-focus-ring);
+}

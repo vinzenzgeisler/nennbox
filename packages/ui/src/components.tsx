@@ -66,8 +66,10 @@ export * from './onboarding/index.js';
 
 export * from './compact-touch/useCompactTouch.js';
 export * from './bottom-sheet/BottomSheet.js';
+export * from './bottom-sheet/SheetOptions.js';
 export * from './number-pad/NumberPad.js';
 export * from './number-pad/NumberPadSearch.js';
 export * from './mobile-list/useLongPress.js';
 export * from './mobile-list/MobileEntryRow.js';
 export * from './mobile-list/SelectModeBar.js';
+export * from './mobile-list/FilterChips.js';

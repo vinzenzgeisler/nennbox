@@ -96,3 +96,41 @@
     animation: none;
   }
 }
+.nb-sheet-options {
+  display: flex;
+  flex-direction: column;
+}
+.nb-sheet-option {
+  display: flex;
+  align-items: center;
+  gap: var(--nb-space-3);
+  min-height: 52px;
+  padding: 0 var(--nb-space-2);
+  border: 0;
+  border-bottom: 1px solid var(--nb-border-row);
+  background: transparent;
+  color: var(--nb-fg);
+  font: 400 var(--nb-text-md) var(--nb-font);
+  text-align: left;
+  cursor: pointer;
+}
+.nb-sheet-option[aria-checked='true'] {
+  font-weight: 600;
+}
+.nb-sheet-option-label {
+  flex: 1;
+  min-width: 0;
+}
+.nb-sheet-option-count {
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+}
+.nb-sheet-option svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--nb-brand);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
