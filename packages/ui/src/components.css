@@ -55,6 +55,7 @@
 @import url('./detail/message-table.css');
 @import url('./detail/media-detail.css');
 @import url('./detail/evidence-list.css');
+@import url('./detail/detail-action-bar.css');
 
 @import url('./registration/public-registration.css');
 @import url('./registration/registration-vehicle.css');

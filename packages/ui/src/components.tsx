@@ -60,6 +60,7 @@ export * from './workspace/CompletionDots.js';
 export * from './workspace/EntryStatusMenu.js';
 
 export * from './detail/EntryDetailPage.js';
+export * from './detail/DetailActionBar.js';
 
 export * from './detail/EntryMessageList.js';
 export * from './onboarding/index.js';
