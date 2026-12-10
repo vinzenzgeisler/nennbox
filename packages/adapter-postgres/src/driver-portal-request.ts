@@ -100,6 +100,9 @@ export async function requestDriverPortalLink(
             and(
               eq(participantMailTokens.organizationId, ctx.organizationId),
               eq(participantMailTokens.registrationGroupId, target.groupId),
+              // A revoked link (sign-out everywhere, office revocation) does not
+              // count: its owner has no working link and must get a new one.
+              isNull(participantMailTokens.revokedAt),
               sql`${participantMailTokens.createdAt} > now() - interval '1 minute'`,
             ),
           )
