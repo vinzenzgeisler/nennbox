@@ -13,7 +13,7 @@ export function registerCashDeskRoutes({
   deps,
   requireMember,
 }: ApiRoutesContext) {
-  const cash = deps.paymentsArea.cash;
+  const cash = deps.paymentsArea?.cash;
   if (!cash) return;
   app.get(base, async (c) => {
     const guard = await requireMember(c.req.raw, 'payment:write');

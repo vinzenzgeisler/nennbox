@@ -31,7 +31,8 @@ for (const width of [1440, 390]) {
         { headers },
       );
       expect(configResponse.ok()).toBeTruthy();
-      originalConfig = await configResponse.json();
+      originalConfig = ((await configResponse.json()) as { config: unknown })
+        .config;
       const config = originalConfig as { payments?: Record<string, unknown> };
       const configured = await request.put(
         `${api}/admin/events/${eventId}/registration-form-config`,

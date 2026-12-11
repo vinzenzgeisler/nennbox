@@ -5,6 +5,7 @@ import { createDatabase, migrate } from './database-service.js';
 import { workbasketSeed } from './workbasket-test-fixture.js';
 import { createCashDeskRepository } from './cash-desk.js';
 import { createInvoicePaymentRepository } from './billing-payments.js';
+import { retainAccountingIdentity } from './retention-accounting.js';
 import { invoices } from './schema/billing.js';
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('cash station', () => {
@@ -106,6 +107,72 @@ describe.skipIf(!url)('cash station', () => {
       await expect(
         cash.close(ctx, a.event.id, second.id, 'one', 0),
       ).rejects.toThrow('not_found');
+    } finally {
+      await pool.end();
+    }
+  });
+  it('allows only identity scrubbing during maintenance and event deletion cascades with linked payments', async () => {
+    const { db, pool, a, ctx, invoice, cash } = await setup();
+    try {
+      const session = await cash.open(ctx, a.event.id, 'one', 'Personal label');
+      await cash.book(ctx, a.event.id, session.id, 'one', {
+        invoiceId: invoice.id,
+        method: 'cash',
+        expectedOpenCents: 10000,
+      });
+      await cash.close(ctx, a.event.id, session.id, 'one', 10000);
+      await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select set_config('app.event_maintenance','on',true)`,
+        );
+        await retainAccountingIdentity(tx, a.org.id, a.event.id);
+      });
+      const report = (await cash.list(
+        ctx,
+        a.event.id,
+        `retention:${session.id}`,
+      ))!.sessions[0]!;
+      expect(report).toMatchObject({
+        label: '[erased]',
+        cashCents: 10000,
+        countedCashCents: 10000,
+      });
+      await expect(
+        db.transaction(async (tx) => {
+          await tx.execute(
+            sql`select set_config('app.event_maintenance','on',true)`,
+          );
+          await tx.execute(
+            sql`update cash_session set cash_cents=0 where id=${session.id}`,
+          );
+        }),
+      ).rejects.toMatchObject({
+        cause: { message: 'cash session is immutable' },
+      });
+      await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select set_config('app.event_maintenance','on',true)`,
+        );
+        await tx.execute(sql`delete from event where id=${a.event.id}`);
+      });
+      expect(
+        await cash.list(ctx, a.event.id, `retention:${session.id}`),
+      ).toBeNull();
+    } finally {
+      await pool.end();
+    }
+  });
+  it('rejects incomplete close snapshots at the database boundary', async () => {
+    const { db, pool, a, ctx, cash } = await setup();
+    try {
+      const session = await cash.open(ctx, a.event.id, 'one', 'Kasse');
+      for (const column of ['counted_cash_cents', 'difference_cents']) {
+        await expect(
+          db.execute(
+            sql`update cash_session set closed_at=now(),cash_cents=0,card_cents=0, counted_cash_cents=${column === 'counted_cash_cents' ? null : 0}, difference_cents=${column === 'difference_cents' ? null : 0} where id=${session.id}`,
+          ),
+        ).rejects.toMatchObject({ cause: { code: '23514' } });
+      }
     } finally {
       await pool.end();
     }

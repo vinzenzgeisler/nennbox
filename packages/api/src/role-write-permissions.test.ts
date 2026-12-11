@@ -212,6 +212,21 @@ async function build(role: MembershipRole, withEvent = false) {
       },
     },
     paymentsArea: {
+      cash: {
+        list: async () => ({ sessions: [] }),
+        open: async () => {
+          writes();
+          throw new Error('not_found');
+        },
+        book: async () => {
+          writes();
+          throw new Error('not_found');
+        },
+        close: async () => {
+          writes();
+          throw new Error('not_found');
+        },
+      },
       previewMethodChange: async () => ({
         removed: [],
         accountChanged: false,
@@ -393,6 +408,21 @@ const cases: RouteCase[] = [
   route('PUT', '/admin/organization/payment-recipient', 'admin'),
   route('DELETE', '/admin/organization/payment-recipient', 'admin'),
   route('POST', '/admin/invoices/:invoiceId/payments', 'cashier'),
+  route('POST', '/admin/events/:eventId/payments/cash', 'cashier', {
+    label: 'Kasse',
+  }),
+  route(
+    'POST',
+    '/admin/events/:eventId/payments/cash/:sessionId/book',
+    'cashier',
+    { invoiceId: id, method: 'cash', expectedOpenCents: 10000 },
+  ),
+  route(
+    'POST',
+    '/admin/events/:eventId/payments/cash/:sessionId/close',
+    'cashier',
+    { countedCashCents: 0 },
+  ),
   route('POST', '/admin/invoices/:invoiceId/book', 'cashier', {
     amountCents: 1250,
     reason: 'Bar bezahlt',

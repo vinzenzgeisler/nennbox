@@ -59,3 +59,5 @@ Keine Lastschrift, keine Stripe-Terminal-Integration, keine automatisierte
 Terminalbestätigung. Vor-Ort-Zahlung ist derzeit eine gemeinsame Einstellung
 für Bar/Karte, keine getrennte Konfiguration. Rückgaben und Storno bleiben im
 bestehenden Buchhaltungsbereich; sie verändern keine abgeschlossenen Berichte.
+
+Die Identitätslöschung ersetzt Akteur/Bezeichnung der Kassensitzungen durch sitzungsbezogene anonyme Werte; der eng begrenzte Wartungspfad lässt Beträge und Abschluss unverändert. Auch das Abschluss-Audit verliert den persönlichen Akteur. Nach zehn vollen Kalenderjahren werden diese Felder unabhängig von der Teilnehmerphase bereinigt.

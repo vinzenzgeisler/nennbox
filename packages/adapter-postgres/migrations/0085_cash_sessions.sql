@@ -14,7 +14,7 @@ CREATE TABLE cash_session (
  UNIQUE (organization_id, event_id, id),
  FOREIGN KEY (organization_id, event_id) REFERENCES event(organization_id, id) ON DELETE CASCADE,
  CHECK ((closed_at IS NULL AND cash_cents IS NULL AND card_cents IS NULL AND counted_cash_cents IS NULL AND difference_cents IS NULL)
- OR (closed_at IS NOT NULL AND cash_cents IS NOT NULL AND card_cents IS NOT NULL AND counted_cash_cents >= 0 AND difference_cents = counted_cash_cents - cash_cents))
+ OR (closed_at IS NOT NULL AND cash_cents IS NOT NULL AND card_cents IS NOT NULL AND counted_cash_cents IS NOT NULL AND difference_cents IS NOT NULL AND counted_cash_cents >= 0 AND difference_cents = counted_cash_cents - cash_cents))
 );
 CREATE UNIQUE INDEX cash_session_one_open ON cash_session(organization_id, event_id, actor) WHERE closed_at IS NULL;
 CREATE TABLE cash_session_payment (
@@ -30,6 +30,11 @@ CREATE TABLE cash_session_payment (
 CREATE FUNCTION guard_cash_session() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
  IF TG_OP = 'UPDATE' THEN
+   IF current_setting('app.event_maintenance',true) = 'on'
+      AND NEW.actor = 'retention:' || OLD.id::text AND NEW.label = '[erased]'
+      AND (to_jsonb(NEW) - 'actor' - 'label') = (to_jsonb(OLD) - 'actor' - 'label') THEN
+     RETURN NEW;
+   END IF;
    IF OLD.closed_at IS NOT NULL OR (NEW.id, NEW.organization_id, NEW.event_id, NEW.actor, NEW.label, NEW.opened_at)
       IS DISTINCT FROM (OLD.id, OLD.organization_id, OLD.event_id, OLD.actor, OLD.label, OLD.opened_at) OR NEW.closed_at IS NULL THEN
      RAISE EXCEPTION 'cash session is immutable';
@@ -46,7 +51,7 @@ DECLARE s cash_session; p invoice_payment; invoice_event uuid;
 BEGIN
  IF TG_OP = 'UPDATE' THEN RAISE EXCEPTION 'cash booking links are immutable'; END IF;
  IF TG_OP = 'DELETE' THEN
-   IF EXISTS (SELECT 1 FROM cash_session WHERE organization_id = OLD.organization_id AND id = OLD.session_id) THEN
+   IF EXISTS (SELECT 1 FROM event WHERE organization_id = OLD.organization_id AND id = OLD.event_id) THEN
      RAISE EXCEPTION 'cash booking links are immutable';
    END IF;
    RETURN OLD;

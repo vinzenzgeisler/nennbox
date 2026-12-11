@@ -66,6 +66,11 @@ export function CashReport({
           </>
         )}
       </dl>
+      <p>
+        Dieser Einnahmebericht enthält nur hier kassierte Zahlungen.
+        Erstattungen und Korrekturen stehen im Zahlungsbereich und sind hier
+        nicht abgezogen.
+      </p>
       {session.payments.length > 0 && (
         <ul
           className="nb-cash-results"

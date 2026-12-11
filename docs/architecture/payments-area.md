@@ -11,7 +11,7 @@
 | Buchungen | Kassenbuch aller Eingänge, Erstattungen und Korrekturen, Filter, Beleg-PDF je Zeile, CSV | lesen `payment:read`, CSV nur Rolle Admin (protokolliert) |
 | Erstattungen | Erstattungsaufträge (geplant, in Ausführung, fehlgeschlagen, erledigt) | lesen `payment:read`, entscheiden `payment:refund` |
 
-Kontoauszug-Abgleich (#287) und Kasse vor Ort (#288) bekommen später eigene Bereiche und erscheinen nur, wenn sie gebaut und die passende Zahlungsart aktiv ist.
+Kontoauszug-Abgleich (#287) folgt separat. Die [Kasse vor Ort](cash-desk.md) (#288) ist als Station über den Veranstaltungsmodus erreichbar, wenn Vor-Ort-Zahlung aktiv ist und Buchungsrechte bestehen.
 
 `payment:refund` ist neu (Rollen Admin und Kasse). Das Nennbüro sieht den Zahlungsstatus, bucht aber nicht. Die Kasse sieht nur Zahler (Name, E-Mail) und die Nennungen der Gruppe (Fahrer, Klasse, Startnummer), keine Gesundheits- oder weiteren Personendaten. Zahlungsrechte bleiben auch auf archivierten Veranstaltungen erhalten: die Buchhaltung läuft nach der Archivierung weiter (#280).
 
