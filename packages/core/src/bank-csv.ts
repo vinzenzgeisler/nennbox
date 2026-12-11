@@ -7,6 +7,7 @@ import {
   type ParsedBankStatement,
 } from './bank-statement-model.js';
 import { parseBankAmount, parseBankDate } from './bank-values.js';
+import { detectExtraColumns } from './bank-csv-detect.js';
 
 /** Zero-based column indexes of a bank CSV. */
 export interface CsvMapping {
@@ -22,6 +23,14 @@ export interface CsvMapping {
   payerIban: number | null;
   currency: number | null;
   bankReference: number | null;
+  /**
+   * Debit/credit indicator column ("Soll/Haben", S/H) for unsigned amounts: only credits
+   * (H) are imported. `undefined` = not chosen, take it from the header row when the file
+   * has one; `null` = the user chose none. Never import unsigned debits as credits.
+   */
+  indicator?: number | null | undefined;
+  /** Booking status column (DKB "Status", Sparkasse "Info"): pending postings are skipped. */
+  status?: number | null | undefined;
 }
 
 export interface CsvTable {
@@ -111,8 +120,11 @@ export function readCsvTable(text: string): CsvTable {
   return { delimiter: best, rows: splitRows(text, best) };
 }
 
-const cell = (row: string[], index: number | null) =>
-  index === null ? '' : (row[index] ?? '').trim();
+const cell = (row: string[], index: number | null | undefined) =>
+  index == null ? '' : (row[index] ?? '').trim();
+
+const CREDIT_MARK = /^(h|haben|c|crdt|credit|gutschrift|eingang)$/i;
+const PENDING = /vorgemerkt|vormerk|pending|nicht gebucht|reserviert/i;
 
 export function parseBankCsv(
   table: CsvTable,
@@ -120,6 +132,10 @@ export function parseBankCsv(
 ): ParsedBankStatement {
   const lines: BankStatementLine[] = [];
   let skipped = 0;
+  const extra = detectExtraColumns(table.rows[mapping.headerRow] ?? []);
+  const indicator =
+    mapping.indicator === undefined ? extra.indicator : mapping.indicator;
+  const status = mapping.status === undefined ? extra.status : mapping.status;
   for (const row of table.rows.slice(mapping.headerRow + 1)) {
     const dateText = cell(row, mapping.date);
     const amountText = cell(row, mapping.amount) || cell(row, mapping.credit);
@@ -133,7 +149,14 @@ export function parseBankCsv(
       continue;
     }
     const cents = parseBankAmount(amountText);
-    if (cents <= 0) {
+    // Pending postings may change their booking day later and would arrive twice.
+    const pending = PENDING.test(cell(row, status));
+    // Only an explicit credit mark counts: "S" (Soll) is a debit, unknown marks are not trusted.
+    const debit =
+      mapping.credit === null &&
+      indicator != null &&
+      !CREDIT_MARK.test(cell(row, indicator));
+    if (cents <= 0 || pending || debit) {
       skipped++;
       continue;
     }

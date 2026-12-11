@@ -69,6 +69,10 @@ export interface CsvMapping {
   payerIban: number | null;
   currency: number | null;
   bankReference: number | null;
+  /** Soll/Haben column of an unsigned amount: only credits (H) are imported. */
+  indicator?: number | null | undefined;
+  /** Status column: pending postings (vorgemerkt) are skipped. */
+  status?: number | null | undefined;
 }
 const MappingSchema = z.object({
   headerRow: z.number().int(),
@@ -80,6 +84,8 @@ const MappingSchema = z.object({
   payerIban: z.number().int().nullable(),
   currency: z.number().int().nullable(),
   bankReference: z.number().int().nullable(),
+  indicator: z.number().int().nullable().optional(),
+  status: z.number().int().nullable().optional(),
 });
 export const BankPreviewSchema = z.object({
   format: z.enum(['camt053', 'csv']),

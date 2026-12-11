@@ -1,0 +1,4 @@
+Buchungstag;Valuta;Auftraggeber/Zahlungsempfänger;IBAN;Verwendungszweck;Währung;Umsatz;Soll/Haben
+12.05.2026;12.05.2026;Max Mustermann;DE11222233334444555566;Nenngeld Max;EUR;90,00;H
+13.05.2026;13.05.2026;Max Mustermann;DE11222233334444555566;Erstattung Nenngeld RF18 0000 0042;EUR;90,00;S
+14.05.2026;14.05.2026;Verein Bank;DE99;Kontoführung;EUR;4,50;S

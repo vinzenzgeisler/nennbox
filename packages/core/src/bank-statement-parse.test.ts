@@ -181,6 +181,61 @@ describe('bank CSV exports', () => {
       remittance: 'Hallo',
     });
   });
+  it('never imports unsigned debits marked Soll as credits (VR Soll/Haben, #314 review)', () => {
+    const read = readBankFile(bytes('volksbank-soll-haben.csv'));
+    expect(read.statement!.lines).toHaveLength(1);
+    expect(read.statement!.lines[0]).toMatchObject({
+      amountCents: 9000,
+      remittance: 'Nenngeld Max',
+    });
+    expect(read.statement!.skipped).toBe(2);
+    expect(read.kind === 'csv' && read.preview.mapping?.indicator).toBe(7);
+  });
+  it('takes the Soll/Haben column from the header even for a chosen mapping that omits it', () => {
+    const chosen = {
+      headerRow: 0,
+      date: 0,
+      amount: 6,
+      credit: null,
+      remittance: [4],
+      payerName: null,
+      payerIban: null,
+      currency: null,
+      bankReference: null,
+    };
+    expect(
+      readBankFile(bytes('volksbank-soll-haben.csv'), chosen).statement!.lines,
+    ).toHaveLength(1);
+    // An explicit "none" is the user's decision and keeps the old reading.
+    expect(
+      readBankFile(bytes('volksbank-soll-haben.csv'), {
+        ...chosen,
+        indicator: null,
+      }).statement!.lines,
+    ).toHaveLength(3);
+  });
+  it('does not trust an unknown debit/credit mark', () => {
+    const csv = new TextEncoder().encode(
+      'Datum;Betrag;S/H\n12.05.2026;5,00;X\n12.05.2026;6,00;h\n12.05.2026;7,00;\n',
+    );
+    const read = readBankFile(csv);
+    expect(read.statement!.lines.map((l) => l.amountCents)).toEqual([600]);
+    expect(read.statement!.skipped).toBe(2);
+  });
+  it.each([
+    ['dkb-vorgemerkt.csv', 9000],
+    ['sparkasse-vorgemerkt.csv', 9000],
+  ])('skips pending postings of %s (#314 review)', (file, cents) => {
+    const read = readBankFile(bytes(file));
+    expect(read.statement!.lines.map((l) => l.amountCents)).toEqual([cents]);
+    expect(read.statement!.skipped).toBe(1);
+  });
+  it('still reads the booked DKB and Sparkasse examples unchanged', () => {
+    expect(readBankFile(bytes('dkb.csv')).statement!.lines).toHaveLength(1);
+    expect(readBankFile(bytes('sparkasse.csv')).statement!.lines).toHaveLength(
+      1,
+    );
+  });
   it('rejects hostile CSV and oversized files', () => {
     expect(
       codeOf(() => readBankFile(new TextEncoder().encode('a;b\n"open;1\n'))),

@@ -15,9 +15,16 @@ Entitlement. Der Bereich erscheint nur, wenn für die Veranstaltung die Zahlungs
    Gutschriften, Summe, bereits importierte Zeilen, übersprungene Buchungen und die ersten
    Zeilen. Bei CSV werden Trennzeichen, Kodierung (UTF-8 oder Windows-1252), Kopfzeile
    (Banken schreiben Vorspann davor) und Spalten erkannt; sonst oder zur Korrektur wählt
-   die Person Buchungstag, Betrag, Verwendungszweck und Zahlername selbst.
+   die Person Buchungstag, Betrag, Verwendungszweck und Zahlername selbst (optional auch
+   ein Soll/Haben-Kennzeichen und eine Statusspalte).
 2. **Importieren** (`…/bank/import`): speichert nur Gutschriften. Belastungen, Stornos,
-   nicht gebuchte Posten und Nullbeträge werden gezählt und verworfen. Die Rohdatei wird
+   nicht gebuchte Posten und Nullbeträge werden gezählt und verworfen. Bei CSV gilt das auch
+   für vorgemerkte Umsätze (Statusspalte, z. B. DKB „Vorgemerkt“, Sparkasse „Umsatz
+   vorgemerkt“) und für Belastungen bei vorzeichenlosen Beträgen: Hat die Datei eine
+   Soll/Haben-Spalte („S“/„H“, klassischer Volksbank-Export), zählt nur ein ausdrückliches
+   „H“/„Haben“ als Gutschrift; „S“, unbekannte oder leere Kennzeichen werden verworfen.
+   Die Spalten werden aus der Kopfzeile erkannt, auch wenn die manuelle Spaltenwahl sie
+   nicht nennt; nur ein ausdrücklich gewähltes „Keine“ schaltet sie ab. Die Rohdatei wird
    nicht gespeichert.
 3. **Zuordnen:** Die Liste (`GET …/bank?bucket=`) berechnet die Vorschläge bei jedem Lesen
    neu gegen die aktuellen Rechnungen der Veranstaltung. Es gibt keinen gespeicherten

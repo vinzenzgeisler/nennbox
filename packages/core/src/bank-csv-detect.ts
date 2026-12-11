@@ -9,8 +9,7 @@ const fold = (value: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
-type Column =
-  Exclude<keyof CsvMapping, 'headerRow' | 'remittance'> | 'remittance';
+type Column = Exclude<keyof CsvMapping, 'headerRow'>;
 
 /** Header names of the usual German exports (Sparkasse, Volksbank, DKB, Commerzbank, Deutsche Bank), most specific first. */
 const SYNONYMS: Record<Column, string[]> = {
@@ -61,6 +60,10 @@ const SYNONYMS: Record<Column, string[]> = {
     'end to end referenz',
     'kundenreferenz',
   ],
+  // "Soll/Haben" next to an unsigned amount ("S"/"H"), as in the classic Volksbank export.
+  indicator: ['soll haben', 's h', 'soll haben kennzeichen', 'soll haben kz'],
+  // DKB "Status" (Vorgemerkt), Sparkasse "Info" (Umsatz vorgemerkt).
+  status: ['status', 'buchungsstatus', 'umsatzstatus', 'info'],
 };
 
 const PREFIXABLE = new Set([
@@ -87,6 +90,21 @@ function find(headers: string[], names: string[], taken: Set<number>) {
     if (index >= 0) return index;
   }
   return -1;
+}
+
+/** The optional indicator and status columns of a header row, for mappings that do not name them. */
+export function detectExtraColumns(headerCells: string[]): {
+  indicator: number | null;
+  status: number | null;
+} {
+  const headers = headerCells.map(fold);
+  const indicator = find(headers, SYNONYMS.indicator, new Set());
+  const taken = new Set(indicator >= 0 ? [indicator] : []);
+  const status = find(headers, SYNONYMS.status, taken);
+  return {
+    indicator: indicator >= 0 ? indicator : null,
+    status: status >= 0 ? status : null,
+  };
 }
 
 /** Maps the header row `headerRow` of a table to our columns; null when date or amount cannot be found. */
@@ -116,6 +134,8 @@ export function mapHeaders(
     payerIban: pick('payerIban'),
     currency: pick('currency'),
     bankReference: pick('bankReference'),
+    indicator: pick('indicator'),
+    status: pick('status'),
   };
   const purpose = find(headers, ['verwendungszweck'], taken);
   const fallback =

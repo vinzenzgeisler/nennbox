@@ -80,6 +80,18 @@ function ColumnChoice({
         (n) => ({ ...base, payerName: n }),
         true,
       )}
+      {field(
+        'Soll/Haben-Kennzeichen',
+        base.indicator ?? null,
+        (n) => ({ ...base, indicator: n }),
+        true,
+      )}
+      {field(
+        'Status (vorgemerkt)',
+        base.status ?? null,
+        (n) => ({ ...base, status: n }),
+        true,
+      )}
     </div>
   );
 }

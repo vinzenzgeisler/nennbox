@@ -179,6 +179,45 @@ describe('bank statement HTTP contract', () => {
       ).toBe(400);
   });
 
+  it('imports only the Haben lines of an unsigned VR export and accepts the indicator in a chosen mapping (#314 review)', async () => {
+    const { app, bank } = setup();
+    const response = await app.request(
+      `${base}/import`,
+      upload('volksbank-soll-haben.csv'),
+    );
+    expect(response.status).toBe(201);
+    const input = (bank.importLines.mock.calls[0] as unknown[])[2] as {
+      lines: { amountCents: number }[];
+      skipped: number;
+    };
+    expect(input.lines.map((l) => l.amountCents)).toEqual([9000]);
+    expect(input.skipped).toBe(2);
+    const chosen = {
+      headerRow: 0,
+      date: 0,
+      amount: 6,
+      credit: null,
+      remittance: [4],
+      payerName: null,
+      payerIban: null,
+      currency: null,
+      bankReference: null,
+      indicator: 7,
+      status: null,
+    };
+    expect(
+      (
+        await app.request(
+          `${base}/import`,
+          upload('volksbank-soll-haben.csv', chosen),
+        )
+      ).status,
+    ).toBe(201);
+    expect(
+      (bank.importLines.mock.calls[1] as unknown[])[2] as { lines: unknown[] },
+    ).toMatchObject({ lines: [{ amountCents: 9000 }] });
+  });
+
   it('rejects hostile, oversized and malformed uploads without importing', async () => {
     const { app, bank } = setup();
     const hostile = await app.request(

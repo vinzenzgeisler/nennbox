@@ -28,6 +28,8 @@ const MappingSchema = z
     payerIban: column.nullable(),
     currency: column.nullable(),
     bankReference: column.nullable(),
+    indicator: column.nullable().optional(),
+    status: column.nullable().optional(),
   })
   .strict()
   .refine((m) => m.amount !== null || m.credit !== null);
