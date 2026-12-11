@@ -17,12 +17,18 @@ import {
   migrate,
   organizations,
   organizationMemberships,
+  participantMailTokens,
   userIdentities,
   people,
   registrationGroups,
   vehicles,
   type Database,
 } from '@nennbox/adapter-postgres';
+import {
+  participantTokenOf,
+  useTestParticipantAccessKey,
+} from './participant-access-support.js';
+useTestParticipantAccessKey();
 import {
   createRequestContext,
   organizationId,
@@ -88,10 +94,7 @@ describe.skipIf(!databaseUrl)(
             eq(emailOutbox.templateKey, 'driver-portal-link'),
           ),
         );
-    const tokenOf = (mail: { variables: Record<string, unknown> }) =>
-      new URLSearchParams(
-        new URL(String(mail.variables.linkUrl)).hash.slice(1),
-      ).get('token')!;
+    const tokenOf = participantTokenOf;
 
     beforeAll(async () => {
       await migrate(databaseUrl!);
@@ -265,6 +268,12 @@ describe.skipIf(!databaseUrl)(
       expect(await mails()).toHaveLength(1);
       const pendingToken = tokenOf((await mails())[0]!);
       // A live session issued before archival (for the logout/revoke assertions).
+      // #291 dedupes re-requests within a minute per group, so age the first
+      // token to make the second request mint a distinct link.
+      await db.execute(
+        sql`update participant_mail_token set created_at = now() - interval '2 minutes'
+          where organization_id = ${org}`,
+      );
       await call('POST', '/public/driver-portal/request', {
         eventSlug: slug,
         email,
@@ -315,7 +324,16 @@ describe.skipIf(!databaseUrl)(
       expect(rejectedBody).toEqual({ error: 'Link unavailable' });
       expect(
         (await linksFor()).filter((link) => link.consumedAt !== null),
-      ).toHaveLength(1); // only the pre-archive session link
+        // #291: personal mail tokens never touch the legacy link table.
+      ).toHaveLength(0);
+      expect(
+        (
+          await db
+            .select()
+            .from(participantMailTokens)
+            .where(eq(participantMailTokens.organizationId, org))
+        ).filter((token) => token.revokedAt !== null),
+      ).toHaveLength(0);
       const unknownToken = await call('POST', '/public/driver-portal/redeem', {
         token: 'x'.repeat(43),
       });
@@ -338,10 +356,13 @@ describe.skipIf(!databaseUrl)(
         .where(eq(driverPortalSessions.organizationId, org));
       expect(session!.revokedAt).not.toBeNull();
       expect(
-        await db
-          .select()
-          .from(driverPortalAuditEvents)
-          .where(eq(driverPortalAuditEvents.organizationId, org)),
+        (
+          await db
+            .select()
+            .from(driverPortalAuditEvents)
+            .where(eq(driverPortalAuditEvents.organizationId, org))
+        ).filter((event) => event.action === 'logout'),
+        // #291 additionally audits every redeem of a personal mail link.
       ).toHaveLength(1);
       expect(
         (await call('GET', '/public/driver-portal', undefined, { cookie }))
@@ -349,13 +370,14 @@ describe.skipIf(!databaseUrl)(
       ).not.toBe(200);
 
       // 4. Link invalidation is a security operation; nothing else may change.
+      // #291: personal mail tokens carry the legacy link table's role.
       await db.execute(
-        sql`update driver_portal_link set revoked_at = now()
-          where organization_id = ${org} and consumed_at is null and revoked_at is null`,
+        sql`update participant_mail_token set revoked_at = now()
+          where organization_id = ${org} and revoked_at is null`,
       );
       await expect(
         db.execute(
-          sql`update driver_portal_link set expires_at = expires_at + interval '1 day'
+          sql`update participant_mail_token set expires_at = expires_at + interval '1 day'
             where organization_id = ${org}`,
         ),
       ).rejects.toMatchObject({ cause: { code: '55000' } });

@@ -1,5 +1,9 @@
 import { loadParticipantNotificationTemplate } from './participant-notification-settings.js';
 import { notificationLocale } from './participant-notification-mail.js';
+import {
+  mintParticipantMailLink,
+  participantLinkVariables,
+} from './participant-access-token.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PaymentProviderEvent } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
@@ -80,6 +84,33 @@ export async function loadInvoiceMailRecipient(
 const portalPath = (slug: string) =>
   `/events/${encodeURIComponent(slug)}/my-entry`;
 
+/**
+ * Every participant mail carries its own personal link (#291): one fresh token
+ * per mail, minted in the same transaction as the outbox row, so mail and
+ * credential commit or roll back together. Falls back to the plain portal path
+ * when the event is gone (the mail then behaves like before #291).
+ */
+const personalPortalLink = async (
+  tx: Parameters<typeof mintParticipantMailLink>[0],
+  organizationId: string,
+  recipient: {
+    eventId: string;
+    groupId: string;
+    eventSlug: string;
+    email: string | null;
+  },
+) =>
+  participantLinkVariables(
+    await mintParticipantMailLink(tx, {
+      organizationId,
+      eventId: recipient.eventId,
+      registrationGroupId: recipient.groupId,
+      recipient: recipient.email,
+    }),
+    'portalUrl',
+    portalPath(recipient.eventSlug),
+  );
+
 /** Payment confirmation for the payer; the outbox key keeps a replayed event from mailing twice. */
 export async function queuePaymentReceivedMail(
   db: Database,
@@ -120,7 +151,7 @@ export async function queuePaymentReceivedMail(
         eventName: recipient.eventName,
         amount: formatMailAmount(event.amountCents, event.currency, locale),
         paymentReference: recipient.paymentReference,
-        portalUrl: portalPath(recipient.eventSlug),
+        ...(await personalPortalLink(tx, event.organizationId, recipient)),
       },
     },
     tx,
@@ -165,7 +196,7 @@ export async function queueEntryReceivedMail(
         recipientName: recipient.recipientName,
         eventName: recipient.eventName,
         paymentSummary,
-        portalUrl: portalPath(recipient.eventSlug),
+        ...(await personalPortalLink(tx, args.organizationId, recipient)),
       },
     },
     tx,

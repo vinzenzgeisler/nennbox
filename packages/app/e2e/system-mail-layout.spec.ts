@@ -321,18 +321,40 @@ test('delivered registration, status and participant-access mails fit 600px and 
       portalPath,
       'acceptance-status',
     );
-    expect(new URL(portalUrl).hash).toBe('');
+    // #291: the status mail carries a personal link that opens the portal directly.
+    expect(new URL(portalUrl).hash).toMatch(/^#token=/);
     await driver.goto(portalUrl);
     await expect(
-      driver.getByRole('heading', { name: 'Meine Nennung', exact: true }),
+      driver.getByRole('heading', { name: eventName, exact: true }),
     ).toBeVisible();
-    await driver.getByLabel('E-Mail-Adresse').fill(email);
-    await driver
-      .getByRole('button', { name: 'Link per E-Mail erhalten' })
-      .click();
-    await expect(driver.getByText('Bitte prüfe dein Postfach')).toBeVisible();
+    // The plain request page (no token) still mails a fresh access link.
+    // #291 mails at most one new link per minute and registration: the status
+    // mail just minted one, so wait it out before asking for another.
+    await mailPage.waitForTimeout(61_000);
+    const anonymous = await (
+      await browser.newContext({ locale: 'de-DE' })
+    ).newPage();
+    try {
+      await anonymous.goto(new URL(portalUrl).origin + portalPath);
+      await expect(
+        anonymous.getByRole('heading', { name: 'Meine Nennung', exact: true }),
+      ).toBeVisible();
+      await anonymous.getByLabel('E-Mail-Adresse').fill(email);
+      await anonymous
+        .getByRole('button', { name: 'Link per E-Mail erhalten' })
+        .click();
+      await expect(
+        anonymous.getByText('Bitte prüfe dein Postfach'),
+      ).toBeVisible();
+    } finally {
+      await anonymous.context().close();
+    }
 
-    const access = await delivered(request, email, '/my-entry#token=');
+    const access = await delivered(
+      request,
+      email,
+      `Deine Nennung: ${eventName}`,
+    );
     const accessUrl = await inspectMail(
       mailPage,
       access,

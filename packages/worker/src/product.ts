@@ -14,6 +14,7 @@ import {
   createPaymentRecipientRepository,
   organizations,
   type Database,
+  configureParticipantAccessKey,
 } from '@nennbox/adapter-postgres';
 import {
   createModuleRegistry,
@@ -105,6 +106,8 @@ export function createProductWorker(
   options: ProductWorkerOptions,
 ): ProductWorker {
   const { db, edition, storage, mail } = options;
+  // Reminders and other worker-side mails mint personal links with this key (#291).
+  configureParticipantAccessKey(mail?.invitationTokenKey);
   const tenant = {
     deploymentMode: edition.deploymentMode,
     ...(edition.deploymentMode === 'community'

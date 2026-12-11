@@ -113,9 +113,8 @@ export function ParticipantNotificationSettings() {
           {participantNotificationVariables
             .map((name) => `{{${name}}}`)
             .join(', ')}
-          . Text wird ohne HTML versendet; Zeilenumbrüche bleiben erhalten.
-          Meine Nennung öffnet die Seite zum Anfordern eines persönlichen
-          Zugangslinks.
+          . Text wird ohne HTML versendet; Zeilenumbrüche bleiben erhalten. Der
+          Link zu „Meine Nennung“ ist persönlich und öffnet die Nennung direkt.
         </p>
         {!canEdit && (
           <AppNotice>Nur Administratoren können Vorlagen ändern.</AppNotice>

@@ -2,7 +2,9 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import {
   changeRightKeys,
   healthChangeKeys,
+  identityChangeKeys,
   readChangeValue,
+  stepUpChangeKeys,
   type ChangeRightKey,
   type ChangeValue,
   type EntryChange,
@@ -25,14 +27,29 @@ export async function loadPortalChangeView(
   eventId: string,
   groupId: string,
   entryIds: string[],
+  /**
+   * Health data and identifying personal data are sensitive (#291): without a
+   * fresh confirmation (step-up) their values, rights and requests stay hidden
+   * and the portal offers the step-up instead ("Anzeigen"). Only the names of
+   * the masked identity fields are reported, never a value.
+   */
+  stepUpValid = false,
 ) {
   const policy = await loadEventChangePolicy(db, ctx.organizationId, eventId);
   const healthConsent = await hasHealthConsent(db, ctx.organizationId, groupId);
-  const visible = changeRightKeys.filter((key) => {
-    if (healthChangeKeys.includes(key) && !healthConsent) return false;
+  const healthLocked = healthConsent && !stepUpValid;
+  const askedFor = (key: ChangeRightKey) => {
     const stateKey = changeStateKeys[key as keyof typeof changeStateKeys];
     return !stateKey || policy.states[stateKey] !== 'hidden';
+  };
+  const visible = changeRightKeys.filter((key) => {
+    if (healthChangeKeys.includes(key) && !healthConsent) return false;
+    if (stepUpChangeKeys.includes(key) && !stepUpValid) return false;
+    return askedFor(key);
   });
+  const lockedFields = stepUpValid
+    ? []
+    : identityChangeKeys.filter((key) => askedFor(key));
   const values: Record<
     string,
     Partial<Record<ChangeRightKey, ChangeValue>>
@@ -73,6 +90,9 @@ export async function loadPortalChangeView(
   return {
     rights: Object.fromEntries(visible.map((key) => [key, policy.rights[key]])),
     healthConsent,
+    healthLocked,
+    stepUpLocked: !stepUpValid,
+    lockedFields,
     values,
     changes,
   };

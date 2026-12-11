@@ -5,8 +5,11 @@ import {
   type RequestContext,
 } from '@nennbox/core';
 import { entryStatusCategory } from './entry-status-category.js';
-import { createPersonalLinkToken } from './personal-link-token.js';
-import { driverPortalLinks } from './schema/driver-portal.js';
+import {
+  mintParticipantMailLink,
+  participantLinkVariables,
+} from './participant-access-token.js';
+import { participantMailTokens } from './schema/participant-access.js';
 import { registrationGroups, entries, people } from './schema/entries.js';
 import { events } from './schema/organization.js';
 import { enqueueMailOutbox } from './mail-outbox.js';
@@ -16,11 +19,11 @@ import {
 } from './event-write-guard.js';
 import type { Database } from './database.js';
 
-const LINK_TTL = 30 * 60_000;
-
 /**
  * Public, unauthenticated link request. Archived events behave exactly like
  * unknown registrations (no write, no mail), so the answer reveals nothing.
+ * The mailed link is a personal participant link (#291): valid for 30 days,
+ * redeemable repeatedly, and older links stay valid alongside it.
  */
 export async function requestDriverPortalLink(
   db: Database,
@@ -30,8 +33,8 @@ export async function requestDriverPortalLink(
   email: string,
   locale: 'de' | 'en',
 ) {
-  const origin = await resolveCanonicalOrigin(canonicalOrigin, ctx);
-  if (!origin) return;
+  // The worker binds the relative link to this origin when it renders the mail.
+  if (!(await resolveCanonicalOrigin(canonicalOrigin, ctx))) return;
   const targets = await db
     .select({
       groupId: registrationGroups.id,
@@ -88,36 +91,30 @@ export async function requestDriverPortalLink(
           'writable'
         )
           return;
-        const now = new Date();
-        const { token, tokenHash, expiresAt } = createPersonalLinkToken(
-          LINK_TTL,
-          now,
-        );
-        await tx
-          .update(driverPortalLinks)
-          .set({ revokedAt: now })
+        // One fresh link per minute and group: a spammed request never floods
+        // the mailbox. The answer stays uniform either way.
+        const [recent] = await tx
+          .select({ id: participantMailTokens.id })
+          .from(participantMailTokens)
           .where(
             and(
-              eq(driverPortalLinks.organizationId, ctx.organizationId),
-              eq(driverPortalLinks.registrationGroupId, target.groupId),
-              isNull(driverPortalLinks.consumedAt),
-              isNull(driverPortalLinks.revokedAt),
+              eq(participantMailTokens.organizationId, ctx.organizationId),
+              eq(participantMailTokens.registrationGroupId, target.groupId),
+              // A revoked link (sign-out everywhere, office revocation) does not
+              // count: its owner has no working link and must get a new one.
+              isNull(participantMailTokens.revokedAt),
+              sql`${participantMailTokens.createdAt} > now() - interval '1 minute'`,
             ),
-          );
-        const [link] = await tx
-          .insert(driverPortalLinks)
-          .values({
-            organizationId: ctx.organizationId,
-            eventId: target.eventId,
-            registrationGroupId: target.groupId,
-            tokenHash,
-            expiresAt,
-          })
-          .returning({ id: driverPortalLinks.id });
-        const linkUrl = new URL(
-          `/events/${encodeURIComponent(target.eventSlug)}/my-entry#token=${encodeURIComponent(token)}`,
-          origin,
-        ).toString();
+          )
+          .limit(1);
+        if (recent) return;
+        const minted = await mintParticipantMailLink(tx, {
+          organizationId: ctx.organizationId,
+          eventId: target.eventId,
+          registrationGroupId: target.groupId,
+          recipient: target.contactEmail,
+        });
+        if (!minted?.tokenId) return;
         await enqueueMailOutbox(
           db,
           ctx.organizationId,
@@ -128,11 +125,13 @@ export async function requestDriverPortalLink(
             templateVersion: 1,
             locale,
             recipient: target.contactEmail!,
-            idempotencyKey: `driver-portal-link:${link!.id}`,
+            // The minted token keys the outbox entry: re-enqueueing the same
+            // logical mail dedupes instead of double-mailing a retry.
+            idempotencyKey: `driver-portal-link:${minted.tokenId}`,
             variables: {
               recipientName: target.firstName,
               eventName: target.eventName,
-              linkUrl,
+              ...participantLinkVariables(minted, 'linkUrl', minted.path),
             },
           },
           tx,

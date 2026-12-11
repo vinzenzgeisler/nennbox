@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX "driver_portal_session_org_id_unique" ON "driver_portal_session" USING btree ("organization_id","id");--> statement-breakpoint
+ALTER TABLE "participant_step_up_code" ADD CONSTRAINT "participant_step_up_code_organization_id_session_id_driver_portal_session_organization_id_id_fk" FOREIGN KEY ("organization_id","session_id") REFERENCES "public"."driver_portal_session"("organization_id","id") ON DELETE cascade ON UPDATE no action;

@@ -94,6 +94,7 @@ export { createCheckoutRepository } from './payment-checkouts.js';
 export { createDriverPortalRepository } from './driver-portal.js';
 export type { DriverPortalRepository } from './driver-portal.js';
 export * from './schema/driver-portal.js';
+export * from './schema/participant-access.js';
 
 export * from './schema/start-numbers.js';
 export { createStartNumberService } from './start-number-service.js';
@@ -122,6 +123,12 @@ export { deriveParticipantMemoryToken } from './participant-memory-token.js';
 export { createTeamRepository } from './team.js';
 
 export { deriveTeamInvitationToken } from './team-token.js';
+export {
+  configureParticipantAccessKey,
+  participantAccessKey,
+  deriveParticipantAccessToken,
+  deriveParticipantStepUpCode,
+} from './participant-access-key.js';
 
 export { createPrintDocumentRepository } from './print-documents.js';
 export * from './schema/print-documents.js';

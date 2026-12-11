@@ -238,15 +238,17 @@ test('status mail links to the real portal; driver notes and class waitlist posi
   expect(statusMail.Text).not.toContain(privateNote);
   expect(statusMail.Text).not.toMatch(/{{[^}]+}}/);
   expect(statusMail.Text).toMatch(
-    /Zu deiner Nennung: https?:\/\/\S+\/my-entry/,
+    /Zu deiner Nennung: https?:\/\/\S+\/my-entry#token=\S+/,
   );
   expect(statusMail.Text).not.toMatch(/Zugangslink|auf Anfrage/);
   expect(statusMail.HTML).toMatch(
-    /<a href="[^"]+\/my-entry"[^>]*>[\s\S]*?<span[^>]*>Zu deiner Nennung<\/span>/,
+    /<a href="[^"]+\/my-entry#token=[^"]+"[^>]*>[\s\S]*?<span[^>]*>Zu deiner Nennung<\/span>/,
   );
   const portalPath = `/events/${slug}/my-entry`;
   const portalLink = absoluteLink(statusMail, portalPath);
-  expect(new URL(portalLink).hash).toBe(''); // Public request page, never a reusable bearer token.
+  // #291: every participant mail carries a personal link; the token sits in
+  // the fragment, so it never reaches referrers or server logs.
+  expect(new URL(portalLink).hash).toMatch(/^#token=/);
 
   const mailPage = await browser.newPage();
   const driverContext = await browser.newContext({ locale: 'de-DE' });
@@ -258,23 +260,8 @@ test('status mail links to the real portal; driver notes and class waitlist posi
     ).toBeVisible();
     await evidence(mailPage, 'status-mail');
     // Follow the URL as delivered, without rewriting the origin to hide a canonical-URL bug.
+    // #291: the mailed personal link opens the portal directly, no second link.
     await driver.goto(portalLink);
-    await expect(
-      driver.getByRole('heading', { name: 'Meine Nennung', exact: true }),
-    ).toBeVisible();
-    await driver.getByLabel('E-Mail-Adresse').fill(acceptedAddress);
-    await driver
-      .getByRole('button', { name: 'Link per E-Mail erhalten' })
-      .click();
-    await expect(driver.getByText('Bitte prüfe dein Postfach')).toBeVisible();
-    const accessMail = await delivered(
-      request,
-      acceptedAddress,
-      '/my-entry#token=',
-    );
-    const accessLink = absoluteLink(accessMail, portalPath);
-    expect(new URL(accessLink).hash).toMatch(/^#token=/);
-    await driver.goto(accessLink);
     await expect(
       driver.getByRole('heading', { name: eventName, exact: true }),
     ).toBeVisible();

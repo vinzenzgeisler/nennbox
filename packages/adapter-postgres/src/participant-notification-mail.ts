@@ -1,4 +1,8 @@
 import { loadParticipantNotificationTemplate } from './participant-notification-settings.js';
+import {
+  mintParticipantMailLink,
+  participantLinkVariables,
+} from './participant-access-token.js';
 import { and, eq, sql, type SQLWrapper } from 'drizzle-orm';
 import type { MailOutboxExecutor } from './mail-outbox.js';
 import { entries, people, registrationGroups } from './schema/entries.js';
@@ -99,7 +103,17 @@ async function queueGroupNotification(
       variables: {
         recipientName: recipient.name,
         eventName: recipient.eventName,
-        portalUrl: `/events/${encodeURIComponent(recipient.eventSlug)}/my-entry`,
+        // The personal link of this very mail (#291), minted in its transaction.
+        ...participantLinkVariables(
+          await mintParticipantMailLink(tx, {
+            organizationId,
+            eventId: recipient.eventId,
+            registrationGroupId: groupId,
+            recipient: recipient.email,
+          }),
+          'portalUrl',
+          `/events/${encodeURIComponent(recipient.eventSlug)}/my-entry`,
+        ),
         reason: input.reason ?? '',
         paymentReference,
         className: input.className ?? '',

@@ -19,6 +19,7 @@ import {
   SelectField,
   TextInput,
 } from '@nennbox/ui';
+import { EntryRevokeAccess } from './EntryRevokeAccess.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { BLOOD_GROUPS } from '@nennbox/contracts';
 import type { EntryDriverUpdateRequest } from '@nennbox/contracts';
@@ -27,6 +28,7 @@ import {
   NOT_GIVEN,
   PUBLICATION_LABELS,
   countryName,
+  driverDraftDefaults,
   formatBirthDate,
 } from './entryDetailModel.js';
 import type { Outcome } from '../AdminEntriesModel.js';
@@ -42,33 +44,21 @@ export function EntryDriverSection({
   passenger,
   busy,
   onSave,
+  onRevokeAccess,
 }: {
   warnings?: EntryWarning[] | undefined;
   driver: Driver;
   passenger: { firstName: string; lastName: string } | null;
   busy: boolean;
   onSave: (patch: EntryDriverUpdateRequest) => Promise<Outcome>;
+  onRevokeAccess?: (() => Promise<Outcome>) | undefined;
 }) {
   const canWrite = useSessionPermission('entry:write');
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
   const start = () => {
-    setDraft({
-      firstName: driver.firstName,
-      lastName: driver.lastName,
-      dateOfBirth: driver.dateOfBirth ?? '',
-      country: driver.country ?? '',
-      phone: driver.phone ?? '',
-      bloodGroup: driver.bloodGroup ?? '',
-      licenseNumber: driver.licenseNumber ?? '',
-      street: driver.street ?? '',
-      postalCode: driver.postalCode ?? '',
-      city: driver.city ?? '',
-      emergencyContactName: driver.emergencyContactName ?? '',
-      emergencyContactPhone: driver.emergencyContactPhone ?? '',
-      publicationPreference: driver.publicationPreference ?? '',
-    });
+    setDraft(driverDraftDefaults(driver));
     setError('');
     setEditing(true);
   };
@@ -295,6 +285,9 @@ export function EntryDriverSection({
             </Value>
           </FieldItem>
         </FieldGrid>
+      )}
+      {canWrite && !editing && onRevokeAccess && (
+        <EntryRevokeAccess busy={busy} onRevokeAccess={onRevokeAccess} />
       )}
     </DetailSection>
   );

@@ -81,6 +81,27 @@ export const PUBLICATION_LABELS = {
   hidden: 'Nicht veröffentlichen',
 } as const;
 
+type Driver = NonNullable<Entry['adminDetails']>['driver'];
+
+/** Empty-string draft defaults for every editable driver field. */
+export const driverDraftDefaults = (
+  driver: Driver,
+): Record<string, string> => ({
+  firstName: driver.firstName,
+  lastName: driver.lastName,
+  dateOfBirth: driver.dateOfBirth ?? '',
+  country: driver.country ?? '',
+  phone: driver.phone ?? '',
+  bloodGroup: driver.bloodGroup ?? '',
+  licenseNumber: driver.licenseNumber ?? '',
+  street: driver.street ?? '',
+  postalCode: driver.postalCode ?? '',
+  city: driver.city ?? '',
+  emergencyContactName: driver.emergencyContactName ?? '',
+  emergencyContactPhone: driver.emergencyContactPhone ?? '',
+  publicationPreference: driver.publicationPreference ?? '',
+});
+
 export function lastChangeAt(entry: Entry): string | null {
   const times = (entry.adminHistory ?? []).map((item) => item.occurredAt);
   return times.length ? times.reduce((a, b) => (a > b ? a : b)) : null;

@@ -8,6 +8,7 @@ import {
   driverPortalLinks,
   driverPortalSessions,
 } from './schema/driver-portal.js';
+import { participantMailTokens } from './schema/participant-access.js';
 import type { RequestContext } from '@nennbox/core';
 import { entries } from './schema/entries.js';
 import type { Database } from './database.js';
@@ -109,6 +110,18 @@ export function createDriverPortalMutations(
                 eq(driverPortalLinks.registrationGroupId, entry.groupId),
                 isNull(driverPortalLinks.revokedAt),
                 isNull(driverPortalLinks.consumedAt),
+              ),
+            );
+          // Personal mail links die with the last active entry (#291); only the
+          // narrowed health-erasure sessions above keep the erasure right alive.
+          await tx
+            .update(participantMailTokens)
+            .set({ revokedAt: now })
+            .where(
+              and(
+                eq(participantMailTokens.organizationId, ctx.organizationId),
+                eq(participantMailTokens.registrationGroupId, entry.groupId),
+                isNull(participantMailTokens.revokedAt),
               ),
             );
         }

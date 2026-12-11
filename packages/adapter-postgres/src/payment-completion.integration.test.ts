@@ -36,6 +36,8 @@ import { groupEmailVerifications } from './schema/public-registration.js';
 import { createRegistrationVerificationMethods } from './registration-verification.js';
 import { emailOutbox } from './mail-schema.js';
 
+import { useTestParticipantAccessKey } from './participant-access-fixture.js';
+useTestParticipantAccessKey();
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 
 // One migration for every describe below; none of them depends on another one having run.
@@ -349,7 +351,9 @@ describe.skipIf(!url)('payment completion (PostgreSQL)', () => {
         eventName: 'Bergpreis',
         amount: expect.stringContaining('42,00'),
         paymentReference: s.invoice.paymentReference,
-        portalUrl: expect.stringMatching(/^\/events\/event-.*\/my-entry$/),
+        // The outbox holds the plain path and a public nonce, never the token (#291).
+        portalUrl: expect.stringMatching(/^\/events\/event-[^#]*\/my-entry$/),
+        accessNonce: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
       });
     } finally {
       await cleanup(db, s.org.id);
@@ -746,7 +750,8 @@ describe.skipIf(!url)(
         expect(openMails[0]).toMatchObject({
           eventName: 'Bergpreis',
           paymentSummary: expect.stringContaining('Offener Betrag: 42,00'),
-          portalUrl: expect.stringMatching(/^\/events\/event-.*\/my-entry$/),
+          portalUrl: expect.stringMatching(/^\/events\/event-[^#]*\/my-entry$/),
+          accessNonce: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
         });
         const settledMails = await mailOf(settled);
         expect(settledMails).toHaveLength(1);

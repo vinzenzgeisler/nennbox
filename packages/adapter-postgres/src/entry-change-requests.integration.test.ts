@@ -25,7 +25,7 @@ async function fixture() {
     const s = await seedPaths(db, pool, label, { max: 10 });
     cleanups.push(() => s.cleanup());
     await pool.query(
-      "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour')",
+      "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at,step_up_expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour',now()+interval '15 minutes')",
       [s.org.id, s.event.id, s.group.id, hashPersonalLinkToken(token)],
     );
     await pool.query(

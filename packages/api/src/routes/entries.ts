@@ -215,4 +215,17 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
       return entry ? c.json(entry) : c.json({ error: 'Not found' }, 404);
     });
   }
+  app.post('/admin/entries/:entryId/portal-access/revoke', async (c) => {
+    const guard = await requireMember(c.req.raw, 'entry:write');
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    const entryId = z.string().uuid().safeParse(c.req.param('entryId'));
+    if (!entryId.success) return c.json({ error: 'Invalid entry' }, 400);
+    const revoked = await deps.entryDetails.revokePortalAccess(
+      guard.context,
+      entryId.data,
+    );
+    return revoked
+      ? c.json({ revoked: true })
+      : c.json({ error: 'Not found' }, 404);
+  });
 }

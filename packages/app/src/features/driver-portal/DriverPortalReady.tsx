@@ -18,6 +18,8 @@ export function DriverPortalReady({
   cancelPayment,
   setWithdrawId,
   onLogout,
+  onLogoutAll,
+  onUnlock,
 }: {
   view: View;
   working: boolean;
@@ -28,6 +30,8 @@ export function DriverPortalReady({
   cancelPayment: () => Promise<void>;
   setWithdrawId: (id: string) => void;
   onLogout: () => void;
+  onLogoutAll: () => void;
+  onUnlock: () => void;
 }) {
   const { locale } = usePortalLocale();
   const t = portalTranslations[locale];
@@ -68,6 +72,14 @@ export function DriverPortalReady({
           <a href={`#entry-${pending[0]!.entryId}`}>{t.requestsLink}</a>
         </Banner>
       )}
+      {view.stepUpLocked === true && (
+        <Banner tone="warning" title={t.stepUpTitle}>
+          {t.challengeHint}{' '}
+          <Button variant="text" onClick={onUnlock}>
+            {t.stepUpUnlock}
+          </Button>
+        </Banner>
+      )}
       <div className="driver-portal-grid">
         <div className="driver-portal-main">
           {view.entries.map((entry) => (
@@ -79,6 +91,7 @@ export function DriverPortalReady({
               upload={upload}
               changeActions={changeActions}
               setWithdrawId={setWithdrawId}
+              onUnlock={onUnlock}
             />
           ))}
         </div>
@@ -121,6 +134,9 @@ export function DriverPortalReady({
       </div>
       <Button variant="text" onClick={onLogout}>
         {t.logout}
+      </Button>
+      <Button variant="text" onClick={onLogoutAll}>
+        {t.logoutAll}
       </Button>
     </>
   );

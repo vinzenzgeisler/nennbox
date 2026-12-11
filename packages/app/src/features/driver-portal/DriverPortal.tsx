@@ -1,9 +1,12 @@
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Banner, Button, Dialog, Field, Wordmark } from '@nennbox/ui';
+import { Banner, Button, Field, Wordmark } from '@nennbox/ui';
 import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
+import { DriverPortalStepUp } from './DriverPortalStepUp.js';
 import { DriverPortalReady } from './DriverPortalReady.js';
+import { DriverPortalDeadLink } from './DriverPortalDeadLink.js';
+import { DriverPortalWithdrawDialog } from './DriverPortalWithdrawDialog.js';
 import { DriverPortalRequestSent } from './DriverPortalRequestSent.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
@@ -54,6 +57,7 @@ export function DriverPortalContent({
   const [working, setWorking] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
+  const [stepUpOpen, setStepUpOpen] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (!params.has('payment')) return;
@@ -125,6 +129,7 @@ export function DriverPortalContent({
     refresh,
     setWorking,
     setNotice,
+    onStepUpRequired: () => setStepUpOpen(true),
   });
   const withdraw = async () => {
     if (!withdrawId) return;
@@ -200,12 +205,11 @@ export function DriverPortalContent({
         )}
         {erasureEntryId && <WithdrawnHealthErasure entryId={erasureEntryId} />}
         {phase === 'invalid' && !erasureEntryId && (
-          <Banner tone="warning" title={t.invalid}>
-            {t.newLinkHint}
-            <Button variant="text" onClick={() => setPhase('request')}>
-              {t.newLink}
-            </Button>
-          </Banner>
+          <DriverPortalDeadLink
+            working={working}
+            onNewLink={() => setPhase('request')}
+            onNotice={setNotice}
+          />
         )}
         {phase === 'sent' && (
           <DriverPortalRequestSent
@@ -251,31 +255,28 @@ export function DriverPortalContent({
                 setPhase('request');
               });
             }}
+            onLogoutAll={() => {
+              void json(`${portalUrl}/logout-all`, 'POST').finally(() => {
+                setView(null);
+                setPhase('request');
+              });
+            }}
+            onUnlock={() => setStepUpOpen(true)}
           />
         )}
       </div>
-      <Dialog
-        open={!!withdrawId}
-        title={t.withdrawTitle}
-        closeLabel={t.close}
-        onClose={() => setWithdrawId(null)}
-        actions={
-          <>
-            <Button variant="secondary" onClick={() => setWithdrawId(null)}>
-              {t.keep}
-            </Button>
-            <Button
-              variant="primary"
-              disabled={working}
-              onClick={() => void withdraw()}
-            >
-              {t.confirmWithdraw}
-            </Button>
-          </>
-        }
-      >
-        <p>{t.withdrawHint}</p>
-      </Dialog>
+      <DriverPortalStepUp
+        open={stepUpOpen}
+        challenge={view?.stepUpChallenge}
+        onClose={() => setStepUpOpen(false)}
+        onConfirmed={() => void refresh().catch(() => undefined)}
+      />
+      <DriverPortalWithdrawDialog
+        withdrawId={withdrawId}
+        working={working}
+        onCancel={() => setWithdrawId(null)}
+        onConfirm={() => void withdraw()}
+      />
     </div>
   );
 }

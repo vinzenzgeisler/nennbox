@@ -1,12 +1,11 @@
 import { createHash } from 'node:crypto';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { runMigrations } from 'graphile-worker';
 import type { Hono } from 'hono';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { defaultRegistrationFormConfig } from '@nennbox/contracts';
 import {
   createDatabase,
-  driverPortalLinks,
   driverPortalSessions,
   entries,
   emailOutbox,
@@ -17,11 +16,17 @@ import {
   messageCampaigns,
   migrate,
   organizations,
+  participantMailTokens,
   userIdentities,
   organizationMemberships,
   registrationGroups,
   type Database,
 } from '@nennbox/adapter-postgres';
+import {
+  participantTokenOf,
+  useTestParticipantAccessKey,
+} from './participant-access-support.js';
+useTestParticipantAccessKey();
 import {
   createRequestContext,
   organizationId,
@@ -1218,6 +1223,12 @@ describe.skipIf(!databaseUrl)(
         .returning({ id: entries.id });
       expect(doubleStarter).toBeTruthy();
       const targetEmail = `ada+${seed.slug}@example.test`;
+      // Seed notifications may already have minted a personal token for the
+      // group; #291 dedupes link requests within a minute, so age them first.
+      await db.execute(
+        sql`update participant_mail_token set created_at = now() - interval '2 minutes'
+          where organization_id = ${a.id}`,
+      );
       expect(
         (
           await request(a, 'POST', '/public/driver-portal/request', {
@@ -1245,19 +1256,20 @@ describe.skipIf(!databaseUrl)(
         );
       expect(links).toHaveLength(1);
       expect(links[0]?.recipient).toBe(targetEmail);
-      const linkUrl = String(links[0]?.variables.linkUrl);
-      expect(linkUrl.startsWith(a.origin)).toBe(true);
-      const token = new URLSearchParams(new URL(linkUrl).hash.slice(1)).get(
-        'token',
-      )!;
+      // The outbox keeps the plain path and a nonce; the worker makes the
+      // absolute `#token=` link from them at send time.
+      expect(String(links[0]?.variables.linkUrl)).toMatch(/\/my-entry$/);
+      expect(JSON.stringify(links[0]?.variables)).not.toContain('token=');
+      const token = participantTokenOf(links[0]!);
       expect(token).toMatch(/^[A-Za-z0-9_-]{40,64}$/);
       expect(
         (
           await db
             .select()
-            .from(driverPortalLinks)
-            .where(eq(driverPortalLinks.organizationId, a.id))
+            .from(participantMailTokens)
+            .where(eq(participantMailTokens.organizationId, a.id))
         )[0]?.tokenHash,
+        // #291: personal mail tokens store only a hash, never the mailed token.
       ).not.toBe(token);
       expect(
         (await request(b, 'POST', '/public/driver-portal/redeem', { token }))
@@ -1270,10 +1282,11 @@ describe.skipIf(!databaseUrl)(
         { token },
       );
       expect(redeemed.status).toBe(200);
+      // #291: a personal mail link redeems multi-use while it lives.
       expect(
         (await request(a, 'POST', '/public/driver-portal/redeem', { token }))
           .status,
-      ).toBe(404);
+      ).toBe(200);
       const cookie = redeemed.headers.get('set-cookie')?.split(';')[0] ?? '';
       expect(cookie).toContain('driver_portal_session=');
       expect(
@@ -1407,6 +1420,12 @@ describe.skipIf(!databaseUrl)(
         200,
       );
       expect(JSON.stringify(admin)).toContain('driver-portal');
+      // #291 tokens live in participant_mail_token; age them so the request
+      // actually mints a fresh link, then expire it: redemption answers 404.
+      await db.execute(
+        sql`update participant_mail_token set created_at = now() - interval '2 minutes'
+          where organization_id = ${a.id}`,
+      );
       expect(
         (
           await request(a, 'POST', '/public/driver-portal/request', {
@@ -1417,16 +1436,17 @@ describe.skipIf(!databaseUrl)(
       ).toBe(200);
       const recent = await db
         .select()
-        .from(driverPortalLinks)
-        .where(eq(driverPortalLinks.organizationId, a.id));
-      const last = recent.find(
-        (row) => row.consumedAt === null && row.revokedAt === null,
-      );
+        .from(participantMailTokens)
+        .where(eq(participantMailTokens.organizationId, a.id))
+        .orderBy(desc(participantMailTokens.createdAt));
+      // The fresh mint is the newest row; older seed/request tokens have no
+      // driver-portal-link mail of their own.
+      const last = recent[0];
       expect(last).toBeTruthy();
       await db
-        .update(driverPortalLinks)
+        .update(participantMailTokens)
         .set({ expiresAt: new Date(0) })
-        .where(eq(driverPortalLinks.id, last!.id));
+        .where(eq(participantMailTokens.id, last!.id));
       const newerMail = await db
         .select()
         .from(emailOutbox)
@@ -1436,9 +1456,7 @@ describe.skipIf(!databaseUrl)(
             eq(emailOutbox.idempotencyKey, `driver-portal-link:${last!.id}`),
           ),
         );
-      const lastToken = new URLSearchParams(
-        new URL(String(newerMail[0]?.variables.linkUrl)).hash.slice(1),
-      ).get('token');
+      const lastToken = participantTokenOf(newerMail[0]!);
       expect(
         (
           await request(a, 'POST', '/public/driver-portal/redeem', {

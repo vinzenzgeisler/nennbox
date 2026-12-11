@@ -29,7 +29,7 @@ describe.skipIf(!url)('reload-safe health erasure projection', () => {
       );
       const token = 'e'.repeat(43);
       await pool.query(
-        "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour')",
+        "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at,step_up_expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour',now()+interval '15 minutes')",
         [s.org.id, s.event.id, s.group.id, hashPersonalLinkToken(token)],
       );
       const portal = createDriverPortalRepository(
@@ -101,7 +101,7 @@ describe.skipIf(!url)('reload-safe health erasure projection', () => {
       const other = 'm'.repeat(43);
       for (const token of [mine, other])
         await pool.query(
-          "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour')",
+          "INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at,step_up_expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour',now()+interval '15 minutes')",
           [s.org.id, s.event.id, s.group.id, hashPersonalLinkToken(token)],
         );
       await s.addEntry('ok-1');

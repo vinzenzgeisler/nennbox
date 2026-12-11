@@ -103,6 +103,28 @@ export const healthChangeKeys: readonly ChangeRightKey[] = [
 ];
 
 /**
+ * Fields only a participant with a fresh step-up (a code mailed to the contact
+ * address, or a link younger than 15 minutes, #291) may read, change or clear
+ * through the portal: health data and the identifying personal data (birth
+ * date, address, phone, licence number). Name, class, status, start number,
+ * payment and document state stay visible without a code. The server enforces
+ * it per field, before values are compared, so a refused field never answers
+ * "unchanged" and never reveals a stored value.
+ */
+export const identityChangeKeys: readonly ChangeRightKey[] = [
+  'dateOfBirth',
+  'phone',
+  'street',
+  'postalCode',
+  'city',
+  'licenseNumber',
+];
+export const stepUpChangeKeys: readonly ChangeRightKey[] = [
+  ...healthChangeKeys,
+  ...identityChangeKeys,
+];
+
+/**
  * A field that the form does not ask for (state `hidden`) is not changed here either; a field
  * the form requires cannot be emptied. Empty is `null` after validation.
  */
@@ -133,7 +155,9 @@ export type ChangeRefusal =
   /** The name, birth date or country belongs to a person other registrations use too. */
   | 'shared'
   /** Health data is stored only with the participant's consent. */
-  | 'consent';
+  | 'consent'
+  /** The field is sensitive: the session needs a fresh step-up first (#291). */
+  | 'step_up';
 
 export interface FieldChangeOutcome {
   /** Changed at once (right: free). */

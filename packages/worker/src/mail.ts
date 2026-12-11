@@ -21,6 +21,7 @@ import type {
 import { JobEnvelope, MESSAGE_ATTACHMENT_LIMITS } from '@nennbox/contracts';
 import { createJobContext } from './index.js';
 import { mailRetryAt } from './mail-retry.js';
+import { withParticipantAccess } from './participant-access-mail.js';
 import {
   participantMemoryLink,
   participantMemoryMailContracts,
@@ -60,11 +61,14 @@ export const mailTemplateContracts = {
     'statusLabelDe',
     'statusLabelEn',
     'driverNote',
+    'portalUrl',
   ],
   'message-campaign': ['subject', 'body'],
-  'ticket-message': ['subject', 'body', 'ticketId'],
+  'ticket-message': ['subject', 'body', 'ticketId', 'portalUrl'],
   'passenger-link': ['recipientName', 'driverName', 'eventName', 'linkUrl'],
   'driver-portal-link': ['recipientName', 'eventName', 'linkUrl'],
+  'driver-portal-stepup': ['recipientName', 'eventName', 'code'],
+  'driver-portal-challenge-lock': ['recipientName', 'eventName', 'portalUrl'],
   'change-request-decided': [
     'recipientName',
     'eventName',
@@ -125,25 +129,25 @@ const defaultCopy = {
   'entry-received': {
     de: {
       subject: 'Nennung eingegangen: {{eventName}}',
-      text: 'Hallo {{recipientName}}, deine Nennung für {{eventName}} ist eingegangen. {{paymentSummary}} Auf „Meine Nennung“ kannst du dir einen persönlichen Zugangslink per E-Mail zuschicken lassen und dort deine Nennung ansehen und bezahlen: {{portalUrl}}',
-      html: '<p>Hallo {{recipientName}}, deine Nennung für {{eventName}} ist eingegangen.</p><p>{{paymentSummary}}</p><p><a href="{{portalUrl}}">Meine Nennung: Zugangslink anfordern</a></p><p>Dort lässt du dir einen persönlichen Link per E-Mail schicken, mit dem du deine Nennung ansiehst und bezahlst.</p>',
+      text: 'Hallo {{recipientName}}, deine Nennung für {{eventName}} ist eingegangen. {{paymentSummary}} Direkt zu deiner Nennung, um sie anzusehen und zu bezahlen: {{portalUrl}} Der Link ist nur für dich gedacht, bitte leite ihn nicht weiter.',
+      html: '<p>Hallo {{recipientName}}, deine Nennung für {{eventName}} ist eingegangen.</p><p>{{paymentSummary}}</p><p><a href="{{portalUrl}}">Direkt zu deiner Nennung</a></p><p>Dort siehst du deine Nennung und bezahlst. Der Link ist nur für dich gedacht, bitte leite ihn nicht weiter.</p>',
     },
     en: {
       subject: 'Entry received: {{eventName}}',
-      text: 'Hello {{recipientName}}, your entry for {{eventName}} was received. {{paymentSummary}} On “My entry” you can have a personal access link sent to you by email to view your entry and pay: {{portalUrl}}',
-      html: '<p>Hello {{recipientName}}, your entry for {{eventName}} was received.</p><p>{{paymentSummary}}</p><p><a href="{{portalUrl}}">My entry: request access link</a></p><p>There you can have a personal link sent to you by email to view your entry and pay.</p>',
+      text: 'Hello {{recipientName}}, your entry for {{eventName}} was received. {{paymentSummary}} Go straight to your entry to view it and pay: {{portalUrl}} The link is meant for you only, please do not forward it.',
+      html: '<p>Hello {{recipientName}}, your entry for {{eventName}} was received.</p><p>{{paymentSummary}}</p><p><a href="{{portalUrl}}">Go straight to your entry</a></p><p>There you view your entry and pay. The link is meant for you only, please do not forward it.</p>',
     },
   },
   'payment-received': {
     de: {
       subject: 'Zahlung eingegangen: {{eventName}}',
-      text: 'Hallo {{recipientName}}, deine Zahlung von {{amount}} für {{eventName}} ist eingegangen (Verwendungszweck {{paymentReference}}). Vielen Dank! Deine Nennung siehst du unter „Meine Nennung“; dort lässt du dir einen persönlichen Zugangslink per E-Mail schicken: {{portalUrl}}',
-      html: '<p>Hallo {{recipientName}}, deine Zahlung von {{amount}} für {{eventName}} ist eingegangen (Verwendungszweck {{paymentReference}}). Vielen Dank!</p><p><a href="{{portalUrl}}">Meine Nennung: Zugangslink anfordern</a></p>',
+      text: 'Hallo {{recipientName}}, deine Zahlung von {{amount}} für {{eventName}} ist eingegangen (Verwendungszweck {{paymentReference}}). Vielen Dank! Direkt zu deiner Nennung: {{portalUrl}} Der Link ist nur für dich gedacht, bitte leite ihn nicht weiter.',
+      html: '<p>Hallo {{recipientName}}, deine Zahlung von {{amount}} für {{eventName}} ist eingegangen (Verwendungszweck {{paymentReference}}). Vielen Dank!</p><p><a href="{{portalUrl}}">Direkt zu deiner Nennung</a></p><p>Der Link ist nur für dich gedacht, bitte leite ihn nicht weiter.</p>',
     },
     en: {
       subject: 'Payment received: {{eventName}}',
-      text: 'Hello {{recipientName}}, we received your payment of {{amount}} for {{eventName}} (reference {{paymentReference}}). Thank you! You can see your entry under “My entry”, where you have a personal access link sent to you by email: {{portalUrl}}',
-      html: '<p>Hello {{recipientName}}, we received your payment of {{amount}} for {{eventName}} (reference {{paymentReference}}). Thank you!</p><p><a href="{{portalUrl}}">My entry: request access link</a></p>',
+      text: 'Hello {{recipientName}}, we received your payment of {{amount}} for {{eventName}} (reference {{paymentReference}}). Thank you! Go straight to your entry: {{portalUrl}} The link is meant for you only, please do not forward it.',
+      html: '<p>Hello {{recipientName}}, we received your payment of {{amount}} for {{eventName}} (reference {{paymentReference}}). Thank you!</p><p><a href="{{portalUrl}}">Go straight to your entry</a></p><p>The link is meant for you only, please do not forward it.</p>',
     },
   },
   accepted: {
@@ -161,18 +165,26 @@ const defaultCopy = {
   'status-change': {
     de: {
       subject: 'Neuer Nennungsstatus: {{eventName}}',
-      text: 'Hallo {{recipientName}}, der Status deiner Nennung für {{eventName}} ist jetzt {{statusLabelDe}} ({{statusKey}}). {{driverNote}}',
-      html: '<p>Hallo {{recipientName}},</p><p>Der Status deiner Nennung für {{eventName}} ist jetzt {{statusLabelDe}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p>',
+      text: 'Hallo {{recipientName}}, der Status deiner Nennung für {{eventName}} ist jetzt {{statusLabelDe}} ({{statusKey}}). {{driverNote}}\n\nZu deiner Nennung: {{portalUrl}}',
+      html: '<p>Hallo {{recipientName}},</p><p>Der Status deiner Nennung für {{eventName}} ist jetzt {{statusLabelDe}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p><p><a href="{{portalUrl}}">Zu deiner Nennung</a></p>',
     },
     en: {
       subject: 'Entry status updated: {{eventName}}',
-      text: 'Hello {{recipientName}}, your entry status for {{eventName}} is now {{statusLabelEn}} ({{statusKey}}). {{driverNote}}',
-      html: '<p>Hello {{recipientName}},</p><p>Your entry status for {{eventName}} is now {{statusLabelEn}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p>',
+      text: 'Hello {{recipientName}}, your entry status for {{eventName}} is now {{statusLabelEn}} ({{statusKey}}). {{driverNote}}\n\nGo to your entry: {{portalUrl}}',
+      html: '<p>Hello {{recipientName}},</p><p>Your entry status for {{eventName}} is now {{statusLabelEn}} (<code>{{statusKey}}</code>).</p><p>{{driverNote}}</p><p><a href="{{portalUrl}}">Go to your entry</a></p>',
     },
   },
   'ticket-message': {
-    de: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
-    en: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
+    de: {
+      subject: '{{subject}}',
+      text: '{{body}}\n\nZu deiner Nennung: {{portalUrl}}',
+      html: '<p>{{body}}</p><p><a href="{{portalUrl}}">Zu deiner Nennung</a></p>',
+    },
+    en: {
+      subject: '{{subject}}',
+      text: '{{body}}\n\nGo to your entry: {{portalUrl}}',
+      html: '<p>{{body}}</p><p><a href="{{portalUrl}}">Go to your entry</a></p>',
+    },
   },
   'message-campaign': {
     de: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
@@ -193,13 +205,38 @@ const defaultCopy = {
   'driver-portal-link': {
     de: {
       subject: 'Deine Nennung: {{eventName}}',
-      text: 'Hallo {{recipientName}}, dein persönlicher Link zu deiner Nennung: {{linkUrl}} Der Link gilt 30 Minuten und kann nur einmal verwendet werden.',
-      html: '<p>Hallo {{recipientName}},</p><p><a href="{{linkUrl}}">Meine Nennung öffnen</a></p><p>Der Link gilt 30 Minuten und kann nur einmal verwendet werden.</p>',
+      text: 'Hallo {{recipientName}}, dein persönlicher Link zu deiner Nennung: {{linkUrl}} Der Link gilt 30 Tage und funktioniert auf all deinen Geräten. Du musst nichts weiter tun, wenn du ihn nicht angefordert hast.',
+      html: '<p>Hallo {{recipientName}},</p><p><a href="{{linkUrl}}">Meine Nennung öffnen</a></p><p>Der Link gilt 30 Tage und funktioniert auf all deinen Geräten. Du musst nichts weiter tun, wenn du ihn nicht angefordert hast.</p>',
     },
     en: {
       subject: 'Your entry: {{eventName}}',
-      text: 'Hello {{recipientName}}, your personal entry link: {{linkUrl}} This link is valid for 30 minutes and can be used once.',
-      html: '<p>Hello {{recipientName}},</p><p><a href="{{linkUrl}}">Open my entry</a></p><p>This link is valid for 30 minutes and can be used once.</p>',
+      text: 'Hello {{recipientName}}, your personal entry link: {{linkUrl}} The link is valid for 30 days and works on all your devices. If you did not request it, you can simply ignore this message.',
+      html: '<p>Hello {{recipientName}},</p><p><a href="{{linkUrl}}">Open my entry</a></p><p>The link is valid for 30 days and works on all your devices. If you did not request it, you can simply ignore this message.</p>',
+    },
+  },
+  'driver-portal-stepup': {
+    de: {
+      subject: 'Dein Bestätigungscode: {{eventName}}',
+      text: 'Hallo {{recipientName}}, dein Bestätigungscode für sensible Änderungen an deiner Nennung für {{eventName}} lautet: {{code}} Der Code gilt 10 Minuten und kann nur einmal verwendet werden.',
+      html: '<p>Hallo {{recipientName}},</p><p>dein Bestätigungscode für sensible Änderungen an deiner Nennung für {{eventName}} lautet:</p><p><strong>{{code}}</strong></p><p>Der Code gilt 10 Minuten und kann nur einmal verwendet werden.</p>',
+    },
+    en: {
+      subject: 'Your confirmation code: {{eventName}}',
+      text: 'Hello {{recipientName}}, your confirmation code for sensitive changes to your entry for {{eventName}} is: {{code}} The code is valid for 10 minutes and can only be used once.',
+      html: '<p>Hello {{recipientName}},</p><p>your confirmation code for sensitive changes to your entry for {{eventName}} is:</p><p><strong>{{code}}</strong></p><p>The code is valid for 10 minutes and can only be used once.</p>',
+    },
+  },
+  'driver-portal-challenge-lock': {
+    de: {
+      subject:
+        'Mehrere falsche Sicherheitsabfragen zu deiner Nennung: {{eventName}}',
+      text: 'Hallo {{recipientName}}, es gab mehrere falsche Antworten auf die Sicherheitsabfrage zu deiner Nennung für {{eventName}}. Die Abfrage ist jetzt gesperrt; deine geschützten Angaben bleiben nur mit einem Code aus dieser Mailbox erreichbar. Wenn du das nicht warst, melde dich beim Veranstalter oder öffne deine Nennung und nutze „Überall abmelden“: {{portalUrl}} Du musst nichts weiter tun, wenn du es selbst warst.',
+      html: '<p>Hallo {{recipientName}},</p><p>es gab mehrere falsche Antworten auf die Sicherheitsabfrage zu deiner Nennung für {{eventName}}. Die Abfrage ist jetzt gesperrt; deine geschützten Angaben bleiben nur mit einem Code aus dieser Mailbox erreichbar.</p><p>Wenn du das nicht warst, melde dich beim Veranstalter oder öffne deine Nennung und nutze „Überall abmelden“:</p><p><a href="{{portalUrl}}">Meine Nennung öffnen</a></p><p>Du musst nichts weiter tun, wenn du es selbst warst.</p>',
+    },
+    en: {
+      subject: 'Several wrong security answers for your entry: {{eventName}}',
+      text: 'Hello {{recipientName}}, the security question for your entry for {{eventName}} was answered wrongly several times. The question is now locked; your protected details stay reachable only with a code from this mailbox. If this was not you, contact the organizer or open your entry and use “Sign out everywhere”: {{portalUrl}} You do not need to do anything if it was you.',
+      html: '<p>Hello {{recipientName}},</p><p>the security question for your entry for {{eventName}} was answered wrongly several times. The question is now locked; your protected details stay reachable only with a code from this mailbox.</p><p>If this was not you, contact the organizer or open your entry and use “Sign out everywhere”:</p><p><a href="{{portalUrl}}">Open my entry</a></p><p>You do not need to do anything if it was you.</p>',
     },
   },
   'change-request-decided': {
@@ -568,12 +605,24 @@ export function createMailOutboxTask(deps: {
       'change-request-decided': 'portalUrl',
       'entry-received': 'portalUrl',
       'payment-received': 'portalUrl',
+      'status-change': 'portalUrl',
+      'ticket-message': 'portalUrl',
       accepted: 'portalUrl',
       rejected: 'portalUrl',
       refund: 'portalUrl',
       'document-rejected': 'portalUrl',
       'waitlist-promoted': 'portalUrl',
+      'payment-reminder-1': 'portalUrl',
+      'payment-reminder-2': 'portalUrl',
+      'payment-methods-changed': 'portalUrl',
+      'driver-portal-challenge-lock': 'portalUrl',
     }[row.templateKey as string];
+    withParticipantAccess(
+      row.templateKey,
+      deps.invitationTokenKey,
+      variables,
+      linkVariable,
+    );
     if (linkVariable) {
       const variableName = linkVariable;
       const origin = await resolveCanonicalOrigin(deps.canonicalOrigin, ctx);

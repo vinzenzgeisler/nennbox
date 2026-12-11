@@ -1,6 +1,7 @@
 import type { DriverPortalRepository } from '@nennbox/adapter-postgres';
 import type { ApiRoutesContext } from './context.js';
 import { onlinePaymentConfigured } from './invoice-checkout.js';
+import { portalSessionCookie } from './driver-portal-session.js';
 
 type PortalViewBudget = (
   c: {
@@ -18,7 +19,7 @@ export function registerDriverPortalViewRoute(
   cookieToken: (request: Request) => string | null,
   budget: PortalViewBudget,
 ): void {
-  const { app, deps, resolvePublicContext } = routes;
+  const { app, deps, resolvePublicContext, originGuard } = routes;
   app.get('/public/driver-portal/health-erasure', async (c) => {
     c.header('Cache-Control', 'private, no-store');
     const context = await resolvePublicContext(c.req.raw);
@@ -38,8 +39,20 @@ export function registerDriverPortalViewRoute(
     if (!context || !token) return c.json({ error: 'Link unavailable' }, 404);
     const blocked = await budget(c, context.organizationId);
     if (blocked) return c.json({ error: 'Unavailable' }, blocked);
-    const view = await portal.view(context, token);
-    if (!view) return c.json({ error: 'Link unavailable' }, 404);
+    const found = await portal.view(context, token);
+    if (!found) return c.json({ error: 'Link unavailable' }, 404);
+    const { sessionRenewal, ...view } = found;
+    // The session slid on the server (once a day); the cookie slides with it,
+    // same attributes, so an actively used device never drops out (#291).
+    if (sessionRenewal)
+      c.header(
+        'Set-Cookie',
+        portalSessionCookie(
+          token,
+          sessionRenewal.maxAgeSeconds,
+          await originGuard.isSecure(c),
+        ),
+      );
     // Online payment follows the event's own setting: switched off, no button.
     const checkout =
       view.payment && onlinePaymentConfigured(deps) && deps.checkoutRepository

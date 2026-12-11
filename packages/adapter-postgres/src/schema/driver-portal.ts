@@ -1,5 +1,6 @@
 import {
   boolean,
+  integer,
   pgTable,
   uuid,
   text,
@@ -7,6 +8,7 @@ import {
   foreignKey,
   check,
   index,
+  uniqueIndex,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { registrationGroups } from './entries.js';
@@ -45,6 +47,22 @@ export const driverPortalSessions = pgTable(
   {
     ...accessColumns(),
     healthErasureOnly: boolean('health_erasure_only').notNull().default(false),
+    /**
+     * magic-link: short-lived session from the classic link request (fixed
+     * expiry). mail-link: 30-day sliding session redeemed from a personal
+     * mail link (#291).
+     */
+    source: text('source').notNull().default('magic-link'),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    /** Sensitive actions need a confirmation no older than 15 minutes. */
+    stepUpExpiresAt: timestamp('step_up_expires_at', { withTimezone: true }),
+    /**
+     * Wrong answers to the security question (postal code or birth date) in
+     * this session, counted atomically; at five only the mailed code is left.
+     */
+    challengeAttempts: integer('challenge_attempts').notNull().default(0),
   },
   (t) => [
     foreignKey({
@@ -55,9 +73,22 @@ export const driverPortalSessions = pgTable(
         registrationGroups.id,
       ],
     }).onDelete('cascade'),
+    check(
+      'driver_portal_session_source_check',
+      sql`${t.source} in ('magic-link','mail-link')`,
+    ),
+    // Tenant-scoped unique target for the step-up code's session foreign key.
+    uniqueIndex('driver_portal_session_org_id_unique').on(
+      t.organizationId,
+      t.id,
+    ),
+    index('driver_portal_session_group_idx').on(
+      t.organizationId,
+      t.registrationGroupId,
+    ),
   ],
 );
-/** Security trail for portal sessions; holds no personal data. */
+/** Security trail for portal sessions; holds no personal data. Office revocations have no session. */
 export const driverPortalAuditEvents = pgTable(
   'driver_portal_audit_event',
   {
@@ -65,7 +96,7 @@ export const driverPortalAuditEvents = pgTable(
     organizationId: uuid('organization_id').notNull(),
     eventId: uuid('event_id').notNull(),
     registrationGroupId: uuid('registration_group_id').notNull(),
-    sessionId: uuid('session_id').notNull(),
+    sessionId: uuid('session_id'),
     action: text('action').notNull(),
     occurredAt: timestamp('occurred_at', { withTimezone: true })
       .notNull()
@@ -81,7 +112,10 @@ export const driverPortalAuditEvents = pgTable(
       ],
       name: 'driver_portal_audit_group_fk',
     }).onDelete('cascade'),
-    check('driver_portal_audit_action_check', sql`${t.action} in ('logout')`),
+    check(
+      'driver_portal_audit_action_check',
+      sql`${t.action} in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm','challenge-confirm','challenge-fail','challenge-lock')`,
+    ),
     index('driver_portal_audit_group_idx').on(
       t.organizationId,
       t.registrationGroupId,

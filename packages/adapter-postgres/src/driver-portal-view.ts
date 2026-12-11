@@ -9,6 +9,7 @@ import { events, eventClasses } from './schema/organization.js';
 import { invoices, organizationPaymentRecipients } from './schema/billing.js';
 import { eventEntryDocumentTypes, entryDocuments } from './schema/documents.js';
 import { emailOutbox } from './mail-schema.js';
+import { loadStepUpChallenge } from './participant-step-up-challenge.js';
 import type { Database } from './database.js';
 import type { createDriverPortalAccess } from './driver-portal-access.js';
 /** Uploaded names are user input: drop control and bidi/format characters before display. */
@@ -203,6 +204,7 @@ export function createDriverPortalView(
         access.eventId,
         access.groupId,
         rows.map((row) => row.id),
+        access.stepUpValid,
       );
       return {
         eventName: event.name,
@@ -260,7 +262,16 @@ export function createDriverPortalView(
           : null,
         changeRights: change.rights,
         healthConsent: change.healthConsent,
+        healthLocked: change.healthLocked,
+        stepUpLocked: change.stepUpLocked,
+        /** Which question unlocks the protected data (kind only, never a value). */
+        stepUpChallenge: access.stepUpValid
+          ? null
+          : await loadStepUpChallenge(db, ctx.organizationId, access),
+        lockedFields: change.lockedFields,
         changes: change.changes,
+        /** For the route only (it renews the cookie and drops this from the answer). */
+        sessionRenewal: access.sessionRenewal,
       };
     },
   };

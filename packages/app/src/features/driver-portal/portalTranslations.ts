@@ -29,6 +29,36 @@ export const portalTranslations = {
     invalid: 'Link nicht mehr gültig',
     newLinkHint: 'Fordere bitte einen neuen Link an.',
     newLink: 'Neuen Link anfordern',
+    expiredResendHint:
+      'Dieser Link ist abgelaufen. Du kannst dir mit einem Klick einen neuen an deine Adresse schicken lassen.',
+    resendToMasked: 'Neuen Link an {email} schicken',
+    resendDone: 'Wir haben dir einen neuen Link geschickt.',
+    stepUpTitle: 'Geschützte Angaben anzeigen',
+    stepUpHint:
+      'Aus Sicherheitsgründen braucht es für Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten einen frischen Code. Wir schicken ihn an deine hinterlegte Adresse.',
+    challengeTitlePostalCode:
+      'Zur Sicherheit: Wie lautet die Postleitzahl deiner Anschrift?',
+    challengeTitleBirthDate: 'Zur Sicherheit: Wie lautet dein Geburtsdatum?',
+    challengeHint:
+      'Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten zeigen wir erst nach einer kurzen Sicherheitsabfrage. Danach bleiben sie 24 Stunden freigeschaltet.',
+    challengePostalCode: 'Postleitzahl',
+    challengeBirthDate: 'Geburtsdatum',
+    challengeUseCode: 'Stattdessen Code per Mail',
+    challengeError:
+      'Das hat nicht gepasst. Bitte versuche es erneut oder lass dir einen Code per Mail schicken.',
+    challengeWrong: 'Das passt nicht. Du hast noch {count} Versuche.',
+    challengeWrongOne: 'Das passt nicht. Du hast noch einen Versuch.',
+    challengeLocked:
+      'Zu viele falsche Eingaben. Bitte nutze den Code, den wir dir per Mail schicken.',
+    stepUpSend: 'Code schicken',
+    stepUpSent:
+      'Wir haben dir einen 6-stelligen Code an deine hinterlegte Adresse geschickt. Er gilt 10 Minuten.',
+    stepUpCode: '6-stelliger Code',
+    stepUpConfirm: 'Anzeigen',
+    stepUpError:
+      'Der Code passt nicht oder ist abgelaufen. Bitte prüfe die E-Mail und versuche es erneut.',
+    stepUpUnlock: 'Geschützte Angaben anzeigen …',
+    logoutAll: 'Überall abmelden',
     sent: 'Bitte prüfe dein Postfach',
     sentTo:
       'Wir haben, falls zu dieser Adresse eine verifizierte Nennung vorliegt, einen Link an {email} geschickt. Er gilt 30 Minuten und kann einmal verwendet werden.',
@@ -129,6 +159,36 @@ export const portalTranslations = {
     invalid: 'Link no longer valid',
     newLinkHint: 'Please request a new link.',
     newLink: 'Request a new link',
+    expiredResendHint:
+      'This link has expired. You can have a new one sent to your address with one click.',
+    resendToMasked: 'Send a new link to {email}',
+    resendDone: 'We have sent you a new link.',
+    stepUpTitle: 'Show protected details',
+    stepUpHint:
+      'For security, your date of birth, address, phone, licence number and health data need a fresh code. We will send it to your registered address.',
+    challengeTitlePostalCode:
+      'For your security: what is the postal code of your address?',
+    challengeTitleBirthDate: 'For your security: what is your date of birth?',
+    challengeHint:
+      'We show your date of birth, address, phone, licence number and health data only after a short check. They then stay unlocked for 24 hours.',
+    challengePostalCode: 'Postal code',
+    challengeBirthDate: 'Date of birth',
+    challengeUseCode: 'Send a code by e-mail instead',
+    challengeError:
+      'That did not match. Please try again or have a code sent by e-mail.',
+    challengeWrong: 'That does not match. You have {count} attempts left.',
+    challengeWrongOne: 'That does not match. You have one attempt left.',
+    challengeLocked:
+      'Too many wrong answers. Please use the code we send you by e-mail.',
+    stepUpSend: 'Send code',
+    stepUpSent:
+      'We have sent a 6-digit code to your registered address. It is valid for 10 minutes.',
+    stepUpCode: '6-digit code',
+    stepUpConfirm: 'Show',
+    stepUpError:
+      'The code does not match or has expired. Please check the e-mail and try again.',
+    stepUpUnlock: 'Show protected details …',
+    logoutAll: 'Sign out everywhere',
     sent: 'Please check your inbox',
     sentTo:
       'If a verified entry exists for this address, we sent a link to {email}. It is valid for 30 minutes and can be used once.',

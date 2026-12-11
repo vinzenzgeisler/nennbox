@@ -4,6 +4,10 @@ import { entries, people, registrationGroups } from './schema/entries.js';
 import { entryNotes } from './schema/entry-admin.js';
 import { events, organizations } from './schema/organization.js';
 import { enqueueMailOutbox, type MailOutboxExecutor } from './mail-outbox.js';
+import {
+  mintParticipantMailLink,
+  participantLinkVariables,
+} from './participant-access-token.js';
 import type { Database } from './database.js';
 
 type WorkflowNotification = {
@@ -96,6 +100,17 @@ export async function queueWorkflowStatusMail(
           statusLabelDe: workflow.notification.statusLabelDe,
           statusLabelEn: workflow.notification.statusLabelEn,
           driverNote: driverNote?.body ?? '',
+          // Status mails carry the personal link as well (#291).
+          ...participantLinkVariables(
+            await mintParticipantMailLink(tx, {
+              organizationId: ctx.organizationId,
+              eventId: row.eventId,
+              registrationGroupId: row.registrationGroupId,
+              recipient: recipient.email,
+            }),
+            'portalUrl',
+            '',
+          ),
         },
       },
       tx,

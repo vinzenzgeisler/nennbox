@@ -1,4 +1,5 @@
 import { usePortalLocale } from './PortalLocale.js';
+import { DriverPortalProtectedFields } from './DriverPortalProtectedFields.js';
 import { DriverPortalChangeRequests } from './DriverPortalChangeRequests.js';
 import { useState } from 'react';
 import {
@@ -30,11 +31,13 @@ export function DriverPortalChanges({
   view,
   working,
   actions,
+  onUnlock,
 }: {
   entry: Entry;
   view: View;
   working: boolean;
   actions: PortalChangeActions;
+  onUnlock?: () => void;
 }) {
   const { t } = usePortalLocale();
   const [draft, setDraft] = useState<PortalChanges>({});
@@ -225,6 +228,11 @@ export function DriverPortalChanges({
           </form>
         </FormSection>
       )}
+      <DriverPortalProtectedFields
+        fields={view.lockedFields ?? []}
+        working={working}
+        onUnlock={onUnlock}
+      />
       <DriverPortalChangeRequests
         requests={requests}
         working={working}

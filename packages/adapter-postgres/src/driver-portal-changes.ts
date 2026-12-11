@@ -5,6 +5,7 @@ import {
   checkChange,
   healthChangeKeys,
   patchForChange,
+  stepUpChangeKeys,
   readChangeValue,
   sameChangeValue,
   type ChangeRightKey,
@@ -79,13 +80,22 @@ export function createDriverPortalChanges(
                 | 'hidden'
                 | 'required'
                 | 'shared'
-                | 'consent',
+                | 'consent'
+                | 'step_up',
             ) => reason;
             const accepted: Array<{ key: ChangeRightKey; value: ChangeValue }> =
               [];
             const unchanged: ChangeRightKey[] = [];
             for (const key of changeRightKeys) {
               if (!(key in raw)) continue;
+              // Sensitive fields need a fresh step-up for every touch (set, change,
+              // clear), decided before anything else is looked at: neither
+              // "unchanged" nor a validation answer may confirm a guessed value
+              // to the holder of a forwarded link.
+              if (stepUpChangeKeys.includes(key) && !entry.stepUpValid) {
+                refused.push({ key, reason: refusal('step_up') });
+                continue;
+              }
               const stateKey =
                 changeStateKeys[key as keyof typeof changeStateKeys];
               const checked = checkChange(key, raw[key], () =>

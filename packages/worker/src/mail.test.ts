@@ -230,9 +230,13 @@ describe('mail outbox worker', () => {
         },
       );
       expect(confirmation.text).toContain('Offener Betrag: 42,00 €');
-      // The link opens the portal's sign-in page: the mail must say so.
-      expect(confirmation.text).toMatch(/Zugangslink|access link/);
-      expect(payment.text).toMatch(/Zugangslink|access link/);
+      // The link signs the participant in directly: no "request a link" wording.
+      for (const text of [confirmation.text, payment.text]) {
+        expect(text).toMatch(/Direkt zu deiner Nennung|straight to your entry/);
+        expect(text).not.toMatch(/Zugangslink|access link|anfordern|request/i);
+      }
+      for (const html of [confirmation.html, payment.html])
+        expect(html).toMatch(/Direkt zu deiner Nennung|straight to your entry/);
       expect(confirmation.text).toContain(
         'https://example.test/events/bergpreis/my-entry',
       );
@@ -287,9 +291,13 @@ describe('mail outbox worker', () => {
         statusLabelDe: 'Angenommen',
         statusLabelEn: 'Accepted',
         driverNote: 'Bitte Unterlagen mitbringen',
+        portalUrl: 'https://example.test/events/bergpreis/my-entry',
       },
     );
     expect(rendered.text).toContain('Bitte Unterlagen mitbringen');
+    expect(rendered.text).toContain(
+      'https://example.test/events/bergpreis/my-entry',
+    );
   });
   it('escapes HTML values and rejects unknown placeholders', () => {
     expect(

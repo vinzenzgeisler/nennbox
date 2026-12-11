@@ -61,7 +61,7 @@ PostgreSQL-Datenbank. Erzeugte Geheimnisse im normalen Betrieb nicht ersetzen.
 | `STAFF_EMAIL_CODE_KEY` | 64 Hex-Zeichen, geheim. Gleicher Wert für API und Worker. Wer ihn ändert, macht offene Codes ungültig. |
 | `STAFF_EMAIL_CODE_WORKER_ENABLED` | Im **Worker** auf `true`, damit Codes verschickt und abgelaufene aufgeräumt werden. |
 | `SETUP_TOKEN` | Einmaliger Nachweis für den ersten Administrator unter `/setup` (32–200 Zeichen aus `A–Z a–z 0–9 _ -`). Ohne Angabe erzeugt die API beim Start eines und schreibt es ins Log. Wirkungslos, sobald es eine Mitgliedschaft gibt. |
-| `TEAM_INVITATION_TOKEN_KEY` | 64 Hex-Zeichen, geheim. Schützt Einladungslinks (und Mails, die an Einladungs- und Anfrage-Links hängen). Ohne ihn keine Einladungen. Gleicher Wert für API und Worker. |
+| `TEAM_INVITATION_TOKEN_KEY` | 64 Hex-Zeichen, geheim. Schützt Einladungslinks (und Mails, die an Einladungs- und Anfrage-Links hängen) und leitet die persönlichen Teilnehmer-Links und Mail-Codes ab. Ohne ihn keine Einladungen, **keine persönlichen Links in Teilnehmer-Mails und keine Mail-Codes**: Die Teilnehmerseite antwortet dann weiter einheitlich „Bitte prüfe dein Postfach“, es geht aber keine Mail raus. Die API schreibt beim Start und bei jeder betroffenen Anfrage einen Fehler ins Log. Die Docker-Distribution erzeugt den Schlüssel selbst. Gleicher Wert für API und Worker. |
 | `TEAM_INVITATION_DEFAULT_SECONDS` / `_MINIMUM_SECONDS` / `_MAXIMUM_SECONDS` | Gültigkeit von Einladungen: Standard 604800 (7 Tage), Minimum 3600, Maximum 2592000. |
 
 Die Herkunft `CANONICAL_BASE_URL` muss HTTPS sein; HTTP ist nur für `localhost` und

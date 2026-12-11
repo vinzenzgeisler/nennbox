@@ -1,17 +1,27 @@
 import { usePortalLocale } from './PortalLocale.js';
-import { json, portalUrl } from './useDriverPortalAccess.js';
+import { HttpError, json, portalUrl } from './useDriverPortalAccess.js';
 import type { NoticeTone, PortalChangeActions } from './driverPortalTypes.js';
 
 export function usePortalChangeActions({
   refresh,
   setWorking,
   setNotice,
+  onStepUpRequired,
 }: {
   refresh: () => Promise<void>;
   setWorking: (value: boolean) => void;
   setNotice: (value: string, tone?: NoticeTone) => void;
+  onStepUpRequired: () => void;
 }): PortalChangeActions {
   const { t } = usePortalLocale();
+  // The server answers 403 when a protected field needs a fresh step-up code.
+  const isStepUpRequired = (error: unknown) =>
+    error instanceof HttpError && error.status === 403;
+  const needStepUp = () => {
+    setNotice(t.stepUpNeeded, 'error');
+    onStepUpRequired();
+    return false;
+  };
   const changeAction = async (
     entryId: string,
     path: string,
@@ -25,7 +35,8 @@ export function usePortalChangeActions({
       await refresh();
       setNotice(message);
       return true;
-    } catch {
+    } catch (error) {
+      if (isStepUpRequired(error)) return needStepUp();
       setNotice(t.actionError, 'error');
       return false;
     } finally {
@@ -45,7 +56,8 @@ export function usePortalChangeActions({
           result.requested?.length ? t.changesRequested : t.detailsSaved,
         );
         return true;
-      } catch {
+      } catch (error) {
+        if (isStepUpRequired(error)) return needStepUp();
         setNotice(t.saveError, 'error');
         return false;
       } finally {
