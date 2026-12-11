@@ -236,3 +236,34 @@ it('does not overwrite field settings when the latest config cannot be loaded', 
     'Zahlungseinstellungen konnten nicht gespeichert werden.',
   );
 });
+
+it('previews open cash sessions and confirms removal explicitly', async () => {
+  vi.mocked(adminFetch).mockImplementation(async (input, init) => {
+    if (init?.method !== 'PUT') return json({ config: {} });
+    return String(input).includes('confirm=payment-change')
+      ? json({})
+      : json(
+          {
+            error: 'payment-change-confirmation-required',
+            preview: {
+              impact: {
+                openInvoices: 0,
+                participants: 0,
+                pendingCheckouts: 0,
+                openCashSessions: 2,
+              },
+            },
+          },
+          409,
+        );
+  });
+  await act(async () => button('Zahlungseinstellungen speichern').click());
+  expect(document.body.textContent).toContain('2 offene Kassensitzung(en)');
+  expect(document.body.textContent).toContain('weiterhin abschließen');
+  const confirm = [...document.body.querySelectorAll('button')].find(
+    (node) => node.textContent === 'Änderung bestätigen',
+  )!;
+  await act(async () => confirm.click());
+  expect(puts().at(-1)![0]).toContain('?confirm=payment-change');
+  expect(container.textContent).toContain('Zahlungseinstellungen gespeichert.');
+});

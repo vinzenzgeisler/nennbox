@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { AppActions, AppButton, AppNotice, FormDialog } from '@nennbox/ui';
-import { PaymentMethodImpactSchema } from '@nennbox/contracts';
+import {
+  PaymentMethodImpactSchema,
+  type PaymentMethodImpact,
+} from '@nennbox/contracts';
 import { RegistrationFormConfigPatchSchema } from '@nennbox/contracts';
 import { adminFetch } from '../../auth.js';
 import { RegistrationPaymentSettings } from '../registration/RegistrationPaymentSettings.js';
@@ -10,11 +13,7 @@ import {
 } from '../registration/useRegistrationConfig.js';
 
 type Notice = { text: string; tone: 'success' | 'error' };
-type Impact = {
-  openInvoices: number;
-  participants: number;
-  pendingCheckouts: number;
-};
+type Impact = PaymentMethodImpact;
 
 /** The server asks for a confirmation when a removed method still affects people who have to pay. */
 async function readImpact(response: Response): Promise<Impact | null> {
@@ -152,7 +151,7 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
         title="Zahlungsart wirklich ändern?"
         message={
           impact
-            ? `Die Änderung betrifft ${impact.openInvoices} offene Rechnung(en) von ${impact.participants} Zahler(n)${impact.pendingCheckouts ? `, ${impact.pendingCheckouts} Online-Zahlung(en) laufen gerade` : ''}. Bereits begonnene Zahlungen bleiben buchbar. Die Änderung wird protokolliert.`
+            ? `Die Änderung betrifft ${impact.openInvoices} offene Rechnung(en) von ${impact.participants} Zahler(n)${impact.pendingCheckouts ? `, ${impact.pendingCheckouts} Online-Zahlung(en) laufen gerade` : ''}${impact.openCashSessions ? `, ${impact.openCashSessions} offene Kassensitzung(en)` : ''}. Bereits begonnene Zahlungen bleiben buchbar. Offene Kassensitzungen lassen sich weiterhin abschließen. Die Änderung wird protokolliert.`
             : undefined
         }
         confirmLabel="Änderung bestätigen"

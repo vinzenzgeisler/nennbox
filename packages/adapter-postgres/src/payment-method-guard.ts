@@ -60,11 +60,13 @@ export async function previewMethodChange(
   }>(
     await db.execute(sql`select e.id, e.registration_form_config as config, o.registration_form_config as org_config
       from event e join organization o on o.id = e.organization_id
-      where e.organization_id = ${organizationId} and e.status in ${PAYING_STATUSES}
+      where e.organization_id = ${organizationId} and (e.status in ${PAYING_STATUSES} or exists (select 1 from cash_session cs
+          where cs.organization_id = e.organization_id and cs.event_id = e.id and cs.closed_at is null))
         ${change.kind === 'event' ? sql`and e.id = ${change.eventId}` : sql``}`),
   );
   const removed = new Set<PaymentMethodKey>();
   const touched: string[] = [];
+  const onsiteRemoved: string[] = [];
   for (const event of events) {
     if (change.kind === 'recipient') {
       touched.push(event.id);
@@ -77,12 +79,18 @@ export async function previewMethodChange(
         : offered(change.config, event.config);
     const gone = lost(before, after);
     if (gone.length) touched.push(event.id);
+    if (gone.includes('onsite')) onsiteRemoved.push(event.id);
     for (const method of gone) removed.add(method);
   }
   const accountChanged = change.kind === 'recipient';
   const impact = touched.length
-    ? await countOpenPayers(db, organizationId, touched)
-    : { openInvoices: 0, participants: 0, pendingCheckouts: 0 };
+    ? await countOpenPayers(db, organizationId, touched, onsiteRemoved)
+    : {
+        openInvoices: 0,
+        participants: 0,
+        pendingCheckouts: 0,
+        openCashSessions: 0,
+      };
   return {
     removed: [...removed],
     accountChanged,
@@ -95,11 +103,22 @@ async function countOpenPayers(
   db: Reader,
   organizationId: string,
   eventIds: readonly string[],
+  onsiteRemoved: readonly string[],
 ): Promise<PaymentMethodImpact> {
   const ids = sql.join(
     eventIds.map((id) => sql`${id}::uuid`),
     sql`, `,
   );
+  const [cash] = onsiteRemoved.length
+    ? rowsOf<{ count: number }>(
+        await db.execute(sql`select count(*)::int as count from cash_session
+        where organization_id = ${organizationId} and closed_at is null
+          and event_id in (${sql.join(
+            onsiteRemoved.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})`),
+      )
+    : [];
   const [row] = rowsOf<{ invoices: number; payers: number; pending: number }>(
     await db.execute(sql`select count(*)::int as invoices,
         count(distinct coalesce(g.contact_email, g.id::text))::int as payers,
@@ -114,13 +133,16 @@ async function countOpenPayers(
     openInvoices: row?.invoices ?? 0,
     participants: row?.payers ?? 0,
     pendingCheckouts: row?.pending ?? 0,
+    openCashSessions: cash?.count ?? 0,
   };
 }
 
 /** A change that takes something away from payers who are still to pay needs a confirmation. */
 export const needsConfirmation = (preview: MethodChangePreview): boolean =>
   (preview.removed.length > 0 || preview.accountChanged) &&
-  (preview.impact.openInvoices > 0 || preview.impact.pendingCheckouts > 0);
+  (preview.impact.openInvoices > 0 ||
+    preview.impact.pendingCheckouts > 0 ||
+    preview.impact.openCashSessions > 0);
 
 /** Records a confirmed change per touched event; returns the audit ids. */
 export async function auditMethodChange(

@@ -108,3 +108,56 @@
     flex: 1 1 100%;
   }
 }
+
+.nb-cash-fields {
+  display: grid;
+  gap: var(--nb-space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nb-cash-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--nb-space-2);
+}
+
+.nb-cash-report dd {
+  margin: 0;
+  text-align: end;
+}
+
+.nb-cash-results {
+  display: grid;
+  gap: var(--nb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-cash-results .nb-app-btn {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--nb-space-2);
+  width: 100%;
+  min-height: 48px;
+  white-space: normal;
+  text-align: start;
+}
+
+.nb-cash-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nb-space-2);
+  min-width: 0;
+}
+
+.nb-cash-dialog-actions .nb-app-btn {
+  flex: 1 1 10rem;
+  min-width: 0;
+  min-height: 44px;
+  height: auto;
+  padding-block: var(--nb-space-2);
+  white-space: normal;
+}

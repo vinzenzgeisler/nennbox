@@ -42,6 +42,17 @@ export async function transitionPersistedEvent(
       eq(events.id, eventId),
     );
     await tx.select({ id: events.id }).from(events).where(scope).for('update');
+    // The event lock fences cash.open/book/close (FOR SHARE), so no session
+    // can open between this check and the archive write.
+    if (status === 'archived') {
+      const open = await tx.execute(sql`select 1 from cash_session
+        where organization_id = ${organization} and event_id = ${eventId}
+          and closed_at is null limit 1`);
+      if (open.rows.length)
+        throw new Error(
+          'Invalid event transition: Bitte zuerst alle offenen Kassensitzungen abschließen.',
+        );
+    }
     const timeField =
       status === 'open'
         ? { openedAt: now, closedAt: null }

@@ -64,11 +64,71 @@ export interface MethodChangePreviewResult {
   needsConfirmation: boolean;
 }
 
+export interface CashSession {
+  payments: Array<{
+    id: string;
+    invoiceId: string;
+    reference: string;
+    method: string;
+    amountCents: number;
+    reversedCents?: number;
+    occurredAt: string;
+  }>;
+  id: string;
+  label: string;
+  actor: string;
+  openedAt: string;
+  closedAt: string | null;
+  openingCashCents: number;
+  cashCents: number;
+  cardCents: number;
+  countedCashCents: number | null;
+  differenceCents: number | null;
+}
+
+export interface CashDeskRepository {
+  reports(
+    ctx: RequestContext,
+    eventId: string,
+  ): Promise<{ sessions: CashSession[] } | null>;
+  list(
+    ctx: RequestContext,
+    eventId: string,
+    actor: string,
+  ): Promise<{ sessions: CashSession[] } | null>;
+  open(
+    ctx: RequestContext,
+    eventId: string,
+    actor: string,
+    label: string,
+    openingCashCents?: number,
+  ): Promise<CashSession>;
+  book(
+    ctx: RequestContext,
+    eventId: string,
+    sessionId: string,
+    actor: string,
+    input: {
+      invoiceId: string;
+      method: 'cash' | 'card';
+      expectedOpenCents: number;
+    },
+  ): Promise<{ paymentId: string }>;
+  close(
+    ctx: RequestContext,
+    eventId: string,
+    sessionId: string,
+    actor: string,
+    countedCashCents: number,
+  ): Promise<CashSession>;
+}
+
 /**
  * Read models and actions of the payment area (#285). Every method is tenant-scoped through
  * the request context; permissions are checked by the caller and again where money moves.
  */
 export interface PaymentsAreaRepository {
+  cash?: CashDeskRepository;
   activeMethods(
     ctx: RequestContext,
     eventId: string,

@@ -8,6 +8,10 @@ export async function retainAccountingIdentity(
   org: string,
   event: string,
 ) {
+  await tx.execute(sql`update cash_session set actor = 'retention:' || id::text, label = '[erased]'
+    where organization_id = ${org} and event_id = ${event}`);
+  await tx.execute(sql`update event_payment_audit set actor = 'retention'
+    where organization_id = ${org} and event_id = ${event} and action in ('cash_session_opened','cash_session_closed')`);
   const invoices = sql`select id from invoice where organization_id = ${org} and event_id = ${event}`;
   await tx.execute(sql`update invoice_payment set actor = 'retention',reason = '[erased]'
     where organization_id = ${org} and invoice_id in (${invoices})`);
@@ -26,6 +30,11 @@ export async function retainAccountingIdentity(
 export async function expireLegalPersonalData(db: Database, org: string) {
   await db.transaction(async (tx) => {
     await enableArchiveSystemOp(tx);
+    await tx.execute(sql`update cash_session set actor = 'retention:' || id::text, label = '[erased]'
+      where organization_id = ${org} and ((date_trunc('year',opened_at at time zone 'UTC') + interval '11 years') at time zone 'UTC') <= now()`);
+    await tx.execute(sql`update event_payment_audit set actor = 'retention'
+      where organization_id = ${org} and action in ('cash_session_opened','cash_session_closed')
+      and ((date_trunc('year',created_at at time zone 'UTC') + interval '11 years') at time zone 'UTC') <= now()`);
     // Use invoice year, not snapshot existence or the worker's participant phase.
     // January 1 of year + 11 ends ten full following calendar years (UTC).
     const expired = sql`select id from invoice where organization_id = ${org}
