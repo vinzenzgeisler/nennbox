@@ -83,6 +83,7 @@ export async function loadPaymentOverview(
     failed: number;
     expired: number;
     pending: number;
+    bank_open: number;
   }>(
     await db.execute(sql`select
       (select count(*)::int from payment_refund_intent r join invoice i on i.organization_id = r.organization_id and i.id = r.invoice_id
@@ -95,7 +96,9 @@ export async function loadPaymentOverview(
           and i.status in ('open','partially_paid') and i.total_cents > l.net) as expired,
       (select count(distinct s.invoice_id)::int from payment_checkout_session s join invoice i on i.organization_id = s.organization_id and i.id = s.invoice_id
         where s.organization_id = ${organizationId} and i.event_id = ${eventId} and s.status = 'checkout_pending'
-          and (s.expires_at is null or s.expires_at > now())) as pending`),
+          and (s.expires_at is null or s.expires_at > now())) as pending,
+      (select count(*)::int from bank_statement_line b
+        where b.organization_id = ${organizationId} and b.event_id = ${eventId} and b.status = 'open') as bank_open`),
   );
   const methods = new Map(byMethod.map((row) => [row.method, row]));
   return {
@@ -125,6 +128,7 @@ export async function loadPaymentOverview(
       expiredCheckouts: attention?.expired ?? 0,
       pendingCheckouts: attention?.pending ?? 0,
       overdueInvoices: totals.overdue_count,
+      unassignedBankLines: attention?.bank_open ?? 0,
     },
   };
 }

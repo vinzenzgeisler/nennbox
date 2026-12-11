@@ -30,7 +30,8 @@ export type MutationOutcome =
 const failures: Record<string, string> = {
   closed:
     'Diese Kassensitzung ist bereits abgeschlossen. Bitte schließe die Ansicht und lade die Kasse neu.',
-  disabled: 'Zahlung vor Ort ist für diese Veranstaltung nicht mehr aktiv.',
+  disabled:
+    'Diese Zahlungsart ist für die Veranstaltung nicht aktiv: Zahlung vor Ort bzw. Überweisung.',
   conflict:
     'Der offene Betrag hat sich geändert. Es wurde nichts gebucht. Bitte schließe die Ansicht und wähle die Rechnung erneut aus.',
   has_payments:
@@ -47,6 +48,15 @@ const failures: Record<string, string> = {
   not_found: 'Der Eintrag wurde nicht gefunden. Bitte lade die Ansicht neu.',
   invalid:
     'Die Eingaben sind ungültig. Bitte prüfe sie und versuche es erneut.',
+  already_resolved:
+    'Dieser Eingang wurde inzwischen bearbeitet. Es wurde nichts gebucht. Bitte lade die Liste neu.',
+  invoice_closed:
+    'Die Rechnung ist bereits bezahlt oder storniert. Es wurde nichts gebucht.',
+  exceeds_open:
+    'Der Betrag übersteigt den offenen Betrag der Rechnung. Es wurde nichts gebucht.',
+  currency_mismatch: 'Die Währung des Eingangs weicht von der Rechnung ab.',
+  already_booked_elsewhere:
+    'Dieser Eingang wurde bereits in einer anderen Veranstaltung gebucht.',
 };
 export const failureText = (reason: string | undefined): string =>
   (reason && failures[reason]) || 'Die Aktion war nicht möglich.';

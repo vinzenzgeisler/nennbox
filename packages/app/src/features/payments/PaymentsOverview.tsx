@@ -18,7 +18,10 @@ import './payments.css';
 
 type Props = {
   eventId: string;
-  onOpen: (section: 'receivables' | 'refunds', filter?: 'overdue') => void;
+  onOpen: (
+    section: 'receivables' | 'refunds' | 'bank',
+    filter?: 'overdue',
+  ) => void;
 };
 
 /** Soll, Ist, Offen and what needs attention in one event's payments. */
@@ -84,6 +87,13 @@ function OverviewContent({
       text: `${attention.pendingCheckouts} Online-Zahlung(en) laufen gerade.`,
       action: () => onOpen('receivables'),
       cta: 'Offene Posten öffnen',
+    });
+  if (attention.unassignedBankLines && data.activeMethods.transfer)
+    notices.push({
+      key: 'bank',
+      text: `${attention.unassignedBankLines} Zahlungseingänge aus dem Kontoauszug sind noch nicht gebucht.`,
+      action: () => onOpen('bank'),
+      cta: 'Kontoauszug öffnen',
     });
   const peak = Math.max(1, ...data.inflow.map((day) => day.cents));
   return (
