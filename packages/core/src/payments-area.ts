@@ -8,6 +8,7 @@ import type {
   RefundQueue,
 } from '@nennbox/contracts';
 import type { RequestContext } from './context.js';
+import type { BankStatementRepository } from './bank-statements.js';
 
 export interface ReceivablesQuery {
   scope: 'open' | 'paid' | 'all';
@@ -129,6 +130,8 @@ export interface CashDeskRepository {
  */
 export interface PaymentsAreaRepository {
   cash?: CashDeskRepository;
+  /** Bank statement reconciliation (#287). */
+  bank?: BankStatementRepository;
   activeMethods(
     ctx: RequestContext,
     eventId: string,

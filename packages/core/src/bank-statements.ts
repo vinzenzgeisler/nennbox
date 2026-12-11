@@ -60,13 +60,14 @@ export type BankActionResult =
         | 'already_resolved'
         | 'invoice_closed'
         | 'exceeds_open'
+        | 'currency_mismatch'
         | 'already_booked_elsewhere'
         | 'forbidden';
     };
 
 export interface BankLineQuery {
   /** `certain`, `check`, `none` filter open lines by proposal. */
-  bucket: 'certain' | 'check' | 'none' | 'booked' | 'ignored' | 'all';
+  bucket: 'certain' | 'check' | 'none' | 'booked' | 'ignored';
   limit: number;
   offset: number;
 }
@@ -109,5 +110,12 @@ export interface BankStatementRepository {
     eventId: string,
     lineId: string,
     input: { reason: string; actor: string },
+  ): Promise<BankActionResult>;
+  /** Puts an ignored line back to open; booked lines are final (corrections go through the ledger). */
+  reopen(
+    ctx: RequestContext,
+    eventId: string,
+    lineId: string,
+    actor: string,
   ): Promise<BankActionResult>;
 }

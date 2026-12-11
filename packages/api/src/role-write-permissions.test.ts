@@ -228,6 +228,26 @@ async function build(role: MembershipRole, withEvent = false) {
           throw new Error('not_found');
         },
       },
+      bank: {
+        knownCount: async () => 0,
+        importLines: async () => {
+          writes();
+          return null;
+        },
+        list: async () => null,
+        confirm: async () => {
+          writes();
+          return { ok: false as const, reason: 'not_found' as const };
+        },
+        ignore: async () => {
+          writes();
+          return { ok: false as const, reason: 'not_found' as const };
+        },
+        reopen: async () => {
+          writes();
+          return { ok: false as const, reason: 'not_found' as const };
+        },
+      },
       previewMethodChange: async () => ({
         removed: [],
         accountChanged: false,
@@ -424,6 +444,25 @@ const cases: RouteCase[] = [
     'cashier',
     { countedCashCents: 0 },
   ),
+  route(
+    'POST',
+    '/admin/events/:eventId/payments/bank/lines/:lineId/confirm',
+    'cashier',
+    { invoiceId: id },
+  ),
+  route(
+    'POST',
+    '/admin/events/:eventId/payments/bank/lines/:lineId/ignore',
+    'cashier',
+    { reason: 'Spende' },
+  ),
+  route(
+    'POST',
+    '/admin/events/:eventId/payments/bank/lines/:lineId/reopen',
+    'cashier',
+  ),
+  route('POST', '/admin/events/:eventId/payments/bank/preview', 'cashier'),
+  route('POST', '/admin/events/:eventId/payments/bank/import', 'cashier'),
   route('POST', '/admin/invoices/:invoiceId/book', 'cashier', {
     amountCents: 1250,
     reason: 'Bar bezahlt',
