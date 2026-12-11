@@ -91,10 +91,14 @@ describe.skipIf(!url)('cash station', () => {
         db.execute(
           sql`update cash_session set counted_cash_cents = 1 where id = ${first.id}`,
         ),
-      ).rejects.toThrow('immutable');
+      ).rejects.toMatchObject({
+        cause: { message: 'cash session is immutable' },
+      });
       await expect(
         db.execute(sql`delete from cash_session where id = ${first.id}`),
-      ).rejects.toThrow('immutable');
+      ).rejects.toMatchObject({
+        cause: { message: 'cash session is immutable' },
+      });
       const audit = await db.execute(
         sql`select 1 from event_payment_audit where event_id=${a.event.id} and action='cash_session_closed'`,
       );

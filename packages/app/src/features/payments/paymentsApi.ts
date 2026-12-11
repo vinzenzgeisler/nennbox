@@ -28,6 +28,11 @@ export type MutationOutcome =
 
 /** Reasons the API names in a 409 answer. */
 const failures: Record<string, string> = {
+  closed:
+    'Diese Kassensitzung ist bereits abgeschlossen. Bitte schließe die Ansicht und lade die Kasse neu.',
+  disabled: 'Zahlung vor Ort ist für diese Veranstaltung nicht mehr aktiv.',
+  conflict:
+    'Der offene Betrag hat sich geändert. Es wurde nichts gebucht. Bitte schließe die Ansicht und wähle die Rechnung erneut aus.',
   has_payments:
     'Die Rechnung hat bereits Zahlungen oder eine laufende Online-Zahlung und kann nicht storniert werden.',
   not_actionable:
@@ -69,7 +74,7 @@ export function failureMessage(status: number, payload: unknown): string {
   return failureText(body.reason);
 }
 
-async function send(
+export async function send(
   path: string,
   method: 'POST' | 'PUT',
   body: unknown,

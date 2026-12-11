@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
+  AppButton,
   BottomSheet,
   FilterChips,
   SheetOptions,
@@ -13,6 +14,9 @@ import { PaymentsOverview } from './PaymentsOverview.js';
 import { PaymentsTiming } from './PaymentsTiming.js';
 import { PaymentsReceivables } from './PaymentsReceivables.js';
 import { PaymentsRefunds } from './PaymentsRefunds.js';
+import { useRemoteResource } from '../remote/useRemoteResource.js';
+import { paymentsApi } from './paymentsApi.js';
+import { CashStation } from './CashStation.js';
 import './payments.css';
 
 export type PaymentsSection =
@@ -26,10 +30,44 @@ const sections: Array<{ id: PaymentsSection; label: string }> = [
 const timingTab = { id: 'timing' as const, label: 'Fristen und Erinnerungen' };
 
 /**
- * Zahlungen (#285): the treasurer's own area. Statement matching (#287) and the cash desk (#288)
- * get their tabs here once they exist and the matching payment method is active.
+ * The treasurer's area, with an onsite cash station in event mode.
+ * Only payment writers with onsite payments enabled see the mode switch.
  */
 export function AdminPayments({ eventId }: { eventId: string }) {
+  const canWrite = useSessionPermission('payment:write');
+  if (canWrite && eventId)
+    return <CashEnabledPayments key={eventId} eventId={eventId} />;
+  return <PaymentsNavigation eventId={eventId} />;
+}
+
+function CashEnabledPayments({ eventId }: { eventId: string }) {
+  const load = useCallback(
+    (signal: AbortSignal) => paymentsApi.overview(eventId, signal),
+    [eventId],
+  );
+  const { state } = useRemoteResource(load);
+  const [eventMode, setEventMode] = useState(false);
+  const enabled = state.status === 'ready' && state.data.activeMethods.onsite;
+  return (
+    <div className="nb-pay-nav">
+      {enabled && (
+        <AppButton
+          aria-pressed={eventMode}
+          onClick={() => setEventMode(!eventMode)}
+        >
+          {eventMode ? 'Zur Zahlungsverwaltung' : 'Veranstaltungsmodus: Kasse'}
+        </AppButton>
+      )}
+      {enabled && eventMode ? (
+        <CashStation eventId={eventId} currency={state.data.currency} />
+      ) : (
+        <PaymentsNavigation eventId={eventId} />
+      )}
+    </div>
+  );
+}
+
+function PaymentsNavigation({ eventId }: { eventId: string }) {
   const [section, setSection] = useState<PaymentsSection>('overview');
   const compact = useCompactTouch();
   const [chooser, setChooser] = useState(false);
