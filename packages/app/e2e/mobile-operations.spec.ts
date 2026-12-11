@@ -1,0 +1,314 @@
+import { expect, test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
+import { openPayments, openPaymentsSection } from './support/payments-area.js';
+
+// Phone administration, part 2 (#292): payments, overview, tickets and messages at 390 px with
+// touch. Nothing on the demo event is booked or sent; the one ticket it needs is added through
+// the API and only opened, never answered.
+
+const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+const evidence = process.env.NENNBOX_DESIGN_EVIDENCE;
+async function shot(page: Page, name: string) {
+  if (!evidence) return;
+  mkdirSync(evidence, { recursive: true });
+  await page.waitForTimeout(500); // let a sheet finish sliding in
+  await page.screenshot({ path: `${evidence}/mobile2-${name}-390.png` });
+}
+
+const noSideScroll = async (page: Page) =>
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+
+/** Thumb zone: the lower half of the screen, above the tab bar. */
+const inThumbZone = async (page: Page, name: string) => {
+  const box = (await page
+    .getByRole('button', { name, exact: true })
+    .boundingBox())!;
+  expect(box.y).toBeGreaterThan(844 / 2);
+  expect(box.y + box.height).toBeLessThanOrEqual(844);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+};
+
+async function gotoArea(page: Page, name: string) {
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+  ).toBeVisible({ timeout: 60_000 });
+  await page
+    .getByRole('combobox', { name: 'Veranstaltung' })
+    .selectOption({ label: 'Historischer Bergpreis 2027' });
+  const link = page.getByRole('link', { name, exact: true });
+  if (!(await link.first().isVisible()))
+    await page.getByText('Mehr', { exact: true }).click();
+  await page
+    .getByRole('button', { name, exact: true })
+    .or(link)
+    .first()
+    .click();
+}
+
+async function phoneContext(browser: import('@playwright/test').Browser) {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  return { context, page, errors };
+}
+
+test('phone payments: area sheet, compact rows, booking and reminder in the thumb zone', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const { context, page, errors } = await phoneContext(browser);
+  try {
+    await openPayments(page, 390);
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByText('Soll (fakturiert)')).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, 'payments-overview');
+
+    // The area chooser is a sheet with all areas of the administrator.
+    await page.getByRole('button', { name: /^Bereich: / }).click();
+    const areas = page.getByRole('dialog', { name: 'Bereich der Zahlungen' });
+    await expect(areas.getByRole('radio')).toHaveCount(5);
+    await shot(page, 'payments-areas');
+    await page.keyboard.press('Escape');
+    await expect(areas).toHaveCount(0);
+
+    await openPaymentsSection(page, 390, 'Offene Posten');
+    const rows = page.locator('.nb-mrow');
+    await expect(rows.first()).toBeVisible();
+    expect(await rows.count()).toBeGreaterThan(2);
+    await expect(page.locator('.nb-app-table')).toHaveCount(0);
+    const heights = await rows.evaluateAll((items) =>
+      items.map((item) => Math.round(item.getBoundingClientRect().height)),
+    );
+    expect(Math.min(...heights)).toBeGreaterThanOrEqual(56);
+    await noSideScroll(page);
+    await shot(page, 'payments-receivables');
+
+    // Filter and sort share one sheet, with the result count on its button.
+    await page.getByRole('button', { name: /^Filter und Sortierung/ }).click();
+    const filter = page.getByRole('dialog', { name: 'Filter und Sortierung' });
+    await expect(
+      filter.getByRole('button', { name: /anzeigen$/ }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(filter).toHaveCount(0);
+
+    // Opening an invoice: the actions sit in the sheet's footer, in reach of the thumb.
+    await rows.first().getByRole('button').first().click();
+    const sheet = page.getByRole('dialog', { name: /^Rechnung / });
+    await expect(sheet.getByText('Buchungen dieser Rechnung')).toBeVisible();
+    await inThumbZone(page, 'Zahlung buchen');
+    await expect(
+      sheet
+        .getByRole('button', { name: /^Erinnerung \d senden$/ })
+        .or(sheet.getByRole('button', { name: 'Rechnung stornieren' }))
+        .first(),
+    ).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, 'payments-invoice');
+    // The booking form opens and is left again without booking.
+    await sheet.getByRole('button', { name: 'Zahlung buchen' }).click();
+    const form = page.getByRole('dialog', { name: 'Zahlung buchen' });
+    await expect(form.getByLabel('Betrag in Euro')).toBeVisible();
+    await form.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(form).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+
+    await openPaymentsSection(page, 390, 'Buchungen');
+    await expect(rows.first()).toBeVisible();
+    await noSideScroll(page);
+    await shot(page, 'payments-journal');
+    await openPaymentsSection(page, 390, 'Erstattungen');
+    await expect(
+      page
+        .getByRole('heading', { name: /Keine Erstattungen/ })
+        .or(rows.first()),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('phone overview: phase line, two-column figures and no overflow', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { context, page, errors } = await phoneContext(browser);
+  try {
+    await signInAsAdmin(page);
+    await gotoArea(page, 'Übersicht');
+    const phases = page.getByRole('list', { name: 'Phasen der Veranstaltung' });
+    await expect(phases).toBeVisible({ timeout: 60_000 });
+    // One line says where we stand; the six labels stay for screen readers only.
+    await expect(page.locator('.nb-phasebar-position')).toHaveText(
+      /^Phase \d von 6: /,
+    );
+    const label = phases.locator('.nb-phasebar-label').first();
+    expect((await label.boundingBox())!.width).toBeLessThanOrEqual(1);
+    await expect(phases.getByRole('listitem')).toHaveCount(6);
+    await expect(phases.locator('[aria-current="step"]')).toHaveText(
+      'Nennung offen',
+    );
+    await noSideScroll(page);
+    // Everything inside the main column stays inside the screen.
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll('main *')].every(
+          (node) => node.getBoundingClientRect().right <= window.innerWidth + 1,
+        ),
+      ),
+    ).toBe(true);
+    await shot(page, 'overview');
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('phone tickets: compact rows, status sheet, reply and status in the bottom bar', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const { context, page, errors } = await phoneContext(browser);
+  try {
+    await signInAsAdmin(page);
+    const headers = {
+      ...(await adminApiHeaders(context)),
+      'content-type': 'application/json',
+    };
+    const events = (await (
+      await context.request.get(`${api}/admin/events`, { headers })
+    ).json()) as
+      | { id: string; name: string }[]
+      | { events: { id: string; name: string }[] };
+    const list = Array.isArray(events) ? events : events.events;
+    const event = list.find(
+      (item) => item.name === 'Historischer Bergpreis 2027',
+    )!;
+    const subject = `Handy-Anfrage ${randomUUID().slice(0, 8)}`;
+    const created = await context.request.post(`${api}/admin/tickets`, {
+      headers,
+      data: {
+        eventId: event.id,
+        subject,
+        body: 'Wo finde ich das Fahrerlager?',
+        participantEmail: 'handy-ticket@example.test',
+      },
+    });
+    expect(created.status(), await created.text()).toBeLessThan(300);
+
+    await page.reload();
+    await gotoArea(page, 'Tickets');
+    const row = page.locator('.nb-mrow', { hasText: subject });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.nb-ticket-list')).toHaveCount(0);
+    await expect(row).toContainText('handy-ticket@example.test');
+    await noSideScroll(page);
+    await shot(page, 'tickets-list');
+
+    // The status filter is a chip with a chooser sheet instead of a select.
+    await expect(page.getByRole('combobox', { name: 'Status' })).toHaveCount(0);
+    await page.getByRole('button', { name: /^Status: Alle/ }).click();
+    const statuses = page.getByRole('dialog', { name: 'Status' });
+    await expect(statuses.getByRole('radio')).toHaveCount(4);
+    await statuses.getByRole('radio', { name: /^Gelöst|^Erledigt/ }).click();
+    await expect(statuses).toHaveCount(0);
+    await expect(row).toHaveCount(0);
+    await page.getByRole('button', { name: /^Status: / }).click();
+    await statuses.getByRole('radio').first().click();
+    await expect(row).toBeVisible();
+
+    // Reply and status are in the bar at the bottom; their forms open as sheets.
+    await row.getByRole('button').first().click();
+    await expect(page.locator('.nb-ticket-thread')).toBeVisible();
+    const bar = page.getByRole('region', { name: 'Aktionen zum Ticket' });
+    await expect(bar).toBeVisible();
+    const reply = bar.getByRole('button').first();
+    const box = (await reply.boundingBox())!;
+    expect(box.y).toBeGreaterThan(844 / 2);
+    await expect(page.locator('main').getByRole('textbox')).toHaveCount(0);
+    await shot(page, 'ticket-detail');
+    await reply.click();
+    const replySheet = page.getByRole('dialog');
+    await expect(replySheet.getByRole('textbox').first()).toBeVisible();
+    await shot(page, 'ticket-reply');
+    await page.keyboard.press('Escape');
+    await expect(replySheet).toHaveCount(0);
+    await bar.getByRole('button').nth(1).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('phone messages: recipients chip, composer, send bar and compact outbox', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const { context, page, errors } = await phoneContext(browser);
+  try {
+    await signInAsAdmin(page);
+    await gotoArea(page, 'Nachrichten');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nachrichten' }),
+    ).toBeVisible();
+    // Recipients: one chip with the count; the fields live in a sheet.
+    const chip = page.getByRole('button', { name: /^Empfänger: \d+/ });
+    await expect(chip).toBeVisible();
+    await expect(
+      page.getByRole('group', { name: 'Empfänger', exact: true }),
+    ).toHaveCount(0);
+    await chip.click();
+    const recipients = page.getByRole('dialog', { name: 'Empfänger' });
+    await expect(
+      recipients.getByRole('combobox', { name: 'Klasse' }),
+    ).toBeVisible();
+    await shot(page, 'messages-recipients');
+    await page.keyboard.press('Escape');
+    await expect(recipients).toHaveCount(0);
+
+    // Sending is in the bar above the tab bar, the rest behind "Weitere Aktionen".
+    await inThumbZone(page, 'Nachricht senden');
+    await expect(
+      page.getByRole('button', { name: 'Verifizierung erneut senden' }),
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+    const more = page.getByRole('dialog', { name: 'Weitere Aktionen' });
+    await expect(
+      more.getByRole('button', { name: 'Offene Zahlungen erinnern' }),
+    ).toBeVisible();
+    await expect(
+      more.getByRole('button', { name: 'Entwurf verwerfen' }),
+    ).toBeVisible();
+    await shot(page, 'messages-more');
+    await page.keyboard.press('Escape');
+    await expect(more).toHaveCount(0);
+
+    await page.getByRole('textbox', { name: 'Betreff' }).fill('Nur ein Test');
+    await page
+      .getByRole('textbox', { name: 'Nachricht' })
+      .fill('Nicht senden.');
+    await noSideScroll(page);
+    await shot(page, 'messages-composer');
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});

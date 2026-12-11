@@ -1,6 +1,11 @@
 import { useState } from 'react';
-import { TicketAssignee } from './TicketMailbox.js';
-import { Button, SelectField, Textarea } from '@nennbox/ui';
+import {
+  AppButton,
+  BottomSheet,
+  DetailActionBar,
+  useCompactTouch,
+} from '@nennbox/ui';
+import { TicketReplyForm, TicketStatusForm } from './TicketForms.js';
 import { ticketMutation, ticketRequest, type Ticket } from './ticketsApi.js';
 import type { TicketTranslations } from './ticketTranslations.js';
 
@@ -19,6 +24,9 @@ export function TicketConversation({
   locale: 'de' | 'en';
   onSaved: () => Promise<void>;
 }) {
+  const compact = useCompactTouch() && !portal;
+  const [sheet, setSheet] = useState<'reply' | 'status' | null>(null);
+  const closeLabel = locale === 'de' ? 'Schließen' : 'Close';
   const [body, setBody] = useState('');
   const [internal, setInternal] = useState(false);
   const [status, setStatus] = useState(ticket.status);
@@ -40,12 +48,49 @@ export function TicketConversation({
       if (method === 'POST') setBody('');
       await onSaved();
       setSaved(true);
+      setSheet(null);
     } catch {
       setError(true);
     } finally {
       setBusy(false);
     }
   };
+  const errorNote = error && <p role="alert">{t.error}</p>;
+  const statusForm = (
+    <TicketStatusForm
+      t={t}
+      locale={locale}
+      busy={busy}
+      status={status}
+      onStatus={setStatus}
+      assignee={assignee}
+      onAssignee={setAssignee}
+      onSubmit={() =>
+        void mutate(
+          '',
+          { status, assigneeId: assignee.trim() || null },
+          'PATCH',
+        )
+      }
+    />
+  );
+  const replyForm = (
+    <TicketReplyForm
+      t={t}
+      portal={portal}
+      busy={busy}
+      internal={internal}
+      onInternal={setInternal}
+      body={body}
+      onBody={setBody}
+      onSubmit={() =>
+        void mutate('/messages', {
+          body: body.trim(),
+          ...(!portal ? { internal } : {}),
+        })
+      }
+    />
+  );
   return (
     <section aria-label={ticket.subject}>
       <h3>{ticket.subject}</h3>
@@ -74,89 +119,46 @@ export function TicketConversation({
             </li>
           ))}
       </ol>
-      {error && <p role="alert">{t.error}</p>}
+      {!(compact && sheet) && errorNote}
       {saved && <p role="status">{t.saved}</p>}
-      {writable && (
-        <>
-          {!portal && (
-            <form
-              className="nb-ticket-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void mutate(
-                  '',
-                  { status, assigneeId: assignee.trim() || null },
-                  'PATCH',
-                );
-              }}
+      {writable &&
+        (compact ? (
+          <>
+            <DetailActionBar label="Aktionen zum Ticket">
+              <AppButton tone="primary" onClick={() => setSheet('reply')}>
+                {t.reply}
+              </AppButton>
+              {!portal && (
+                <AppButton tone="secondary" onClick={() => setSheet('status')}>
+                  {t.status}
+                </AppButton>
+              )}
+            </DetailActionBar>
+            <BottomSheet
+              open={sheet === 'reply'}
+              title={internal && !portal ? t.internal : t.reply}
+              closeLabel={closeLabel}
+              onClose={() => setSheet(null)}
             >
-              <SelectField
-                label={t.status}
-                value={status}
-                disabled={busy}
-                onChange={(event) =>
-                  setStatus(event.target.value as Ticket['status'])
-                }
-              >
-                {(['open', 'waiting_participant', 'resolved'] as const).map(
-                  (value) => (
-                    <option key={value} value={value}>
-                      {t[value]}
-                    </option>
-                  ),
-                )}
-              </SelectField>
-              <TicketAssignee
-                value={assignee}
-                disabled={busy}
-                onChange={setAssignee}
-                locale={locale}
-              />
-              <Button type="submit" variant="secondary" disabled={busy}>
-                {t.save}
-              </Button>
-            </form>
-          )}
-          <form
-            className="nb-ticket-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (body.trim())
-                void mutate('/messages', {
-                  body: body.trim(),
-                  ...(!portal ? { internal } : {}),
-                });
-            }}
-          >
-            {!portal && (
-              <SelectField
-                label={t.body}
-                value={internal ? 'internal' : 'reply'}
-                disabled={busy}
-                onChange={(event) =>
-                  setInternal(event.target.value === 'internal')
-                }
-              >
-                <option value="reply">{t.reply}</option>
-                <option value="internal">{t.internal}</option>
-              </SelectField>
-            )}
-            <Textarea
-              label={internal && !portal ? t.internal : t.body}
-              hint={internal && !portal ? t.internalHint : undefined}
-              value={body}
-              required
-              maxLength={10000}
-              rows={5}
-              disabled={busy}
-              onChange={(event) => setBody(event.target.value)}
-            />
-            <Button type="submit" disabled={busy || !body.trim()}>
-              {busy ? t.writing : internal && !portal ? t.note : t.reply}
-            </Button>
-          </form>
-        </>
-      )}
+              {errorNote}
+              {replyForm}
+            </BottomSheet>
+            <BottomSheet
+              open={sheet === 'status'}
+              title={t.status}
+              closeLabel={closeLabel}
+              onClose={() => setSheet(null)}
+            >
+              {errorNote}
+              {statusForm}
+            </BottomSheet>
+          </>
+        ) : (
+          <>
+            {!portal && statusForm}
+            {replyForm}
+          </>
+        ))}
     </section>
   );
 }

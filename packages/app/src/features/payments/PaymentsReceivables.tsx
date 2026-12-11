@@ -1,12 +1,12 @@
 import { useCallback, useState } from 'react';
 import {
   AppButton,
-  AppCheckbox,
   AppEmptyState,
   AppNotice,
-  AppTable,
   AppView,
   Pagination,
+  SelectModeBar,
+  useCompactTouch,
 } from '@nennbox/ui';
 import { formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
@@ -20,12 +20,10 @@ import {
 } from './ReceivableFilters.js';
 import { ReceivableDrawer } from './ReceivableDrawer.js';
 import {
-  dueText,
-  entryLabel,
-  groupMethodLabel,
-  payerLabel,
-  statusLabel,
-} from './paymentsModel.js';
+  MobileReceivableFilters,
+  MobileReceivableList,
+} from './MobileReceivables.js';
+import { ReceivableTable } from './ReceivableTable.js';
 import './payments.css';
 
 const PAGE = 25;
@@ -39,6 +37,8 @@ export function PaymentsReceivables({
   initialFilter?: 'overdue' | undefined;
 }) {
   const canWrite = useSessionPermission('payment:write');
+  const compact = useCompactTouch();
+  const [selecting, setSelecting] = useState(false);
   const [filters, setFilters] = useState<ReceivableFilterState>({
     scope: 'open',
     filter: initialFilter ?? 'all',
@@ -75,6 +75,14 @@ export function PaymentsReceivables({
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  const startSelecting = (id: string) => {
+    setSelecting(true);
+    setSelected(new Set([id]));
+  };
+  const finishSelecting = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
   const runBulk = async (body: Parameters<typeof paymentsApi.bulk>[1]) => {
     setBusy(true);
     const outcome = await paymentsApi.bulk(eventId, body);
@@ -86,7 +94,7 @@ export function PaymentsReceivables({
     setNotice(
       `${count('done')} erledigt, ${count('skipped')} übersprungen, ${count('failed')} fehlgeschlagen.`,
     );
-    setSelected(new Set());
+    finishSelecting();
     reload();
   };
   const pageCount = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
@@ -100,17 +108,66 @@ export function PaymentsReceivables({
         ['none', 'Noch nichts gezahlt'] as const,
       ]
     : [];
+  const selectable = (data?.items ?? [])
+    .filter((row) => row.openCents > 0)
+    .map((row) => row.invoiceId);
+  const allSelected =
+    selectable.length > 0 && selectable.every((id) => selected.has(id));
+  const bulkButtons = (
+    <>
+      <AppButton
+        disabled={busy || selected.size === 0}
+        onClick={() =>
+          void runBulk({ action: 'remind', invoiceIds: [...selected] })
+        }
+      >
+        Erinnerung senden
+      </AppButton>
+      <AppButton
+        disabled={busy || selected.size === 0}
+        onClick={() => setBulkBook(true)}
+      >
+        Als bezahlt buchen
+      </AppButton>
+    </>
+  );
+  const changeFilters = (patch: Partial<ReceivableFilterState>) => {
+    setFilters((current) => ({ ...current, ...patch }));
+    setPage(1);
+    setSelected(new Set());
+  };
   return (
-    <AppView>
-      <ReceivableFilters
-        value={filters}
-        methodOptions={methodOptions}
-        onChange={(patch) => {
-          setFilters((current) => ({ ...current, ...patch }));
-          setPage(1);
-          setSelected(new Set());
-        }}
-      />
+    <AppView className={compact ? 'nb-mobile-area' : undefined}>
+      {compact ? (
+        selecting ? (
+          <SelectModeBar
+            label="Sammelaktion"
+            summary={`${selected.size} ausgewählt`}
+            doneLabel="Fertig"
+            onDone={finishSelecting}
+            selectAllLabel="Alle"
+            allSelected={allSelected}
+            onSelectAll={() =>
+              setSelected(allSelected ? new Set() : new Set(selectable))
+            }
+          >
+            {bulkButtons}
+          </SelectModeBar>
+        ) : (
+          <MobileReceivableFilters
+            value={filters}
+            methodOptions={methodOptions}
+            total={data?.total ?? null}
+            onChange={changeFilters}
+          />
+        )
+      ) : (
+        <ReceivableFilters
+          value={filters}
+          methodOptions={methodOptions}
+          onChange={changeFilters}
+        />
+      )}
       {notice && <AppNotice tone="info">{notice}</AppNotice>}
       {state.status === 'loading' && (
         <LoadingNotice subject="Die offenen Posten" />
@@ -137,96 +194,38 @@ export function PaymentsReceivables({
             {data.summary.overdueCount > 0 &&
               `, davon ${data.summary.overdueCount} überfällig`}
           </p>
-          {canWrite && selected.size > 0 && (
+          {!compact && canWrite && selected.size > 0 && (
             <div
               className="nb-pay-bulk"
               role="region"
               aria-label="Sammelaktion"
             >
               <strong>{selected.size} ausgewählt</strong>
-              <AppButton
-                disabled={busy}
-                onClick={() =>
-                  void runBulk({ action: 'remind', invoiceIds: [...selected] })
-                }
-              >
-                Erinnerung senden
-              </AppButton>
-              <AppButton disabled={busy} onClick={() => setBulkBook(true)}>
-                Als bezahlt buchen
-              </AppButton>
+              {bulkButtons}
               <AppButton tone="ghost" onClick={() => setSelected(new Set())}>
                 Auswahl aufheben
               </AppButton>
             </div>
           )}
-          <AppTable
-            headers={[
-              ...(canWrite ? ['Auswahl'] : []),
-              'Zahler und Nennungen',
-              'Verwendungszweck',
-              'Betrag',
-              'Offen',
-              'Fällig',
-              'Letzte Erinnerung',
-            ]}
-          >
-            {data.items.map((row) => (
-              <tr key={row.invoiceId}>
-                {canWrite && (
-                  <td>
-                    <AppCheckbox
-                      label={`${payerLabel(row)} auswählen`}
-                      visuallyHiddenLabel
-                      checked={selected.has(row.invoiceId)}
-                      disabled={row.openCents <= 0}
-                      onChange={() => toggle(row.invoiceId)}
-                    />
-                  </td>
-                )}
-                <td>
-                  <AppButton
-                    tone="ghost"
-                    className="nb-pay-row-button"
-                    aria-label={`Rechnung von ${payerLabel(row)} öffnen`}
-                    onClick={() => setOpenInvoice(row.invoiceId)}
-                  >
-                    <strong>{payerLabel(row)}</strong>
-                    <span className="nb-pay-sub">{entryLabel(row)}</span>
-                  </AppButton>
-                </td>
-                <td>
-                  {row.paymentReference}
-                  <span className="nb-pay-sub">
-                    {row.methods.length
-                      ? [
-                          ...new Set(
-                            row.methods.map(
-                              (m) =>
-                                groupMethodLabel[
-                                  m === 'manual' ? 'transfer' : m
-                                ],
-                            ),
-                          ),
-                        ].join(', ')
-                      : statusLabel[row.status]}
-                  </span>
-                </td>
-                <td className="nb-pay-money">
-                  {formatMoney(row.totalCents, row.currency)}
-                </td>
-                <td className="nb-pay-money">
-                  {formatMoney(row.openCents, row.currency)}
-                </td>
-                <td>{dueText(row)}</td>
-                <td>
-                  {row.lastReminder
-                    ? `Stufe ${row.lastReminder.level}, ${new Date(row.lastReminder.createdAt).toLocaleDateString('de-DE')}`
-                    : '–'}
-                </td>
-              </tr>
-            ))}
-          </AppTable>
+          {compact ? (
+            <MobileReceivableList
+              items={data.items}
+              canWrite={canWrite}
+              selecting={selecting}
+              selected={selected}
+              onToggle={toggle}
+              onStartSelecting={startSelecting}
+              onOpen={setOpenInvoice}
+            />
+          ) : (
+            <ReceivableTable
+              items={data.items}
+              canWrite={canWrite}
+              selected={selected}
+              onToggle={toggle}
+              onOpen={setOpenInvoice}
+            />
+          )}
           <Pagination
             page={page}
             pageCount={pageCount}

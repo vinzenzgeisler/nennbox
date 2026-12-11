@@ -11,6 +11,7 @@ export function OverviewPhase({ phase }: { phase: EventOverview['phase'] }) {
       current={phaseIndex(phase.key)}
       doneLabel="abgeschlossen"
       milestone={milestoneText(phase.milestone)}
+      positionText={`Phase ${phaseIndex(phase.key) + 1} von ${phaseSteps.length}: ${phaseSteps[phaseIndex(phase.key)]?.label ?? ''}`}
     />
   );
 }

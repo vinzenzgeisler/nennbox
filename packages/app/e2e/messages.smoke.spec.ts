@@ -74,13 +74,16 @@ test('Admin filters recipients, sends a message, and sees Mailpit delivery and s
     ).toBe(true);
     expect(
       await page.evaluate(() =>
-        [...document.querySelectorAll('.nb-message-editor *')].every(
-          (node) =>
-            node.getBoundingClientRect().right <=
-            (node.closest('.nb-message-editor')?.getBoundingClientRect()
-              .right ?? 0) +
-              1,
-        ),
+        // The phone's fixed action bar spans the screen on purpose; it is no overflow.
+        [...document.querySelectorAll('.nb-message-editor *')]
+          .filter((node) => !node.closest('.nb-detail-action-bar'))
+          .every(
+            (node) =>
+              node.getBoundingClientRect().right <=
+              (node.closest('.nb-message-editor')?.getBoundingClientRect()
+                .right ?? 0) +
+                1,
+          ),
       ),
     ).toBe(true);
     if (width >= 1440)

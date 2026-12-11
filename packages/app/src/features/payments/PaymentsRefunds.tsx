@@ -8,12 +8,14 @@ import {
   AppTextInput,
   AppView,
   ReasonDialog,
+  useCompactTouch,
 } from '@nennbox/ui';
 import type { RefundQueueItem } from '@nennbox/contracts';
 import { formatAmountInput, formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
+import { MobileRefundList } from './MobileRefunds.js';
 import { paymentsApi } from './paymentsApi.js';
 import {
   parseAmount,
@@ -33,6 +35,7 @@ const tone = {
 /** Queue of refund orders after withdrawal, rejection or late payment. */
 export function PaymentsRefunds({ eventId }: { eventId: string }) {
   const canRefund = useSessionPermission('payment:refund');
+  const compact = useCompactTouch();
   const load = useCallback(
     (signal: AbortSignal) => paymentsApi.refunds(eventId, signal),
     [eventId],
@@ -87,6 +90,17 @@ export function PaymentsRefunds({ eventId }: { eventId: string }) {
         <AppEmptyState
           title="Keine Erstattungen"
           description="Erstattungsaufträge entstehen, wenn Nennungen zurückgezogen, abgelehnt oder abgesagt werden."
+        />
+      ) : compact ? (
+        <MobileRefundList
+          items={items}
+          canRefund={canRefund}
+          busy={busy}
+          onReopen={(item) =>
+            void run(() => paymentsApi.refundAction(item.id, 'reopen', {}))
+          }
+          onAdjust={(item) => open('adjust', item)}
+          onManual={(item) => open('manual', item)}
         />
       ) : (
         <AppTable

@@ -36,3 +36,19 @@
 .nb-metric-action {
   margin-top: var(--nb-space-2);
 }
+
+/* Phone: two figures per row, tighter cards; long values wrap instead of overflowing. */
+@media (width <= 600px) {
+  .nb-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--nb-space-3);
+  }
+  .nb-metric {
+    padding: var(--nb-space-3);
+    min-width: 0;
+  }
+  .nb-metric strong {
+    font-size: var(--nb-text-xl);
+    overflow-wrap: anywhere;
+  }
+}

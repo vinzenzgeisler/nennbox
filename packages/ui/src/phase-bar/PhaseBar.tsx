@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 export type PhaseBarStep = { key: string; label: string };
 
@@ -13,6 +13,7 @@ export function PhaseBar({
   current,
   doneLabel,
   milestone,
+  positionText,
 }: {
   label: string;
   phases: readonly PhaseBarStep[];
@@ -21,10 +22,16 @@ export function PhaseBar({
   /** Spoken for each passed phase, e.g. "abgeschlossen". */
   doneLabel: string;
   milestone?: ReactNode;
+  /** Phone: "Phase 2 von 6: Nennung offen" replaces the six labels, which no longer fit. */
+  positionText?: string;
 }) {
   return (
     <div className="nb-phasebar">
-      <ol className="nb-phasebar-steps" aria-label={label}>
+      <ol
+        className="nb-phasebar-steps"
+        aria-label={label}
+        style={{ '--nb-phase-count': phases.length } as CSSProperties}
+      >
         {phases.map((phase, index) => (
           <li
             key={phase.key}
@@ -44,6 +51,7 @@ export function PhaseBar({
           </li>
         ))}
       </ol>
+      {positionText && <p className="nb-phasebar-position">{positionText}</p>}
       {milestone && <p className="nb-phasebar-milestone">{milestone}</p>}
     </div>
   );

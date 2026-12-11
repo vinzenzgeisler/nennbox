@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { openPayments } from './support/payments-area.js';
+import { openPayments, openPaymentsSection } from './support/payments-area.js';
 
 // Read-only tour of the payment area on the seeded event at the three design widths.
 
@@ -33,8 +33,10 @@ for (const width of [1440, 1024, 390]) {
       await expect(page.getByText('Nach Zahlungsart')).toBeVisible();
       await shot('overview');
 
-      await page.getByRole('tab', { name: 'Offene Posten' }).click();
-      const rows = page.locator('.nb-app-table tbody tr');
+      await openPaymentsSection(page, width, 'Offene Posten');
+      // Phone: compact rows instead of the table; the row button opens the invoice sheet.
+      const phone = width === 390;
+      const rows = page.locator(phone ? '.nb-mrow' : '.nb-app-table tbody tr');
       await expect(rows.first()).toBeVisible();
       expect(await rows.count()).toBeGreaterThan(2);
       await shot('receivables');
@@ -46,20 +48,29 @@ for (const width of [1440, 1024, 390]) {
       await drawer.getByRole('button', { name: 'Schließen' }).click();
       await expect(drawer).toBeHidden();
 
-      await page.getByRole('tab', { name: 'Buchungen' }).click();
+      await openPaymentsSection(page, width, 'Buchungen');
       await expect(
-        page.locator('.nb-app-table tbody tr').first(),
+        page.locator(phone ? '.nb-mrow' : '.nb-app-table tbody tr').first(),
       ).toBeVisible();
+      // Phone: the export sits in the filter sheet's footer.
+      if (phone)
+        await page
+          .getByRole('button', { name: /^Filter/ })
+          .first()
+          .click();
       await expect(
         page.getByRole('button', { name: 'CSV exportieren' }),
       ).toBeVisible();
+      if (phone) await page.keyboard.press('Escape');
       await shot('journal');
 
-      await page.getByRole('tab', { name: 'Erstattungen' }).click();
+      await openPaymentsSection(page, width, 'Erstattungen');
       await expect(
         page
           .getByRole('heading', { name: /Keine Erstattungen/ })
-          .or(page.locator('.nb-app-table tbody tr').first()),
+          .or(
+            page.locator(phone ? '.nb-mrow' : '.nb-app-table tbody tr').first(),
+          ),
       ).toBeVisible();
       await shot('refunds');
       expect(errors).toEqual([]);
