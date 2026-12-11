@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { DriverPortalRepository } from '@nennbox/adapter-postgres';
+import { logMissingParticipantAccessKey } from '../participant-access-key-check.js';
 import type {
   ApiRoutesContext,
   PublicRegistrationRouteDeps,
@@ -29,7 +30,7 @@ export function registerDriverPortalMailLinkRoutes(
   cookieToken: (request: Request) => string | null,
   budget: PortalMailLinkBudget,
 ): void {
-  const { app, resolvePublicContext, originGuard } = routes;
+  const { app, deps, resolvePublicContext, originGuard } = routes;
   const sameOrigin = originGuard.sameOrigin;
   /**
    * Masked resend target of a presented mail token. Only the token holder can
@@ -71,6 +72,7 @@ export function registerDriverPortalMailLinkRoutes(
       6,
     );
     if (blocked) return c.json({ sent: true });
+    logMissingParticipantAccessKey(deps.logger, 'mail-link/resend');
     await portal.resendLink(context, parsed.data.token, parsed.data.locale);
     return c.json({ sent: true });
   });
@@ -92,6 +94,7 @@ export function registerDriverPortalMailLinkRoutes(
       6,
     );
     if (blocked) return c.json({ sent: true });
+    logMissingParticipantAccessKey(deps.logger, 'step-up/request');
     await portal.requestStepUp(context, token, parsed.data.locale);
     return c.json({ sent: true });
   });

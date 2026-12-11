@@ -29,6 +29,8 @@ x-app: &app
     CANONICAL_BASE_URL: ${CANONICAL_BASE_URL:-https://${NENNBOX_DOMAIN}}
     MAIL_PROVIDER: smtp
     STAFF_EMAIL_CODE_ENABLED: 'true'
+    # TEAM_INVITATION_TOKEN_KEY (also needed for participants' personal links and
+    # mail codes) comes from the generated secrets (deploy/entrypoint.sh) or .env.
     STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
     STORAGE_LOCAL_ROOT: ${STORAGE_LOCAL_ROOT:-/data/uploads}
     # Caddy is the only proxy in front of the API; trust exactly its fixed address.

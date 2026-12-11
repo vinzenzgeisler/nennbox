@@ -125,6 +125,7 @@ export { createTeamRepository } from './team.js';
 export { deriveTeamInvitationToken } from './team-token.js';
 export {
   configureParticipantAccessKey,
+  participantAccessKey,
   deriveParticipantAccessToken,
   deriveParticipantStepUpCode,
 } from './participant-access-key.js';

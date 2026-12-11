@@ -49,18 +49,18 @@ import {
   createTimingRepository,
   type Database,
 } from '@nennbox/adapter-postgres';
+import { mailDeliveryAvailable } from './mail-delivery-available.js';
+import { setUpParticipantAccessKey } from './participant-access-key-check.js';
 import {
   createStaffEmailCodeService,
   consoleLogger,
   createModuleRegistry,
-  resolveCanonicalOrigin,
   type CanonicalOrigin,
   type Logger,
   type MembershipBootstrap,
   type ModuleEntitlements,
   type ObjectStorageProvider,
   type OrganizationMail,
-  type TenantRef,
   type PaymentProvider,
 } from '@nennbox/core';
 import { createApiLegalTextRepository, createApp } from './app.js';
@@ -156,19 +156,6 @@ function editionDeps(
   };
 }
 
-async function mailDeliveryAvailable(
-  tenant: TenantRef,
-  mail: OrganizationMail | undefined,
-  canonicalOrigin: CanonicalOrigin | undefined,
-): Promise<boolean> {
-  if (!mail || !canonicalOrigin) return false;
-  const [configuration, origin] = await Promise.all([
-    mail.configuration(tenant),
-    resolveCanonicalOrigin(canonicalOrigin, tenant),
-  ]);
-  return configuration !== null && origin !== null;
-}
-
 /**
  * Builds the complete product API from the database and the edition's ports.
  * Community and Cloud assemblies share this composition; they differ only in the
@@ -176,6 +163,7 @@ async function mailDeliveryAvailable(
  */
 export function createProductApi(options: ProductApiOptions): Hono {
   const { db, edition, objectStorage, canonicalOrigin, mail } = options;
+  setUpParticipantAccessKey(options);
   const edit = editionDeps(edition);
   const timingRepository = createTimingRepository(db);
   const publicRegistration =

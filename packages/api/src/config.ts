@@ -233,7 +233,16 @@ export function loadConfig(rawEnv: NodeJS.ProcessEnv) {
     PARTICIPANT_MEMORY_RETENTION_DEFAULT_DAYS: retention.bounds.defaultDays,
     PARTICIPANT_MEMORY_RETENTION_MINIMUM_DAYS: retention.bounds.minimumDays,
     PARTICIPANT_MEMORY_RETENTION_MAXIMUM_DAYS: retention.bounds.maximumDays,
-    configWarnings: retention.warnings,
+    configWarnings: [
+      ...retention.warnings,
+      ...(parsed.data.MAIL_PROVIDER === 'smtp' &&
+      parsed.data.CANONICAL_BASE_URL &&
+      !parsed.data.TEAM_INVITATION_TOKEN_KEY
+        ? [
+            'TEAM_INVITATION_TOKEN_KEY is not set: participants get no personal links and no step-up codes by mail (and no team invitations). Set 64 hex characters, the same value for API and worker.',
+          ]
+        : []),
+    ],
     TRUSTED_PROXIES: trustedProxyAddresses,
     ...mailConfig,
     mailEnabled:

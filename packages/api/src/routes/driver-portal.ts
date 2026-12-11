@@ -5,6 +5,7 @@ import { settleRefundAfterCancellation } from './refund-settlement.js';
 import { uploadEntryDocument, ENTRY_DOCUMENT_MAX_BYTES } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
 import { registerDriverPortalPaymentRoute } from './driver-portal-payment.js';
+import { logMissingParticipantAccessKey } from '../participant-access-key-check.js';
 import { registerDriverPortalViewRoute } from './driver-portal-view.js';
 import { registerDriverPortalMailLinkRoutes } from './driver-portal-mail-link.js';
 import {
@@ -97,13 +98,15 @@ export function registerDriverPortalRoutes(
     );
     if (!parsed.success) return c.json({ error: 'Invalid request' }, 400);
     const capabilities = await deps.organizationCapabilities?.(context);
-    if (!capabilities || capabilities.includes('mail.delivery'))
+    if (!capabilities || capabilities.includes('mail.delivery')) {
+      logMissingParticipantAccessKey(deps.logger, 'driver-portal/request');
       await portal.request(
         context,
         parsed.data.eventSlug,
         parsed.data.email,
         parsed.data.locale,
       );
+    }
     return c.json({ accepted: true });
   });
   app.post('/public/driver-portal/redeem', async (c) => {
