@@ -142,6 +142,7 @@
 }
 .nb-sheet-actions > * {
   flex: 1 1 auto;
+  min-height: 44px;
 }
 .nb-sheet-option:disabled {
   color: var(--nb-fg-faint);
