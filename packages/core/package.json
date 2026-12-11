@@ -13,6 +13,7 @@
   ],
   "private": true,
   "dependencies": {
-    "@nennbox/contracts": "0.0.0"
+    "@nennbox/contracts": "0.0.0",
+    "saxes": "^6.0.0"
   }
 }

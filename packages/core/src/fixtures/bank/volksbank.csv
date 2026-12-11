@@ -1,0 +1,2 @@
+"Bezeichnung Auftragskonto";"IBAN Auftragskonto";"BIC Auftragskonto";"Bankname Auftragskonto";"Buchungstag";"Valuta";"Name Zahlungsbeteiligter";"IBAN Zahlungsbeteiligter";"BIC (SWIFT-Code) Zahlungsbeteiligter";"Buchungstext";"Verwendungszweck";"Betrag";"Waehrung";"Saldo nach Buchung";"Bemerkung";"Kategorie";"Steuerrelevant";"Glaeubiger ID";"Mandatsreferenz"
+"Vereinskonto";"DE00123456780000000000";"TESTDEFF";"Testbank";"12.05.2026";"12.05.2026";"MUSTERMANN, MAX";"DE11222233334444555566";"TESTDEFF";"Gutschrift";"Nenngeld Max";"90,00";"EUR";"1.090,00";"";"";"";"";""

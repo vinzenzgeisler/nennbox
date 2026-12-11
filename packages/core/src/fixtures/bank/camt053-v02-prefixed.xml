@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ns2:Document xmlns:ns2="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02">
+  <ns2:BkToCstmrStmt><ns2:Stmt><ns2:Acct><ns2:Id><ns2:IBAN>DE00123456780000000000</ns2:IBAN></ns2:Id></ns2:Acct>
+    <ns2:Ntry><ns2:Amt Ccy="EUR">1234.5</ns2:Amt><ns2:CdtDbtInd>CRDT</ns2:CdtDbtInd><ns2:Sts>BOOK</ns2:Sts>
+      <ns2:BookgDt><ns2:Dt>2026-06-01</ns2:Dt></ns2:BookgDt>
+      <ns2:NtryDtls><ns2:TxDtls><ns2:RltdPties><ns2:Dbtr><ns2:Nm>Erika Beispiel</ns2:Nm></ns2:Dbtr></ns2:RltdPties>
+        <ns2:RmtInf><ns2:Ustrd>Sammelzahlung</ns2:Ustrd></ns2:RmtInf></ns2:TxDtls></ns2:NtryDtls>
+    </ns2:Ntry></ns2:Stmt></ns2:BkToCstmrStmt>
+</ns2:Document>
