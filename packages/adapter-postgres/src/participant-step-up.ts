@@ -22,6 +22,7 @@ import { driverPortalSessions } from './schema/driver-portal.js';
 import { registrationGroups, people } from './schema/entries.js';
 import { events } from './schema/organization.js';
 import { enqueueMailOutbox } from './mail-outbox.js';
+import { lockEventShared } from './event-write-guard.js';
 import type { Database } from './database.js';
 
 type StepUpSession = {
@@ -109,6 +110,13 @@ export async function requestParticipantStepUp(
   const nonce = newParticipantAccessNonce();
   const code = deriveParticipantStepUpCode(key, nonce);
   return db.transaction(async (tx) => {
+    // Archived events are read-only: no code row, no mail that could never be
+    // redeemed. Checked before any write; the event lock comes first (review #306).
+    if (
+      (await lockEventShared(tx, ctx.organizationId, session.eventId)) !==
+      'writable'
+    )
+      return false;
     // Serialize requests per session, then cap them: every code is a fresh
     // mail to the owner and a fresh set of guesses, so a holder of a forwarded
     // link must not be able to mint codes without limit (#291, review P1-1).
@@ -196,6 +204,11 @@ export async function confirmParticipantStepUp(
   const key = participantAccessKey();
   if (!session || session.healthErasureOnly || !key) return false;
   return db.transaction(async (tx) => {
+    if (
+      (await lockEventShared(tx, ctx.organizationId, session.eventId)) !==
+      'writable'
+    )
+      return false;
     const [row] = await tx
       .select()
       .from(participantStepUpCodes)

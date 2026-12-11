@@ -340,6 +340,73 @@ describe.skipIf(!url)('step-up security question (#291)', () => {
     }
   });
 
+  it('refuses the question and the code on an archived event before any write: defined answer, no mail, no count', async () => {
+    const { s, pool, session, portal, audit } = await setup('p-ch-archived');
+    let restore: (() => Promise<void>) | undefined;
+    try {
+      const token = '8'.repeat(43);
+      await session(token);
+      const status = (
+        await pool.query('SELECT status FROM event WHERE id=$1', [s.event.id])
+      ).rows[0]!.status as string;
+      restore = async () => {
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          await client.query(
+            "SELECT set_config('app.event_maintenance','on',true)",
+          );
+          await client.query('UPDATE event SET status=$2 WHERE id=$1', [
+            s.event.id,
+            status,
+          ]);
+          await client.query('COMMIT');
+        } finally {
+          client.release();
+        }
+      };
+      await pool.query("UPDATE event SET status='archived' WHERE id=$1", [
+        s.event.id,
+      ]);
+      expect((await portal.view(s.ctx, token))!.stepUpChallenge).toEqual({
+        kind: 'code',
+        attemptsLeft: 0,
+      });
+      expect(await portal.confirmStepUpAnswer(s.ctx, token, '70173')).toEqual({
+        confirmed: false,
+        attemptsLeft: 0,
+      });
+      expect(await portal.confirmStepUpAnswer(s.ctx, token, '99999')).toEqual({
+        confirmed: false,
+        attemptsLeft: 0,
+      });
+      expect(await portal.requestStepUp(s.ctx, token, 'de')).toBe(false);
+      expect(await portal.confirmStepUp(s.ctx, token, '123456')).toBe(false);
+      const count = async (sql: string) =>
+        Number((await pool.query(sql, [s.org.id])).rows[0]!.n);
+      expect(
+        await count(
+          "SELECT count(*)::int AS n FROM email_outbox WHERE organization_id=$1 AND template_key='driver-portal-stepup'",
+        ),
+      ).toBe(0);
+      expect(
+        await count(
+          'SELECT count(*)::int AS n FROM participant_step_up_code WHERE organization_id=$1',
+        ),
+      ).toBe(0);
+      expect(
+        await count(
+          'SELECT coalesce(sum(challenge_attempts),0)::int AS n FROM driver_portal_session WHERE organization_id=$1',
+        ),
+      ).toBe(0);
+      expect(await audit('challenge-fail')).toBe(0);
+    } finally {
+      await restore?.();
+      await s.cleanup();
+      await pool.end();
+    }
+  });
+
   it('keeps the 24-hour window when a mail code confirms later, and does not outlive it', async () => {
     const { s, pool, session, portal, stepUpUntil } = await setup('p-ch-24h');
     try {

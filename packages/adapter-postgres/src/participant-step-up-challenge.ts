@@ -13,6 +13,8 @@ import {
   notifyChallengeLocked,
 } from './participant-challenge-lock.js';
 import { registrationGroups, people } from './schema/entries.js';
+import { lockEventShared } from './event-write-guard.js';
+import { events } from './schema/organization.js';
 import type { Database } from './database.js';
 
 /**
@@ -145,6 +147,25 @@ export async function loadStepUpChallenge(
       ),
     )
     .limit(1);
+  const [event] = await db
+    .select({ status: events.status })
+    .from(registrationGroups)
+    .innerJoin(
+      events,
+      and(
+        eq(events.organizationId, registrationGroups.organizationId),
+        eq(events.id, registrationGroups.eventId),
+      ),
+    )
+    .where(
+      and(
+        eq(registrationGroups.organizationId, organizationId),
+        eq(registrationGroups.id, session.groupId),
+      ),
+    )
+    .limit(1);
+  // Nothing can be answered on a read-only event: only the code way is shown.
+  if (event?.status === 'archived') return { kind: 'code', attemptsLeft: 0 };
   const left = attemptsLeft(
     row?.attempts ?? PARTICIPANT_CHALLENGE_MAX_ATTEMPTS,
     await groupFailures(db, organizationId, session.groupId),
@@ -172,6 +193,13 @@ export async function confirmParticipantChallenge(
 ): Promise<StepUpChallenge & { confirmed: boolean }> {
   const refused = { confirmed: false, kind: 'code', attemptsLeft: 0 } as const;
   return db.transaction(async (tx) => {
+    // Archived events are read-only: refuse before anything is counted or
+    // written, instead of failing on the archive guard (review #306 N-P2-2).
+    if (
+      (await lockEventShared(tx, ctx.organizationId, session.eventId)) !==
+      'writable'
+    )
+      return refused;
     // One attempt at a time per group, so the counts below hold under
     // concurrency; `no key update` does not block the group's entries.
     await tx

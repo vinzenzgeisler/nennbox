@@ -195,6 +195,12 @@ Mail-Code im Einzelnen:
   auch der richtige Code.
 - Pro Sitzung höchstens 3 Codes in 15 Minuten; zusätzlich Ratenbegrenzung je
   Client (Anfrage 6, Bestätigung 12 je Minute).
+- Archivierte Veranstaltungen sind schreibgeschützt: Sicherheitsabfrage und
+  Code-Anforderung/-Bestätigung lehnen vor jedem Schreiben ab (Ereignissperre
+  zuerst, wie beim Link-Versand). Antwort wie bei einer gesperrten Abfrage
+  (`{ confirmed: false, attemptsLeft: 0 }`, Code: „gesendet“ ohne Mail), die Ansicht
+  nennt nur `kind: 'code'`. Geschützte Angaben bleiben dort verborgen; kein 500,
+  keine uneinlösbare Code-Mail.
 - Erasure-only-Sitzungen (nach vollständigem Rückzug) erhalten keinen Code,
   stellen keine Abfrage und brauchen keinen Step-up: Die
   Gesundheitsdaten-Löschung darf nicht blockiert werden.
