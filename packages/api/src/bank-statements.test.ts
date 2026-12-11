@@ -86,8 +86,7 @@ describe('bank statement HTTP contract', () => {
     async (role) => {
       const { app, bank } = setup(role);
       const write = role === 'admin' || role === 'cashier';
-      const read = write || permissionsForRole(role).has('payment:read');
-      expect((await app.request(base)).status).toBe(read ? 200 : 403);
+      expect((await app.request(base)).status).toBe(write ? 200 : 403);
       expect(
         (await app.request(`${base}/import`, upload('camt053-v08.xml'))).status,
       ).toBe(write ? 201 : 403);

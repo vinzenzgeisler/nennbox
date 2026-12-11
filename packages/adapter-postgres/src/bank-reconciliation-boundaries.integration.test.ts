@@ -106,7 +106,7 @@ describe.skipIf(!url)('bank statement boundaries', () => {
     ).toEqual({ ok: false, reason: 'not_found' });
   });
 
-  it('needs payment:write to import and book, payment:read to look', async () => {
+  it('needs payment:write to import, book and even look (payers are third parties)', async () => {
     const writer = await h.fixture();
     const invoice = await writer.addInvoice(9000);
     await writer.importLines([creditLine()]);
@@ -114,10 +114,11 @@ describe.skipIf(!url)('bank statement boundaries', () => {
     const reader = { ...writer.ctx, permissions: new Set(['payment:read']) };
     const nobody = { ...writer.ctx, permissions: new Set(['entry:read']) };
     const event = writer.a.event.id;
-    expect(await writer.bank.list(reader, event, all)).not.toBeNull();
-    await expect(writer.bank.list(nobody, event, all)).rejects.toThrow(
-      'Forbidden',
-    );
+    expect(await writer.bank.list(writer.ctx, event, all)).not.toBeNull();
+    for (const ctx of [reader, nobody])
+      await expect(writer.bank.list(ctx, event, all)).rejects.toThrow(
+        'Forbidden',
+      );
     for (const ctx of [reader, nobody]) {
       await expect(
         writer.bank.confirm(ctx, event, line!, {

@@ -106,7 +106,7 @@ export function createBankStatementRepository(
       });
     },
     async list(ctx, eventId, query) {
-      need(ctx, 'payment:read');
+      need(ctx, 'payment:write');
       if (!(await eventOf(db, ctx.organizationId, eventId))) return null;
       return loadBankLines(db, ctx.organizationId, eventId, query);
     },

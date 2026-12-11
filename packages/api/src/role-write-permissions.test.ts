@@ -461,6 +461,8 @@ const cases: RouteCase[] = [
     '/admin/events/:eventId/payments/bank/lines/:lineId/reopen',
     'cashier',
   ),
+  // The statement lists IBAN, name and remittance text of third parties: reading is write-only.
+  route('GET', '/admin/events/:eventId/payments/bank', 'cashier'),
   route('POST', '/admin/events/:eventId/payments/bank/preview', 'cashier'),
   route('POST', '/admin/events/:eventId/payments/bank/import', 'cashier'),
   route('POST', '/admin/invoices/:invoiceId/book', 'cashier', {
@@ -608,7 +610,10 @@ describe('writing admin route role matrix (#240)', () => {
               r.path.startsWith('/admin/') &&
               (['POST', 'PUT', 'PATCH', 'DELETE'].includes(r.method) ||
                 (r.method === 'GET' &&
-                  r.path === '/admin/events/:eventId/entries.csv')),
+                  [
+                    '/admin/events/:eventId/entries.csv',
+                    '/admin/events/:eventId/payments/bank',
+                  ].includes(r.path))),
           )
           .map((r) => `${r.method} ${r.path}`),
       ),

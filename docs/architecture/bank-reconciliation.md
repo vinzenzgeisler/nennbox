@@ -68,8 +68,11 @@ Doppelimport-Schutz.
   anlegen, danach nur `open → booked|ignored` und `ignored → open`; Betrag, Hash und Datum
   sind unveränderlich; „gebucht“ verlangt eine Überweisungsbuchung über genau diesen Betrag
   auf einer Rechnung derselben Veranstaltung; Löschen nur mit der Veranstaltung.
-- Lesen `payment:read`; Import, Bestätigen, Ignorieren, Öffnen `payment:write` (Admin, Kasse),
-  das Recht der Zahlungsbuchung. Fremde Mandanten, Veranstaltungen, Zeilen und Rechnungen
+- Lesen, Import, Bestätigen, Ignorieren, Öffnen `payment:write` (Admin, Kasse), das Recht der
+  Zahlungsbuchung. Die Liste enthält IBAN, Name und Verwendungszweck Dritter (der ganze
+  Kontoauszug, auch ohne Bezug zur Veranstaltung); Nennbüro, Abnahme und „Nur lesen“ sehen sie
+  bewusst nicht. Nur der Zähler „nicht gebuchte Eingänge“ im Zahlungsüberblick (ohne
+  Personendaten) bleibt mit `payment:read` sichtbar. Fremde Mandanten, Veranstaltungen, Zeilen und Rechnungen
   liefern 404.
 - Audit in `event_payment_audit` (`bank_import`, `bank_line_booked`, `bank_line_ignored`,
   `bank_line_reopened`, ohne Zahlerdaten) und der Ledger-Audit der Zahlung.

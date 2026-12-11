@@ -73,8 +73,9 @@ const FAILURE_STATUS: Record<string, 404 | 409> = {
 };
 
 /**
- * Kontoauszug-Abgleich (#287). Reading needs `payment:read`; import, confirmation and
- * ignoring need `payment:write`, the permission that books payments. Nothing is booked by
+ * Kontoauszug-Abgleich (#287). Reading, import, confirmation and
+ * ignoring all need `payment:write`, the permission that books payments: the list carries the
+ * full IBAN, name and remittance text of third parties, which no read-only role may see. Nothing is booked by
  * the import itself.
  */
 export function registerBankStatementRoutes({
@@ -88,7 +89,7 @@ export function registerBankStatementRoutes({
     c.json({ error: 'Not found' }, 404);
 
   app.get(base, async (c) => {
-    const guard = await requireMember(c.req.raw, 'payment:read');
+    const guard = await requireMember(c.req.raw, 'payment:write');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     const eventId = c.req.param('eventId');
     const query = ListQuery.safeParse(
