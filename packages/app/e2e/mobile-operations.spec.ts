@@ -79,7 +79,11 @@ test('phone payments: area sheet, compact rows, booking and reminder in the thum
     // The area chooser is a sheet with all areas of the administrator.
     await page.getByRole('button', { name: /^Bereich: / }).click();
     const areas = page.getByRole('dialog', { name: 'Bereich der Zahlungen' });
-    await expect(areas.getByRole('radio')).toHaveCount(6);
+    // Kontoauszug (#287) is a seventh area while bank transfer is active.
+    await expect(areas.getByRole('radio')).toHaveCount(7);
+    await expect(
+      areas.getByRole('radio', { name: 'Kontoauszug', exact: true }),
+    ).toBeVisible();
     await expect(
       areas.getByRole('radio', { name: 'Kassenabschlüsse', exact: true }),
     ).toBeVisible();

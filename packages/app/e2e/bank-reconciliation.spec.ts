@@ -1,11 +1,46 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { adminApiHeaders } from './support/admin-session.js';
 import { withDatabase } from './support/database.js';
 import { ensurePaymentRecipient } from './support/payment-recipient.js';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
+
+const evidence = process.env.NENNBOX_DESIGN_EVIDENCE;
+async function shot(page: Page, name: string, width: number) {
+  if (!evidence) return;
+  mkdirSync(evidence, { recursive: true });
+  await page.waitForTimeout(500); // let a sheet finish sliding in
+  await page.screenshot({
+    path: `${evidence}/bank-${name}-${width}.png`,
+    fullPage: true,
+  });
+}
+
+/** Desktop: segmented buttons; phone: one chip and a sheet with the views. */
+async function expectView(page: Page, width: number, label: string) {
+  await expect(
+    width === 390
+      ? page.getByRole('button', { name: `Ansicht: ${label}` })
+      : page.getByRole('button', { name: label }),
+  ).toBeVisible();
+}
+async function openView(page: Page, width: number, name: string) {
+  if (width !== 390)
+    return page
+      .getByRole('button', { name: new RegExp(`^${name} \\(`) })
+      .click();
+  await page.getByRole('button', { name: /^Ansicht: / }).click();
+  await page
+    .getByRole('dialog', { name: 'Zahlungseingänge anzeigen' })
+    .getByRole('radio', { name: new RegExp(`^${name} \\(`) })
+    .click();
+}
+const noSideScroll = async (page: Page, width: number) =>
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(width);
 
 // Imports a CAMT.053 statement, confirms the proposal and checks the invoice is paid. Books a
 // real payment on a seeded open invoice, and picks invoices away from the first rows other specs use.
@@ -81,6 +116,8 @@ for (const [index, width] of [1440, 390].entries()) {
           /2 Gutschriften über .* gefunden, davon 0 bereits importiert/,
         ),
       ).toBeVisible();
+      await shot(page, 'preview', width);
+      await noSideScroll(page, width);
       await page
         .getByRole('button', { name: '2 Eingänge importieren' })
         .click();
@@ -89,10 +126,10 @@ for (const [index, width] of [1440, 390].entries()) {
           '2 Zahlungseingänge importiert, 0 waren bereits bekannt.',
         ),
       ).toBeVisible();
+      await shot(page, 'list', width);
       // Importing books nothing.
-      await expect(
-        page.getByRole('button', { name: /^Sicher \(1\)/ }),
-      ).toBeVisible();
+      await expectView(page, width, 'Sicher (1)');
+      await noSideScroll(page, width);
       const open = await withDatabase(
         async (query) =>
           (
@@ -117,12 +154,10 @@ for (const [index, width] of [1440, 390].entries()) {
           .click();
       await page.getByRole('button', { name: 'Bestätigen und buchen' }).click();
       await expect(page.getByText(/wurden als Zahlung gebucht/)).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: /^Sicher \(0\)/ }),
-      ).toBeVisible();
-      await expect(
-        page.getByRole('button', { name: /^Gebucht \(/ }),
-      ).toBeVisible();
+      await expectView(page, width, 'Sicher (0)');
+      await openView(page, width, 'Gebucht');
+      await expect(page.getByText(note).first()).toBeVisible();
+      await shot(page, 'booked', width);
       const paid = await withDatabase(
         async (query) =>
           (
@@ -147,7 +182,7 @@ for (const [index, width] of [1440, 390].entries()) {
         },
       ]);
       // The donation stays unmatched and can be ignored with a reason.
-      await page.getByRole('button', { name: /^Nicht zuordenbar \(/ }).click();
+      await openView(page, width, 'Nicht zuordenbar');
       if (width === 390)
         await page
           .locator('.nb-mrows button', { hasText: note })

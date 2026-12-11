@@ -6,7 +6,11 @@ import {
   AppSegmented,
   AppSection,
   AppView,
+  BottomSheet,
+  FilterChips,
   ReasonDialog,
+  SheetOptions,
+  useCompactTouch,
 } from '@nennbox/ui';
 import { formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
@@ -27,6 +31,8 @@ const buckets: BankBucket[] = ['certain', 'check', 'none', 'booked', 'ignored'];
  */
 export function BankStatements({ eventId }: { eventId: string }) {
   const canWrite = useSessionPermission('payment:write');
+  const compact = useCompactTouch();
+  const [chooser, setChooser] = useState(false);
   const [bucket, setBucket] = useState<BankBucket>('certain');
   const [offset, setOffset] = useState(0);
   const load = useCallback(
@@ -108,15 +114,50 @@ export function BankStatements({ eventId }: { eventId: string }) {
       )}
       {state.status === 'ready' && counts && (
         <>
-          <AppSegmented
-            label="Zahlungseingänge nach Zuordnung"
-            value={bucket}
-            onChange={chooseBucket}
-            options={buckets.map((value) => ({
-              value,
-              label: `${bucketLabel[value]} (${counts[value]})`,
-            }))}
-          />
+          {compact ? (
+            <>
+              <FilterChips
+                label="Zahlungseingänge nach Zuordnung"
+                chips={[
+                  {
+                    id: 'bucket',
+                    label: `Ansicht: ${bucketLabel[bucket]} (${counts[bucket]})`,
+                    haspopup: true,
+                    onPress: () => setChooser(true),
+                  },
+                ]}
+              />
+              <BottomSheet
+                open={chooser}
+                title="Zahlungseingänge anzeigen"
+                closeLabel="Schließen"
+                onClose={() => setChooser(false)}
+              >
+                <SheetOptions
+                  label="Zahlungseingänge nach Zuordnung"
+                  value={bucket}
+                  options={buckets.map((value) => ({
+                    key: value,
+                    label: `${bucketLabel[value]} (${counts[value]})`,
+                  }))}
+                  onChoose={(value) => {
+                    chooseBucket(value);
+                    setChooser(false);
+                  }}
+                />
+              </BottomSheet>
+            </>
+          ) : (
+            <AppSegmented
+              label="Zahlungseingänge nach Zuordnung"
+              value={bucket}
+              onChange={chooseBucket}
+              options={buckets.map((value) => ({
+                value,
+                label: `${bucketLabel[value]} (${counts[value]})`,
+              }))}
+            />
+          )}
           <p className="nb-pay-sub">
             {bucketHelp[bucket]}
             {state.data.openCents > 0 &&
