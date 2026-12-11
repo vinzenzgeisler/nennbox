@@ -257,7 +257,9 @@ test('personal mail link: protected address is masked until the postal code is a
   // run out, as it does when the mail is opened later.
   await expireStepUp(address);
   await portal.reload();
-  await expect(portal.getByText('Geschützte Angaben')).toBeVisible();
+  await expect(
+    portal.getByRole('heading', { name: 'Geschützte Angaben', exact: true }),
+  ).toBeVisible();
   await expect(portal.getByText('••••••').first()).toBeVisible();
   await expect(portal.getByText('Rennweg 7')).toHaveCount(0);
   await expect(portal.getByText('70173')).toHaveCount(0);
@@ -278,7 +280,9 @@ test('personal mail link: protected address is masked until the postal code is a
   await expect(portal.getByLabel('Straße und Hausnummer')).toHaveValue(
     'Rennweg 7',
   );
-  await expect(portal.getByText('Geschützte Angaben')).toHaveCount(0);
+  await expect(
+    portal.getByRole('heading', { name: 'Geschützte Angaben', exact: true }),
+  ).toHaveCount(0);
   // Still unlocked after a reload (24 hours).
   await portal.reload();
   await expect(portal.getByLabel('Postleitzahl')).toHaveValue('70173');
