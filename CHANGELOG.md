@@ -147,6 +147,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Handy-Verwaltung:** Der Zurück-Knopf des Browsers (besonders auf dem iPhone) schließt jetzt ein geöffnetes Sheet, statt die Seite zu verlassen. Im Empfänger-Sheet der Nachrichten erscheint die Überschrift nur noch einmal, und im Antwort-Formular der Tickets heißt die Auswahl „Art der Antwort“ statt wie das Textfeld „Nachricht“. Die Nennungsliste erklärt ihre „fehlt“-Symbole unter „Symbole erklären“. (#310)
+
 - **Arbeitskorb:** Die Aufgabe „Warteliste nachrücken“ zeigt bei Klassen ohne Teilnehmerlimit nicht mehr „Infinity freie Klassenplätze“, sondern „Klasse ohne Teilnehmerlimit – Nachrücken möglich“. (#303)
 
 - **Zahlungsbereich:** Eine Rechnung auf einer archivierten Veranstaltung lässt sich nicht mehr stornieren; statt eines Serverfehlers erscheint der Hinweis, dass die Veranstaltung archiviert ist. Später eingegangene Zahlungen lassen sich dort weiterhin buchen. Fehlermeldungen beim Buchen, Stornieren und bei Erstattungen sind genauer („nicht gefunden“, ungültige Eingaben, Zustand geändert), und wer bucht, sieht sofort, wenn eine andere Kassenkraft die Rechnung inzwischen bezahlt oder storniert hat. (#297, #300)

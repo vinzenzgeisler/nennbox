@@ -54,7 +54,7 @@ export function MobileMessageRecipients(props: RecipientProps) {
           </AppButton>
         }
       >
-        <MessageRecipients {...props} />
+        <MessageRecipients {...props} inSheet />
       </BottomSheet>
     </>
   );
