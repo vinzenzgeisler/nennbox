@@ -88,7 +88,7 @@ function conditions(
       or g.contact_email ilike ${like}
       or exists (select 1 from entry e join person d on d.organization_id = e.organization_id and d.id = e.driver_person_id
         where e.organization_id = i.organization_id and e.registration_group_id = i.registration_group_id and e.deleted_at is null
-          and (concat_ws(' ', d.first_name, d.last_name) ilike ${like} or e.assigned_start_number ilike ${like} or e.orga_code ilike ${like})))`);
+          and (e.id::text = ${term} or concat_ws(' ', d.first_name, d.last_name) ilike ${like} or e.assigned_start_number ilike ${like} or e.orga_code ilike ${like})))`);
   }
   return sql.join(parts, sql` and `);
 }

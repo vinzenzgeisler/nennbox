@@ -1,3 +1,4 @@
+import { createCashDeskRepository } from './cash-desk.js';
 import { sql } from 'drizzle-orm';
 import type { PaymentsAreaRepository } from '@nennbox/core';
 import { deriveInvoiceStatus } from '@nennbox/core';
@@ -45,6 +46,7 @@ export function createPaymentsAreaRepository(
   const eventOfInvoice = async (organizationId: string, invoiceId: string) =>
     (await loadReceivable(db, organizationId, invoiceId))?.eventId ?? null;
   return {
+    cash: createCashDeskRepository(db),
     async activeMethods(ctx, eventId) {
       if (!(await eventExists(db, ctx.organizationId, eventId))) return null;
       return methodsOf(ctx.organizationId, eventId);

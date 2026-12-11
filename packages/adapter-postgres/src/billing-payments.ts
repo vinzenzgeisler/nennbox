@@ -1,6 +1,6 @@
 import { queueInvoiceNotification } from './participant-notification-mail.js';
 import { recordManualRefund } from './billing-manual-refunds.js';
-import type { Database } from './database.js';
+import type { Database, TransactionDatabase } from './database.js';
 
 import type {
   InvoicePaymentRepository,
@@ -27,75 +27,17 @@ export function createInvoicePaymentRepository(
   return {
     refundManual: (ctx, input) => recordManualRefund(db, ctx, input),
     record: async (ctx, invoiceId, amountCents, actor, reason, options) =>
-      db.transaction(async (tx) => {
-        const [invoice] = await tx
-          .select()
-          .from(invoices)
-          .where(
-            and(
-              eq(invoices.organizationId, ctx.organizationId),
-              eq(invoices.id, invoiceId),
-            ),
-          )
-          .for('update');
-        if (
-          !invoice ||
-          invoice.status === 'cancelled' ||
-          invoice.totalCents === 0
-        )
-          return null;
-        const [payment] = await tx
-          .insert(invoicePayments)
-          .values({
-            organizationId: ctx.organizationId,
-            invoiceId,
-            amountCents,
-            actor,
-            reason,
-            ...(options?.method ? { method: options.method } : {}),
-            ...(options?.receivedOn
-              ? { occurredAt: new Date(`${options.receivedOn}T12:00:00Z`) }
-              : {}),
-          })
-          .returning();
-        await tx.insert(invoicePaymentAuditEvents).values({
-          organizationId: ctx.organizationId,
-          paymentId: payment!.id,
-          action: 'recorded',
+      db.transaction((tx) =>
+        recordPaymentInTransaction(
+          tx,
+          ctx,
+          invoiceId,
+          amountCents,
           actor,
           reason,
-        });
-        const sums = await tx
-          .select({
-            total: sql<number>`coalesce(sum(${invoicePayments.amountCents}),0)`,
-          })
-          .from(invoicePayments)
-          .where(
-            and(
-              eq(invoicePayments.organizationId, ctx.organizationId),
-              eq(invoicePayments.invoiceId, invoiceId),
-            ),
-          );
-        const status = deriveInvoiceStatus(
-          invoice.totalCents,
-          Number(sums[0]?.total ?? 0),
-        );
-        await tx
-          .update(invoices)
-          .set({ status })
-          .where(
-            and(
-              eq(invoices.organizationId, ctx.organizationId),
-              eq(invoices.id, invoiceId),
-            ),
-          );
-        await queueInvoiceNotification(tx, ctx.organizationId, invoiceId, {
-          templateKey: 'payment-received',
-          idempotencyKey: `payment-received:${payment!.id}`,
-          amountCents,
-        });
-        return payment;
-      }),
+          options,
+        ),
+      ),
     correct: async (ctx, paymentId, actor, reason) =>
       db.transaction(async (tx) => {
         const [original] = await tx
@@ -252,4 +194,79 @@ export function createPaymentRecipientRepository(
       };
     },
   };
+}
+
+/** Shared ledger booking used by the cash station inside its locking transaction. */
+export async function recordPaymentInTransaction(
+  tx: TransactionDatabase,
+  ctx: import('@nennbox/core').RequestContext,
+  invoiceId: string,
+  amountCents: number,
+  actor: string,
+  reason: string,
+  options?: import('@nennbox/core').ManualPaymentOptions,
+) {
+  const [invoice] = await tx
+    .select()
+    .from(invoices)
+    .where(
+      and(
+        eq(invoices.organizationId, ctx.organizationId),
+        eq(invoices.id, invoiceId),
+      ),
+    )
+    .for('update');
+  if (!invoice || invoice.status === 'cancelled' || invoice.totalCents === 0)
+    return null;
+  const [payment] = await tx
+    .insert(invoicePayments)
+    .values({
+      organizationId: ctx.organizationId,
+      invoiceId,
+      amountCents,
+      actor,
+      reason,
+      ...(options?.method ? { method: options.method } : {}),
+      ...(options?.receivedOn
+        ? { occurredAt: new Date(`${options.receivedOn}T12:00:00Z`) }
+        : {}),
+    })
+    .returning();
+  await tx.insert(invoicePaymentAuditEvents).values({
+    organizationId: ctx.organizationId,
+    paymentId: payment!.id,
+    action: 'recorded',
+    actor,
+    reason,
+  });
+  const sums = await tx
+    .select({
+      total: sql<number>`coalesce(sum(${invoicePayments.amountCents}),0)`,
+    })
+    .from(invoicePayments)
+    .where(
+      and(
+        eq(invoicePayments.organizationId, ctx.organizationId),
+        eq(invoicePayments.invoiceId, invoiceId),
+      ),
+    );
+  const status = deriveInvoiceStatus(
+    invoice.totalCents,
+    Number(sums[0]?.total ?? 0),
+  );
+  await tx
+    .update(invoices)
+    .set({ status })
+    .where(
+      and(
+        eq(invoices.organizationId, ctx.organizationId),
+        eq(invoices.id, invoiceId),
+      ),
+    );
+  await queueInvoiceNotification(tx, ctx.organizationId, invoiceId, {
+    templateKey: 'payment-received',
+    idempotencyKey: `payment-received:${payment!.id}`,
+    amountCents,
+  });
+  return payment;
 }

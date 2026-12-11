@@ -559,6 +559,8 @@
     "ArtifactKind",
     "ArtifactStatus",
     "CanonicalOrigin",
+    "CashDeskRepository",
+    "CashSession",
     "ChangeCheck",
     "ChangeRefusal",
     "ChangeRightKey",

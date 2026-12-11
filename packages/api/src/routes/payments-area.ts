@@ -1,3 +1,4 @@
+import { registerCashDeskRoutes } from './cash-desk.js';
 import { z } from 'zod';
 import { PaymentTimingSettingsSchema } from '@nennbox/contracts';
 import type { RequestContext } from '@nennbox/core';
@@ -40,6 +41,7 @@ const actorOf = (ctx: RequestContext) =>
  * to the member's organization by the repository.
  */
 export function registerPaymentsAreaRoutes(context: ApiRoutesContext): void {
+  registerCashDeskRoutes(context);
   const { app, deps, requireMember } = context;
   const notFound = (c: { json: (b: unknown, s: 404) => Response }) =>
     c.json({ error: 'Not found' }, 404);

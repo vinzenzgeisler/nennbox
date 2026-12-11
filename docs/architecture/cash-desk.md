@@ -1,0 +1,61 @@
+# Kasse vor Ort (#288)
+
+Die Station Kasse liegt im Veranstaltungsmodus des Zahlungsbereichs. Sie nutzt
+bestehende Forderungen, das append-only Rechnungsjournal und die Zahlungsbelege.
+Es gibt kein zweites Geld-Ledger und keine Terminal-Anbindung. Die bestehende
+Einstellung `payments.onSite` aktiviert Bar **und** Karte am eigenen Terminal des
+Vereins; Online-Kartenzahlungen bleiben davon getrennt.
+
+## Berechtigungen und Lebenszyklus
+
+`payment:write` (Admin/Kasse) ist für alle Stations-Endpunkte erforderlich.
+Sitzungen gehören genau einem Benutzer innerhalb einer Veranstaltung und eines
+Mandanten. Fremde Sitzungen sind nicht auffindbar (404); eine offene Sitzung je
+Benutzer/Veranstaltung verhindert versehentlich doppelte Kassen. Die Bezeichnung
+identifiziert die physische Kasse. Jeder weitere Benutzer eröffnet seine eigene.
+Archivierte Veranstaltungen erlauben Lesen bestehender Berichte, aber weder
+Eröffnung, Kassieren noch Abschluss (409 `archived`). Der normale Zahlungsbereich
+bleibt für nachträgliche Buchhaltung wie bisher nutzbar.
+
+## API und Konsistenz
+
+- `GET /admin/events/:eventId/payments/cash`: eigene Sitzungen/Berichte.
+- `POST` auf denselben Pfad mit `{label}`: Sitzung eröffnen oder offene zurückgeben.
+- `POST …/cash/:sessionId/book` mit `{invoiceId, method, expectedOpenCents}`:
+  gesamte offene Forderung bar (`cash`) oder mit Karte (`card`) kassieren.
+- `POST …/cash/:sessionId/close` mit `{countedCashCents}`: endgültiger Abschluss.
+
+Beträge sind ganze Cent. Event-Sperre schützt gegen parallele Archivierung,
+Sitzungssperre gegen parallelen Abschluss, Rechnungssperre gegen konkurrierende
+Kassen/Buchungen. Der erwartete Restbetrag wird **unter** dieser Sperre mit dem
+Ledger verglichen; eine veraltete Forderung wird mit 409 `conflict` abgewiesen,
+nicht erneut kassiert. Buchung, Audit, Zahlungsbestätigung und Sitzungszuordnung
+werden in derselben Transaktion geschrieben. Die Oberfläche lädt bei Konflikten
+neu und verlangt eine erneute bewusste Auswahl. Karte wird erst nach bestätigter
+Zahlung am vereinseigenen Terminal gebucht.
+
+## Abschluss und Aufbewahrung
+
+Migration `0085_cash_sessions` ergänzt `cash_session` und
+`cash_session_payment` mit mandantengebundenen Fremdschlüsseln. Der Abschluss
+speichert Summen der in dieser Station erfassten Einnahmen je Zahlungsart,
+gezählten Barbestand und Differenz `Ist - Soll`; Anfangsbestand ist null.
+Wechselgeld ist vor dem Zählen separat zu entnehmen. Berichte sind
+Einnahmeberichte dieser Sitzung, keine vollständigen Steuer-/Fiskalkassen.
+Erstattungen und Korrekturen laufen weiterhin über den Zahlungsbereich und
+schreiben abgeschlossene Einnahmeberichte nicht rückwirkend um.
+
+Abschlussdaten werden mit `cash_session_closed` im bestehenden Zahlungs-Audit
+protokolliert. Datenbank-Trigger verhindern Änderungen abgeschlossener Sitzungen,
+Umhängen/Löschen ihrer Buchungszuordnungen und direktes Löschen von Sitzungen.
+Nur das Löschen des zugehörigen Events im regulären Aufbewahrungsprozess darf
+kaskadieren. Archivschutz gilt auch auf Datenbankebene. Wiederholter Abschluss
+liefert denselben gespeicherten Bericht, niemals neu berechnete Summen.
+Quittungen stammen aus dem bestehenden deterministischen PDF-Beleg-Endpunkt.
+
+## Grenzen
+
+Keine Lastschrift, keine Stripe-Terminal-Integration, keine automatisierte
+Terminalbestätigung. Vor-Ort-Zahlung ist derzeit eine gemeinsame Einstellung
+für Bar/Karte, keine getrennte Konfiguration. Rückgaben und Storno bleiben im
+bestehenden Buchhaltungsbereich; sie verändern keine abgeschlossenen Berichte.
