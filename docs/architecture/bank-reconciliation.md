@@ -29,7 +29,10 @@ Bestätigung.
    Soll/Haben-Spalte („S“/„H“, klassischer Volksbank-Export), zählt nur ein ausdrückliches
    „H“/„Haben“ als Gutschrift; „S“, unbekannte oder leere Kennzeichen werden verworfen.
    Die Spalten werden aus der Kopfzeile erkannt, auch wenn die manuelle Spaltenwahl sie
-   nicht nennt; nur ein ausdrücklich gewähltes „Keine“ schaltet sie ab. Die Rohdatei wird
+   nicht nennt; nur ein ausdrücklich gewähltes „Keine“ schaltet sie ab. Bei CAMT wird die strukturierte Gläubigerreferenz
+   (`Strd/CdtrRefInf/Ref`) auch bei vorhandenem Freitext an den gespeicherten Verwendungszweck
+   angehängt, wenn dieser sie nicht schon enthält; nur dieser Text dient später dem Abgleich.
+   Die Rohdatei wird
    nicht gespeichert.
 3. **Zuordnen:** Die Liste (`GET …/bank?bucket=`) berechnet die Vorschläge bei jedem Lesen
    neu gegen die aktuellen Rechnungen der Veranstaltung. Es gibt keinen gespeicherten
