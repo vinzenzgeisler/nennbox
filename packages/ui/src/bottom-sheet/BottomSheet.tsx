@@ -28,40 +28,105 @@ export function BottomSheet({ open, ...props }: BottomSheetProps) {
 
 const HISTORY_KEY = 'nbSheet';
 
+/** A Back we triggered ourselves that has not arrived as `popstate` yet. */
+let pendingBack: Promise<void> | null = null;
+
+function sheetMarker(): unknown {
+  return (window.history.state as Record<string, unknown> | null)?.[
+    HISTORY_KEY
+  ];
+}
+
+/** Drops our own entry; resolves once the browser has actually traversed. */
+function popOwnEntry() {
+  const done = new Promise<void>((resolve) => {
+    const finish = () => {
+      window.removeEventListener('popstate', finish);
+      window.clearTimeout(fallback);
+      resolve();
+    };
+    const fallback = window.setTimeout(finish, 500);
+    window.addEventListener('popstate', finish);
+  });
+  pendingBack = done;
+  void done.then(() => {
+    if (pendingBack === done) pendingBack = null;
+  });
+  window.history.back();
+}
+
+type Entry = { id: string; length: number; href: string };
+
+/** The entry of a closed sheet that is waiting to be removed. */
+let idle: { entry: Entry; timer: number } | null = null;
+/** Views apply their own URL changes (filters, search debounce) after a sheet closes. */
+const SETTLE_MS = 250;
+
+function intact(entry: Entry) {
+  return (
+    sheetMarker() === entry.id &&
+    window.history.length === entry.length &&
+    window.location.href === entry.href
+  );
+}
+
 /**
- * Keeps one history entry per open sheet. The push is deferred by a tick so a
- * synchronous unmount/remount (React StrictMode) never touches history.
+ * Keeps one history entry per open sheet. The entry is pushed a tick after
+ * opening, so a synchronous unmount/remount (React StrictMode) never touches
+ * history. After closing, the entry is removed only once the view has settled
+ * and left the URL and history alone - a view that changes the URL while the
+ * sheet closes (e.g. choosing a filter) wins, and we never navigate away from
+ * the page. A sheet opened meanwhile adopts the waiting entry; a new sheet
+ * waits for a Back still in flight.
  */
 function useSheetHistory(onPop: () => void) {
   const id = useId();
   useEffect(() => {
-    let pushed = false;
+    let entry: Entry | null = null;
+    let cancelled = false;
     const timer = window.setTimeout(() => {
-      const state = (window.history.state ?? {}) as Record<string, unknown>;
-      window.history.pushState({ ...state, [HISTORY_KEY]: id }, '');
-      pushed = true;
+      void (pendingBack ?? Promise.resolve()).then(() => {
+        if (cancelled) return;
+        const state = (window.history.state ?? {}) as Record<string, unknown>;
+        const next = { ...state, [HISTORY_KEY]: id };
+        if (idle && intact(idle.entry)) {
+          window.clearTimeout(idle.timer);
+          idle = null;
+          window.history.replaceState(next, '');
+        } else {
+          window.history.pushState(next, '');
+        }
+        entry = {
+          id,
+          length: window.history.length,
+          href: window.location.href,
+        };
+      });
     }, 0);
     const onPopState = () => {
-      if (!pushed) return;
-      const current = (
-        window.history.state as Record<string, unknown> | null
-      )?.[HISTORY_KEY];
+      if (!entry) return;
+      // Our entry is still current (or a sheet below us went back to it).
+      if (sheetMarker() === id) return;
       // Our entry is gone: Back was pressed. Entries of sheets opened on top
       // of this one are still present and keep it open.
-      if (current === id) return;
-      pushed = false;
+      entry = null;
       onPop();
     };
     window.addEventListener('popstate', onPopState);
     return () => {
+      cancelled = true;
       window.clearTimeout(timer);
       window.removeEventListener('popstate', onPopState);
-      const current = (
-        window.history.state as Record<string, unknown> | null
-      )?.[HISTORY_KEY];
-      // Closed by button, backdrop or the parent: drop our entry, but only if
-      // it is still the current one (never navigate away from the page).
-      if (pushed && current === id) window.history.back();
+      if (!entry) return;
+      const waiting = entry;
+      if (idle) window.clearTimeout(idle.timer);
+      idle = {
+        entry: waiting,
+        timer: window.setTimeout(() => {
+          idle = null;
+          if (intact(waiting)) popOwnEntry();
+        }, SETTLE_MS),
+      };
     };
   }, [id]);
 }
