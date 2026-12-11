@@ -19,6 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- Kontoauszug-Abgleich im Zahlungsbereich: CAMT.053-Kontoauszüge und CSV-Exporte gängiger deutscher Banken hochladen (Spalten werden erkannt, mit Vorschau und eigener Spaltenwahl), Zahlungseingänge als „sicher“, „prüfen“ oder „nicht zuordenbar“ vorgeschlagen und erst nach Bestätigung als Zahlung gebucht. Doppelter Import derselben Umsatzzeile wird erkannt, Teilzahlungen werden gebucht, Überzahlungen nicht. Nur sichtbar, wenn Überweisung aktiv ist; Hinweis im Überblick bei nicht gebuchten Eingängen (#287, #314).
 - Veranstaltungsmodus mit Kasse vor Ort: Bar-/Karteneinnahmen, Wechselgeld-Anfangsbestand (vom Lead bestätigte bewusste Scope-Erweiterung, keine ursprünglich spezifizierte Anforderung aus #288), vorhandene PDF-Quittung und unveränderlicher Netto-Tagesabschluss je Benutzer/Kasse mit Soll/Ist-Abweichung; gemeinsame Abschlussübersicht für Buchhaltungsberechtigte und Archivierungsschutz bei offenen Kassen (#288, #312).
 
 ### Security
@@ -150,6 +151,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   ([#258](https://github.com/vinzenzgeisler/nennbox/pull/258))
 
 ### Fixed
+
+- Kontoauszug: Tatsächliche Rücküberweisungen geben einen verbuchten Eingang nicht erneut zur Buchung frei (#314).
 
 - **Handy-Verwaltung:** Der Zurück-Knopf des Browsers (besonders auf dem iPhone) schließt jetzt ein geöffnetes Sheet, statt die Seite zu verlassen. Im Empfänger-Sheet der Nachrichten erscheint die Überschrift nur noch einmal, und im Antwort-Formular der Tickets heißt die Auswahl „Art der Antwort“ statt wie das Textfeld „Nachricht“. Die Nennungsliste erklärt ihre „fehlt“-Symbole unter „Symbole erklären“. (#310)
 

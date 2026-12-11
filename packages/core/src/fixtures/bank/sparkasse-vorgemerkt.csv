@@ -1,0 +1,3 @@
+Auftragskonto;Buchungstag;Valutadatum;Buchungstext;Verwendungszweck;Beguenstigter/Zahlungspflichtiger;Kontonummer/IBAN;BIC (SWIFT-Code);Betrag;Waehrung;Info
+DE00123456780000000000;12.05.26;12.05.26;GUTSCHR. UEBERWEISUNG;Nenngeld RF18 0000 0042;Max Mustermann;DE11222233334444555566;TESTDEFF;90,00;EUR;Umsatz gebucht
+DE00123456780000000000;13.05.26;13.05.26;GUTSCHR. UEBERWEISUNG;Nenngeld Erika;Erika Muster;DE02120300000000202051;TESTDEFF;45,00;EUR;Umsatz vorgemerkt

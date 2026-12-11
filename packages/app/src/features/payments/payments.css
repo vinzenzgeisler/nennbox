@@ -161,3 +161,39 @@
   padding-block: var(--nb-space-2);
   white-space: normal;
 }
+
+.nb-pay-picks {
+  display: grid;
+  gap: var(--nb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-pay-picks li {
+  display: flex;
+  gap: var(--nb-space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nb-pay-text {
+  max-inline-size: 24rem;
+  overflow-wrap: anywhere;
+}
+
+.nb-pay-sample {
+  display: grid;
+  gap: var(--nb-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-pay-sample li {
+  display: flex;
+  gap: var(--nb-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}

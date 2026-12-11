@@ -12,13 +12,17 @@ import type { PaymentOverview } from '@nennbox/contracts';
 import { formatDay, formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
+import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { paymentsApi } from './paymentsApi.js';
 import { groupMethodLabel } from './paymentsModel.js';
 import './payments.css';
 
 type Props = {
   eventId: string;
-  onOpen: (section: 'receivables' | 'refunds', filter?: 'overdue') => void;
+  onOpen: (
+    section: 'receivables' | 'refunds' | 'bank',
+    filter?: 'overdue',
+  ) => void;
 };
 
 /** Soll, Ist, Offen and what needs attention in one event's payments. */
@@ -49,6 +53,7 @@ function OverviewContent({
   data: PaymentOverview;
   onOpen: Props['onOpen'];
 }) {
+  const canBook = useSessionPermission('payment:write');
   const { totals, attention, currency } = data;
   const money = (cents: number) => formatMoney(cents, currency);
   const notices: Array<{
@@ -84,6 +89,14 @@ function OverviewContent({
       text: `${attention.pendingCheckouts} Online-Zahlung(en) laufen gerade.`,
       action: () => onOpen('receivables'),
       cta: 'Offene Posten öffnen',
+    });
+  // The statement is for people who may book payments; others would land on an empty panel.
+  if (attention.unassignedBankLines && canBook)
+    notices.push({
+      key: 'bank',
+      text: `${attention.unassignedBankLines} Zahlungseingänge aus dem Kontoauszug sind noch nicht gebucht.`,
+      action: () => onOpen('bank'),
+      cta: 'Kontoauszug öffnen',
     });
   const peak = Math.max(1, ...data.inflow.map((day) => day.cents));
   return (

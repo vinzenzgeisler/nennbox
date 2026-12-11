@@ -1,0 +1,7 @@
+Kontoumsaetze Vereinskonto
+Zeitraum 01.05.2026 - 31.05.2026
+
+Buchungstag;Valuta;Beschreibung;Soll;Haben;Verwendungszweck
+12.05.2026;12.05.2026;Gutschrift;;90,00;Nenngeld RF18 0000 0042
+13.05.2026;13.05.2026;Lastschrift;12,00;;Gebuehr
+Kontostand;;;;1.000,00;

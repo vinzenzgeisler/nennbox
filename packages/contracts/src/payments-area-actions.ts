@@ -36,6 +36,8 @@ export const PaymentMethodImpactSchema = z
     participants: z.number().int(),
     pendingCheckouts: z.number().int(),
     openCashSessions: z.number().int().nonnegative().default(0),
+    /** Imported statement lines (#287) that are not booked: open, or booked and reversed since. */
+    openBankLines: z.number().int().nonnegative().default(0),
   })
   .strict();
 export type PaymentMethodImpact = z.infer<typeof PaymentMethodImpactSchema>;

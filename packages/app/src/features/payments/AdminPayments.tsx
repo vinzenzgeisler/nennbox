@@ -19,16 +19,24 @@ import { paymentsApi } from './paymentsApi.js';
 import { cashApi } from './cashApi.js';
 import { CashReports } from './CashReports.js';
 import { CashStation } from './CashStation.js';
+import { BankStatements } from './BankStatements.js';
 import './payments.css';
 
 export type PaymentsSection =
-  'overview' | 'receivables' | 'journal' | 'refunds' | 'timing' | 'cashReports';
+  | 'overview'
+  | 'receivables'
+  | 'journal'
+  | 'refunds'
+  | 'bank'
+  | 'timing'
+  | 'cashReports';
 const sections: Array<{ id: PaymentsSection; label: string }> = [
   { id: 'overview', label: 'Überblick' },
   { id: 'receivables', label: 'Offene Posten' },
   { id: 'journal', label: 'Buchungen' },
   { id: 'refunds', label: 'Erstattungen' },
 ];
+const bankTab = { id: 'bank' as const, label: 'Kontoauszug' };
 const timingTab = { id: 'timing' as const, label: 'Fristen und Erinnerungen' };
 
 /**
@@ -55,6 +63,14 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
   const { state: ownSessions } = useRemoteResource(loadSessions);
   const [eventMode, setEventMode] = useState(false);
   const enabled = state.status === 'ready' && state.data.activeMethods.onsite;
+  // Reconciliation needs bank transfer as an active payment method, but statement lines that are
+  // already imported stay reachable after transfer was switched off: assigning and ignoring go on.
+  const transferActive =
+    state.status === 'ready' && state.data.activeMethods.transfer;
+  const bankEnabled =
+    transferActive ||
+    (state.status === 'ready' &&
+      (state.data.attention?.unassignedBankLines ?? 0) > 0);
   const reachable =
     enabled ||
     (ownSessions.status === 'ready' &&
@@ -76,13 +92,25 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
           bookingEnabled={enabled}
         />
       ) : (
-        <PaymentsNavigation eventId={eventId} />
+        <PaymentsNavigation
+          eventId={eventId}
+          bankEnabled={bankEnabled}
+          importEnabled={transferActive}
+        />
       )}
     </div>
   );
 }
 
-function PaymentsNavigation({ eventId }: { eventId: string }) {
+function PaymentsNavigation({
+  eventId,
+  bankEnabled = false,
+  importEnabled = false,
+}: {
+  eventId: string;
+  bankEnabled?: boolean;
+  importEnabled?: boolean;
+}) {
   const [section, setSection] = useState<PaymentsSection>('overview');
   const compact = useCompactTouch();
   const [chooser, setChooser] = useState(false);
@@ -93,6 +121,7 @@ function PaymentsNavigation({ eventId }: { eventId: string }) {
   if (!eventId) return <NoEventSelected appDesign />;
   const tabs = [
     ...sections,
+    ...(bankEnabled ? [bankTab] : []),
     ...(canRefund || admin
       ? [{ id: 'cashReports' as const, label: 'Kassenabschlüsse' }]
       : []),
@@ -169,6 +198,9 @@ function PaymentsNavigation({ eventId }: { eventId: string }) {
         )}
         {section === 'journal' && <PaymentsJournal eventId={eventId} />}
         {section === 'refunds' && <PaymentsRefunds eventId={eventId} />}
+        {section === 'bank' && bankEnabled && (
+          <BankStatements eventId={eventId} importEnabled={importEnabled} />
+        )}
         {section === 'timing' && canConfigure && (
           <PaymentsTiming eventId={eventId} />
         )}

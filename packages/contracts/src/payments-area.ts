@@ -77,6 +77,8 @@ export const PaymentOverviewSchema = z
         expiredCheckouts: z.number().int(),
         pendingCheckouts: z.number().int(),
         overdueInvoices: z.number().int(),
+        /** Open lines of imported bank statements and lines whose booking was reversed (#287). */
+        unassignedBankLines: z.number().int().default(0),
       })
       .strict(),
   })

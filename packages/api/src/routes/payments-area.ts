@@ -1,3 +1,4 @@
+import { registerBankStatementRoutes } from './bank-statements.js';
 import { registerCashDeskRoutes } from './cash-desk.js';
 import { z } from 'zod';
 import { PaymentTimingSettingsSchema } from '@nennbox/contracts';
@@ -42,6 +43,7 @@ const actorOf = (ctx: RequestContext) =>
  */
 export function registerPaymentsAreaRoutes(context: ApiRoutesContext): void {
   registerCashDeskRoutes(context);
+  registerBankStatementRoutes(context);
   const { app, deps, requireMember } = context;
   const notFound = (c: { json: (b: unknown, s: 404) => Response }) =>
     c.json({ error: 'Not found' }, 404);

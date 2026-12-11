@@ -1,0 +1,6 @@
+"Konto";"Vereinskonto"
+"IBAN";"DE00 1234 5678 0000 0000 00"
+
+"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"
+"12.05.26";"12.05.26";"Gebucht";"Max Mustermann";"Verein";"RF180000 0042 Nenngeld";"Eingang";"DE11222233334444555566";"1.090,00";"";"";"E2E-1"
+"13.05.26";"13.05.26";"Gebucht";"Verein";"Vermieter";"Miete";"Ausgang";"DE99";"-500,00";"";"";""

@@ -131,6 +131,9 @@ describe.skipIf(!url)('archive identity mutation serialization', () => {
     // Accounting continues on archived events (late provider payments, refunds).
     'invoice_payment',
     'invoice_payment_audit_event',
+    // Bank statement lines are accounting workpapers: late transfers must stay reconcilable (#287).
+    'bank_statement_import',
+    'bank_statement_line',
     // Journal export audits must remain writable after archival.
     'event_payment_audit',
     'payment_checkout_session',
