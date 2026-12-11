@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { AppTextInput } from '@nennbox/ui';
+import { AppButton, AppTextInput } from '@nennbox/ui';
 import { formatMoney, formatDay } from '../../format.js';
 import type { CashSession } from './cashApi.js';
 import { parseAmount } from './paymentsModel.js';
+import { downloadFile } from './paymentsApi.js';
+import { cashApi } from './cashApi.js';
 import { CashDialog } from './CashDialog.js';
 
 export function CashReport({
   session,
+  eventId,
   closing,
   busy,
   error,
@@ -15,6 +18,7 @@ export function CashReport({
   onConfirm,
 }: {
   session: CashSession;
+  eventId: string;
   closing: boolean;
   busy: boolean;
   error: string | undefined;
@@ -22,6 +26,7 @@ export function CashReport({
   onClose: () => void;
   onConfirm: (cents: number) => void;
 }) {
+  const [downloadError, setDownloadError] = useState<string>();
   const [counted, setCounted] = useState('');
   const parsedCents = /^0([,.]00?)?$/.test(counted.trim())
     ? 0
@@ -33,7 +38,7 @@ export function CashReport({
       title={closing ? 'Kasse abschließen' : 'Kassenbericht'}
       onClose={onClose}
       busy={busy}
-      error={error}
+      error={error ?? downloadError}
       {...(closing
         ? {
             confirmLabel: 'Gezählten Bestand bestätigen und abschließen',
@@ -49,12 +54,19 @@ export function CashReport({
         {session.actor} · Geöffnet {formatDay(session.openedAt)}
       </p>
       <dl className="nb-cash-report">
-        <dt>Bar gebucht (Soll)</dt>
+        <dt>Anfangsbestand (Wechselgeld)</dt>
+        <dd>{formatMoney(session.openingCashCents, currency)}</dd>
+        <dt>Bar-Soll (inkl. Anfangsbestand)</dt>
         <dd>{formatMoney(session.cashCents, currency)}</dd>
         <dt>Karte gebucht</dt>
         <dd>{formatMoney(session.cardCents, currency)}</dd>
-        <dt>Gesamt</dt>
-        <dd>{formatMoney(session.cashCents + session.cardCents, currency)}</dd>
+        <dt>Einnahmen gesamt (netto)</dt>
+        <dd>
+          {formatMoney(
+            session.cashCents - session.openingCashCents + session.cardCents,
+            currency,
+          )}
+        </dd>
         {session.closedAt && (
           <>
             <dt>Abgeschlossen</dt>
@@ -67,9 +79,10 @@ export function CashReport({
         )}
       </dl>
       <p>
-        Dieser Einnahmebericht enthält nur hier kassierte Zahlungen.
-        Erstattungen und Korrekturen stehen im Zahlungsbereich und sind hier
-        nicht abgezogen.
+        Dieser Einnahmebericht enthält nur hier kassierte Zahlungen. Korrekturen
+        vor Abschluss sind netto berücksichtigt; spätere Korrekturen und
+        Erstattungen stehen im Zahlungsbereich und ändern diesen Abschluss
+        nicht.
       </p>
       {session.payments.length > 0 && (
         <ul
@@ -82,10 +95,29 @@ export function CashReport({
                 {payment.reference} ·{' '}
                 {payment.method === 'cash' ? 'Bar' : 'Karte'} ·{' '}
                 {formatMoney(payment.amountCents, currency)}
+                {payment.reversedCents !== 0 &&
+                  ` · Korrektur: ${formatMoney(payment.reversedCents, currency)}`}
               </span>
             </li>
           ))}
         </ul>
+      )}
+      {session.closedAt && (
+        <AppButton
+          onClick={async () => {
+            if (
+              !(await downloadFile(
+                cashApi.reportPath(eventId, session.id),
+                'Kassenabschluss.pdf',
+              ))
+            )
+              setDownloadError(
+                'Der Kassenabschluss konnte nicht geladen werden.',
+              );
+          }}
+        >
+          Abschluss-PDF herunterladen
+        </AppButton>
       )}
       {closing && (
         <>
@@ -102,9 +134,9 @@ export function CashReport({
             </p>
           )}
           <p>
-            Anfangsbestand ist null. Wechselgeld vor dem Zählen separat
-            entnehmen. Der Abschluss ist endgültig. Danach sind keine Buchungen
-            in dieser Sitzung mehr möglich.
+            Wechselgeld im gezählten Bargeldbestand mitzählen. Der Abschluss ist
+            endgültig. Danach sind keine Buchungen in dieser Sitzung mehr
+            möglich.
           </p>
         </>
       )}

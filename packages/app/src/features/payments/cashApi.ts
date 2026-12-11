@@ -12,6 +12,7 @@ export const CashSessionSchema = z.object({
         reference: z.string(),
         method: z.string(),
         amountCents: z.number().int(),
+        reversedCents: z.number().int().default(0),
         occurredAt: z.string(),
       }),
     )
@@ -21,6 +22,7 @@ export const CashSessionSchema = z.object({
   actor: z.string(),
   openedAt: z.string(),
   closedAt: z.string().nullable(),
+  openingCashCents: z.number().int().min(0).default(0),
   cashCents: z.number().int(),
   cardCents: z.number().int(),
   countedCashCents: z.number().int().nullable(),
@@ -39,8 +41,16 @@ export const cashApi = {
       z.object({ sessions: z.array(CashSessionSchema) }),
       { signal },
     ),
-  open: (eventId: string, label: string) =>
-    send(path(eventId), 'POST', { label }),
+  reports: (eventId: string, signal: AbortSignal) =>
+    apiRequest(
+      `${path(eventId)}/reports`,
+      z.object({ sessions: z.array(CashSessionSchema) }),
+      { signal },
+    ),
+  reportPath: (eventId: string, sessionId: string) =>
+    `${sessionPath(eventId, sessionId)}/report.pdf`,
+  open: (eventId: string, label: string, openingCashCents = 0) =>
+    send(path(eventId), 'POST', { label, openingCashCents }),
   book: (
     eventId: string,
     sessionId: string,

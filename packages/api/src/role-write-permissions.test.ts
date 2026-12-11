@@ -213,6 +213,7 @@ async function build(role: MembershipRole, withEvent = false) {
     },
     paymentsArea: {
       cash: {
+        reports: async () => ({ sessions: [] }),
         list: async () => ({ sessions: [] }),
         open: async () => {
           writes();

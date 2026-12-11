@@ -12,14 +12,17 @@ import {
   receiptPath,
   type MutationOutcome,
 } from './paymentsApi.js';
+import { parseAmount } from './paymentsModel.js';
 import { CashSearch } from './CashSearch.js';
 
 export function CashStation({
   eventId,
   currency,
+  bookingEnabled = true,
 }: {
   eventId: string;
   currency: string;
+  bookingEnabled?: boolean;
 }) {
   const load = useCallback(
     (signal: AbortSignal) => cashApi.sessions(eventId, signal),
@@ -28,6 +31,12 @@ export function CashStation({
   const { state, reload } = useRemoteResource(load);
   const [opening, setOpening] = useState(false);
   const [label, setLabel] = useState('');
+  const [float, setFloat] = useState('0');
+  const parsedFloat = /^0([,.]00?)?$/.test(float.trim())
+    ? 0
+    : parseAmount(float);
+  const openingCents =
+    parsedFloat !== null && parsedFloat <= 2147483647 ? parsedFloat : null;
   const [report, setReport] = useState<{ id: string; closing: boolean } | null>(
     null,
   );
@@ -78,6 +87,12 @@ export function CashStation({
         description="Veranstaltungsmodus · Deine eigenen Kassensitzungen"
       >
         {error && !opening && !report && <p role="alert">{error}</p>}
+        {!bookingEnabled && (
+          <p role="status">
+            Vor-Ort-Zahlung ist deaktiviert. Du kannst die Kasse nur prüfen und
+            abschließen.
+          </p>
+        )}
         {notice && <p role="status">{notice}</p>}
         {receipt && (
           <AppButton
@@ -121,41 +136,43 @@ export function CashStation({
                 Kasse abschließen
               </AppButton>
             </div>
-            <CashSearch
-              key={active.id}
-              eventId={eventId}
-              busy={busy}
-              error={error}
-              onClearError={() => setError(undefined)}
-              onBook={(invoice, method, done) => {
-                void mutate(
-                  () =>
-                    cashApi.book(
-                      eventId,
-                      active.id,
-                      invoice.invoiceId,
-                      method,
-                      invoice.openCents,
-                    ),
-                  (body) => {
-                    const parsed = z
-                      .object({ paymentId: z.string() })
-                      .safeParse(body);
-                    setReceipt(
-                      parsed.success ? parsed.data.paymentId : undefined,
-                    );
-                    setNotice(
-                      parsed.success
-                        ? 'Zahlung gebucht.'
-                        : 'Zahlung gebucht. Der Beleg ist im Bereich Buchungen verfügbar.',
-                    );
-                    done();
-                  },
-                );
-              }}
-            />
+            {bookingEnabled && (
+              <CashSearch
+                key={active.id}
+                eventId={eventId}
+                busy={busy}
+                error={error}
+                onClearError={() => setError(undefined)}
+                onBook={(invoice, method, done) => {
+                  void mutate(
+                    () =>
+                      cashApi.book(
+                        eventId,
+                        active.id,
+                        invoice.invoiceId,
+                        method,
+                        invoice.openCents,
+                      ),
+                    (body) => {
+                      const parsed = z
+                        .object({ paymentId: z.string() })
+                        .safeParse(body);
+                      setReceipt(
+                        parsed.success ? parsed.data.paymentId : undefined,
+                      );
+                      setNotice(
+                        parsed.success
+                          ? 'Zahlung gebucht.'
+                          : 'Zahlung gebucht. Der Beleg ist im Bereich Buchungen verfügbar.',
+                      );
+                      done();
+                    },
+                  );
+                }}
+              />
+            )}
           </>
-        ) : (
+        ) : bookingEnabled ? (
           <>
             <p>
               Öffne eine Kassensitzung, bevor du Bar- oder Kartenzahlungen
@@ -165,6 +182,7 @@ export function CashStation({
               tone="primary"
               onClick={() => {
                 setLabel('');
+                setFloat('0');
                 setError(undefined);
                 setOpening(true);
               }}
@@ -172,7 +190,7 @@ export function CashStation({
               Kasse öffnen
             </AppButton>
           </>
-        )}
+        ) : null}
       </AppSection>
       <AppSection title="Deine Kassensitzungen">
         {sessions.length === 0 ? (
@@ -201,12 +219,12 @@ export function CashStation({
           title="Kasse öffnen"
           onClose={() => setOpening(false)}
           confirmLabel="Kassensitzung öffnen"
-          disabled={!label.trim()}
+          disabled={!label.trim() || openingCents === null}
           busy={busy}
           error={error}
           onConfirm={() => {
             void mutate(
-              () => cashApi.open(eventId, label.trim()),
+              () => cashApi.open(eventId, label.trim(), openingCents ?? 0),
               () => {
                 setOpening(false);
                 setNotice('Kassensitzung geöffnet.');
@@ -214,6 +232,12 @@ export function CashStation({
             );
           }}
         >
+          <AppTextInput
+            label="Anfangsbestand (Wechselgeld)"
+            inputMode="decimal"
+            value={float}
+            onChange={(event) => setFloat(event.target.value)}
+          />
           <AppTextInput
             label="Bezeichnung der Kassensitzung"
             value={label}
@@ -225,6 +249,7 @@ export function CashStation({
       {selectedReport && report && (
         <CashReport
           key={`${report.id}:${report.closing}`}
+          eventId={eventId}
           session={selectedReport}
           closing={report.closing}
           busy={busy}

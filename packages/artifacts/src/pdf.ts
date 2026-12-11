@@ -151,3 +151,4 @@ export {
   createPaymentReceiptPdf,
   type PaymentReceiptInput,
 } from './payment-receipt.js';
+export { createCashReportPdf } from './cash-report.js';

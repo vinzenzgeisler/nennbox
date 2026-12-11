@@ -16,11 +16,13 @@ import { PaymentsReceivables } from './PaymentsReceivables.js';
 import { PaymentsRefunds } from './PaymentsRefunds.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
 import { paymentsApi } from './paymentsApi.js';
+import { cashApi } from './cashApi.js';
+import { CashReports } from './CashReports.js';
 import { CashStation } from './CashStation.js';
 import './payments.css';
 
 export type PaymentsSection =
-  'overview' | 'receivables' | 'journal' | 'refunds' | 'timing';
+  'overview' | 'receivables' | 'journal' | 'refunds' | 'timing' | 'cashReports';
 const sections: Array<{ id: PaymentsSection; label: string }> = [
   { id: 'overview', label: 'Überblick' },
   { id: 'receivables', label: 'Offene Posten' },
@@ -31,7 +33,7 @@ const timingTab = { id: 'timing' as const, label: 'Fristen und Erinnerungen' };
 
 /**
  * The treasurer's area, with an onsite cash station in event mode.
- * Only payment writers with onsite payments enabled see the mode switch.
+ * Existing open sessions remain reachable for closure after onsite payments are disabled.
  */
 export function AdminPayments({ eventId }: { eventId: string }) {
   const canWrite = useSessionPermission('payment:write');
@@ -46,11 +48,20 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
     [eventId],
   );
   const { state } = useRemoteResource(load);
+  const loadSessions = useCallback(
+    (signal: AbortSignal) => cashApi.sessions(eventId, signal),
+    [eventId],
+  );
+  const { state: ownSessions } = useRemoteResource(loadSessions);
   const [eventMode, setEventMode] = useState(false);
   const enabled = state.status === 'ready' && state.data.activeMethods.onsite;
+  const reachable =
+    enabled ||
+    (ownSessions.status === 'ready' &&
+      ownSessions.data.sessions.some((session) => !session.closedAt));
   return (
     <div className="nb-pay-nav">
-      {enabled && (
+      {reachable && (
         <AppButton
           aria-pressed={eventMode}
           onClick={() => setEventMode(!eventMode)}
@@ -58,8 +69,12 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
           {eventMode ? 'Zur Zahlungsverwaltung' : 'Veranstaltungsmodus: Kasse'}
         </AppButton>
       )}
-      {enabled && eventMode ? (
-        <CashStation eventId={eventId} currency={state.data.currency} />
+      {reachable && eventMode && state.status === 'ready' ? (
+        <CashStation
+          eventId={eventId}
+          currency={state.data.currency}
+          bookingEnabled={enabled}
+        />
       ) : (
         <PaymentsNavigation eventId={eventId} />
       )}
@@ -72,9 +87,17 @@ function PaymentsNavigation({ eventId }: { eventId: string }) {
   const compact = useCompactTouch();
   const [chooser, setChooser] = useState(false);
   const canConfigure = useSessionPermission('event:write');
+  const canRefund = useSessionPermission('payment:refund');
+  const admin = useSessionPermission('role:admin');
   const [filter, setFilter] = useState<'overdue' | undefined>();
   if (!eventId) return <NoEventSelected appDesign />;
-  const tabs = canConfigure ? [...sections, timingTab] : sections;
+  const tabs = [
+    ...sections,
+    ...(canRefund || admin
+      ? [{ id: 'cashReports' as const, label: 'Kassenabschlüsse' }]
+      : []),
+    ...(canConfigure ? [timingTab] : []),
+  ];
   const choose = (id: string) => {
     setFilter(undefined);
     setSection(id as PaymentsSection);
@@ -129,6 +152,9 @@ function PaymentsNavigation({ eventId }: { eventId: string }) {
             })}
         key={`${eventId}:${section}:${filter ?? ''}`}
       >
+        {section === 'cashReports' && (canRefund || admin) && (
+          <CashReports eventId={eventId} />
+        )}
         {section === 'overview' && (
           <PaymentsOverview
             eventId={eventId}

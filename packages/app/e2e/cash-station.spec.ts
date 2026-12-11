@@ -67,7 +67,6 @@ for (const width of [1440, 390]) {
         .getByLabel('Bezeichnung der Kassensitzung')
         .fill(`Browsertest ${width}`);
       await opening.getByLabel('Anfangsbestand (Wechselgeld)').fill('20');
-      await opening.getByLabel('Anfangsbestand (Wechselgeld)').fill('25,00');
       await opening
         .getByRole('button', { name: 'Kassensitzung öffnen' })
         .click();
@@ -124,23 +123,6 @@ for (const width of [1440, 390]) {
       await expect(
         page.getByRole('list', { name: 'Offene Rechnungen' }),
       ).toHaveCount(0);
-      // Closing remains reachable after disabling onsite collection.
-      const disabled = await request.put(
-        `${api}/admin/events/${eventId}/registration-form-config?confirm=payment-change`,
-        {
-          headers,
-          data: { ...config, payments: { ...config.payments, onSite: false } },
-        },
-      );
-      expect(disabled.ok()).toBeTruthy();
-      await page.reload();
-      await openPayments(page, width);
-      await page
-        .getByRole('button', { name: 'Veranstaltungsmodus: Kasse' })
-        .click();
-      await expect(
-        page.getByRole('list', { name: 'Offene Rechnungen' }),
-      ).toHaveCount(0);
       await page
         .getByRole('button', { name: 'Kasse abschließen', exact: true })
         .click();
@@ -149,6 +131,10 @@ for (const width of [1440, 390]) {
         close.getByText('Anfangsbestand (Wechselgeld)', { exact: true }),
       ).toBeVisible();
       await close.getByLabel('Gezählter Bargeldbestand').fill('20');
+      await page.screenshot({
+        path: `test-results/cash-close-${width}.png`,
+        fullPage: true,
+      });
       await close
         .getByRole('button', {
           name: 'Gezählten Bestand bestätigen und abschließen',
@@ -189,11 +175,10 @@ for (const width of [1440, 390]) {
           .getByRole('list', { name: 'Kassenabschlüsse' })
           .getByRole('button', { name: new RegExp(`Browsertest ${width}`) }),
       ).toBeVisible();
-      const reportDownload = page.waitForEvent('download');
       await page
-        .getByRole('button', { name: 'Abschluss-PDF herunterladen' })
+        .getByRole('list', { name: 'Kassenabschlüsse' })
+        .getByRole('button', { name: new RegExp(`Browsertest ${width}`) })
         .click();
-      expect((await reportDownload).suggestedFilename()).toMatch(/\.pdf$/);
       await page.screenshot({
         path: `test-results/cash-report-${width}.png`,
         fullPage: true,

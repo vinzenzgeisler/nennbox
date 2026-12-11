@@ -21,7 +21,13 @@ vi.mock('./paymentsApi.js', () => ({
 }));
 vi.mock('./cashApi.js', async (original) => ({
   ...(await original<typeof import('./cashApi.js')>()),
-  cashApi: { sessions: vi.fn(), open: vi.fn(), book: vi.fn(), close: vi.fn() },
+  cashApi: {
+    sessions: vi.fn(),
+    reports: vi.fn(),
+    open: vi.fn(),
+    book: vi.fn(),
+    close: vi.fn(),
+  },
 }));
 
 let root: ReturnType<typeof createRoot>;
@@ -34,6 +40,7 @@ const session: CashSession = {
   actor: 'Kassierer',
   openedAt: '2026-12-11',
   closedAt: null,
+  openingCashCents: 2000,
   cashCents: 9000,
   cardCents: 4000,
   countedCashCents: null,
@@ -134,7 +141,8 @@ it('gates event mode by payment:write and onsite, not by event:write', async () 
   await click('Zur Zahlungsverwaltung');
   expect(host.textContent).toContain('Überblick');
 });
-it('hides Kasse when onsite is disabled', async () => {
+it('hides Kasse when onsite is disabled without an open session', async () => {
+  vi.mocked(cashApi.sessions).mockResolvedValue({ sessions: [] });
   vi.mocked(paymentsApi.overview).mockResolvedValue({
     currency: 'EUR',
     activeMethods: { onsite: false },
@@ -156,7 +164,7 @@ it('opens a named session, rejecting blank labels', async () => {
   ).toBe(true);
   await fill('Bezeichnung der Kassensitzung', ' Frühschicht ');
   await click('Kassensitzung öffnen');
-  expect(cashApi.open).toHaveBeenCalledWith('ev', 'Frühschicht');
+  expect(cashApi.open).toHaveBeenCalledWith('ev', 'Frühschicht', 0);
 });
 it.each([false, true])(
   'books the exact balance once and offers receipt; compact=%s',
@@ -278,4 +286,96 @@ it('parses supported scanner input without treating opaque URLs as references', 
   expect(cashSearchText('https://example.test/portal/secret')).toBe(
     'https://example.test/portal/secret',
   );
+});
+
+it('keeps an existing station reachable with onsite disabled, allowing only closure', async () => {
+  vi.mocked(cashApi.close).mockResolvedValue({ ok: true, body: session });
+  vi.mocked(paymentsApi.overview).mockResolvedValue({
+    currency: 'EUR',
+    activeMethods: { onsite: false },
+  } as never);
+  await mount(
+    <SessionPermissions.Provider value={['payment:write']}>
+      <AdminPayments eventId="ev" />
+    </SessionPermissions.Provider>,
+  );
+  await click('Veranstaltungsmodus: Kasse');
+  expect(host.textContent).toContain('Vor-Ort-Zahlung ist deaktiviert');
+  expect(paymentsApi.receivables).not.toHaveBeenCalled();
+  await click('Kasse abschließen');
+  expect(document.querySelector('dialog')!.textContent).toContain(
+    'Anfangsbestand',
+  );
+  await fill('Gezählter Bargeldbestand', '90');
+  await click('Gezählten Bestand bestätigen und abschließen');
+  expect(cashApi.close).toHaveBeenCalledWith('ev', 's1', 9000);
+});
+it('validates and sends opening float in integer cents', async () => {
+  vi.mocked(cashApi.sessions).mockResolvedValue({ sessions: [] });
+  vi.mocked(cashApi.open).mockResolvedValue({ ok: true, body: session });
+  await mount(<CashStation eventId="ev" currency="EUR" />);
+  await click('Kasse öffnen');
+  await fill('Bezeichnung der Kassensitzung', 'Nord');
+  await fill('Anfangsbestand (Wechselgeld)', '-1');
+  expect(
+    buttons().find((b) => b.textContent === 'Kassensitzung öffnen')!.disabled,
+  ).toBe(true);
+  await fill('Anfangsbestand (Wechselgeld)', '20,50');
+  await click('Kassensitzung öffnen');
+  expect(cashApi.open).toHaveBeenCalledWith('ev', 'Nord', 2050);
+});
+it('lists event-wide closed reports for refund permission without requiring payment write', async () => {
+  vi.mocked(cashApi.reports).mockResolvedValue({
+    sessions: [
+      {
+        ...session,
+        label: 'Fremde Kasse',
+        actor: 'retention:123',
+        closedAt: '2026-12-11',
+      },
+    ],
+  });
+  await mount(
+    <SessionPermissions.Provider value={['payment:refund']}>
+      <AdminPayments eventId="ev" />
+    </SessionPermissions.Provider>,
+  );
+  await click('Kassenabschlüsse');
+  expect(cashApi.reports).toHaveBeenCalled();
+  await click('Fremde Kasse · 11. Dezember 2026');
+  expect(document.querySelector('dialog')!.textContent).toContain(
+    'retention:123',
+  );
+});
+
+it('separates opening float from net revenue in reports and includes pre-close corrections', async () => {
+  vi.mocked(cashApi.sessions).mockResolvedValue({
+    sessions: [
+      {
+        ...session,
+        payments: [
+          {
+            id: 'p1',
+            invoiceId: 'inv-1',
+            reference: 'NB-123',
+            method: 'cash',
+            amountCents: 9000,
+            reversedCents: -2000,
+            occurredAt: '2026-12-11',
+          },
+        ],
+      },
+    ],
+  });
+  await mount(<CashStation eventId="ev" currency="EUR" />);
+  await click('Kassenbericht');
+  const report = document.querySelector('dialog')!;
+  const value = (label: string) =>
+    [...report.querySelectorAll('dt')].find(
+      (item) => item.textContent === label,
+    )?.nextElementSibling?.textContent;
+  expect(value('Anfangsbestand (Wechselgeld)')).toContain('20,00');
+  expect(value('Bar-Soll (inkl. Anfangsbestand)')).toContain('90,00');
+  expect(value('Einnahmen gesamt (netto)')).toContain('110,00');
+  expect(report.textContent).toContain('Korrektur: -20,00');
 });

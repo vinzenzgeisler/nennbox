@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createCashReportPdf } from '@nennbox/artifacts/pdf';
 import type { ApiRoutesContext } from './context.js';
 
 const uuid = z.string().uuid();
@@ -27,7 +28,60 @@ export function registerCashDeskRoutes({
     );
     return result ? c.json(result) : c.json({ error: 'Not found' }, 404);
   });
-  const open = z.object({ label: z.string().trim().min(1).max(80) }).strict();
+  app.get(`${base}/reports`, async (c) => {
+    const guard = await requireMember(c.req.raw);
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    if (
+      !guard.context.permissions.has('payment:refund') &&
+      !guard.context.permissions.has('role:admin')
+    )
+      return c.json({ error: 'Forbidden' }, 403);
+    if (!uuid.safeParse(c.req.param('eventId')).success)
+      return c.json({ error: 'Not found' }, 404);
+    const result = await cash.reports(guard.context, c.req.param('eventId'));
+    return result ? c.json(result) : c.json({ error: 'Not found' }, 404);
+  });
+  app.get(`${base}/:sessionId/report.pdf`, async (c) => {
+    const guard = await requireMember(c.req.raw);
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    const ctx = guard.context;
+    const event = c.req.param('eventId');
+    const sessionId = c.req.param('sessionId');
+    if (!uuid.safeParse(event).success || !uuid.safeParse(sessionId).success)
+      return c.json({ error: 'Not found' }, 404);
+    const allReports =
+      ctx.permissions.has('payment:refund') ||
+      ctx.permissions.has('role:admin');
+    if (!allReports && !ctx.permissions.has('payment:write'))
+      return c.json({ error: 'Forbidden' }, 403);
+    const result = allReports
+      ? await cash.reports(ctx, event)
+      : await cash.list(ctx, event, actorOf(ctx));
+    const session = result?.sessions.find(
+      (item) => item.id === sessionId && item.closedAt,
+    );
+    if (!session) return c.json({ error: 'Not found' }, 404);
+    const overview = await deps.paymentsArea.overview(ctx, event);
+    if (!overview) return c.json({ error: 'Not found' }, 404);
+    const bytes = await createCashReportPdf({
+      session,
+      eventId: event,
+      currency: overview.currency,
+    });
+    return new Response(new Uint8Array(bytes), {
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition': 'attachment; filename="Kassenabschluss.pdf"',
+        'cache-control': 'private, no-store',
+      },
+    });
+  });
+  const open = z
+    .object({
+      label: z.string().trim().min(1).max(80),
+      openingCashCents: z.number().int().min(0).max(2147483647).default(0),
+    })
+    .strict();
   const book = z
     .object({
       invoiceId: uuid,
@@ -65,6 +119,7 @@ export function registerCashDeskRoutes({
                   event,
                   actorOf(ctx),
                   open.parse(body).label,
+                  open.parse(body).openingCashCents,
                 )
               : action === 'book'
                 ? await cash.book(
