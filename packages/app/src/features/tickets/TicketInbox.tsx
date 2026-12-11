@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, SelectField } from '@nennbox/ui';
+import { Button, SelectField, useCompactTouch } from '@nennbox/ui';
 import {
   loadTicket,
   loadTickets,
@@ -8,6 +8,7 @@ import {
   type TicketFilters,
 } from './ticketsApi.js';
 import { ticketTranslations } from './ticketTranslations.js';
+import { MobileTicketFilter, MobileTicketList } from './MobileTickets.js';
 import { TicketConversation } from './TicketConversation.js';
 import { TicketCreate } from './TicketCreate.js';
 import './tickets.css';
@@ -30,6 +31,7 @@ export function TicketInbox({
   entries?: { id: string; label: string }[];
 }) {
   const t = ticketTranslations[locale];
+  const compact = useCompactTouch() && !portal;
   const [filters, setFilters] = useState<TicketFilters>({
     ...(eventId ? { eventId } : {}),
     ...(groupId ? { group: groupId } : {}),
@@ -97,29 +99,40 @@ export function TicketInbox({
           </Button>
         )}
       </div>
-      {!portal && !selectedId && !creating && (
-        <div className="nb-ticket-filters">
-          <SelectField
-            label={t.status}
-            value={filters.status ?? ''}
-            onChange={(event) =>
-              setFilters((current) => ({
-                ...current,
-                status: event.target.value,
-              }))
+      {!portal &&
+        !selectedId &&
+        !creating &&
+        (compact ? (
+          <MobileTicketFilter
+            t={t}
+            status={filters.status ?? ''}
+            onChange={(status) =>
+              setFilters((current) => ({ ...current, status }))
             }
-          >
-            <option value="">{t.all}</option>
-            {(['open', 'waiting_participant', 'resolved'] as const).map(
-              (status) => (
-                <option key={status} value={status}>
-                  {t[status]}
-                </option>
-              ),
-            )}
-          </SelectField>
-        </div>
-      )}
+          />
+        ) : (
+          <div className="nb-ticket-filters">
+            <SelectField
+              label={t.status}
+              value={filters.status ?? ''}
+              onChange={(event) =>
+                setFilters((current) => ({
+                  ...current,
+                  status: event.target.value,
+                }))
+              }
+            >
+              <option value="">{t.all}</option>
+              {(['open', 'waiting_participant', 'resolved'] as const).map(
+                (status) => (
+                  <option key={status} value={status}>
+                    {t[status]}
+                  </option>
+                ),
+              )}
+            </SelectField>
+          </div>
+        ))}
       {error && (
         <div role="alert">
           <p>{t.error}</p>
@@ -160,6 +173,8 @@ export function TicketInbox({
         !error && <p role="status">{t.loading}</p>
       ) : items.length === 0 ? (
         <p>{t.empty}</p>
+      ) : compact ? (
+        <MobileTicketList t={t} items={items} onOpen={setSelectedId} />
       ) : (
         <ul className="nb-ticket-list">
           {items.map((ticket) => (

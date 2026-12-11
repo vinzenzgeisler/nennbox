@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { TabList } from '@nennbox/ui';
+import {
+  BottomSheet,
+  FilterChips,
+  SheetOptions,
+  TabList,
+  useCompactTouch,
+} from '@nennbox/ui';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { NoEventSelected } from '../remote/RemoteNotice.js';
 import { PaymentsJournal } from './PaymentsJournal.js';
@@ -25,24 +31,64 @@ const timingTab = { id: 'timing' as const, label: 'Fristen und Erinnerungen' };
  */
 export function AdminPayments({ eventId }: { eventId: string }) {
   const [section, setSection] = useState<PaymentsSection>('overview');
+  const compact = useCompactTouch();
+  const [chooser, setChooser] = useState(false);
   const canConfigure = useSessionPermission('event:write');
   const [filter, setFilter] = useState<'overdue' | undefined>();
   if (!eventId) return <NoEventSelected appDesign />;
+  const tabs = canConfigure ? [...sections, timingTab] : sections;
+  const choose = (id: string) => {
+    setFilter(undefined);
+    setSection(id as PaymentsSection);
+  };
   return (
     <div className="nb-pay-nav">
-      <TabList
-        label="Bereiche der Zahlungen"
-        tabs={canConfigure ? [...sections, timingTab] : sections}
-        selected={section}
-        onChange={(id) => {
-          setFilter(undefined);
-          setSection(id as PaymentsSection);
-        }}
-      />
+      {compact ? (
+        <>
+          <FilterChips
+            label="Bereich der Zahlungen"
+            chips={[
+              {
+                id: 'section',
+                label: `Bereich: ${tabs.find((tab) => tab.id === section)?.label ?? ''}`,
+                haspopup: true,
+                onPress: () => setChooser(true),
+              },
+            ]}
+          />
+          <BottomSheet
+            open={chooser}
+            title="Bereich der Zahlungen"
+            closeLabel="Schließen"
+            onClose={() => setChooser(false)}
+          >
+            <SheetOptions
+              label="Bereiche der Zahlungen"
+              value={section}
+              options={tabs.map((tab) => ({ key: tab.id, label: tab.label }))}
+              onChoose={(id) => {
+                choose(id);
+                setChooser(false);
+              }}
+            />
+          </BottomSheet>
+        </>
+      ) : (
+        <TabList
+          label="Bereiche der Zahlungen"
+          tabs={tabs}
+          selected={section}
+          onChange={choose}
+        />
+      )}
       <div
-        role="tabpanel"
-        id={`${section}-panel`}
-        aria-labelledby={`${section}-tab`}
+        {...(compact
+          ? {}
+          : {
+              role: 'tabpanel',
+              id: `${section}-panel`,
+              'aria-labelledby': `${section}-tab`,
+            })}
         key={`${eventId}:${section}:${filter ?? ''}`}
       >
         {section === 'overview' && (

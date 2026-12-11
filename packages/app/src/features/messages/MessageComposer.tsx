@@ -7,6 +7,7 @@ import {
   AppTextInput,
   AppNotice,
   AppActions,
+  useCompactTouch,
 } from '@nennbox/ui';
 import {
   MESSAGE_ATTACHMENT_LIMITS,
@@ -15,6 +16,17 @@ import {
 } from '@nennbox/contracts';
 import { messagesApi } from './messagesApi.js';
 import { useState } from 'react';
+import './messages.css';
+
+const placeholders = {
+  firstName: 'Vorname',
+  lastName: 'Nachname',
+  fullName: 'Vollständiger Name',
+  email: 'E-Mail-Adresse',
+  eventName: 'Veranstaltung',
+  className: 'Klasse',
+  entryNumber: 'Startnummer',
+};
 
 type Props = {
   eventId: string;
@@ -40,6 +52,16 @@ export function MessageComposer({
 }: Props) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const compact = useCompactTouch();
+  const insertButtons = Object.entries(placeholders).map(([key, label]) => (
+    <AppButton
+      key={key}
+      tone="ghost"
+      onClick={() => onText(text + '{{' + key + '}}')}
+    >
+      {label} einfügen
+    </AppButton>
+  ));
   async function upload(file: File) {
     if (attachments.length >= MESSAGE_ATTACHMENT_LIMITS.maxCount) {
       setError(
@@ -122,25 +144,17 @@ export function MessageComposer({
           rows={9}
           onChange={(event) => onText(event.target.value)}
         />
-        <AppActions>
-          {Object.entries({
-            firstName: 'Vorname',
-            lastName: 'Nachname',
-            fullName: 'Vollständiger Name',
-            email: 'E-Mail-Adresse',
-            eventName: 'Veranstaltung',
-            className: 'Klasse',
-            entryNumber: 'Startnummer',
-          }).map(([key, label]) => (
-            <AppButton
-              key={key}
-              tone="ghost"
-              onClick={() => onText(text + '{{' + key + '}}')}
-            >
-              {label} einfügen
-            </AppButton>
-          ))}
-        </AppActions>
+        {compact ? (
+          <div
+            className="nb-insert-row"
+            role="group"
+            aria-label="Platzhalter einfügen"
+          >
+            {insertButtons}
+          </div>
+        ) : (
+          <AppActions>{insertButtons}</AppActions>
+        )}
       </AppSection>
       <AppSection
         title="Anhänge"

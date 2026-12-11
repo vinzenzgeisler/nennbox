@@ -3,11 +3,10 @@ import {
   AppButton,
   AppEmptyState,
   AppNotice,
-  AppSelect,
   AppTable,
-  AppTextInput,
   AppView,
   Pagination,
+  useCompactTouch,
 } from '@nennbox/ui';
 import { formatDay, formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
@@ -20,6 +19,11 @@ import {
   receiptPath,
   type JournalParams,
 } from './paymentsApi.js';
+import {
+  JournalFilterFields,
+  type JournalFilterState,
+} from './JournalFilters.js';
+import { MobileJournalFilters, MobileJournalList } from './MobileJournal.js';
 import { kindLabel, methodLabel } from './paymentsModel.js';
 import './payments.css';
 
@@ -28,17 +32,20 @@ const PAGE = 50;
 /** Kassenbuch: every receipt, refund and correction of the event, newest first. */
 export function PaymentsJournal({ eventId }: { eventId: string }) {
   const isAdmin = useSessionPermission('role:admin');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [method, setMethod] = useState('');
-  const [kind, setKind] = useState('');
+  const compact = useCompactTouch();
+  const [fields, setFields] = useState<JournalFilterState>({
+    from: '',
+    to: '',
+    method: '',
+    kind: '',
+  });
   const [page, setPage] = useState(1);
   const [exportFailed, setExportFailed] = useState(false);
   const filters = {
-    from: from || undefined,
-    to: to || undefined,
-    method: method || undefined,
-    kind: kind || undefined,
+    from: fields.from || undefined,
+    to: fields.to || undefined,
+    method: fields.method || undefined,
+    kind: fields.kind || undefined,
   };
   const params: JournalParams = {
     ...filters,
@@ -52,60 +59,32 @@ export function PaymentsJournal({ eventId }: { eventId: string }) {
     [eventId, key],
   );
   const { state, reload } = useRemoteResource(load);
-  const change = (set: (value: string) => void) => (value: string) => {
-    set(value);
+  const change = (patch: Partial<JournalFilterState>) => {
+    setFields((current) => ({ ...current, ...patch }));
     setPage(1);
   };
+  const exportCsv = () =>
+    void downloadFile(journalCsvPath(eventId, params), 'buchungen.csv').then(
+      (ok) => setExportFailed(!ok),
+    );
   const data = state.status === 'ready' ? state.data : null;
   return (
-    <AppView>
-      <div className="nb-pay-toolbar" role="search">
-        <AppTextInput
-          label="Von"
-          type="date"
-          value={from}
-          onChange={(e) => change(setFrom)(e.target.value)}
+    <AppView className={compact ? 'nb-mobile-area' : undefined}>
+      {compact ? (
+        <MobileJournalFilters
+          value={fields}
+          total={data?.total ?? null}
+          onChange={change}
+          onExport={isAdmin ? exportCsv : undefined}
         />
-        <AppTextInput
-          label="Bis"
-          type="date"
-          value={to}
-          onChange={(e) => change(setTo)(e.target.value)}
-        />
-        <AppSelect
-          label="Zahlungsart"
-          value={method}
-          onChange={(e) => change(setMethod)(e.target.value)}
-        >
-          <option value="">Alle</option>
-          <option value="transfer">Überweisung</option>
-          <option value="online">Online</option>
-          <option value="cash">Bar vor Ort</option>
-          <option value="card">Karte vor Ort</option>
-        </AppSelect>
-        <AppSelect
-          label="Art"
-          value={kind}
-          onChange={(e) => change(setKind)(e.target.value)}
-        >
-          <option value="">Alle</option>
-          <option value="payment">Zahlungen</option>
-          <option value="refund">Erstattungen</option>
-          <option value="correction">Korrekturen</option>
-        </AppSelect>
-        {isAdmin && (
-          <AppButton
-            onClick={() =>
-              void downloadFile(
-                journalCsvPath(eventId, params),
-                'buchungen.csv',
-              ).then((ok) => setExportFailed(!ok))
-            }
-          >
-            CSV exportieren
-          </AppButton>
-        )}
-      </div>
+      ) : (
+        <div className="nb-pay-toolbar" role="search">
+          <JournalFilterFields value={fields} onChange={change} />
+          {isAdmin && (
+            <AppButton onClick={exportCsv}>CSV exportieren</AppButton>
+          )}
+        </div>
+      )}
       {exportFailed && (
         <AppNotice tone="error">Der Export ist fehlgeschlagen.</AppNotice>
       )}
@@ -132,54 +111,58 @@ export function PaymentsJournal({ eventId }: { eventId: string }) {
             {formatMoney(data.sums.correctedCents)}, Saldo{' '}
             {formatMoney(data.sums.netCents)}
           </p>
-          <AppTable
-            headers={[
-              'Datum',
-              'Art',
-              'Zahlungsart',
-              'Betrag',
-              'Verwendungszweck und Zahler',
-              'Erfasst von',
-              'Beleg',
-            ]}
-          >
-            {data.items.map((row) => (
-              <tr key={row.id}>
-                <td>{formatDay(row.occurredAt)}</td>
-                <td>{kindLabel[row.kind]}</td>
-                <td>{methodLabel[row.method]}</td>
-                <td className="nb-pay-money">
-                  {formatMoney(row.amountCents, row.currency)}
-                </td>
-                <td>
-                  {row.paymentReference}
-                  <span className="nb-pay-sub">
-                    {row.payerName}
-                    {row.reason ? ` · ${row.reason}` : ''}
-                  </span>
-                </td>
-                <td>{row.actor}</td>
-                <td>
-                  {row.kind !== 'correction' && (
-                    <AppButton
-                      tone="ghost"
-                      className="nb-pay-link"
-                      aria-label={`Beleg zu ${row.paymentReference} öffnen`}
-                      onClick={() =>
-                        void downloadFile(
-                          receiptPath(row.id),
-                          `beleg-${row.id}.pdf`,
-                          true,
-                        )
-                      }
-                    >
-                      PDF
-                    </AppButton>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </AppTable>
+          {compact ? (
+            <MobileJournalList items={data.items} />
+          ) : (
+            <AppTable
+              headers={[
+                'Datum',
+                'Art',
+                'Zahlungsart',
+                'Betrag',
+                'Verwendungszweck und Zahler',
+                'Erfasst von',
+                'Beleg',
+              ]}
+            >
+              {data.items.map((row) => (
+                <tr key={row.id}>
+                  <td>{formatDay(row.occurredAt)}</td>
+                  <td>{kindLabel[row.kind]}</td>
+                  <td>{methodLabel[row.method]}</td>
+                  <td className="nb-pay-money">
+                    {formatMoney(row.amountCents, row.currency)}
+                  </td>
+                  <td>
+                    {row.paymentReference}
+                    <span className="nb-pay-sub">
+                      {row.payerName}
+                      {row.reason ? ` · ${row.reason}` : ''}
+                    </span>
+                  </td>
+                  <td>{row.actor}</td>
+                  <td>
+                    {row.kind !== 'correction' && (
+                      <AppButton
+                        tone="ghost"
+                        className="nb-pay-link"
+                        aria-label={`Beleg zu ${row.paymentReference} öffnen`}
+                        onClick={() =>
+                          void downloadFile(
+                            receiptPath(row.id),
+                            `beleg-${row.id}.pdf`,
+                            true,
+                          )
+                        }
+                      >
+                        PDF
+                      </AppButton>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </AppTable>
+          )}
           <Pagination
             page={page}
             pageCount={Math.max(1, Math.ceil(data.total / PAGE))}

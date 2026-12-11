@@ -5,7 +5,9 @@ import {
   AppDialog,
   AppNotice,
   AppValueRow,
+  BottomSheet,
   ReasonDialog,
+  useCompactTouch,
 } from '@nennbox/ui';
 import type { LedgerRow } from '@nennbox/contracts';
 import { formatDay, formatMoney } from '../../format.js';
@@ -41,6 +43,7 @@ export function ReceivableDrawer({
   );
   const { state, reload } = useRemoteResource(load);
   const canWrite = useSessionPermission('payment:write');
+  const compact = useCompactTouch();
   const [dialog, setDialog] = useState<Dialog>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
@@ -68,15 +71,34 @@ export function ReceivableDrawer({
   const detail = state.status === 'ready' ? state.data : null;
   const receivable = detail?.receivable;
   const money = (cents: number) => formatMoney(cents, receivable?.currency);
-  return (
-    <AppDialog
-      open
-      title={
-        receivable ? `Rechnung ${receivable.paymentReference}` : 'Rechnung'
-      }
-      closeLabel="Schließen"
-      onClose={onClose}
-    >
+  const title = receivable
+    ? `Rechnung ${receivable.paymentReference}`
+    : 'Rechnung';
+  const actions =
+    canWrite &&
+    detail &&
+    receivable &&
+    receivable.openCents > 0 &&
+    receivable.status !== 'cancelled' ? (
+      <>
+        <AppButton tone="primary" onClick={() => setDialog('book')}>
+          Zahlung buchen
+        </AppButton>
+        {detail.nextReminderLevel !== null && (
+          <AppButton
+            disabled={busy}
+            onClick={() => void run(() => paymentsApi.remind(invoiceId))}
+          >
+            {`Erinnerung ${detail.nextReminderLevel} senden`}
+          </AppButton>
+        )}
+        <AppButton tone="danger" onClick={() => setDialog('cancel')}>
+          Rechnung stornieren
+        </AppButton>
+      </>
+    ) : null;
+  const content = (
+    <>
       {state.status === 'loading' && <LoadingNotice subject="Die Rechnung" />}
       {state.status === 'error' && (
         <RemoteError
@@ -115,28 +137,7 @@ export function ReceivableDrawer({
             </AppNotice>
           )}
           {message && <AppNotice tone="error">{message}</AppNotice>}
-          {canWrite &&
-            receivable.openCents > 0 &&
-            receivable.status !== 'cancelled' && (
-              <AppActions>
-                <AppButton tone="primary" onClick={() => setDialog('book')}>
-                  Zahlung buchen
-                </AppButton>
-                {detail.nextReminderLevel !== null && (
-                  <AppButton
-                    disabled={busy}
-                    onClick={() =>
-                      void run(() => paymentsApi.remind(invoiceId))
-                    }
-                  >
-                    {`Erinnerung ${detail.nextReminderLevel} senden`}
-                  </AppButton>
-                )}
-                <AppButton tone="danger" onClick={() => setDialog('cancel')}>
-                  Rechnung stornieren
-                </AppButton>
-              </AppActions>
-            )}
+          {!compact && actions && <AppActions>{actions}</AppActions>}
           <h3>Buchungen dieser Rechnung</h3>
           {detail.ledger.length === 0 ? (
             <p>Noch keine Buchungen.</p>
@@ -172,47 +173,72 @@ export function ReceivableDrawer({
               </ul>
             </>
           )}
-          <BookPaymentDialog
-            open={dialog === 'book'}
-            title="Zahlung buchen"
-            openCents={receivable.openCents}
-            methods={detail.activeMethods}
-            busy={busy}
-            error={message}
-            onClose={() => setDialog(null)}
-            onConfirm={(input: BookInput) =>
-              void run(() =>
-                paymentsApi.book(
-                  invoiceId,
-                  {
-                    amountCents: input.amountCents ?? receivable.openCents,
-                    method: input.method,
-                    reason: input.reason,
-                    receivedOn: input.receivedOn,
-                  },
-                  receivable.openCents,
-                ),
-              )
-            }
-          />
-          <ReasonDialog
-            open={dialog === 'cancel'}
-            title="Rechnung stornieren"
-            message="Die Rechnung wird storniert und kann nicht mehr bezahlt werden. Bereits bezahlte Rechnungen lassen sich nicht stornieren."
-            reasonLabel="Grund"
-            confirmLabel="Stornieren"
-            confirmTone="danger"
-            cancelLabel="Abbrechen"
-            closeLabel="Schließen"
-            busy={busy}
-            error={message}
-            onClose={() => setDialog(null)}
-            onConfirm={(reason) =>
-              void run(() => paymentsApi.cancel(invoiceId, reason))
-            }
-          />
         </div>
       )}
+    </>
+  );
+  const dialogs =
+    detail && receivable ? (
+      <>
+        <BookPaymentDialog
+          open={dialog === 'book'}
+          title="Zahlung buchen"
+          openCents={receivable.openCents}
+          methods={detail.activeMethods}
+          busy={busy}
+          error={message}
+          onClose={() => setDialog(null)}
+          onConfirm={(input: BookInput) =>
+            void run(() =>
+              paymentsApi.book(
+                invoiceId,
+                {
+                  amountCents: input.amountCents ?? receivable.openCents,
+                  method: input.method,
+                  reason: input.reason,
+                  receivedOn: input.receivedOn,
+                },
+                receivable.openCents,
+              ),
+            )
+          }
+        />
+        <ReasonDialog
+          open={dialog === 'cancel'}
+          title="Rechnung stornieren"
+          message="Die Rechnung wird storniert und kann nicht mehr bezahlt werden. Bereits bezahlte Rechnungen lassen sich nicht stornieren."
+          reasonLabel="Grund"
+          confirmLabel="Stornieren"
+          confirmTone="danger"
+          cancelLabel="Abbrechen"
+          closeLabel="Schließen"
+          busy={busy}
+          error={message}
+          onClose={() => setDialog(null)}
+          onConfirm={(reason) =>
+            void run(() => paymentsApi.cancel(invoiceId, reason))
+          }
+        />
+      </>
+    ) : null;
+  // Phone: a sheet whose footer keeps booking and reminding in the thumb zone.
+  return compact ? (
+    <>
+      <BottomSheet
+        open
+        title={title}
+        closeLabel="Schließen"
+        onClose={onClose}
+        footer={actions && <div className="nb-sheet-actions">{actions}</div>}
+      >
+        {content}
+      </BottomSheet>
+      {dialogs}
+    </>
+  ) : (
+    <AppDialog open title={title} closeLabel="Schließen" onClose={onClose}>
+      {content}
+      {dialogs}
     </AppDialog>
   );
 }

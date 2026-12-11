@@ -1204,6 +1204,8 @@
     "MobileEntryMissing",
     "MobileEntryRow",
     "MobileEntryTone",
+    "MobileRow",
+    "MobileSearch",
     "Nameplate",
     "NavGroup",
     "NextStep",
