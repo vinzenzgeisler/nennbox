@@ -19,7 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- Kontoauszug-Abgleich im Zahlungsbereich: CAMT.053-Kontoauszüge und CSV-Exporte gängiger deutscher Banken hochladen (Spalten werden erkannt, mit Vorschau und eigener Spaltenwahl), Zahlungseingänge als „sicher“, „prüfen“ oder „nicht zuordenbar“ vorgeschlagen und erst nach Bestätigung als Zahlung gebucht. Doppelter Import derselben Umsatzzeile wird erkannt, Teilzahlungen werden gebucht, Überzahlungen nicht. Nur sichtbar, wenn Überweisung aktiv ist; Hinweis im Überblick bei nicht gebuchten Eingängen (#287).
+- Kontoauszug-Abgleich im Zahlungsbereich: CAMT.053-Kontoauszüge und CSV-Exporte gängiger deutscher Banken hochladen (Spalten werden erkannt, mit Vorschau und eigener Spaltenwahl), Zahlungseingänge als „sicher“, „prüfen“ oder „nicht zuordenbar“ vorgeschlagen und erst nach Bestätigung als Zahlung gebucht. Doppelter Import derselben Umsatzzeile wird erkannt, Teilzahlungen werden gebucht, Überzahlungen nicht. Nur sichtbar, wenn Überweisung aktiv ist; Hinweis im Überblick bei nicht gebuchten Eingängen (#287, #314).
 - Veranstaltungsmodus mit Kasse vor Ort: Bar-/Karteneinnahmen, Wechselgeld-Anfangsbestand (vom Lead bestätigte bewusste Scope-Erweiterung, keine ursprünglich spezifizierte Anforderung aus #288), vorhandene PDF-Quittung und unveränderlicher Netto-Tagesabschluss je Benutzer/Kasse mit Soll/Ist-Abweichung; gemeinsame Abschlussübersicht für Buchhaltungsberechtigte und Archivierungsschutz bei offenen Kassen (#288, #312).
 
 ### Security
