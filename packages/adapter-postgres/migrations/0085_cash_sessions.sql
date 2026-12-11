@@ -8,6 +8,7 @@ CREATE TABLE cash_session (
  opening_cash_cents integer NOT NULL DEFAULT 0 CHECK (opening_cash_cents >= 0),
  opened_at timestamptz NOT NULL DEFAULT now(),
  closed_at timestamptz,
+ closed_reversal_ids uuid[] NOT NULL DEFAULT '{}',
  cash_cents bigint,
  card_cents bigint,
  counted_cash_cents bigint,
@@ -34,7 +35,7 @@ CREATE FUNCTION guard_cash_session() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE expected_cash bigint; expected_card bigint;
 BEGIN
  IF TG_OP = 'INSERT' THEN
-   IF NEW.closed_at IS NOT NULL THEN RAISE EXCEPTION 'cash session must be opened first'; END IF;
+   IF NEW.closed_at IS NOT NULL OR cardinality(NEW.closed_reversal_ids) <> 0 THEN RAISE EXCEPTION 'cash session must be opened first'; END IF;
    RETURN NEW;
  END IF;
  IF TG_OP = 'UPDATE' THEN
@@ -54,11 +55,17 @@ BEGIN
        ON p.organization_id=cp.organization_id AND p.id=cp.payment_id
        WHERE cp.organization_id=NEW.organization_id AND cp.session_id=NEW.id)
      ORDER BY i.id FOR UPDATE;
+   -- Capture membership, not transaction timestamps: late/backdated corrections cannot
+   -- mutate a closed report. Invoice locks fence this snapshot against correct().
+   SELECT coalesce(array_agg(r.id), '{}'::uuid[]) INTO NEW.closed_reversal_ids
+   FROM cash_session_payment cp JOIN invoice_payment p ON p.organization_id=cp.organization_id AND p.id=cp.payment_id
+   JOIN invoice_payment r ON r.organization_id=p.organization_id AND r.reverses_payment_id=p.id
+   WHERE cp.organization_id=NEW.organization_id AND cp.session_id=NEW.id;
    SELECT NEW.opening_cash_cents + coalesce(sum(p.amount_cents + coalesce(r.amount_cents,0)) FILTER (WHERE p.method='cash'),0),
      coalesce(sum(p.amount_cents + coalesce(r.amount_cents,0)) FILTER (WHERE p.method='card'),0)
    INTO expected_cash, expected_card
    FROM cash_session_payment cp JOIN invoice_payment p ON p.organization_id=cp.organization_id AND p.id=cp.payment_id
-   LEFT JOIN invoice_payment r ON r.organization_id=p.organization_id AND r.reverses_payment_id=p.id AND r.occurred_at <= NEW.closed_at
+   LEFT JOIN invoice_payment r ON r.organization_id=p.organization_id AND r.reverses_payment_id=p.id AND r.id = ANY(NEW.closed_reversal_ids)
    WHERE cp.organization_id=NEW.organization_id AND cp.session_id=NEW.id;
    IF NEW.cash_cents IS DISTINCT FROM expected_cash OR NEW.card_cents IS DISTINCT FROM expected_card THEN
      RAISE EXCEPTION 'cash snapshot does not match ledger';

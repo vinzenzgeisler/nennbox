@@ -19,7 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- Veranstaltungsmodus mit Kasse vor Ort: Bar-/Karteneinnahmen, Wechselgeld-Anfangsbestand, vorhandene PDF-Quittung und unveränderlicher Netto-Tagesabschluss je Benutzer/Kasse mit Soll/Ist-Abweichung; gemeinsame Abschlussübersicht für Buchhaltungsberechtigte und Archivierungsschutz bei offenen Kassen (#288, #312).
+- Veranstaltungsmodus mit Kasse vor Ort: Bar-/Karteneinnahmen, Wechselgeld-Anfangsbestand (vom Lead bestätigte bewusste Scope-Erweiterung, keine ursprünglich spezifizierte Anforderung aus #288), vorhandene PDF-Quittung und unveränderlicher Netto-Tagesabschluss je Benutzer/Kasse mit Soll/Ist-Abweichung; gemeinsame Abschlussübersicht für Buchhaltungsberechtigte und Archivierungsschutz bei offenen Kassen (#288, #312).
 
 ### Security
 

@@ -28,7 +28,7 @@ const sessions = async (
     left join cash_session_payment cp on cp.organization_id = s.organization_id and cp.session_id = s.id
     left join invoice_payment p on p.organization_id = cp.organization_id and p.id = cp.payment_id
     left join invoice_payment r on r.organization_id = p.organization_id and r.reverses_payment_id = p.id
-      and (s.closed_at is null or r.occurred_at <= s.closed_at)
+      and (s.closed_at is null or r.id = any(s.closed_reversal_ids))
     left join invoice i on i.organization_id = p.organization_id and i.id = p.invoice_id
     where s.organization_id = ${org} and s.event_id = ${event} and (${actor}::text is null or s.actor = ${actor})
     group by s.id order by s.opened_at desc`),

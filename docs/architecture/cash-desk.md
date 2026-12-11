@@ -44,9 +44,9 @@ Migration `0085_cash_sessions` ergänzt `cash_session` und
 `cash_session_payment` mit mandantengebundenen Fremdschlüsseln. Der Abschluss
 speichert Netto-Summen der in dieser Station erfassten Einnahmen je Zahlungsart,
 Anfangsbestand (Wechselgeld), gezählten Barbestand und Differenz `Ist - Soll`.
-Der Anfangsbestand ist eine nichtnegative Integer-Cent-Zahl (Standard 0).
+Der Anfangsbestand ist eine vom Lead bestätigte bewusste Scope-Erweiterung gegenüber #288, keine ursprünglich spezifizierte Anforderung. Er ist eine nichtnegative Integer-Cent-Zahl (Standard 0).
 Bar-Soll ist Anfangsbestand plus Bareinnahmen abzüglich Korrekturen vor Abschluss.
-Der Abschluss sperrt alle verknüpften Rechnungen in UUID-Reihenfolge, bevor er summiert. Berichte sind
+Der Abschluss sperrt alle verknüpften Rechnungen in UUID-Reihenfolge, bevor er summiert. Der DB-Trigger friert dabei die IDs der vorhandenen Gegenbuchungen in `closed_reversal_ids` ein. Geschlossene Berichtszeilen verwenden ausschließlich diese Mitgliedschaft, nicht die Transaktionszeit der Gegenbuchung; auch verspätete oder rückdatierte Korrekturen verändern Liste und PDF nicht. Berichte sind
 Einnahmeberichte dieser Sitzung, keine vollständigen Steuer-/Fiskalkassen.
 Erstattungen und Korrekturen laufen weiterhin über den Zahlungsbereich und
 schreiben abgeschlossene Einnahmeberichte nicht rückwirkend um.
@@ -67,4 +67,4 @@ Terminalbestätigung. Vor-Ort-Zahlung ist derzeit eine gemeinsame Einstellung
 für Bar/Karte, keine getrennte Konfiguration. Rückgaben und Storno bleiben im
 bestehenden Buchhaltungsbereich; sie verändern keine abgeschlossenen Berichte.
 
-Die Identitätslöschung ersetzt Akteur/Bezeichnung der Kassensitzungen durch sitzungsbezogene anonyme Werte; der eng begrenzte Wartungspfad lässt Beträge und Abschluss unverändert. Auch das Abschluss-Audit verliert den persönlichen Akteur. Nach zehn vollen Kalenderjahren werden diese Felder unabhängig von der Teilnehmerphase bereinigt.
+Die Identitätslöschung ersetzt Akteur/Bezeichnung der Kassensitzungen durch sitzungsbezogene anonyme Werte; der eng begrenzte Wartungspfad lässt Beträge und Abschluss unverändert. Sowohl Eröffnungs- als auch Abschluss-Audits verlieren den persönlichen Akteur. Nach zehn vollen Kalenderjahren werden diese Felder unabhängig von der Teilnehmerphase bereinigt.
