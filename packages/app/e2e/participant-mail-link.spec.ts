@@ -259,7 +259,7 @@ test('personal mail link: protected address is masked until the postal code is a
   // run out, as it does when the mail is opened later.
   const openData = () =>
     portal
-      .locator('details > summary', { hasText: 'Deine Daten' })
+      .locator('details > summary', { hasText: 'Angaben und Änderungsanträge' })
       .first()
       .click();
   await expireStepUp(address);
