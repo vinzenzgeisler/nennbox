@@ -257,8 +257,14 @@ test('personal mail link: protected address is masked until the postal code is a
   });
   // A link younger than 15 minutes still unlocks on its own. Let that window
   // run out, as it does when the mail is opened later.
+  const openData = () =>
+    portal
+      .locator('details > summary', { hasText: 'Deine Daten' })
+      .first()
+      .click();
   await expireStepUp(address);
   await portal.reload();
+  await openData();
   await expect(
     portal.getByRole('heading', { name: 'Geschützte Angaben', exact: true }),
   ).toBeVisible();
@@ -287,5 +293,6 @@ test('personal mail link: protected address is masked until the postal code is a
   ).toHaveCount(0);
   // Still unlocked after a reload (24 hours).
   await portal.reload();
+  await openData();
   await expect(portal.getByLabel('Postleitzahl')).toHaveValue('70173');
 });
