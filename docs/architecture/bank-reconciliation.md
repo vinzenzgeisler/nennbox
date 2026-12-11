@@ -49,7 +49,7 @@ Bestätigung.
 
 | Stufe | Bedingung |
 | --- | --- |
-| **sicher** | Die normalisierte `paymentReference` der Rechnung (nur Buchstaben und Ziffern, mindestens 8 Zeichen) steht im Verwendungszweck oder in der strukturierten Gläubigerreferenz **und** der Betrag ist genau der offene Betrag, genau eine Rechnung. |
+| **sicher** | Die normalisierte `paymentReference` der Rechnung (nur Buchstaben und Ziffern, mindestens 8 Zeichen) steht im Verwendungszweck **und** der Betrag ist genau der offene Betrag, genau eine Rechnung. |
 | **prüfen** | Referenz stimmt, Betrag niedriger (Teilzahlung, buchbar) oder höher (Überzahlung, **nicht** buchbar); oder Vorname und Nachname des Zahlers der Rechnung stehen im Namen des Zahlers der Bank (beliebige Reihenfolge, Umlaute/ß/Akzente normalisiert) und der Betrag ist genau der offene Betrag, genau eine Rechnung. |
 | **nicht zuordenbar** | Kein oder mehrdeutiger Treffer, Rechnung bereits bezahlt (mögliche Doppelzahlung), storniert oder andere Währung. Die Zeile bleibt sichtbar und lässt sich von Hand einer offenen Rechnung der Veranstaltung zuordnen. |
 

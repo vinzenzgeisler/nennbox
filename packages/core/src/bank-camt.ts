@@ -115,6 +115,8 @@ function bookingDay(entry: XmlNode): string {
   return parseBankDate(raw || textOf(kid(entry, 'ValDt', 'Dt')));
 }
 
+const alnum = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+
 function remittanceOf(detail: XmlNode | undefined, entry: XmlNode): string {
   const info = kid(detail, 'RmtInf');
   const unstructured = kids(info, 'Ustrd').map(textOf).filter(Boolean);
@@ -122,10 +124,16 @@ function remittanceOf(detail: XmlNode | undefined, entry: XmlNode): string {
     textOf(kid(item, 'CdtrRefInf', 'Ref')),
     textOf(kid(item, 'AddtlRmtInf')),
   ]);
+  // The structured creditor reference (RF…) is what matching trusts most: keep it even when a
+  // free-text purpose exists, unless that text already contains it.
+  const written = alnum(unstructured.join(''));
+  const references = kids(info, 'Strd')
+    .map((item) => textOf(kid(item, 'CdtrRefInf', 'Ref')))
+    .filter((ref) => ref && !written.includes(alnum(ref)));
   const fallback =
     textOf(kid(detail, 'AddtlTxInf')) || textOf(kid(entry, 'AddtlNtryInf'));
   return cleanText(
-    [...unstructured, ...(unstructured.length ? [] : structured)]
+    [...unstructured, ...(unstructured.length ? references : structured)]
       .filter(Boolean)
       .join(' ') || fallback,
     1000,

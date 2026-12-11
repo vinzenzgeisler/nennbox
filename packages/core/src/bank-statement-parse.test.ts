@@ -4,6 +4,7 @@ import { bankLineHashes } from './bank-line-hash.js';
 import { parseCamt053 } from './bank-camt.js';
 import { readBankFile } from './bank-statement-file.js';
 import { BankFileError } from './bank-statement-model.js';
+import { matchBankLine } from './bank-matching.js';
 import { parseBankAmount, parseBankDate } from './bank-values.js';
 
 const bytes = (name: string) =>
@@ -66,6 +67,30 @@ describe('CAMT.053', () => {
       bankReference: 'REF-0001',
     });
     expect(parsed.lines[0]!.remittance).toContain('Nenngeld Slalom');
+  });
+  it('keeps the structured creditor reference next to a free-text purpose that lacks it (#314 review)', () => {
+    const xml = text('camt053-v08.xml').replace(
+      '<Ustrd>RF18 0000 0042</Ustrd>',
+      '',
+    );
+    const line = parseCamt053(xml).lines[0]!;
+    expect(line.remittance).toBe('Nenngeld Slalom RF180000 0042');
+    // Only the stored purpose reaches matching: the reference alone makes the match certain.
+    expect(
+      matchBankLine(line, [
+        {
+          invoiceId: 'i1',
+          paymentReference: 'RF18 0000 0042',
+          payerName: 'Jemand Anderes',
+          currency: 'EUR',
+          totalCents: 9000,
+          receivedCents: 0,
+          cancelled: false,
+        },
+      ]),
+    ).toMatchObject({ confidence: 'certain', invoiceId: 'i1' });
+    // A reference the purpose already carries is not repeated.
+    expect(parsed.lines[0]!.remittance).toBe('Nenngeld Slalom RF18 0000 0042');
   });
   it('splits batch entries when the detail amounts add up to the entry', () => {
     expect(parsed.lines.slice(1).map((line) => line.payerName)).toEqual([
