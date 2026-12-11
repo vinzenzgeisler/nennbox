@@ -27,7 +27,8 @@ type View =
   | 'setup'
   | 'account'
   | 'exports'
-  | 'messages';
+  | 'messages'
+  | 'payments';
 const VIEW_TITLES: Record<View, string> = {
   overview: 'Übersicht',
   exports: 'Exporte',
@@ -36,6 +37,7 @@ const VIEW_TITLES: Record<View, string> = {
   setup: 'Veranstaltung einrichten',
   account: 'Einstellungen',
   messages: 'Nachrichten',
+  payments: 'Zahlungsabgleich',
 };
 type NavItem = {
   id: View;
@@ -58,6 +60,7 @@ export const APP_NAVIGATION_REGISTRY: Array<{
         icon: 'overview',
       },
       { id: 'entries', label: 'Nennungen', icon: 'list' },
+      { id: 'payments', label: 'Zahlungsabgleich', mobile: true, mobileLabel: 'Zahlung', icon: 'document' },
       {
         id: 'setup',
         label: 'Einrichten',

@@ -5,3 +5,5 @@
 @import url('./features/gallery/styles.css');
 @import url('./features/entries/rows.css');
 @import url('./features/entries/hints.css');
+
+@import url('./features/payments/payments.css');

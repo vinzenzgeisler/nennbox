@@ -37,3 +37,6 @@ export * from './entry-admin-actions.js';
 
 export { RegistrationUnavailable } from './registration-errors.js';
 export type { RegistrationUnavailableReason } from './registration-errors.js';
+
+export * from './payment-matching.js';
+export * from './payment-reconciliation.js';

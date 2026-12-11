@@ -84,3 +84,5 @@ export { createPassengerAdminRepository } from './passenger-admin.js';
 export { createPassengerPublicRepository } from './passenger-public.js';
 export { createRegistrationUploadCleanupRepository } from './registration-upload-cleanup.js';
 export type { RegistrationUploadCleanupObject } from './registration-upload-cleanup.js';
+export * from './schema/payment-reconciliation.js';
+export { createPaymentReconciliationRepository } from './payment-reconciliation.js';

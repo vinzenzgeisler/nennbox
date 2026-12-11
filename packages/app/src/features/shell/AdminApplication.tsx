@@ -8,6 +8,7 @@ import { AdminOverview } from '../overview/AdminOverview.js';
 import { AdminExports } from '../exports/AdminExports.js';
 import type { EntryFilters } from '../overview/overviewModel.js';
 import { AdminMessages } from '../messages/AdminMessages.js';
+import { AdminPaymentReconciliation } from '../payments/AdminPaymentReconciliation.js';
 import type { MessageSeed } from '../messages/messageSeed.js';
 import { EntryPreview } from './EntryPreview.js';
 import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
@@ -261,6 +262,8 @@ export function AdminApplication() {
             onPreviewAdvanceHandled={() => setPreviewAdvance(null)}
             selectedEntry={selectedEntry}
           />
+        ) : view === 'payments' ? (
+          <AdminPaymentReconciliation eventId={selectedEvent} />
         ) : view === 'messages' ? (
           <AdminMessages
             eventId={selectedEvent}

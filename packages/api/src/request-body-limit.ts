@@ -17,6 +17,7 @@ const uploadBodyLimit = bodyLimit({
 const UPLOAD_ROUTES = [
   /^\/admin\/entries\/[^/]+\/documents$/,
   /^\/admin\/organization\/registration-assets$/,
+  /^\/admin\/events\/[^/]+\/payment-reconciliation\/imports$/,
   /^\/public\/organizations\/[^/]+\/events\/[^/]+\/registration\/custom-fields\/[^/]+\/upload$/,
   /^\/admin\/events\/[^/]+\/messages\/attachments$/,
 ];

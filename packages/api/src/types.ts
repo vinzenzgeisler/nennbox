@@ -27,6 +27,7 @@ import type {
   PassengerAdminRepository,
   PassengerPublicRepository,
   PaymentRecipientRepository,
+  PaymentReconciliationRepository,
 } from '@racepilot/core';
 import type { ModuleApiDeps } from './modules.js';
 import type { RegistrationRateLimiter } from './rate-limit.js';
@@ -80,6 +81,7 @@ export interface CoreApiDeps {
   overview: OverviewRepository;
   payments: InvoicePaymentRepository;
   paymentRecipients: PaymentRecipientRepository;
+  paymentReconciliation: PaymentReconciliationRepository;
   messages: MessageService;
   registrationSettings: RegistrationSettingsService;
   registrationFormConfigs: RegistrationFormConfigService;

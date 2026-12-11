@@ -1,0 +1,25 @@
+.payment-reconciliation { display: grid; gap: var(--space-5); max-width: 1120px; margin: 0 auto; }
+.payment-import-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 360px) auto; align-items: end; gap: var(--space-4); padding: var(--space-5); border: 1px solid var(--color-line); background: var(--color-white); }
+.payment-import-panel h2, .payment-booking-list h2 { margin: 0; font-size: 1.1rem; }
+.payment-import-panel p { margin: var(--space-2) 0 0; color: var(--color-graphite); }
+.payment-csv-settings { padding: var(--space-4) var(--space-5); border: 1px solid var(--color-line); background: var(--color-ivory); }
+.payment-csv-settings summary { cursor: pointer; font-weight: 600; }
+.payment-mapping-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--space-3); padding-top: var(--space-4); }
+.payment-booking-list { display: grid; gap: var(--space-3); }
+.payment-booking-list h2 { display: flex; justify-content: space-between; border-bottom: 1px solid var(--color-line); padding-bottom: var(--space-2); }
+.payment-booking-list h2 span { color: var(--color-graphite); font: 500 0.85rem var(--font-mono); }
+.payment-empty { padding: var(--space-6); color: var(--color-graphite); text-align: center; border: 1px dashed var(--color-line); }
+.payment-booking-row { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--color-line); background: var(--color-white); }
+.payment-booking-main { display: flex; align-items: center; gap: var(--space-4); }
+.payment-booking-main strong { font: 600 1rem var(--font-mono); }
+.payment-booking-row p { margin: 0; color: var(--color-graphite); }
+.payment-booking-row small { color: var(--color-graphite); font: 0.75rem var(--font-mono); }
+.payment-booking-actions { display: flex; align-items: end; justify-content: flex-end; gap: var(--space-2); }
+.payment-booking-actions .nb-field { min-width: min(100%, 360px); }
+.payment-reconciliation-error { padding: var(--space-3); color: var(--color-marshal-text); background: var(--color-white); border: 1px solid currentColor; }
+@media (max-width: 700px) {
+  .payment-import-panel { grid-template-columns: 1fr; align-items: stretch; }
+  .payment-mapping-fields { grid-template-columns: 1fr; }
+  .payment-booking-main { flex-wrap: wrap; gap: var(--space-2); }
+  .payment-booking-actions { align-items: stretch; flex-direction: column; }
+}
