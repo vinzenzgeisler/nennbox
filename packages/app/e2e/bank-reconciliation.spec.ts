@@ -250,9 +250,7 @@ test('imports a CSV whose columns are chosen by hand and books the sure match', 
       }),
     ).toBeVisible();
     await page.getByLabel('Buchungstag').selectOption({ label: '1: Tag' });
-    await page
-      .getByLabel('Betrag', { exact: true })
-      .selectOption({ label: '2: Wert' });
+    await page.getByLabel('Betrag').selectOption({ label: '2: Wert' });
     await page
       .getByLabel('Verwendungszweck')
       .selectOption({ label: '3: Text' });
