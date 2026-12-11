@@ -51,15 +51,23 @@ weil die Buchhaltung weiterläuft.
 
 ## Doppelimport
 
-`line_hash` ist SHA-256 über Buchungstag, Betrag, Währung und den normalisierten
-Verwendungszweck (ohne Groß-/Kleinschreibung, Leerzeichen und Sonderzeichen) plus
-laufende Nummer gleicher Zeilen **innerhalb einer Datei**. Dieselbe oder eine sich
-überschneidende Datei erzeugt dieselben Hashes und wird als „bereits importiert“ gezählt;
-zwei gleiche Zahlungen am selben Tag in einer Datei bleiben zwei Zeilen.
-`UNIQUE (organization_id, event_id, line_hash)` sichert das auch bei parallelen Importen
-ab (ein Import je Veranstaltung gleichzeitig). Grenze: CAMT und CSV derselben Umsätze
-tragen nicht immer denselben Verwendungszweck; ein Format-Wechsel ist daher kein sicherer
-Doppelimport-Schutz.
+`line_hash` ist SHA-256 über Buchungstag, Betrag, Währung, den Zahler (normalisierte IBAN,
+ohne IBAN der normalisierte Name) und den normalisierten Verwendungszweck (ohne
+Groß-/Kleinschreibung, Leerzeichen und Sonderzeichen) plus laufende Nummer **gleicher**
+Zeilen innerhalb einer Datei. Der Zahler gehört zur Identität, damit zwei verschiedene
+Zahler mit gleichem Betrag und gleichem oder leerem Verwendungszweck („Nenngeld“) nicht
+vertauscht werden, wenn eine spätere Datei den Tag in anderer Reihenfolge oder
+vollständiger enthält (Datei 1 = [A], Datei 2 = [B, A] ergibt genau einen neuen Eingang, B).
+Dieselbe oder eine sich überschneidende Datei erzeugt dieselben Hashes und wird als
+„bereits importiert“ gezählt; zwei gleiche Zahlungen desselben Zahlers am selben Tag bleiben
+zwei Zeilen. `UNIQUE (organization_id, event_id, line_hash)` sichert das auch bei
+parallelen Importen ab (ein Import je Veranstaltung gleichzeitig).
+
+Der Schutz **über Veranstaltungen hinweg** (`already_booked_elsewhere`, siehe Buchen) gilt
+nur bei **identischer Quelle**: Dieselbe Gutschrift als CAMT in der einen und als CSV in
+der anderen Veranstaltung trägt nicht immer denselben Verwendungszweck, Namen oder IBAN-
+Schreibweise und erhält dann einen anderen Hash; das Geld wäre in beiden Veranstaltungen
+buchbar. Ein Format-Wechsel ist daher kein sicherer Doppelimport-Schutz.
 
 ## Daten und Rechte
 

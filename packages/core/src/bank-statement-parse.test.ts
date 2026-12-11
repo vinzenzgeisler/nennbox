@@ -243,6 +243,41 @@ describe('line identity', () => {
     expect(bankLineHashes([line])[0]).toBe(first[0]);
     expect(bankLineHashes([line, line])).toEqual(first);
   });
+  it('tells payers with the same amount and purpose apart, whatever the file order (#314 review)', () => {
+    const generic = {
+      ...line,
+      remittance: 'Nenngeld',
+      creditorReference: null,
+    };
+    const p1 = {
+      ...generic,
+      payerName: 'Anna Beispiel',
+      payerIban: 'DE02 1203 0000 0000 2020 51',
+    };
+    const p2 = {
+      ...generic,
+      payerName: 'Bernd Muster',
+      payerIban: 'DE89370400440532013000',
+    };
+    const [first] = bankLineHashes([p1]);
+    const second = bankLineHashes([p2, p1]);
+    // File 2 lists the day in another order and more completely: only P2 is new.
+    expect(second.filter((hash) => hash !== first)).toEqual([
+      bankLineHashes([p2])[0],
+    ]);
+    expect(second[1]).toBe(first);
+    expect(second[0]).not.toBe(first);
+    // IBAN spelling does not matter, the name is the fallback without IBAN.
+    expect(
+      bankLineHashes([{ ...p1, payerIban: 'de02120300000000202051' }])[0],
+    ).toBe(first);
+    expect(bankLineHashes([{ ...p1, payerIban: null }])[0]).not.toBe(first);
+    expect(bankLineHashes([{ ...p1, payerIban: null }])[0]).toBe(
+      bankLineHashes([
+        { ...p1, payerIban: null, payerName: 'ANNA  beispiel' },
+      ])[0],
+    );
+  });
   it('differs for another amount, day or purpose', () => {
     const base = bankLineHashes([line])[0];
     for (const change of [

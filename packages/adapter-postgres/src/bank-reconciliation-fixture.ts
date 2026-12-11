@@ -112,6 +112,39 @@ export function bankFixture() {
         skipped: 0,
         actor,
       });
+    /** A second event of the same tenant with one invoice, to import the same statement twice. */
+    const addEvent = async (totalCents: number, slug: string) => {
+      const [event] = (
+        await handle.db.execute<{
+          id: string;
+        }>(sql`insert into event (organization_id, slug, name, starts_on, ends_on)
+          values (${a.org.id}, ${slug}, ${slug}, '2030-08-01', '2030-08-01') returning id`)
+      ).rows;
+      const [group] = (
+        await handle.db.execute<{
+          id: string;
+        }>(sql`insert into registration_group (organization_id, event_id, person_id)
+          values (${a.org.id}, ${event!.id}, ${a.group.personId}) returning id`)
+      ).rows;
+      const [invoice] = (
+        await handle.db.execute<{
+          id: string;
+        }>(sql`insert into invoice (organization_id, event_id, registration_group_id, total_cents, currency, payment_reference)
+          values (${a.org.id}, ${event!.id}, ${group!.id}, ${totalCents}, 'EUR', ${'RF99' + slug.toUpperCase().replace(/[^A-Z0-9]/g, '0')}) returning id`)
+      ).rows;
+      return {
+        eventId: event!.id,
+        invoiceId: invoice!.id,
+        importLines: (lines: BankStatementLine[]) =>
+          bank.importLines(ctx, event!.id, {
+            format: 'csv',
+            lines,
+            hashes: bankLineHashes(lines),
+            skipped: 0,
+            actor: 'tester',
+          }),
+      };
+    };
     const lineIds = async (event = a.event.id) =>
       (
         await handle.db.execute<{
@@ -127,7 +160,7 @@ export function bankFixture() {
         }>(sql`select amount_cents as amount, method
           from invoice_payment where organization_id = ${a.org.id} and invoice_id = ${invoiceId} order by occurred_at, id`)
       ).rows;
-    return { a, ctx, bank, addInvoice, importLines, lineIds, ledger };
+    return { a, ctx, bank, addInvoice, addEvent, importLines, lineIds, ledger };
   }
   return {
     get handle() {
