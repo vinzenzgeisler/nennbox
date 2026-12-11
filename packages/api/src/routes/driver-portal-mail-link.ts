@@ -95,6 +95,39 @@ export function registerDriverPortalMailLinkRoutes(
     await portal.requestStepUp(context, token, parsed.data.locale);
     return c.json({ sent: true });
   });
+  /**
+   * Answers the security question (postal code of the registered address, else
+   * birth date) and opens the 24-hour step-up window. The answer has one shape
+   * whatever was wrong: no hint which part failed, only the attempts left.
+   */
+  app.post('/public/driver-portal/step-up/challenge', async (c) => {
+    noStore(c);
+    const none = { confirmed: false, attemptsLeft: 0 };
+    if (!(await sameOrigin(c))) return c.json(none, 404);
+    const context = await resolvePublicContext(c.req.raw);
+    const token = cookieToken(c.req.raw);
+    const parsed = z
+      .object({ answer: z.string().trim().min(1).max(32) })
+      .strict()
+      .safeParse(await c.req.json().catch(() => null));
+    if (!context || !token || !parsed.success) return c.json(none, 404);
+    const blocked = await budget(
+      c,
+      context.organizationId,
+      'driver-portal-stepup-challenge',
+      12,
+    );
+    if (blocked) return c.json(none, blocked);
+    const result = await portal.confirmStepUpAnswer(
+      context,
+      token,
+      parsed.data.answer,
+    );
+    return c.json({
+      confirmed: result.confirmed,
+      attemptsLeft: result.attemptsLeft,
+    });
+  });
   /** Confirms a step-up code and opens the 15-minute window for sensitive actions. */
   app.post('/public/driver-portal/step-up/confirm', async (c) => {
     noStore(c);

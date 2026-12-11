@@ -15,6 +15,7 @@ import {
 } from './participant-access-token.js';
 import {
   confirmParticipantStepUp,
+  confirmParticipantStepUpAnswer,
   requestParticipantStepUp,
 } from './participant-step-up.js';
 import { participantMailTokens } from './schema/participant-access.js';
@@ -199,6 +200,8 @@ export function createParticipantAccess(
       requestParticipantStepUp(db, ctx, token, locale),
     confirmStepUp: (ctx: RequestContext, token: string, code: string) =>
       confirmParticipantStepUp(db, ctx, token, code),
+    confirmStepUpAnswer: (ctx: RequestContext, token: string, answer: string) =>
+      confirmParticipantStepUpAnswer(db, ctx, token, answer),
   };
 }
 export type ParticipantAccess = ReturnType<typeof createParticipantAccess>;

@@ -1,5 +1,6 @@
 import {
   boolean,
+  integer,
   pgTable,
   uuid,
   text,
@@ -57,6 +58,11 @@ export const driverPortalSessions = pgTable(
       .defaultNow(),
     /** Sensitive actions need a confirmation no older than 15 minutes. */
     stepUpExpiresAt: timestamp('step_up_expires_at', { withTimezone: true }),
+    /**
+     * Wrong answers to the security question (postal code or birth date) in
+     * this session, counted atomically; at five only the mailed code is left.
+     */
+    challengeAttempts: integer('challenge_attempts').notNull().default(0),
   },
   (t) => [
     foreignKey({
@@ -108,7 +114,7 @@ export const driverPortalAuditEvents = pgTable(
     }).onDelete('cascade'),
     check(
       'driver_portal_audit_action_check',
-      sql`${t.action} in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm')`,
+      sql`${t.action} in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm','challenge-confirm','challenge-fail')`,
     ),
     index('driver_portal_audit_group_idx').on(
       t.organizationId,

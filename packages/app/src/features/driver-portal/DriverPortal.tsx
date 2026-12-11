@@ -267,6 +267,7 @@ export function DriverPortalContent({
       </div>
       <DriverPortalStepUp
         open={stepUpOpen}
+        challenge={view?.stepUpChallenge}
         onClose={() => setStepUpOpen(false)}
         onConfirmed={() => void refresh().catch(() => undefined)}
       />

@@ -1,0 +1,3 @@
+ALTER TABLE "driver_portal_audit_event" DROP CONSTRAINT "driver_portal_audit_action_check";--> statement-breakpoint
+ALTER TABLE "driver_portal_session" ADD COLUMN "challenge_attempts" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "driver_portal_audit_event" ADD CONSTRAINT "driver_portal_audit_action_check" CHECK ("driver_portal_audit_event"."action" in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm','challenge-confirm','challenge-fail'));

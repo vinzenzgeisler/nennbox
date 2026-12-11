@@ -74,7 +74,7 @@ export function DriverPortalReady({
       )}
       {view.stepUpLocked === true && (
         <Banner tone="warning" title={t.stepUpTitle}>
-          {t.stepUpHint}{' '}
+          {t.challengeHint}{' '}
           <Button variant="text" onClick={onUnlock}>
             {t.stepUpUnlock}
           </Button>

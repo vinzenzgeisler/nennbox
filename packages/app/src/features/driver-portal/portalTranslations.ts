@@ -36,6 +36,20 @@ export const portalTranslations = {
     stepUpTitle: 'Geschützte Angaben anzeigen',
     stepUpHint:
       'Aus Sicherheitsgründen braucht es für Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten einen frischen Code. Wir schicken ihn an deine hinterlegte Adresse.',
+    challengeTitlePostalCode:
+      'Zur Sicherheit: Wie lautet die Postleitzahl deiner Anschrift?',
+    challengeTitleBirthDate: 'Zur Sicherheit: Wie lautet dein Geburtsdatum?',
+    challengeHint:
+      'Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten zeigen wir erst nach einer kurzen Kontrollfrage. Danach bleiben sie 24 Stunden freigeschaltet.',
+    challengePostalCode: 'Postleitzahl',
+    challengeBirthDate: 'Geburtsdatum',
+    challengeUseCode: 'Stattdessen Code per Mail',
+    challengeError:
+      'Das hat nicht gepasst. Bitte versuche es erneut oder lass dir einen Code per Mail schicken.',
+    challengeWrong: 'Das passt nicht. Du hast noch {count} Versuche.',
+    challengeWrongOne: 'Das passt nicht. Du hast noch einen Versuch.',
+    challengeLocked:
+      'Zu viele falsche Eingaben. Bitte nutze den Code, den wir dir per Mail schicken.',
     stepUpSend: 'Code schicken',
     stepUpSent:
       'Wir haben dir einen 6-stelligen Code an deine hinterlegte Adresse geschickt. Er gilt 10 Minuten.',
@@ -152,6 +166,20 @@ export const portalTranslations = {
     stepUpTitle: 'Show protected details',
     stepUpHint:
       'For security, your date of birth, address, phone, licence number and health data need a fresh code. We will send it to your registered address.',
+    challengeTitlePostalCode:
+      'For your security: what is the postal code of your address?',
+    challengeTitleBirthDate: 'For your security: what is your date of birth?',
+    challengeHint:
+      'We show your date of birth, address, phone, licence number and health data only after a short check. They then stay unlocked for 24 hours.',
+    challengePostalCode: 'Postal code',
+    challengeBirthDate: 'Date of birth',
+    challengeUseCode: 'Send a code by e-mail instead',
+    challengeError:
+      'That did not match. Please try again or have a code sent by e-mail.',
+    challengeWrong: 'That does not match. You have {count} attempts left.',
+    challengeWrongOne: 'That does not match. You have one attempt left.',
+    challengeLocked:
+      'Too many wrong answers. Please use the code we send you by e-mail.',
     stepUpSend: 'Send code',
     stepUpSent:
       'We have sent a 6-digit code to your registered address. It is valid for 10 minutes.',

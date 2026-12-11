@@ -16,6 +16,7 @@ import {
   newParticipantAccessNonce,
   participantAccessKey,
 } from './participant-access-key.js';
+import { confirmParticipantChallenge } from './participant-step-up-challenge.js';
 import { participantStepUpCodes } from './schema/participant-access.js';
 import { driverPortalSessions } from './schema/driver-portal.js';
 import { registrationGroups, people } from './schema/entries.js';
@@ -246,7 +247,10 @@ export async function confirmParticipantStepUp(
     await tx
       .update(driverPortalSessions)
       .set({
-        stepUpExpiresAt: new Date(now.getTime() + PARTICIPANT_STEP_UP_WINDOW),
+        // Never shortens a longer window a correct security answer opened.
+        stepUpExpiresAt: sql`greatest(coalesce(${driverPortalSessions.stepUpExpiresAt}, ${now.toISOString()}::timestamptz), ${new Date(now.getTime() + PARTICIPANT_STEP_UP_WINDOW).toISOString()}::timestamptz)`,
+        // The mailbox proves the owner; a locked question opens again.
+        challengeAttempts: 0,
       })
       .where(
         and(
@@ -263,4 +267,22 @@ export async function confirmParticipantStepUp(
     });
     return true;
   });
+}
+
+/**
+ * Answers the security question (postal code, else birth date) of the session's
+ * person and opens the 24-hour window when right. Erasure-only sessions never
+ * ask: their erasure needs no step-up.
+ */
+export async function confirmParticipantStepUpAnswer(
+  db: Database,
+  ctx: RequestContext,
+  token: string,
+  answer: string,
+) {
+  const session = await stepUpSession(db, ctx, token);
+  if (!session || session.healthErasureOnly)
+    return { confirmed: false, attemptsLeft: 0 };
+  const result = await confirmParticipantChallenge(db, ctx, session, answer);
+  return { confirmed: result.confirmed, attemptsLeft: result.attemptsLeft };
 }

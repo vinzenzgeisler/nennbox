@@ -582,6 +582,13 @@
       "when": 1796837133503,
       "tag": "0082_participant_step_up_fk",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796898110287,
+      "tag": "0083_participant_step_up_challenge",
+      "breakpoints": true
     }
   ]
 }

@@ -13,13 +13,12 @@ export const portalDetailTranslations = {
     saveChanges: 'Änderungen speichern',
     protectedDetails: 'Geschützte Angaben',
     protectedDetailsHint:
-      'Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten zeigen wir erst nach einer Bestätigung mit einem Code an deine hinterlegte Adresse.',
+      'Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten zeigen wir erst nach einer kurzen Sicherheitsabfrage an.',
     showProtected: 'Anzeigen',
-    stepUpNeeded:
-      'Dafür brauchst du zuerst einen frischen Code. Wir schicken ihn an deine hinterlegte Adresse.',
+    stepUpNeeded: 'Dafür brauchst du zuerst eine kurze Sicherheitsabfrage.',
     healthData: 'Gesundheitsdaten',
     healthConsent:
-      'Blutgruppe und Notfallkontakt werden mit deiner Einwilligung gespeichert. Du kannst diese Daten jederzeit löschen, auch bei gesperrten Feldern; dafür bestätigst du kurz mit einem Code. Nach einer zurückgezogenen Nennung löschst du sie ohne Code.',
+      'Blutgruppe und Notfallkontakt werden mit deiner Einwilligung gespeichert. Du kannst diese Daten jederzeit löschen, auch bei gesperrten Feldern; dafür bestätigst du kurz mit einer Sicherheitsabfrage oder einem Code per Mail. Nach einer zurückgezogenen Nennung löschst du sie ohne Code.',
     healthNoConsent:
       'Ohne Einwilligung werden hier keine Gesundheitsdaten angezeigt oder zur Bearbeitung angeboten.',
     deleteHealth: 'Gesundheitsdaten löschen',
@@ -121,13 +120,12 @@ export const portalDetailTranslations = {
     saveChanges: 'Save changes',
     protectedDetails: 'Protected details',
     protectedDetailsHint:
-      'We show your date of birth, address, phone, licence number and health data only after you confirm with a code sent to your registered address.',
+      'We show your date of birth, address, phone, licence number and health data only after a short security check.',
     showProtected: 'Show',
-    stepUpNeeded:
-      'You need a fresh code for this first. We will send it to your registered address.',
+    stepUpNeeded: 'You need to pass a short security check for this first.',
     healthData: 'Health data',
     healthConsent:
-      'Your blood group and emergency contact are stored with your consent. You can delete these details at any time, even if fields are locked; confirm with a code first. After a withdrawn entry you delete them without a code.',
+      'Your blood group and emergency contact are stored with your consent. You can delete these details at any time, even if fields are locked; confirm with a security check or a code by e-mail first. After a withdrawn entry you delete them without a code.',
     healthNoConsent:
       'Without consent, no health data is displayed or available to edit here.',
     deleteHealth: 'Delete health data',

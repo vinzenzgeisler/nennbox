@@ -55,7 +55,14 @@ export type View = {
   /** Without a step-up the identifying details stay hidden; only their names are listed in `lockedFields`. */
   stepUpLocked?: boolean;
   lockedFields?: ChangeRightKey[];
+  /** Which security question unlocks the protected data; `null` when already unlocked. */
+  stepUpChallenge?: StepUpChallenge | null;
   changes?: EntryChange[];
+};
+
+export type StepUpChallenge = {
+  kind: 'postalCode' | 'dateOfBirth' | 'code';
+  attemptsLeft: number;
 };
 
 export type PortalChanges = Partial<Record<ChangeRightKey, ChangeValue>>;

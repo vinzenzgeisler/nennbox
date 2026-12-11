@@ -34,6 +34,17 @@ export const PARTICIPANT_STEP_UP_MAX_ATTEMPTS = 5;
 /** At most three codes per session in 15 minutes: a code is a mail to the owner and a fresh set of guesses. */
 export const PARTICIPANT_STEP_UP_MAX_REQUESTS = 3;
 export const PARTICIPANT_STEP_UP_REQUEST_WINDOW = 15 * 60_000;
+/** A correct security answer (postal code, else birth date) unlocks protected data for 24 hours. */
+export const PARTICIPANT_CHALLENGE_STEP_UP_WINDOW = 24 * 60 * 60_000;
+/** Wrong security answers per session, counted atomically; then only the mailed code is left. */
+export const PARTICIPANT_CHALLENGE_MAX_ATTEMPTS = 5;
+/**
+ * Wrong security answers per registration group within 24 hours, across all
+ * sessions: a personal link redeems into any number of sessions, so the
+ * per-session limit alone would not stop guessing.
+ */
+export const PARTICIPANT_CHALLENGE_GROUP_MAX_FAILURES = 15;
+export const PARTICIPANT_CHALLENGE_GROUP_WINDOW = 24 * 60 * 60_000;
 
 export const participantAccessTokenSchema = /^[A-Za-z0-9_-]{40,64}$/;
 
@@ -56,7 +67,9 @@ export type AuditAction =
   | 'redeem'
   | 'revoke'
   | 'step-up-request'
-  | 'step-up-confirm';
+  | 'step-up-confirm'
+  | 'challenge-confirm'
+  | 'challenge-fail';
 
 export const auditParticipantAccess = async (
   tx: MailOutboxExecutor,

@@ -24,6 +24,12 @@ function fixture() {
   const confirmStepUp = vi.fn(
     async (_ctx: unknown, _t: string, code: string) => code === '123456',
   );
+  const confirmStepUpAnswer = vi.fn(
+    async (_ctx: unknown, _t: string, answer: string) =>
+      answer === '70173'
+        ? { confirmed: true, attemptsLeft: 5 }
+        : { confirmed: false, attemptsLeft: 4 },
+  );
   const mailLinkResendInfo = vi.fn(async (_ctx: unknown, presented: string) =>
     presented === token ? { maskedEmail: 't***@example.test' } : null,
   );
@@ -35,6 +41,7 @@ function fixture() {
     logoutAll,
     requestStepUp,
     confirmStepUp,
+    confirmStepUpAnswer,
     mailLinkResendInfo,
     resendLink,
   } as unknown as DriverPortalRepository;
@@ -60,6 +67,7 @@ function fixture() {
     logoutAll,
     requestStepUp,
     confirmStepUp,
+    confirmStepUpAnswer,
     mailLinkResendInfo,
     resendLink,
   };
@@ -191,5 +199,53 @@ describe('driver portal personal link routes (#291)', () => {
     });
     expect(wrong.status).toBe(404);
     expect(await wrong.json()).toEqual({ confirmed: false });
+  });
+
+  it('security question: one answer shape, attempts left, no oracle without a session', async () => {
+    const f = fixture();
+    const path = '/public/driver-portal/step-up/challenge';
+    const right = await post(f, path, { answer: '70173' });
+    expect(right.status).toBe(200);
+    expect(await right.json()).toEqual({ confirmed: true, attemptsLeft: 5 });
+    const wrong = await post(f, path, { answer: '99999' });
+    expect(wrong.status).toBe(200);
+    expect(await wrong.json()).toEqual({ confirmed: false, attemptsLeft: 4 });
+    expect(f.confirmStepUpAnswer).toHaveBeenCalledWith(
+      expect.anything(),
+      token,
+      '99999',
+    );
+    // No cookie, an unknown field, an empty or oversized answer: the same
+    // flat refusal, and the repository is never asked.
+    f.confirmStepUpAnswer.mockClear();
+    const refusals = [
+      await post(f, path, { answer: '70173' }, false),
+      await post(f, path, { answer: '70173', field: 'street' }),
+      await post(f, path, { answer: '   ' }),
+      await post(f, path, { answer: 'x'.repeat(33) }),
+    ];
+    for (const refusal of refusals) {
+      expect(refusal.status).toBe(404);
+      expect(await refusal.json()).toEqual({
+        confirmed: false,
+        attemptsLeft: 0,
+      });
+    }
+    expect(f.confirmStepUpAnswer).not.toHaveBeenCalled();
+  });
+
+  it('security question: rate-limited per client like the code confirmation', async () => {
+    const f = fixture();
+    const statuses: number[] = [];
+    for (let i = 0; i < 14; i++)
+      statuses.push(
+        (
+          await post(f, '/public/driver-portal/step-up/challenge', {
+            answer: '1',
+          })
+        ).status,
+      );
+    expect(statuses.slice(0, 12).every((status) => status === 200)).toBe(true);
+    expect(statuses.slice(12)).toEqual([429, 429]);
   });
 });
