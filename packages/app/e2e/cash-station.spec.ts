@@ -108,10 +108,19 @@ for (const width of [1440, 390]) {
         `${api}/admin/events/${eventId}/registration-form-config?confirm=payment-change`,
         {
           headers,
-          data: { ...config, payments: { ...config.payments, onSite: false } },
+          data: {
+            ...config,
+            payments: {
+              onlineEnabled: false,
+              onlineMethods: [],
+              bankTransfer: true,
+              ...config.payments,
+              onSite: false,
+            },
+          },
         },
       );
-      expect(disabled.ok()).toBeTruthy();
+      expect(disabled.ok(), await disabled.text()).toBeTruthy();
       await page.reload();
       await openPayments(page, width);
       await page
