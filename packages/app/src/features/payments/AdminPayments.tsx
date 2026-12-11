@@ -63,9 +63,14 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
   const { state: ownSessions } = useRemoteResource(loadSessions);
   const [eventMode, setEventMode] = useState(false);
   const enabled = state.status === 'ready' && state.data.activeMethods.onsite;
-  // Reconciliation only makes sense where bank transfer is an active payment method.
-  const bankEnabled =
+  // Reconciliation needs bank transfer as an active payment method, but statement lines that are
+  // already imported stay reachable after transfer was switched off: assigning and ignoring go on.
+  const transferActive =
     state.status === 'ready' && state.data.activeMethods.transfer;
+  const bankEnabled =
+    transferActive ||
+    (state.status === 'ready' &&
+      (state.data.attention?.unassignedBankLines ?? 0) > 0);
   const reachable =
     enabled ||
     (ownSessions.status === 'ready' &&
@@ -87,7 +92,11 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
           bookingEnabled={enabled}
         />
       ) : (
-        <PaymentsNavigation eventId={eventId} bankEnabled={bankEnabled} />
+        <PaymentsNavigation
+          eventId={eventId}
+          bankEnabled={bankEnabled}
+          importEnabled={transferActive}
+        />
       )}
     </div>
   );
@@ -96,9 +105,11 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
 function PaymentsNavigation({
   eventId,
   bankEnabled = false,
+  importEnabled = false,
 }: {
   eventId: string;
   bankEnabled?: boolean;
+  importEnabled?: boolean;
 }) {
   const [section, setSection] = useState<PaymentsSection>('overview');
   const compact = useCompactTouch();
@@ -188,7 +199,7 @@ function PaymentsNavigation({
         {section === 'journal' && <PaymentsJournal eventId={eventId} />}
         {section === 'refunds' && <PaymentsRefunds eventId={eventId} />}
         {section === 'bank' && bankEnabled && (
-          <BankStatements eventId={eventId} />
+          <BankStatements eventId={eventId} importEnabled={importEnabled} />
         )}
         {section === 'timing' && canConfigure && (
           <PaymentsTiming eventId={eventId} />

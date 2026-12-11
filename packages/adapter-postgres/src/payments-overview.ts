@@ -98,7 +98,9 @@ export async function loadPaymentOverview(
         where s.organization_id = ${organizationId} and i.event_id = ${eventId} and s.status = 'checkout_pending'
           and (s.expires_at is null or s.expires_at > now())) as pending,
       (select count(*)::int from bank_statement_line b
-        where b.organization_id = ${organizationId} and b.event_id = ${eventId} and b.status = 'open') as bank_open`),
+        where b.organization_id = ${organizationId} and b.event_id = ${eventId}
+          and (b.status = 'open' or (b.status = 'booked' and exists (select 1 from invoice_payment r
+            where r.organization_id = b.organization_id and r.reverses_payment_id = b.payment_id)))) as bank_open`),
   );
   const methods = new Map(byMethod.map((row) => [row.method, row]));
   return {

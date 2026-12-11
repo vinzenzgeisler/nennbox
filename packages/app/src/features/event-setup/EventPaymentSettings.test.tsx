@@ -267,3 +267,29 @@ it('previews open cash sessions and confirms removal explicitly', async () => {
   expect(puts().at(-1)![0]).toContain('?confirm=payment-change');
   expect(container.textContent).toContain('Zahlungseinstellungen gespeichert.');
 });
+
+it('names statement lines that are still to be assigned when bank transfer is removed', async () => {
+  vi.mocked(adminFetch).mockImplementation(async (_input, init) =>
+    init?.method !== 'PUT'
+      ? json({ config: {} })
+      : json(
+          {
+            error: 'payment-change-confirmation-required',
+            preview: {
+              impact: {
+                openInvoices: 0,
+                participants: 0,
+                pendingCheckouts: 0,
+                openBankLines: 3,
+              },
+            },
+          },
+          409,
+        ),
+  );
+  await act(async () => button('Zahlungseinstellungen speichern').click());
+  expect(document.body.textContent).toContain(
+    '3 nicht gebuchte Kontoauszugsposten',
+  );
+  expect(document.body.textContent).toContain('weiterhin zuordnen');
+});

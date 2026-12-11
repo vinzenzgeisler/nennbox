@@ -35,7 +35,7 @@ const MappingSchema = z
   .refine((m) => m.amount !== null || m.credit !== null);
 const ListQuery = z.object({
   bucket: z
-    .enum(['certain', 'check', 'none', 'booked', 'ignored'])
+    .enum(['certain', 'check', 'none', 'booked', 'reversed', 'ignored'])
     .default('certain'),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),

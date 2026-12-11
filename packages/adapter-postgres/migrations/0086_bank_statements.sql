@@ -67,8 +67,11 @@ BEGIN
       = (to_jsonb(OLD) - 'payer_name' - 'payer_iban' - 'remittance' - 'bank_reference' - 'resolved_by' - 'ignore_reason') THEN
    RETURN NEW;
  END IF;
- -- open -> booked | ignored, and ignored -> open; a booked line is final.
- IF NOT ((OLD.status = 'open' AND NEW.status IN ('booked','ignored')) OR (OLD.status = 'ignored' AND NEW.status = 'open'))
+ -- open -> booked | ignored, and ignored -> open. A booked line is final as long as its payment
+ -- stands; once the payment was reversed (correction in the payments area) the line may be reopened.
+ IF NOT ((OLD.status = 'open' AND NEW.status IN ('booked','ignored')) OR (OLD.status = 'ignored' AND NEW.status = 'open')
+         OR (OLD.status = 'booked' AND NEW.status = 'open' AND EXISTS (
+           SELECT 1 FROM invoice_payment r WHERE r.organization_id = OLD.organization_id AND r.reverses_payment_id = OLD.payment_id)))
     OR (to_jsonb(NEW) - 'status' - 'payment_id' - 'resolved_by' - 'resolved_at' - 'ignore_reason')
       <> (to_jsonb(OLD) - 'status' - 'payment_id' - 'resolved_by' - 'resolved_at' - 'ignore_reason') THEN
    RAISE EXCEPTION 'bank statement line is immutable';

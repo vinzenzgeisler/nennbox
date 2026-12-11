@@ -24,12 +24,24 @@ import { bucketHelp, bucketLabel } from './bankModel.js';
 import './payments.css';
 
 const buckets: BankBucket[] = ['certain', 'check', 'none', 'booked', 'ignored'];
+/** Booked lines whose payment was reversed only get their own view while there are some. */
+const bucketsFor = (reversed: number, current: BankBucket): BankBucket[] =>
+  reversed > 0 || current === 'reversed'
+    ? ['certain', 'check', 'none', 'reversed', 'booked', 'ignored']
+    : buckets;
 
 /**
  * Kontoauszug-Abgleich (#287): import a statement, then confirm, assign or ignore each
  * incoming payment. Proposals come from the server; booking only follows a confirmation.
  */
-export function BankStatements({ eventId }: { eventId: string }) {
+export function BankStatements({
+  eventId,
+  importEnabled = true,
+}: {
+  eventId: string;
+  /** Importing needs bank transfer as an active method; assigning and ignoring do not. */
+  importEnabled?: boolean;
+}) {
   const canWrite = useSessionPermission('payment:write');
   const compact = useCompactTouch();
   const [chooser, setChooser] = useState(false);
@@ -78,13 +90,14 @@ export function BankStatements({ eventId }: { eventId: string }) {
       );
   };
   const counts = state.status === 'ready' ? state.data.counts : null;
+  const visible = bucketsFor(counts?.reversed ?? 0, bucket);
   const chooseBucket = (value: string) => {
     setBucket(value as BankBucket);
     setOffset(0);
   };
   return (
     <AppView>
-      {canWrite && (
+      {canWrite && importEnabled && (
         <AppSection title="Kontoauszug importieren">
           <BankImport
             eventId={eventId}
@@ -136,7 +149,7 @@ export function BankStatements({ eventId }: { eventId: string }) {
                 <SheetOptions
                   label="Zahlungseingänge nach Zuordnung"
                   value={bucket}
-                  options={buckets.map((value) => ({
+                  options={visible.map((value) => ({
                     key: value,
                     label: `${bucketLabel[value]} (${counts[value]})`,
                   }))}
@@ -152,7 +165,7 @@ export function BankStatements({ eventId }: { eventId: string }) {
               label="Zahlungseingänge nach Zuordnung"
               value={bucket}
               onChange={chooseBucket}
-              options={buckets.map((value) => ({
+              options={visible.map((value) => ({
                 value,
                 label: `${bucketLabel[value]} (${counts[value]})`,
               }))}
@@ -161,7 +174,7 @@ export function BankStatements({ eventId }: { eventId: string }) {
           <p className="nb-pay-sub">
             {bucketHelp[bucket]}
             {state.data.openCents > 0 &&
-              !['booked', 'ignored'].includes(bucket) &&
+              !['booked', 'reversed', 'ignored'].includes(bucket) &&
               ` Noch nicht gebucht: ${formatMoney(state.data.openCents)}.`}
           </p>
           {state.data.items.length === 0 ? (

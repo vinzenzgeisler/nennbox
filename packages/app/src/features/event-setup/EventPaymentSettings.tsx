@@ -151,7 +151,7 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
         title="Zahlungsart wirklich ändern?"
         message={
           impact
-            ? `Die Änderung betrifft ${impact.openInvoices} offene Rechnung(en) von ${impact.participants} Zahler(n)${impact.pendingCheckouts ? `, ${impact.pendingCheckouts} Online-Zahlung(en) laufen gerade` : ''}${impact.openCashSessions ? `, ${impact.openCashSessions} offene Kassensitzung(en)` : ''}. Bereits begonnene Zahlungen bleiben buchbar. Offene Kassensitzungen lassen sich weiterhin abschließen. Die Änderung wird protokolliert.`
+            ? `Die Änderung betrifft ${impact.openInvoices} offene Rechnung(en) von ${impact.participants} Zahler(n)${impact.pendingCheckouts ? `, ${impact.pendingCheckouts} Online-Zahlung(en) laufen gerade` : ''}${impact.openCashSessions ? `, ${impact.openCashSessions} offene Kassensitzung(en)` : ''}${impact.openBankLines ? `, ${impact.openBankLines} nicht gebuchte Kontoauszugsposten` : ''}. Bereits begonnene Zahlungen bleiben buchbar. Offene Kassensitzungen lassen sich weiterhin abschließen.${impact.openBankLines ? ' Nicht gebuchte Kontoauszugsposten lassen sich weiterhin zuordnen oder ignorieren.' : ''} Die Änderung wird protokolliert.`
             : undefined
         }
         confirmLabel="Änderung bestätigen"

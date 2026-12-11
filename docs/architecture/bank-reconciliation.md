@@ -5,8 +5,13 @@ Rechnung eine Überweisung bezahlt. **Es wird nie ohne Bestätigung gebucht.** G
 ausschließlich über das bestehende Rechnungsjournal (`invoice_payment`,
 `recordPaymentInTransaction`); es gibt kein zweites Geld-Ledger. Es gibt keine
 FinTS-Anbindung. Edition: gemeinsamer Kern für Community und Cloud, kein Modul, kein
-Entitlement. Der Bereich erscheint nur, wenn für die Veranstaltung die Zahlungsart
-Überweisung aktiv ist (`activeMethods.transfer`); der Import verlangt das auch serverseitig.
+Entitlement. Der Bereich erscheint nur für `payment:write` und nur, wenn für die
+Veranstaltung die Zahlungsart Überweisung aktiv ist (`activeMethods.transfer`); der Import
+verlangt das auch serverseitig. Wird Überweisung nach dem Import abgeschaltet, bleibt der
+Bereich erreichbar, solange nicht gebuchte Zeilen da sind: Zuordnen und Ignorieren gehen
+weiter (angefangene Zahlungen bleiben buchbar), nur der Import verschwindet. Die Vorschau
+beim Entfernen der Zahlungsart nennt diese Zeilen (`impact.openBankLines`) und verlangt eine
+Bestätigung.
 
 ## Ablauf
 
@@ -30,8 +35,15 @@ Entitlement. Der Bereich erscheint nur, wenn für die Veranstaltung die Zahlungs
    neu gegen die aktuellen Rechnungen der Veranstaltung. Es gibt keinen gespeicherten
    Vorschlag, der veralten könnte.
 4. **Bestätigen** (`…/bank/lines/:id/confirm` mit `invoiceId`), **Ignorieren** (mit Grund)
-   oder wieder **Öffnen** (nur ignorierte Zeilen). Eine gebuchte Zeile ist endgültig;
-   Korrekturen laufen wie bisher über die Gegenbuchung im Zahlungsbereich.
+   oder wieder **Öffnen** (ignorierte Zeilen, und gebuchte Zeilen, deren Zahlung im
+   Zahlungsbereich per Gegenbuchung storniert wurde). Eine gebuchte Zeile mit bestehender
+   Zahlung ist endgültig; Korrekturen laufen wie bisher über die Gegenbuchung
+   (`correct()`). Danach gilt die Zeile als „storniert“ (eigene Ansicht „Storniert“, in
+   `unassignedBankLines` und in der Summe „noch nicht gebucht“ enthalten), bis sie wieder
+   geöffnet und neu zugeordnet wird. Das Öffnen prüft die Gegenbuchung unter der
+   Rechnungssperre (Reihenfolge Veranstaltung → Zeile → Rechnung) und schreibt
+   `bank_line_reopened` mit der alten `paymentId`. `already_booked_elsewhere` zählt
+   stornierte Buchungen nicht.
 
 ## Zuordnungsregeln (`core/src/bank-matching.ts`)
 
@@ -80,7 +92,8 @@ buchbar. Ein Format-Wechsel ist daher kein sicherer Doppelimport-Schutz.
 
 - Migration `0086_bank_statements.sql`: `bank_statement_import`, `bank_statement_line`,
   alle Fremdschlüssel mit `organization_id`. Datenbank-Trigger: Zeilen nur als `open`
-  anlegen, danach nur `open → booked|ignored` und `ignored → open`; Betrag, Hash und Datum
+  anlegen, danach nur `open → booked|ignored`, `ignored → open` und `booked → open`, wenn die
+  Zahlung durch eine Gegenbuchung storniert wurde; Betrag, Hash und Datum
   sind unveränderlich; „gebucht“ verlangt eine Überweisungsbuchung über genau diesen Betrag
   auf einer Rechnung derselben Veranstaltung; Löschen nur mit der Veranstaltung.
 - Lesen, Import, Bestätigen, Ignorieren, Öffnen `payment:write` (Admin, Kasse), das Recht der

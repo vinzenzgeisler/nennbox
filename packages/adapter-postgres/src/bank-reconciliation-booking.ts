@@ -10,6 +10,7 @@ interface LockedLine {
   currency: string;
   booking_date: string;
   line_hash: string;
+  payment_id: string | null;
 }
 
 const germanDate = (iso: string) => iso.split('-').reverse().join('.');
@@ -30,7 +31,7 @@ async function lockLine(
   );
   if (!event) return null;
   const [line] = rowsOf<LockedLine>(
-    await tx.execute(sql`select status, amount_cents, currency, booking_date::text as booking_date, line_hash
+    await tx.execute(sql`select status, amount_cents, currency, booking_date::text as booking_date, line_hash, payment_id
       from bank_statement_line where organization_id = ${ctx.organizationId}
       and event_id = ${eventId} and id = ${lineId} for update`),
   );
@@ -73,7 +74,9 @@ export async function confirmBankLine(
     );
     const [elsewhere] = rowsOf(
       await tx.execute(sql`select 1 from bank_statement_line where organization_id = ${org}
-        and line_hash = ${line.line_hash} and id <> ${lineId} and status = 'booked'`),
+        and line_hash = ${line.line_hash} and id <> ${lineId} and status = 'booked'
+        and not exists (select 1 from invoice_payment r where r.organization_id = ${org}
+          and r.reverses_payment_id = bank_statement_line.payment_id)`),
     );
     if (elsewhere) return { ok: false, reason: 'already_booked_elsewhere' };
     const [invoice] = rowsOf<{
@@ -140,6 +143,12 @@ export async function ignoreBankLine(
   });
 }
 
+/**
+ * Puts a line back to open: an ignored one, or a booked one whose payment was reversed in the
+ * payments area (the ledger is net zero again, so the money is unassigned again). Lock order
+ * event → line → invoice, like confirm; the reversal is checked under the invoice lock that
+ * `correct()` also takes.
+ */
 export async function reopenBankLine(
   db: Database,
   ctx: RequestContext,
@@ -151,12 +160,31 @@ export async function reopenBankLine(
   return db.transaction(async (tx): Promise<BankActionResult> => {
     const line = await lockLine(tx, ctx, eventId, lineId);
     if (!line) return { ok: false, reason: 'not_found' };
-    if (line.status !== 'ignored')
+    if (line.status === 'booked') {
+      const [invoice] = rowsOf<{ id: string }>(
+        await tx.execute(sql`select i.id from invoice i
+          join invoice_payment ip on ip.organization_id = i.organization_id and ip.invoice_id = i.id
+          where ip.organization_id = ${ctx.organizationId} and ip.id = ${line.payment_id} for update of i`),
+      );
+      const [reversal] = rowsOf(
+        await tx.execute(sql`select 1 from invoice_payment where organization_id = ${ctx.organizationId}
+          and reverses_payment_id = ${line.payment_id}`),
+      );
+      if (!invoice || !reversal)
+        return { ok: false, reason: 'already_resolved' };
+    } else if (line.status !== 'ignored')
       return { ok: false, reason: 'already_resolved' };
-    await tx.execute(sql`update bank_statement_line set status = 'open', ignore_reason = null,
+    await tx.execute(sql`update bank_statement_line set status = 'open', payment_id = null, ignore_reason = null,
       resolved_by = null, resolved_at = null
       where organization_id = ${ctx.organizationId} and id = ${lineId}`);
-    await audit(tx, ctx, eventId, 'bank_line_reopened', actor, { lineId });
+    await audit(
+      tx,
+      ctx,
+      eventId,
+      'bank_line_reopened',
+      actor,
+      line.payment_id ? { lineId, paymentId: line.payment_id } : { lineId },
+    );
     return { ok: true };
   });
 }

@@ -5,6 +5,7 @@ export const bucketLabel: Record<BankBucket, string> = {
   check: 'Prüfen',
   none: 'Nicht zuordenbar',
   booked: 'Gebucht',
+  reversed: 'Storniert',
   ignored: 'Ignoriert',
 };
 
@@ -15,6 +16,8 @@ export const bucketHelp: Record<BankBucket, string> = {
     'Teilzahlung oder Treffer über den Namen. Bitte prüfe den Vorschlag, bevor du bestätigst.',
   none: 'Diese Eingänge passen zu keiner offenen Rechnung. Ordne sie von Hand zu oder ignoriere sie.',
   booked: 'Als Zahlung ins Kassenbuch gebucht.',
+  reversed:
+    'Die Zahlung zu diesen Eingängen wurde im Zahlungsbereich storniert. Öffne den Eingang wieder, um ihn neu zuzuordnen.',
   ignored: 'Bewusst nicht gebucht, zum Beispiel Spenden oder fremde Zahlungen.',
 };
 

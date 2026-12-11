@@ -22,6 +22,8 @@ type Props = {
 const tone = { certain: 'zu', check: 'vor', none: 'offen' } as const;
 
 const proposalText = (line: BankLine): string => {
+  if (line.status === 'booked' && line.bookingReversed)
+    return `Buchung auf ${line.invoice?.paymentReference ?? 'Rechnung'} storniert. Wieder öffnen, um den Eingang neu zuzuordnen.`;
   if (line.status === 'booked')
     return `Gebucht auf ${line.invoice?.paymentReference ?? 'Rechnung'}`;
   if (line.status === 'ignored') return line.ignoreReason ?? 'Ignoriert';
@@ -44,8 +46,8 @@ function Actions({
   busy: boolean;
   onAction: Props['onAction'];
 }) {
-  if (line.status === 'booked') return <span>–</span>;
-  if (line.status === 'ignored')
+  if (line.status === 'booked' && !line.bookingReversed) return <span>–</span>;
+  if (line.status === 'booked' || line.status === 'ignored')
     return (
       <AppButton disabled={busy} onClick={() => onAction(line, 'reopen')}>
         Wieder öffnen

@@ -61,12 +61,15 @@ export async function previewMethodChange(
     await db.execute(sql`select e.id, e.registration_form_config as config, o.registration_form_config as org_config
       from event e join organization o on o.id = e.organization_id
       where e.organization_id = ${organizationId} and (e.status in ${PAYING_STATUSES} or exists (select 1 from cash_session cs
-          where cs.organization_id = e.organization_id and cs.event_id = e.id and cs.closed_at is null))
+          where cs.organization_id = e.organization_id and cs.event_id = e.id and cs.closed_at is null)
+          or exists (select 1 from bank_statement_line bl
+          where bl.organization_id = e.organization_id and bl.event_id = e.id and bl.status in ('open','booked')))
         ${change.kind === 'event' ? sql`and e.id = ${change.eventId}` : sql``}`),
   );
   const removed = new Set<PaymentMethodKey>();
   const touched: string[] = [];
   const onsiteRemoved: string[] = [];
+  const transferRemoved: string[] = [];
   for (const event of events) {
     if (change.kind === 'recipient') {
       touched.push(event.id);
@@ -80,16 +83,24 @@ export async function previewMethodChange(
     const gone = lost(before, after);
     if (gone.length) touched.push(event.id);
     if (gone.includes('onsite')) onsiteRemoved.push(event.id);
+    if (gone.includes('transfer')) transferRemoved.push(event.id);
     for (const method of gone) removed.add(method);
   }
   const accountChanged = change.kind === 'recipient';
   const impact = touched.length
-    ? await countOpenPayers(db, organizationId, touched, onsiteRemoved)
+    ? await countOpenPayers(
+        db,
+        organizationId,
+        touched,
+        onsiteRemoved,
+        transferRemoved,
+      )
     : {
         openInvoices: 0,
         participants: 0,
         pendingCheckouts: 0,
         openCashSessions: 0,
+        openBankLines: 0,
       };
   return {
     removed: [...removed],
@@ -104,6 +115,7 @@ async function countOpenPayers(
   organizationId: string,
   eventIds: readonly string[],
   onsiteRemoved: readonly string[],
+  transferRemoved: readonly string[],
 ): Promise<PaymentMethodImpact> {
   const ids = sql.join(
     eventIds.map((id) => sql`${id}::uuid`),
@@ -117,6 +129,19 @@ async function countOpenPayers(
             onsiteRemoved.map((id) => sql`${id}::uuid`),
             sql`, `,
           )})`),
+      )
+    : [];
+  // Statement lines stay assignable after transfer is switched off, so they are part of the impact.
+  const [bank] = transferRemoved.length
+    ? rowsOf<{ count: number }>(
+        await db.execute(sql`select count(*)::int as count from bank_statement_line b
+        where b.organization_id = ${organizationId}
+          and b.event_id in (${sql.join(
+            transferRemoved.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+          and (b.status = 'open' or (b.status = 'booked' and exists (select 1 from invoice_payment r
+            where r.organization_id = b.organization_id and r.reverses_payment_id = b.payment_id)))`),
       )
     : [];
   const [row] = rowsOf<{ invoices: number; payers: number; pending: number }>(
@@ -134,6 +159,7 @@ async function countOpenPayers(
     participants: row?.payers ?? 0,
     pendingCheckouts: row?.pending ?? 0,
     openCashSessions: cash?.count ?? 0,
+    openBankLines: bank?.count ?? 0,
   };
 }
 
@@ -142,7 +168,8 @@ export const needsConfirmation = (preview: MethodChangePreview): boolean =>
   (preview.removed.length > 0 || preview.accountChanged) &&
   (preview.impact.openInvoices > 0 ||
     preview.impact.pendingCheckouts > 0 ||
-    preview.impact.openCashSessions > 0);
+    preview.impact.openCashSessions > 0 ||
+    preview.impact.openBankLines > 0);
 
 /** Records a confirmed change per touched event; returns the audit ids. */
 export async function auditMethodChange(

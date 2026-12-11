@@ -12,6 +12,7 @@ import type { PaymentOverview } from '@nennbox/contracts';
 import { formatDay, formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
+import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { paymentsApi } from './paymentsApi.js';
 import { groupMethodLabel } from './paymentsModel.js';
 import './payments.css';
@@ -52,6 +53,7 @@ function OverviewContent({
   data: PaymentOverview;
   onOpen: Props['onOpen'];
 }) {
+  const canBook = useSessionPermission('payment:write');
   const { totals, attention, currency } = data;
   const money = (cents: number) => formatMoney(cents, currency);
   const notices: Array<{
@@ -88,7 +90,8 @@ function OverviewContent({
       action: () => onOpen('receivables'),
       cta: 'Offene Posten öffnen',
     });
-  if (attention.unassignedBankLines && data.activeMethods.transfer)
+  // The statement is for people who may book payments; others would land on an empty panel.
+  if (attention.unassignedBankLines && canBook)
     notices.push({
       key: 'bank',
       text: `${attention.unassignedBankLines} Zahlungseingänge aus dem Kontoauszug sind noch nicht gebucht.`,

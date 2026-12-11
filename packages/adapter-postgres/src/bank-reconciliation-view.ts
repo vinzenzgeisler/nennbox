@@ -27,6 +27,7 @@ interface LineRow {
   invoice_reference: string | null;
   invoice_payer: string | null;
   invoice_open: number | null;
+  reversed: boolean;
 }
 
 /** All invoices of the event with what was received; paid and cancelled ones too, so duplicates are recognized. */
@@ -65,8 +66,13 @@ export async function loadMatchCandidates(
   }));
 }
 
+/** A booked line whose payment was reversed in the payments area: the money is unassigned again. */
+const REVERSED = sql`(l.status = 'booked' and exists (select 1 from invoice_payment r
+  where r.organization_id = l.organization_id and r.reverses_payment_id = l.payment_id))`;
+
 const SELECT = sql`select l.id, l.import_id, l.status, l.booking_date::text as booking_date, l.amount_cents,
   l.currency, l.payer_name, l.payer_iban, l.remittance, l.payment_id, l.resolved_at, l.ignore_reason,
+  ${REVERSED} as reversed,
   i.id as invoice_id, i.payment_reference as invoice_reference,
   case when p.id is null then null else ${personNameSql('p')} end as invoice_payer,
   case when i.id is null then null else greatest(i.total_cents - coalesce((select sum(lp.amount_cents)
@@ -111,6 +117,7 @@ const viewOf = (
             openCents: row.invoice_open ?? 0,
           }
         : null,
+    bookingReversed: row.reversed,
     paymentId: row.payment_id,
     resolvedAt: row.resolved_at
       ? new Date(row.resolved_at).toISOString()
@@ -151,11 +158,18 @@ export async function loadBankLines(
       candidates,
     ),
   }));
-  const [resolved] = rowsOf<{ booked: number; ignored: number }>(
+  const [resolved] = rowsOf<{
+    booked: number;
+    reversed: number;
+    reversed_cents: number;
+    ignored: number;
+  }>(
     await db.execute(sql`
-      select count(*) filter (where status = 'booked')::int as booked,
-        count(*) filter (where status = 'ignored')::int as ignored
-      from bank_statement_line where organization_id = ${organizationId} and event_id = ${eventId}`),
+      select count(*) filter (where l.status = 'booked' and not ${REVERSED})::int as booked,
+        count(*) filter (where ${REVERSED})::int as reversed,
+        coalesce(sum(l.amount_cents) filter (where ${REVERSED}), 0)::int as reversed_cents,
+        count(*) filter (where l.status = 'ignored')::int as ignored
+      from bank_statement_line l where l.organization_id = ${organizationId} and l.event_id = ${eventId}`),
   );
   const count = (confidence: BankProposal['confidence']) =>
     open.filter((item) => item.proposal.confidence === confidence).length;
@@ -164,20 +178,29 @@ export async function loadBankLines(
     check: count('check'),
     none: count('none'),
     booked: resolved?.booked ?? 0,
+    reversed: resolved?.reversed ?? 0,
     ignored: resolved?.ignored ?? 0,
   };
-  const openCents = open.reduce((sum, item) => sum + item.row.amount_cents, 0);
-  if (query.bucket === 'booked' || query.bucket === 'ignored') {
+  const openCents =
+    open.reduce((sum, item) => sum + item.row.amount_cents, 0) +
+    (resolved?.reversed_cents ?? 0);
+  if (['booked', 'reversed', 'ignored'].includes(query.bucket)) {
     const rows = rowsOf<LineRow>(
       await db.execute(sql`${SELECT}
         where l.organization_id = ${organizationId} and l.event_id = ${eventId}
-          and l.status = ${query.bucket}
+          and ${
+            query.bucket === 'reversed'
+              ? REVERSED
+              : query.bucket === 'booked'
+                ? sql`(l.status = 'booked' and not ${REVERSED})`
+                : sql`l.status = 'ignored'`
+          }
         order by l.resolved_at desc, l.id limit ${query.limit} offset ${query.offset}`),
     );
     return {
       counts,
       openCents,
-      total: counts[query.bucket],
+      total: counts[query.bucket as 'booked' | 'reversed' | 'ignored'],
       items: rows.map((row) => viewOf(row, null, new Map())),
     };
   }

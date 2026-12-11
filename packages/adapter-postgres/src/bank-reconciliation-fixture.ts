@@ -4,6 +4,8 @@ import { bankLineHashes, type BankStatementLine } from '@nennbox/core';
 import { createDatabase, migrate } from './database-service.js';
 import { workbasketSeed } from './workbasket-test-fixture.js';
 import { createBankStatementRepository } from './bank-reconciliation.js';
+import { createInvoicePaymentRepository } from './billing-payments.js';
+import { createPaymentsAreaRepository } from './payments-area-repository.js';
 import { invoices } from './schema/billing.js';
 import { people, registrationGroups } from './schema/entries.js';
 
@@ -58,6 +60,10 @@ export function bankFixture() {
     organizations.push(a.org.id);
     const ctx = { ...a.ctx, permissions: new Set(permissions) };
     const bank = createBankStatementRepository(handle.db);
+    const payments = createInvoicePaymentRepository(handle.db);
+    const area = createPaymentsAreaRepository(handle.db, {
+      providerConfigured: false,
+    });
     let counter = 0;
     const addInvoice = async (
       totalCents: number,
@@ -160,7 +166,18 @@ export function bankFixture() {
         }>(sql`select amount_cents as amount, method
           from invoice_payment where organization_id = ${a.org.id} and invoice_id = ${invoiceId} order by occurred_at, id`)
       ).rows;
-    return { a, ctx, bank, addInvoice, addEvent, importLines, lineIds, ledger };
+    return {
+      a,
+      ctx,
+      bank,
+      payments,
+      area,
+      addInvoice,
+      addEvent,
+      importLines,
+      lineIds,
+      ledger,
+    };
   }
   return {
     get handle() {

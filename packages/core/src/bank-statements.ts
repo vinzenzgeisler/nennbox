@@ -25,6 +25,8 @@ export interface BankLineView {
     payerName: string;
     openCents: number;
   } | null;
+  /** Booked, but the payment was reversed afterwards: the line can be reopened and assigned anew. */
+  bookingReversed: boolean;
   paymentId: string | null;
   resolvedAt: string | null;
   ignoreReason: string | null;
@@ -35,10 +37,13 @@ export interface BankLineList {
     certain: number;
     check: number;
     none: number;
+    /** Booked and still standing. */
     booked: number;
+    /** Booked, but the payment was reversed since; unassigned again. */
+    reversed: number;
     ignored: number;
   };
-  /** Sum of the open lines; the money that arrived but is not booked yet. */
+  /** Sum of the open and the reversed lines; the money that arrived but is not booked. */
   openCents: number;
   items: BankLineView[];
   total: number;
@@ -67,7 +72,7 @@ export type BankActionResult =
 
 export interface BankLineQuery {
   /** `certain`, `check`, `none` filter open lines by proposal. */
-  bucket: 'certain' | 'check' | 'none' | 'booked' | 'ignored';
+  bucket: 'certain' | 'check' | 'none' | 'booked' | 'reversed' | 'ignored';
   limit: number;
   offset: number;
 }
@@ -111,7 +116,7 @@ export interface BankStatementRepository {
     lineId: string,
     input: { reason: string; actor: string },
   ): Promise<BankActionResult>;
-  /** Puts an ignored line back to open; booked lines are final (corrections go through the ledger). */
+  /** Puts an ignored line, or a booked line whose payment was reversed, back to open; other booked lines are final. */
   reopen(
     ctx: RequestContext,
     eventId: string,

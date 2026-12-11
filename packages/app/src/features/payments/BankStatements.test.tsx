@@ -58,13 +58,21 @@ const line = (extra: Partial<BankLine> = {}): BankLine => ({
     payerName: 'Max Mustermann',
     openCents: 9000,
   },
+  bookingReversed: false,
   paymentId: null,
   resolvedAt: null,
   ignoreReason: null,
   ...extra,
 });
 const list = (items: BankLine[]) => ({
-  counts: { certain: items.length, check: 0, none: 2, booked: 1, ignored: 0 },
+  counts: {
+    certain: items.length,
+    check: 0,
+    none: 2,
+    booked: 1,
+    reversed: 0,
+    ignored: 0,
+  },
   openCents: 27000,
   items,
   total: items.length,
@@ -195,6 +203,55 @@ it('requires a reason to ignore and can reopen an ignored line', async () => {
   await click('Ignoriert (0)');
   await click('Wieder öffnen');
   expect(bankApi.reopen).toHaveBeenCalledWith('ev', 'l1');
+});
+
+it('offers the reversed bookings as their own view and reopens them', async () => {
+  const reversed = line({
+    status: 'booked',
+    bookingReversed: true,
+    proposal: null,
+    paymentId: 'p1',
+    resolvedAt: '2026-05-13T10:00:00.000Z',
+  });
+  const withReversed = (items: BankLine[]) => ({
+    ...list(items),
+    counts: { ...list(items).counts, reversed: 1 },
+  });
+  vi.mocked(bankApi.list).mockResolvedValue(withReversed([line()]));
+  await mount(['payment:write']);
+  expect(host.textContent).toContain('Storniert (1)');
+  vi.mocked(bankApi.list).mockResolvedValue(withReversed([reversed]));
+  vi.mocked(bankApi.reopen).mockResolvedValue({ ok: true, body: {} });
+  await click('Storniert (1)');
+  expect(host.textContent).toContain('storniert');
+  expect(host.textContent).toContain('neu zuzuordnen');
+  await click('Wieder öffnen');
+  expect(bankApi.reopen).toHaveBeenCalledWith('ev', 'l1');
+});
+
+it('does not offer a reopen for a booking that still stands', async () => {
+  vi.mocked(bankApi.list).mockResolvedValue(
+    list([line({ status: 'booked', proposal: null, paymentId: 'p1' })]),
+  );
+  await mount(['payment:write']);
+  await click('Gebucht (1)');
+  expect(host.textContent).not.toContain('Wieder öffnen');
+});
+
+it('hides the import but keeps assigning when bank transfer was switched off', async () => {
+  await act(async () => {
+    host = document.createElement('div');
+    document.body.append(host);
+    root = createRoot(host);
+    root.render(
+      <SessionPermissions.Provider value={['payment:write']}>
+        <BankStatements eventId="ev" importEnabled={false} />
+      </SessionPermissions.Provider>,
+    );
+  });
+  expect(host.textContent).not.toContain('Kontoauszug importieren');
+  expect(host.textContent).toContain('Bestätigen und buchen');
+  expect(host.textContent).toContain('Ignorieren');
 });
 
 it('is read-only without payment:write: no import, no actions', async () => {

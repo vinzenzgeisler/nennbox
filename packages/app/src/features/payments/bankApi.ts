@@ -39,6 +39,7 @@ export const BankLineSchema = z.object({
       openCents: Cents,
     })
     .nullable(),
+  bookingReversed: z.boolean().default(false),
   paymentId: z.string().nullable(),
   resolvedAt: z.string().nullable(),
   ignoreReason: z.string().nullable(),
@@ -50,13 +51,15 @@ export const BankListSchema = z.object({
     check: Cents,
     none: Cents,
     booked: Cents,
+    reversed: Cents.default(0),
     ignored: Cents,
   }),
   openCents: Cents,
   items: z.array(BankLineSchema),
   total: Cents,
 });
-export type BankBucket = 'certain' | 'check' | 'none' | 'booked' | 'ignored';
+export type BankBucket =
+  'certain' | 'check' | 'none' | 'booked' | 'reversed' | 'ignored';
 
 /** Zero-based column indexes the user chose for a CSV export. */
 export interface CsvMapping {
