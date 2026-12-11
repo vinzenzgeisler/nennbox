@@ -33,3 +33,17 @@ it('omits the milestone line when there is none', () => {
   expect(html).not.toContain('nb-phasebar-milestone');
   expect(html.match(/is-done/g)).toHaveLength(2);
 });
+
+it('adds the phone position line when given', () => {
+  const html = renderToStaticMarkup(
+    <PhaseBar
+      label="Phasen"
+      phases={phases}
+      current={1}
+      doneLabel="fertig"
+      positionText="Phase 2 von 3: Nennung offen"
+    />,
+  );
+  expect(html).toContain('Phase 2 von 3: Nennung offen');
+  expect(html).toContain('--nb-phase-count:3');
+});

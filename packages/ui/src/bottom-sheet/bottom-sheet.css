@@ -143,3 +143,7 @@
 .nb-sheet-actions > * {
   flex: 1 1 auto;
 }
+.nb-sheet-option:disabled {
+  color: var(--nb-fg-faint);
+  cursor: not-allowed;
+}

@@ -4,6 +4,7 @@ export type SheetOption = {
   key: string;
   label: string;
   count?: number | undefined;
+  disabled?: boolean | undefined;
   tone?: 'offen' | 'vor' | 'zu' | 'neg' | 'ab' | undefined;
 };
 
@@ -38,6 +39,7 @@ export function SheetOptions({
             type="button"
             key={option.key}
             className="nb-sheet-option"
+            disabled={option.disabled}
             {...(choose ? { role: 'radio', 'aria-checked': checked } : {})}
             {...(checked ? { 'data-autofocus': true } : {})}
             onClick={() => onChoose(option.key)}

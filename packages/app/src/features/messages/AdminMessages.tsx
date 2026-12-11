@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AppButton,
   AppView,
-  AppActions,
   AppNotice,
   MessageLayout,
+  useCompactTouch,
 } from '@nennbox/ui';
 import { type MessageRecipientFilter } from '@nennbox/contracts';
 import type { MessageSeed } from './messageSeed.js';
+import { MessageActions } from './MessageActions.js';
 import { MessageRecipients } from './MessageRecipients.js';
+import { MobileMessageRecipients } from './MobileMessageRecipients.js';
 import { MessageComposer } from './MessageComposer.js';
 import { MessageOutbox } from './MessageOutbox.js';
 import {
@@ -34,6 +35,7 @@ function EventMessages({
   eventId: string;
   seed?: MessageSeed | undefined;
 }) {
+  const compact = useCompactTouch();
   const { draft, setDraft, seedKept } = useMessageDraft(eventId, seed);
   const { filter, search, addresses, subject, body, attachments } = draft;
   const setField = <K extends keyof typeof draft>(
@@ -96,6 +98,29 @@ function EventMessages({
     setField('filter', value);
     key.current = crypto.randomUUID();
   }
+  const recipientProps = {
+    filter,
+    onChange: changeFilter,
+    classes: data.classes.value,
+    statuses: data.workflow.value,
+    candidates: data.candidates.value,
+    selection: data.selection.value,
+    loading: data.selection.loading,
+    error: data.selection.error,
+    search,
+    onSearch: (value: string) => setField('search', value),
+    addresses,
+    onAddresses: (value: string) => {
+      setField('addresses', value);
+      changeFilter({
+        ...filter,
+        additionalAddresses: value
+          .split(/[\s,;]+/)
+          .filter(Boolean)
+          .filter((item) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item)),
+      });
+    },
+  };
   async function execute() {
     if (!confirm || flight.current || !actionReady) return;
     const action = confirm;
@@ -172,29 +197,11 @@ function EventMessages({
             )}
             {error && <AppNotice tone="error">{error}</AppNotice>}
             {notice && <p role="status">{notice}</p>}
-            <MessageRecipients
-              filter={filter}
-              onChange={changeFilter}
-              classes={data.classes.value}
-              statuses={data.workflow.value}
-              candidates={data.candidates.value}
-              selection={data.selection.value}
-              loading={data.selection.loading}
-              error={data.selection.error}
-              search={search}
-              onSearch={(value) => setField('search', value)}
-              addresses={addresses}
-              onAddresses={(value) => {
-                setField('addresses', value);
-                changeFilter({
-                  ...filter,
-                  additionalAddresses: value
-                    .split(/[\s,;]+/)
-                    .filter(Boolean)
-                    .filter((item) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item)),
-                });
-              }}
-            />
+            {compact ? (
+              <MobileMessageRecipients {...recipientProps} />
+            ) : (
+              <MessageRecipients {...recipientProps} />
+            )}
             {addressesError && (
               <AppNotice tone="error">{addressesError}</AppNotice>
             )}
@@ -212,57 +219,36 @@ function EventMessages({
                 key.current = crypto.randomUUID();
               }}
             />
-            <AppActions>
-              <AppButton
-                tone="ghost"
-                disabled={busy || uploading}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      'Entwurf mit Text und Anhängen wirklich verwerfen?',
-                    )
-                  ) {
-                    setDraft({
-                      ...draft,
-                      subject: '',
-                      body: '',
-                      attachments: [],
-                    });
-                  }
-                }}
-              >
-                Entwurf verwerfen
-              </AppButton>
-              <AppButton
-                tone="primary"
-                disabled={!canSend}
-                onClick={() => setConfirm('send')}
-              >
-                Nachricht senden
-              </AppButton>
-              <AppButton
-                tone="secondary"
-                disabled={
-                  busy ||
-                  data.verificationSelection.loading ||
-                  Boolean(data.verificationSelection.error)
+            <MessageActions
+              busy={busy}
+              uploading={uploading}
+              canSend={canSend}
+              verificationUnavailable={
+                data.verificationSelection.loading ||
+                Boolean(data.verificationSelection.error)
+              }
+              paymentUnavailable={
+                data.paymentSelection.loading ||
+                Boolean(data.paymentSelection.error)
+              }
+              onDiscard={() => {
+                if (
+                  window.confirm(
+                    'Entwurf mit Text und Anhängen wirklich verwerfen?',
+                  )
+                ) {
+                  setDraft({
+                    ...draft,
+                    subject: '',
+                    body: '',
+                    attachments: [],
+                  });
                 }
-                onClick={() => setConfirm('resend-verification')}
-              >
-                Verifizierung erneut senden
-              </AppButton>
-              <AppButton
-                tone="secondary"
-                disabled={
-                  busy ||
-                  data.paymentSelection.loading ||
-                  Boolean(data.paymentSelection.error)
-                }
-                onClick={() => setConfirm('remind-open-payments')}
-              >
-                Offene Zahlungen erinnern
-              </AppButton>
-            </AppActions>
+              }}
+              onSend={() => setConfirm('send')}
+              onResendVerification={() => setConfirm('resend-verification')}
+              onRemindPayments={() => setConfirm('remind-open-payments')}
+            />
           </>
         }
         aside={<MessagePreviewPanel data={data} />}

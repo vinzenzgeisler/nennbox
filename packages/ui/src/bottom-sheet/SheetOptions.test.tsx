@@ -87,3 +87,22 @@ it('lets a chip open its chooser and another be removed with a spoken label', ()
   act(() => removable!.click());
   expect(onRemove).toHaveBeenCalled();
 });
+
+it('keeps a disabled action visible but not pressable', () => {
+  const onChoose = vi.fn();
+  mount(
+    <SheetOptions
+      label="Aktionen"
+      mode="action"
+      options={[
+        { key: 'a', label: 'Senden' },
+        { key: 'b', label: 'Erinnern', disabled: true },
+      ]}
+      onChoose={onChoose}
+    />,
+  );
+  const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')];
+  expect(buttons.map((button) => button.disabled)).toEqual([false, true]);
+  act(() => buttons[1]!.click());
+  expect(onChoose).not.toHaveBeenCalled();
+});
