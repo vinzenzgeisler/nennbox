@@ -52,6 +52,7 @@ for (const width of [1440, 390]) {
       );
       expect(configured.ok()).toBeTruthy();
       await page.reload();
+      await openPayments(page, width);
       await page
         .getByRole('button', { name: 'Veranstaltungsmodus: Kasse' })
         .click();
