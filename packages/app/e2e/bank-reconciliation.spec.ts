@@ -205,3 +205,74 @@ for (const [index, width] of [1440, 390].entries()) {
     }
   });
 }
+
+test('imports a CSV whose columns are chosen by hand and books the sure match', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await context.newPage();
+  try {
+    await openPayments(page, 1440);
+    const eventId = await page
+      .getByRole('combobox', { name: 'Veranstaltung' })
+      .inputValue();
+    const [invoice] = await withDatabase(
+      async (query) =>
+        (
+          await query(
+            `SELECT i.id, i.payment_reference AS reference, i.total_cents AS total FROM invoice i
+             WHERE i.event_id = $1 AND i.status = 'open' AND i.total_cents > 0
+               AND NOT EXISTS (SELECT 1 FROM invoice_payment p WHERE p.invoice_id = i.id)
+             ORDER BY i.payment_reference OFFSET 7 LIMIT 1`,
+            [eventId],
+          )
+        ).rows as Array<{ id: string; reference: string; total: number }>,
+    );
+    expect(invoice, 'seeded open invoice').toBeTruthy();
+    const note = `Csv-${Date.now()}`;
+    const euros = (invoice!.total / 100).toFixed(2).replace('.', ',');
+    const file = join(mkdtempSync(join(tmpdir(), 'bank-')), 'umsatz.csv');
+    // Unusual header names: the automatic column detection must give up.
+    writeFileSync(
+      file,
+      `Tag;Wert;Text\n02.12.2026;${euros};Nenngeld ${invoice!.reference} ${note}\n03.12.2026;-5,00;Gebuehr\n`,
+    );
+    await openPaymentsSection(page, 1440, 'Kontoauszug');
+    await page
+      .getByLabel('Kontoauszug (CAMT.053-XML oder CSV)')
+      .setInputFiles(file);
+    await expect(
+      page.getByText('Die Spalten dieser Datei wurden nicht erkannt.', {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await page.getByLabel('Buchungstag').selectOption({ label: '1: Tag' });
+    await page
+      .getByLabel('Betrag', { exact: true })
+      .selectOption({ label: '2: Wert' });
+    await page
+      .getByLabel('Verwendungszweck')
+      .selectOption({ label: '3: Text' });
+    await expect(
+      page.getByText(/1 Gutschriften über .* gefunden/),
+    ).toBeVisible();
+    await page.getByRole('button', { name: '1 Eingänge importieren' }).click();
+    await expect(
+      page.getByText('1 Zahlungseingänge importiert, 0 waren bereits bekannt.'),
+    ).toBeVisible();
+    await expect(page.getByText(note).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Bestätigen und buchen' }).click();
+    await expect(page.getByText(/wurden als Zahlung gebucht/)).toBeVisible();
+    const [paid] = await withDatabase(
+      async (query) =>
+        (await query(`SELECT status FROM invoice WHERE id = $1`, [invoice!.id]))
+          .rows as Array<{ status: string }>,
+    );
+    expect(paid!.status).toBe('paid');
+  } finally {
+    await context.close();
+  }
+});

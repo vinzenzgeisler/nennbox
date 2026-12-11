@@ -181,3 +181,19 @@
   max-inline-size: 24rem;
   overflow-wrap: anywhere;
 }
+
+.nb-pay-sample {
+  display: grid;
+  gap: var(--nb-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-pay-sample li {
+  display: flex;
+  gap: var(--nb-space-3);
+  align-items: flex-start;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}

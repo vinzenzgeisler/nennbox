@@ -161,15 +161,18 @@ export function BankStatements({ eventId }: { eventId: string }) {
           <p className="nb-pay-sub">
             {bucketHelp[bucket]}
             {state.data.openCents > 0 &&
+              !['booked', 'ignored'].includes(bucket) &&
               ` Noch nicht gebucht: ${formatMoney(state.data.openCents)}.`}
           </p>
           {state.data.items.length === 0 ? (
             <AppEmptyState
               title="Keine Zahlungseingänge in dieser Ansicht"
               description={
-                canWrite
-                  ? 'Importiere einen Kontoauszug, um Überweisungen abzugleichen.'
-                  : 'Es wurden noch keine Kontoauszüge importiert.'
+                Object.values(counts).some((count) => count > 0)
+                  ? 'Hier ist nichts zu tun. Wähle eine andere Ansicht, um die übrigen Eingänge zu sehen.'
+                  : canWrite
+                    ? 'Importiere einen Kontoauszug, um Überweisungen abzugleichen.'
+                    : 'Es wurden noch keine Kontoauszüge importiert.'
               }
             />
           ) : (

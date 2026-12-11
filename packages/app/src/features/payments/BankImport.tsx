@@ -5,6 +5,7 @@ import {
   AppNotice,
   AppSelect,
   AppTable,
+  useCompactTouch,
 } from '@nennbox/ui';
 import { formatDay, formatMoney } from '../../format.js';
 import { bankApi, type BankPreview, type CsvMapping } from './bankApi.js';
@@ -104,6 +105,7 @@ export function BankImport({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [fileKey, setFileKey] = useState(0);
+  const compact = useCompactTouch();
   const read = async (next: File, chosen?: CsvMapping) => {
     setBusy(true);
     setError(undefined);
@@ -166,18 +168,43 @@ export function BankImport({
       {preview && !preview.needsMapping && (
         <>
           <AppNotice tone="info">
-            {`${preview.credits} Gutschriften über ${formatMoney(preview.totalCents)} gefunden, davon ${preview.duplicates} bereits importiert. ${preview.skipped} Buchungen (Belastungen u. a.) werden übersprungen.`}
+            {`${preview.credits} Gutschriften über ${formatMoney(preview.totalCents)} gefunden, davon ${preview.duplicates} bereits importiert. ${preview.skipped} Buchung(en) (Belastungen u. a.) werden übersprungen.`}
           </AppNotice>
-          <AppTable headers={['Datum', 'Zahler', 'Verwendungszweck', 'Betrag']}>
-            {preview.sample.map((row, i) => (
-              <tr key={i}>
-                <td>{formatDay(row.bookingDate)}</td>
-                <td>{row.payerName ?? '–'}</td>
-                <td>{row.remittance || '–'}</td>
-                <td className="nb-pay-money">{formatMoney(row.amountCents)}</td>
-              </tr>
-            ))}
-          </AppTable>
+          {compact ? (
+            <ul
+              className="nb-pay-sample"
+              aria-label="Vorschau der Zahlungseingänge"
+            >
+              {preview.sample.map((row, i) => (
+                <li key={i}>
+                  <span>
+                    <strong>{row.payerName ?? 'Unbekannter Zahler'}</strong>
+                    <span className="nb-pay-sub">
+                      {`${formatDay(row.bookingDate)} · ${row.remittance || 'ohne Verwendungszweck'}`}
+                    </span>
+                  </span>
+                  <span className="nb-pay-money">
+                    {formatMoney(row.amountCents)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <AppTable
+              headers={['Datum', 'Zahler', 'Verwendungszweck', 'Betrag']}
+            >
+              {preview.sample.map((row, i) => (
+                <tr key={i}>
+                  <td>{formatDay(row.bookingDate)}</td>
+                  <td>{row.payerName ?? '–'}</td>
+                  <td>{row.remittance || '–'}</td>
+                  <td className="nb-pay-money">
+                    {formatMoney(row.amountCents)}
+                  </td>
+                </tr>
+              ))}
+            </AppTable>
+          )}
           <div className="nb-app-inline">
             <AppButton
               tone="primary"
