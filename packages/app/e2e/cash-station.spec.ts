@@ -38,7 +38,16 @@ for (const width of [1440, 390]) {
         `${api}/admin/events/${eventId}/registration-form-config`,
         {
           headers,
-          data: { ...config, payments: { ...config.payments, onSite: true } },
+          data: {
+            ...config,
+            payments: {
+              onlineEnabled: false,
+              onlineMethods: [],
+              bankTransfer: true,
+              ...config.payments,
+              onSite: true,
+            },
+          },
         },
       );
       expect(configured.ok()).toBeTruthy();

@@ -268,6 +268,9 @@ it('shows frozen closed report values without booking or close controls', async 
 });
 it('parses supported scanner input without treating opaque URLs as references', () => {
   expect(cashSearchText(' 12 ')).toBe('12');
+  expect(
+    cashSearchText('https://example.test/app?eventId=ev&entryId=entry-123'),
+  ).toBe('entry-123');
   expect(cashSearchText('https://example.test/pay?reference=NB-2')).toBe(
     'NB-2',
   );
