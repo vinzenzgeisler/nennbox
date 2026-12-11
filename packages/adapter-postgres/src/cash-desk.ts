@@ -67,7 +67,7 @@ export function createCashDeskRepository(db: Database): CashDeskRepository {
     async reports(ctx, event) {
       if (
         !ctx.permissions.has('payment:refund') &&
-        !ctx.permissions.has('admin')
+        !ctx.permissions.has('role:admin')
       )
         fail('forbidden');
       if (!(await eventExists(db, ctx.organizationId, event))) return null;
