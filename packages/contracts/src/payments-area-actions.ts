@@ -35,6 +35,7 @@ export const PaymentMethodImpactSchema = z
     openInvoices: z.number().int(),
     participants: z.number().int(),
     pendingCheckouts: z.number().int(),
+    openCashSessions: z.number().int().nonnegative().default(0),
   })
   .strict();
 export type PaymentMethodImpact = z.infer<typeof PaymentMethodImpactSchema>;
