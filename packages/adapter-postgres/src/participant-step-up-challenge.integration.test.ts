@@ -278,6 +278,68 @@ describe.skipIf(!url)('step-up security question (#291)', () => {
     }
   });
 
+  it('locks the question hard after fifteen wrong answers: no refill with time, one info mail, only a redeemed mail code opens it again', async () => {
+    const { s, pool, session, portal, audit } = await setup('p-ch-hard');
+    try {
+      const tokens = ['1', '2', '3', '4'].map((c) => c.repeat(43));
+      for (const token of tokens) await session(token);
+      for (const token of tokens.slice(0, 3))
+        for (let i = 0; i < 5; i++)
+          await portal.confirmStepUpAnswer(s.ctx, token, `1000${i}`);
+      expect(await audit('challenge-fail')).toBe(15);
+      expect(await audit('challenge-lock')).toBe(1);
+      const notices = async () =>
+        (
+          await pool.query(
+            "SELECT recipient, variables, idempotency_key FROM email_outbox WHERE organization_id=$1 AND template_key='driver-portal-challenge-lock'",
+            [s.org.id],
+          )
+        ).rows;
+      const [notice] = await notices();
+      expect(await notices()).toHaveLength(1);
+      expect(notice!.recipient).toBe('erika@example.test');
+      expect(notice!.idempotency_key).toMatch(/^driver-portal-challenge-lock:/);
+      // No answer, no reference value and no bearer token in the notice.
+      expect(JSON.stringify(notice!.variables)).not.toMatch(
+        /70173|1987|Rennweg|1000\d|#token=/,
+      );
+      // Days later nothing refills: the right answer is still refused.
+      await pool.query(
+        "UPDATE driver_portal_audit_event SET occurred_at = occurred_at - interval '3 days' WHERE organization_id=$1",
+        [s.org.id],
+      );
+      expect(
+        await portal.confirmStepUpAnswer(s.ctx, tokens[3]!, '70173'),
+      ).toEqual({ confirmed: false, attemptsLeft: 0 });
+      expect((await portal.view(s.ctx, tokens[3]!))!.stepUpChallenge).toEqual({
+        kind: 'code',
+        attemptsLeft: 0,
+      });
+      expect(await notices()).toHaveLength(1);
+      expect(await audit('challenge-lock')).toBe(1);
+      // A redeemed mail code starts a new count.
+      await portal.requestStepUp(s.ctx, tokens[3]!, 'de');
+      expect(
+        await portal.confirmStepUp(
+          s.ctx,
+          tokens[3]!,
+          await stepUpCodeOf(pool, s.org.id),
+        ),
+      ).toBe(true);
+      expect((await portal.view(s.ctx, tokens[3]!))!.stepUpLocked).toBe(false);
+      // The group count starts over: a fresh session is asked again.
+      const fresh = '7'.repeat(43);
+      await session(fresh);
+      expect((await portal.view(s.ctx, fresh))!.stepUpChallenge).toEqual({
+        kind: 'postalCode',
+        attemptsLeft: 5,
+      });
+    } finally {
+      await s.cleanup();
+      await pool.end();
+    }
+  });
+
   it('keeps the 24-hour window when a mail code confirms later, and does not outlive it', async () => {
     const { s, pool, session, portal, stepUpUntil } = await setup('p-ch-24h');
     try {

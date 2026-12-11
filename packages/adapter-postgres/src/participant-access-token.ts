@@ -39,12 +39,14 @@ export const PARTICIPANT_CHALLENGE_STEP_UP_WINDOW = 24 * 60 * 60_000;
 /** Wrong security answers per session, counted atomically; then only the mailed code is left. */
 export const PARTICIPANT_CHALLENGE_MAX_ATTEMPTS = 5;
 /**
- * Wrong security answers per registration group within 24 hours, across all
- * sessions: a personal link redeems into any number of sessions, so the
- * per-session limit alone would not stop guessing.
+ * Wrong security answers per registration group, across all sessions: a
+ * personal link redeems into any number of sessions, so the per-session limit
+ * alone would not stop guessing. At this count the question is locked for the
+ * group HARD: there is no window that refills it. Only a mail code redeemed
+ * in the owner's mailbox (or a correct answer before the lock) starts a new
+ * count; the owner gets one info mail when the lock sets in (review #306 N-P2-1).
  */
 export const PARTICIPANT_CHALLENGE_GROUP_MAX_FAILURES = 15;
-export const PARTICIPANT_CHALLENGE_GROUP_WINDOW = 24 * 60 * 60_000;
 
 export const participantAccessTokenSchema = /^[A-Za-z0-9_-]{40,64}$/;
 
@@ -69,7 +71,8 @@ export type AuditAction =
   | 'step-up-request'
   | 'step-up-confirm'
   | 'challenge-confirm'
-  | 'challenge-fail';
+  | 'challenge-fail'
+  | 'challenge-lock';
 
 export const auditParticipantAccess = async (
   tx: MailOutboxExecutor,
@@ -81,13 +84,17 @@ export const auditParticipantAccess = async (
     action: AuditAction;
   },
 ) => {
-  await tx.insert(driverPortalAuditEvents).values({
-    organizationId: args.organizationId,
-    eventId: args.eventId,
-    registrationGroupId: args.registrationGroupId,
-    sessionId: args.sessionId ?? null,
-    action: args.action,
-  });
+  const [row] = await tx
+    .insert(driverPortalAuditEvents)
+    .values({
+      organizationId: args.organizationId,
+      eventId: args.eventId,
+      registrationGroupId: args.registrationGroupId,
+      sessionId: args.sessionId ?? null,
+      action: args.action,
+    })
+    .returning({ id: driverPortalAuditEvents.id });
+  return row!.id;
 };
 
 const normalizeAddress = (address: string | null | undefined) =>

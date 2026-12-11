@@ -4,12 +4,14 @@ import type { RequestContext } from '@nennbox/core';
 import {
   auditParticipantAccess,
   PARTICIPANT_CHALLENGE_GROUP_MAX_FAILURES,
-  PARTICIPANT_CHALLENGE_GROUP_WINDOW,
   PARTICIPANT_CHALLENGE_MAX_ATTEMPTS,
   PARTICIPANT_CHALLENGE_STEP_UP_WINDOW,
 } from './participant-access-token.js';
 import { driverPortalSessions } from './schema/driver-portal.js';
-import { driverPortalAuditEvents } from './schema/driver-portal.js';
+import {
+  failuresSinceReset,
+  notifyChallengeLocked,
+} from './participant-challenge-lock.js';
 import { registrationGroups, people } from './schema/entries.js';
 import type { Database } from './database.js';
 
@@ -96,20 +98,19 @@ const kindOf = (
       ? 'dateOfBirth'
       : 'code';
 
+/** Hard lock: no time window, only a redeemed mail code (or a right answer) starts a new count. */
 const groupFailures = async (
   db: Reader,
   organizationId: string,
   groupId: string,
 ) => {
   const [row] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(driverPortalAuditEvents)
+    .select({ n: failuresSinceReset(organizationId, groupId) })
+    .from(registrationGroups)
     .where(
       and(
-        eq(driverPortalAuditEvents.organizationId, organizationId),
-        eq(driverPortalAuditEvents.registrationGroupId, groupId),
-        eq(driverPortalAuditEvents.action, 'challenge-fail'),
-        sql`${driverPortalAuditEvents.occurredAt} > now() - ${`${PARTICIPANT_CHALLENGE_GROUP_WINDOW / 60_000} minutes`}::interval`,
+        eq(registrationGroups.organizationId, organizationId),
+        eq(registrationGroups.id, groupId),
       ),
     );
   return row?.n ?? 0;
@@ -159,7 +160,8 @@ export async function loadStepUpChallenge(
  * Checks the answer to the security question and, when right, opens the
  * 24-hour step-up window. Server side, normalized, one answer shape: a wrong
  * answer never says which part was off. Wrong answers count atomically per
- * session (five) and per group (fifteen in 24 hours); every failure is an
+ * session (five) and per group (fifteen, then HARD locked until a mail code
+ * is redeemed, with a one-time info mail to the owner); every failure is an
  * audit event without the answer.
  */
 export async function confirmParticipantChallenge(
@@ -233,6 +235,13 @@ export async function confirmParticipantChallenge(
       });
     if (!right) {
       await audit('challenge-fail');
+      if (failures + 1 === PARTICIPANT_CHALLENGE_GROUP_MAX_FAILURES)
+        await notifyChallengeLocked(tx, {
+          organizationId: ctx.organizationId,
+          eventId: session.eventId,
+          groupId: session.groupId,
+          sessionId: session.id,
+        });
       return {
         confirmed: false,
         kind,

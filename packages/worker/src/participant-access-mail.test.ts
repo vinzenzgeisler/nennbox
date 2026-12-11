@@ -143,6 +143,19 @@ describe('participant access in the mail worker (#291)', () => {
     expect(sent.text).toContain(code);
   });
 
+  it('sends the lock notice with the owner’s own link and the way out', async () => {
+    const sent = await deliver('driver-portal-challenge-lock', {
+      recipientName: 'Erika',
+      eventName: 'Bergpreis',
+      portalUrl: '/events/bergpreis/my-entry',
+      accessNonce: nonce,
+    });
+    expect(sent.text).toContain('Überall abmelden');
+    expect(sent.text).toContain(
+      `https://example.test/events/bergpreis/my-entry#token=${deriveParticipantAccessToken(key, nonce)}`,
+    );
+  });
+
   it('refuses to send a nonce mail without the server key instead of mailing a dead link', async () => {
     await expect(
       deliver(

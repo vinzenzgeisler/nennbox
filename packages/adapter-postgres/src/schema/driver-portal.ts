@@ -114,7 +114,7 @@ export const driverPortalAuditEvents = pgTable(
     }).onDelete('cascade'),
     check(
       'driver_portal_audit_action_check',
-      sql`${t.action} in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm','challenge-confirm','challenge-fail')`,
+      sql`${t.action} in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm','challenge-confirm','challenge-fail','challenge-lock')`,
     ),
     index('driver_portal_audit_group_idx').on(
       t.organizationId,

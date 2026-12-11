@@ -68,6 +68,7 @@ export const mailTemplateContracts = {
   'passenger-link': ['recipientName', 'driverName', 'eventName', 'linkUrl'],
   'driver-portal-link': ['recipientName', 'eventName', 'linkUrl'],
   'driver-portal-stepup': ['recipientName', 'eventName', 'code'],
+  'driver-portal-challenge-lock': ['recipientName', 'eventName', 'portalUrl'],
   'change-request-decided': [
     'recipientName',
     'eventName',
@@ -223,6 +224,19 @@ const defaultCopy = {
       subject: 'Your confirmation code: {{eventName}}',
       text: 'Hello {{recipientName}}, your confirmation code for sensitive changes to your entry for {{eventName}} is: {{code}} The code is valid for 10 minutes and can only be used once.',
       html: '<p>Hello {{recipientName}},</p><p>your confirmation code for sensitive changes to your entry for {{eventName}} is:</p><p><strong>{{code}}</strong></p><p>The code is valid for 10 minutes and can only be used once.</p>',
+    },
+  },
+  'driver-portal-challenge-lock': {
+    de: {
+      subject:
+        'Mehrere falsche Sicherheitsabfragen zu deiner Nennung: {{eventName}}',
+      text: 'Hallo {{recipientName}}, es gab mehrere falsche Antworten auf die Sicherheitsabfrage zu deiner Nennung für {{eventName}}. Die Abfrage ist jetzt gesperrt; deine geschützten Angaben bleiben nur mit einem Code aus dieser Mailbox erreichbar. Wenn du das nicht warst, melde dich beim Veranstalter oder öffne deine Nennung und nutze „Überall abmelden“: {{portalUrl}} Du musst nichts weiter tun, wenn du es selbst warst.',
+      html: '<p>Hallo {{recipientName}},</p><p>es gab mehrere falsche Antworten auf die Sicherheitsabfrage zu deiner Nennung für {{eventName}}. Die Abfrage ist jetzt gesperrt; deine geschützten Angaben bleiben nur mit einem Code aus dieser Mailbox erreichbar.</p><p>Wenn du das nicht warst, melde dich beim Veranstalter oder öffne deine Nennung und nutze „Überall abmelden“:</p><p><a href="{{portalUrl}}">Meine Nennung öffnen</a></p><p>Du musst nichts weiter tun, wenn du es selbst warst.</p>',
+    },
+    en: {
+      subject: 'Several wrong security answers for your entry: {{eventName}}',
+      text: 'Hello {{recipientName}}, the security question for your entry for {{eventName}} was answered wrongly several times. The question is now locked; your protected details stay reachable only with a code from this mailbox. If this was not you, contact the organizer or open your entry and use “Sign out everywhere”: {{portalUrl}} You do not need to do anything if it was you.',
+      html: '<p>Hello {{recipientName}},</p><p>the security question for your entry for {{eventName}} was answered wrongly several times. The question is now locked; your protected details stay reachable only with a code from this mailbox.</p><p>If this was not you, contact the organizer or open your entry and use “Sign out everywhere”:</p><p><a href="{{portalUrl}}">Open my entry</a></p><p>You do not need to do anything if it was you.</p>',
     },
   },
   'change-request-decided': {
@@ -601,6 +615,7 @@ export function createMailOutboxTask(deps: {
       'payment-reminder-1': 'portalUrl',
       'payment-reminder-2': 'portalUrl',
       'payment-methods-changed': 'portalUrl',
+      'driver-portal-challenge-lock': 'portalUrl',
     }[row.templateKey as string];
     withParticipantAccess(
       row.templateKey,

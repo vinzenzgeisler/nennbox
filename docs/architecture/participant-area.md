@@ -160,9 +160,17 @@ Step-up entsteht auf drei Wegen:
    - Höchstens 5 Fehlversuche je Sitzung, atomar gezählt
      (`challenge_attempts = challenge_attempts + 1 … WHERE challenge_attempts < 5`
      vor dem Vergleich); danach nur noch der Mail-Code. Zusätzlich höchstens 15
-     Fehlversuche je Nenngruppe in 24 Stunden über alle Sitzungen (ein Link
-     löst beliebig viele Sitzungen ein), serialisiert über eine Zeilensperre
-     der Nenngruppe. Ratenbegrenzung je Client: 12 je Minute.
+     Fehlversuche je Nenngruppe über alle Sitzungen (ein Link löst beliebig viele
+     Sitzungen ein), serialisiert über eine Zeilensperre der Nenngruppe. Bei 15
+     ist die Abfrage für diese Nenngruppe **hart gesperrt**: kein Zeitfenster, kein
+     gleitendes Wiederauffüllen. Neu zählt erst, nachdem ein Mail-Code erfolgreich
+     eingelöst wurde (oder vor der Sperre eine richtige Antwort kam). Gezählt wird
+     aus dem Audit (`challenge-fail` seit dem letzten `step-up-confirm` bzw.
+     `challenge-confirm`). Beim Erreichen der Sperre geht **einmalig** eine
+     Info-Mail (`driver-portal-challenge-lock`, Idempotenz-Key = Audit-Id
+     `challenge-lock`) an die aktuelle Kontaktadresse: mehrere falsche Antworten,
+     bei Zweifel Veranstalter kontaktieren oder „Überall abmelden“ (Link zur eigenen
+     Nennung liegt bei). Ratenbegrenzung je Client: 12 je Minute.
    - Audit `challenge-fail` / `challenge-confirm` ohne Antwort- und Referenzwert.
    - Erfolg öffnet 24 Stunden (`PARTICIPANT_CHALLENGE_STEP_UP_WINDOW`).
 2. **Mail-Code** („Stattdessen Code per Mail“, `POST /step-up/request`,
@@ -190,6 +198,17 @@ Mail-Code im Einzelnen:
 - Erasure-only-Sitzungen (nach vollständigem Rückzug) erhalten keinen Code,
   stellen keine Abfrage und brauchen keinen Step-up: Die
   Gesundheitsdaten-Löschung darf nicht blockiert werden.
+
+Restrisiko Sicherheitsabfrage (Lead-Entscheid 11.12.): Wer den Link hat, kann
+die Abfrage mit höchstens 15 Versuchen je Nenngruppe raten und danach keine
+weiteren, bis der Inhaber einen Mail-Code einlöst; die Obergrenze ist also fest
+und nicht pro Tag erneuerbar. 15 Versuche gegen eine PLZ aus einer Region mit
+wenigen hundert PLZ oder ein oft öffentliches Geburtsdatum sind trotzdem kein
+Beweis des Inhabers: Der Schutz ist ein Zusatz zum Link, kein zweiter starker
+Faktor. Ein Angreifer kann den Inhaber außerdem auf den Mail-Code zwingen
+(Aussperren der Abfrage, nicht des Zugangs). Der Inhaber erfährt es durch die
+Info-Mail. Offen (#307): Limit für Code-Mails je Nenngruppe (heute 3 je Sitzung,
+aber beliebig viele Sitzungen) und `challenge-fail` im Nennbüro-Protokoll.
 
 Restrisiko: Ein Mail-Scanner, der JavaScript ausführt und den Link per POST
 einlöst, erhält bei einem Link unter 15 Minuten Alter auch den Step-up.
