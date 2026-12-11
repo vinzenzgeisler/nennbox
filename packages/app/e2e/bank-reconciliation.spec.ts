@@ -8,7 +8,7 @@ import { ensurePaymentRecipient } from './support/payment-recipient.js';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
 
 // Imports a CAMT.053 statement, confirms the proposal and checks the invoice is paid. Books a
-// real payment on a seeded open invoice, so it runs in the destructive project.
+// real payment on a seeded open invoice, and picks invoices away from the first rows other specs use.
 const camt = (reference: string, cents: number, note: string, day: string) =>
   `<?xml version="1.0" encoding="UTF-8"?>
 <Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08"><BkToCstmrStmt><Stmt>
