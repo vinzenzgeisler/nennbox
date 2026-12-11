@@ -33,17 +33,25 @@ export function AppSection({
   description,
   children,
   role,
+  hideTitle,
 }: {
   role?: 'group';
   title: string;
+  /** The surrounding container (e.g. a sheet) already shows this title: keep only the accessible name. */
+  hideTitle?: boolean;
   description?: string;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <section className="nb-app-section" role={role} aria-labelledby={id}>
+    <section
+      className="nb-app-section"
+      role={role}
+      aria-labelledby={hideTitle ? undefined : id}
+      aria-label={hideTitle ? title : undefined}
+    >
       <header>
-        <h2 id={id}>{title}</h2>
+        {!hideTitle && <h2 id={id}>{title}</h2>}
         {description && <p>{description}</p>}
       </header>
       <div className="nb-app-stack">{children}</div>

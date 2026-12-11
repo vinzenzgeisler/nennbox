@@ -27,6 +27,8 @@ type Props = {
   onSearch: (value: string) => void;
   addresses: string;
   onAddresses: (value: string) => void;
+  /** Inside a sheet that already titles the section. */
+  inSheet?: boolean;
 };
 const paymentSchema = z.enum(['any', 'paid', 'open', 'unpaid']);
 export function MessageRecipients({
@@ -42,6 +44,7 @@ export function MessageRecipients({
   onSearch,
   addresses,
   onAddresses,
+  inSheet,
 }: Props) {
   const matches = candidates.recipients.filter((candidate) =>
     `${candidate.name} ${candidate.email}`
@@ -52,6 +55,7 @@ export function MessageRecipients({
     <AppSection
       role="group"
       title="Empfänger"
+      hideTitle={inSheet === true}
       description="Filter und einzelne Nennungen können kombiniert werden."
     >
       <AppGrid>

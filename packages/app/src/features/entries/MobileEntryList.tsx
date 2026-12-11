@@ -13,6 +13,8 @@ import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import type { AdminEntryListProps } from './AdminEntryList.js';
 import { AdminEntryListStatus } from './AdminEntryListStatus.js';
 import { AdminMobileEntryRow } from './AdminMobileEntryRow.js';
+import { MobileEntryLegend } from './MobileEntryLegend.js';
+import { mobileEntryMissing } from './mobileEntryMissing.js';
 import { activeEntryFilters } from './EntryFilterFields.js';
 import { MobileFilterSheet, MobileStatusSheet } from './MobileEntrySheets.js';
 import { EntryWarningsStatus } from './warnings/EntryWarnings.js';
@@ -190,6 +192,14 @@ export function MobileEntryList(
         status={props.warningsStatus}
         retry={props.warningsRetry}
       />
+      {apiState === 'ready' &&
+        props.visibleItems.some(
+          (entry) =>
+            mobileEntryMissing(
+              entry,
+              warningsForEntry(props.warnings, entry.id),
+            ).length > 0,
+        ) && <MobileEntryLegend />}
       {apiState === 'ready' && (
         <ul className="nb-mrows" aria-label="Nennungen">
           {props.visibleItems.map((entry) => (
