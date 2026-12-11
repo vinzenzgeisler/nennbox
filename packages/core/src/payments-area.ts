@@ -64,10 +64,6 @@ export interface MethodChangePreviewResult {
   needsConfirmation: boolean;
 }
 
-/**
- * Read models and actions of the payment area (#285). Every method is tenant-scoped through
- * the request context; permissions are checked by the caller and again where money moves.
- */
 export interface CashSession {
   payments: Array<{
     id: string;
@@ -75,6 +71,7 @@ export interface CashSession {
     reference: string;
     method: string;
     amountCents: number;
+    reversedCents?: number;
     occurredAt: string;
   }>;
   id: string;
@@ -82,6 +79,7 @@ export interface CashSession {
   actor: string;
   openedAt: string;
   closedAt: string | null;
+  openingCashCents: number;
   cashCents: number;
   cardCents: number;
   countedCashCents: number | null;
@@ -89,6 +87,10 @@ export interface CashSession {
 }
 
 export interface CashDeskRepository {
+  reports(
+    ctx: RequestContext,
+    eventId: string,
+  ): Promise<{ sessions: CashSession[] } | null>;
   list(
     ctx: RequestContext,
     eventId: string,
@@ -99,6 +101,7 @@ export interface CashDeskRepository {
     eventId: string,
     actor: string,
     label: string,
+    openingCashCents?: number,
   ): Promise<CashSession>;
   book(
     ctx: RequestContext,
@@ -120,6 +123,10 @@ export interface CashDeskRepository {
   ): Promise<CashSession>;
 }
 
+/**
+ * Read models and actions of the payment area (#285). Every method is tenant-scoped through
+ * the request context; permissions are checked by the caller and again where money moves.
+ */
 export interface PaymentsAreaRepository {
   cash?: CashDeskRepository;
   activeMethods(

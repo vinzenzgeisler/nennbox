@@ -14,20 +14,23 @@ const sessions = async (
   tx: Pick<Database, 'execute'>,
   org: string,
   event: string,
-  actor: string,
+  actor: string | null,
 ) =>
   rowsOf<CashSession>(
     await tx.execute(sql`
-    select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'invoiceId',p.invoice_id,'reference',i.payment_reference,'method',p.method,'amountCents',p.amount_cents,'occurredAt',p.occurred_at) order by p.occurred_at,p.id) filter (where p.id is not null), '[]'::jsonb) as payments,
+    select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'invoiceId',p.invoice_id,'reference',i.payment_reference,'method',p.method,'amountCents',p.amount_cents,'reversedCents',coalesce(r.amount_cents,0),'occurredAt',p.occurred_at) order by p.occurred_at,p.id) filter (where p.id is not null), '[]'::jsonb) as payments,
       s.id, s.label, s.actor, s.opened_at::text as "openedAt", s.closed_at::text as "closedAt",
-      coalesce(s.cash_cents, sum(p.amount_cents) filter (where p.method = 'cash'), 0)::float8 as "cashCents",
-      coalesce(s.card_cents, sum(p.amount_cents) filter (where p.method = 'card'), 0)::float8 as "cardCents",
+      s.opening_cash_cents as "openingCashCents",
+      coalesce(s.cash_cents, s.opening_cash_cents + coalesce(sum(p.amount_cents + coalesce(r.amount_cents,0)) filter (where p.method = 'cash'), 0), 0)::float8 as "cashCents",
+      coalesce(s.card_cents, sum(p.amount_cents + coalesce(r.amount_cents,0)) filter (where p.method = 'card'), 0)::float8 as "cardCents",
       s.counted_cash_cents::float8 as "countedCashCents", s.difference_cents::float8 as "differenceCents"
     from cash_session s
     left join cash_session_payment cp on cp.organization_id = s.organization_id and cp.session_id = s.id
     left join invoice_payment p on p.organization_id = cp.organization_id and p.id = cp.payment_id
+    left join invoice_payment r on r.organization_id = p.organization_id and r.reverses_payment_id = p.id
+      and (s.closed_at is null or r.occurred_at <= s.closed_at)
     left join invoice i on i.organization_id = p.organization_id and i.id = p.invoice_id
-    where s.organization_id = ${org} and s.event_id = ${event} and s.actor = ${actor}
+    where s.organization_id = ${org} and s.event_id = ${event} and (${actor}::text is null or s.actor = ${actor})
     group by s.id order by s.opened_at desc`),
   );
 
@@ -61,13 +64,32 @@ const assertWrite = (permissions: ReadonlySet<string>) => {
 /** Session/event/invoice locks fence closing, archival and competing cashiers. */
 export function createCashDeskRepository(db: Database): CashDeskRepository {
   return {
+    async reports(ctx, event) {
+      if (
+        !ctx.permissions.has('payment:refund') &&
+        !ctx.permissions.has('admin')
+      )
+        fail('forbidden');
+      if (!(await eventExists(db, ctx.organizationId, event))) return null;
+      return {
+        sessions: (await sessions(db, ctx.organizationId, event, null)).filter(
+          (s) => s.closedAt,
+        ),
+      };
+    },
     async list(ctx, event, actor) {
       assertWrite(ctx.permissions);
       if (!(await eventExists(db, ctx.organizationId, event))) return null;
       return { sessions: await sessions(db, ctx.organizationId, event, actor) };
     },
-    async open(ctx, event, actor, label) {
+    async open(ctx, event, actor, label, openingCashCents = 0) {
       assertWrite(ctx.permissions);
+      if (
+        !Number.isSafeInteger(openingCashCents) ||
+        openingCashCents < 0 ||
+        openingCashCents > 2147483647
+      )
+        fail('invalid');
       if (!label.trim() || label.trim().length > 80) fail('invalid');
       return db.transaction(async (tx) => {
         await lockEvent(tx, ctx.organizationId, event);
@@ -77,8 +99,13 @@ export function createCashDeskRepository(db: Database): CashDeskRepository {
         await tx.execute(
           sql`select pg_advisory_xact_lock(hashtextextended(${ctx.organizationId + event + actor}, 0))`,
         );
-        await tx.execute(sql`insert into cash_session (organization_id, event_id, actor, label)
-          values (${ctx.organizationId}, ${event}, ${actor}, ${label.trim()}) on conflict do nothing`);
+        const opened = rowsOf<{ id: string }>(
+          await tx.execute(sql`insert into cash_session (organization_id, event_id, actor, label, opening_cash_cents)
+          values (${ctx.organizationId}, ${event}, ${actor}, ${label.trim()}, ${openingCashCents}) on conflict do nothing returning id`),
+        );
+        if (opened[0])
+          await tx.execute(sql`insert into event_payment_audit (organization_id,event_id,action,actor,details)
+          values (${ctx.organizationId},${event},'cash_session_opened',${actor},${JSON.stringify({ sessionId: opened[0].id, openingCashCents })}::jsonb)`);
         return (await sessions(tx, ctx.organizationId, event, actor)).find(
           (s) => !s.closedAt,
         )!;
@@ -139,11 +166,21 @@ export function createCashDeskRepository(db: Database): CashDeskRepository {
       return db.transaction(async (tx) => {
         await lockEvent(tx, ctx.organizationId, event);
         const row = await lockSession(tx, ctx.organizationId, event, id, actor);
+        if (!row.closed_at) {
+          await tx.execute(sql`select i.id from invoice i where i.organization_id = ${ctx.organizationId}
+            and i.id in (select p.invoice_id from cash_session_payment cp join invoice_payment p
+              on p.organization_id=cp.organization_id and p.id=cp.payment_id
+              where cp.organization_id=${ctx.organizationId} and cp.session_id=${id})
+            order by i.id for update`);
+        }
         const report = (
           await sessions(tx, ctx.organizationId, event, actor)
         ).find((s) => s.id === id)!;
-        if (row.closed_at) return report;
-        await tx.execute(sql`update cash_session set closed_at = now(), cash_cents = ${report.cashCents},
+        if (row.closed_at) {
+          if (report.countedCashCents !== counted) fail('closed');
+          return report;
+        }
+        await tx.execute(sql`update cash_session set closed_at = clock_timestamp(), cash_cents = ${report.cashCents},
           card_cents = ${report.cardCents}, counted_cash_cents = ${counted}, difference_cents = ${counted - report.cashCents}
           where organization_id = ${ctx.organizationId} and id = ${id}`);
         await tx.execute(sql`insert into event_payment_audit (organization_id,event_id,action,actor,details)

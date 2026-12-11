@@ -78,9 +78,12 @@ describe.skipIf(!url)('cash station', () => {
       ).toBe(10000);
       const closed = await cash.close(ctx, a.event.id, first.id, 'one', 9000);
       expect(closed.differenceCents).toBe(9000 - closed.cashCents);
-      expect(await cash.close(ctx, a.event.id, first.id, 'one', 0)).toEqual(
+      expect(await cash.close(ctx, a.event.id, first.id, 'one', 9000)).toEqual(
         closed,
       );
+      await expect(
+        cash.close(ctx, a.event.id, first.id, 'one', 0),
+      ).rejects.toThrow('closed');
       await expect(
         cash.book(ctx, a.event.id, first.id, 'one', {
           invoiceId: invoice.id,

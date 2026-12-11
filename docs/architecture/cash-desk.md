@@ -8,11 +8,14 @@ Vereins; Online-Kartenzahlungen bleiben davon getrennt.
 
 ## Berechtigungen und Lebenszyklus
 
-`payment:write` (Admin/Kasse) ist für alle Stations-Endpunkte erforderlich.
+`payment:write` (Admin/Kasse) ist für eigene Sitzungen und Buchungen erforderlich.
+Der veranstaltungsweite Lese-Endpunkt für Abschlüsse erfordert `payment:refund` (Admin/Kasse) und bleibt nach Anonymisierung nutzbar.
 Sitzungen gehören genau einem Benutzer innerhalb einer Veranstaltung und eines
 Mandanten. Fremde Sitzungen sind nicht auffindbar (404); eine offene Sitzung je
 Benutzer/Veranstaltung verhindert versehentlich doppelte Kassen. Die Bezeichnung
 identifiziert die physische Kasse. Jeder weitere Benutzer eröffnet seine eigene.
+Eine Veranstaltung mit offenen Kassensitzungen kann nicht archiviert werden (409).
+Bei deaktivierter Vor-Ort-Zahlung bleibt eine eigene offene Sitzung zum Abschluss sichtbar, ohne weitere Buchungen.
 Archivierte Veranstaltungen erlauben Lesen bestehender Berichte, aber weder
 Eröffnung, Kassieren noch Abschluss (409 `archived`). Der normale Zahlungsbereich
 bleibt für nachträgliche Buchhaltung wie bisher nutzbar.
@@ -20,7 +23,8 @@ bleibt für nachträgliche Buchhaltung wie bisher nutzbar.
 ## API und Konsistenz
 
 - `GET /admin/events/:eventId/payments/cash`: eigene Sitzungen/Berichte.
-- `POST` auf denselben Pfad mit `{label}`: Sitzung eröffnen oder offene zurückgeben.
+- `GET …/cash/reports`: alle Abschlüsse der Veranstaltung für Buchhaltungsberechtigte.
+- `POST` auf denselben Pfad mit `{label, openingCashCents?}`: Sitzung eröffnen oder offene zurückgeben.
 - `POST …/cash/:sessionId/book` mit `{invoiceId, method, expectedOpenCents}`:
   gesamte offene Forderung bar (`cash`) oder mit Karte (`card`) kassieren.
 - `POST …/cash/:sessionId/close` mit `{countedCashCents}`: endgültiger Abschluss.
@@ -38,19 +42,22 @@ Zahlung am vereinseigenen Terminal gebucht.
 
 Migration `0085_cash_sessions` ergänzt `cash_session` und
 `cash_session_payment` mit mandantengebundenen Fremdschlüsseln. Der Abschluss
-speichert Summen der in dieser Station erfassten Einnahmen je Zahlungsart,
-gezählten Barbestand und Differenz `Ist - Soll`; Anfangsbestand ist null.
-Wechselgeld ist vor dem Zählen separat zu entnehmen. Berichte sind
+speichert Netto-Summen der in dieser Station erfassten Einnahmen je Zahlungsart,
+Anfangsbestand (Wechselgeld), gezählten Barbestand und Differenz `Ist - Soll`.
+Der Anfangsbestand ist eine nichtnegative Integer-Cent-Zahl (Standard 0).
+Bar-Soll ist Anfangsbestand plus Bareinnahmen abzüglich Korrekturen vor Abschluss.
+Der Abschluss sperrt alle verknüpften Rechnungen in UUID-Reihenfolge, bevor er summiert. Berichte sind
 Einnahmeberichte dieser Sitzung, keine vollständigen Steuer-/Fiskalkassen.
 Erstattungen und Korrekturen laufen weiterhin über den Zahlungsbereich und
 schreiben abgeschlossene Einnahmeberichte nicht rückwirkend um.
 
-Abschlussdaten werden mit `cash_session_closed` im bestehenden Zahlungs-Audit
+Eröffnungen werden mit `cash_session_opened`, Abschlussdaten mit `cash_session_closed` im bestehenden Zahlungs-Audit
 protokolliert. Datenbank-Trigger verhindern Änderungen abgeschlossener Sitzungen,
 Umhängen/Löschen ihrer Buchungszuordnungen und direktes Löschen von Sitzungen.
 Nur das Löschen des zugehörigen Events im regulären Aufbewahrungsprozess darf
 kaskadieren. Archivschutz gilt auch auf Datenbankebene. Wiederholter Abschluss
-liefert denselben gespeicherten Bericht, niemals neu berechnete Summen.
+liefert bei gleichem Zählbetrag denselben gespeicherten Bericht, niemals neu berechnete Summen; ein anderer Betrag wird mit 409 abgewiesen.
+Trigger prüfen zusätzlich den Snapshot gegen Netto-Ledger und Anfangsbestand und verbieten bereits geschlossen angelegte Sitzungen.
 Quittungen stammen aus dem bestehenden deterministischen PDF-Beleg-Endpunkt.
 
 ## Grenzen
