@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
+  AppButton,
   BottomSheet,
-  Button,
   DetailActionBar,
   useCompactTouch,
 } from '@nennbox/ui';
@@ -125,11 +125,13 @@ export function TicketConversation({
         (compact ? (
           <>
             <DetailActionBar label="Aktionen zum Ticket">
-              <Button onClick={() => setSheet('reply')}>{t.reply}</Button>
+              <AppButton tone="primary" onClick={() => setSheet('reply')}>
+                {t.reply}
+              </AppButton>
               {!portal && (
-                <Button variant="secondary" onClick={() => setSheet('status')}>
+                <AppButton tone="secondary" onClick={() => setSheet('status')}>
                   {t.status}
-                </Button>
+                </AppButton>
               )}
             </DetailActionBar>
             <BottomSheet

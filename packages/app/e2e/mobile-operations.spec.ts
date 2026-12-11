@@ -13,6 +13,7 @@ const evidence = process.env.NENNBOX_DESIGN_EVIDENCE;
 async function shot(page: Page, name: string) {
   if (!evidence) return;
   mkdirSync(evidence, { recursive: true });
+  await page.waitForTimeout(500); // let a sheet finish sliding in
   await page.screenshot({ path: `${evidence}/mobile2-${name}-390.png` });
 }
 

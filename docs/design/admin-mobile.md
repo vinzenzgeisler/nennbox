@@ -1,7 +1,7 @@
 # Verwaltung auf dem Handy
 
-Teil 1 von [#292](https://github.com/vinzenzgeisler/nennbox/issues/292): Nennungsliste
-und Detailansicht. Ziel ist „schnell nachschauen und handeln“; die Desktop-Ansichten
+Teil 1 und 2 von [#292](https://github.com/vinzenzgeisler/nennbox/issues/292): Nennungsliste
+und Detailansicht (Teil 1), Zahlungen, Übersicht, Tickets und Nachrichten (Teil 2). Ziel ist „schnell nachschauen und handeln“; die Desktop-Ansichten
 (1440/1024 px) bleiben unverändert.
 
 ## Wann gilt das Handy-Layout?
@@ -21,6 +21,8 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
 | `MobileEntryRow`, `useLongPress` | Einheitliche Zeile: Nr., Name, Statuspunkt mit Status und Klasse, Symbole für Fehlendes. Antippen öffnet, langes Drücken (nur Touch, 500 ms, Bewegung bricht ab) startet die Auswahl; in der Auswahl ist die Zeile ein Kontrollkästchen. |
 | `SelectModeBar` | Leiste „x ausgewählt“ mit „Fertig“, „Alle“ und den Sammelaktionen, ersetzt die Suche solange ausgewählt wird. |
 | `FilterChips` | Chip für den Status-Wähler und entfernbare Filter. |
+| `MobileRow` | Allgemeine kompakte Zeile für alle Listen außer Nennungen (Titel, eine Detailzeile, Wert rechts, Statuspunkt, optional langes Drücken und „…“-Menü). |
+| `MobileSearch` | Fixierte Suche mit Platz für einen Filterknopf (mit Zähler aktiver Filter). |
 | `DetailActionBar` | Leiste unten über der Navigation (Daumenbereich), reserviert ihre Höhe. |
 
 ## Verhalten
@@ -45,6 +47,31 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
   Aktionen wie die Seitenleiste am Desktop, Ablehnen und Löschen bleiben bestätigungspflichtig.
   Ein Platzhalterbild erscheint nicht, ein echtes Fahrzeugfoto schon.
 
+## Teil 2: Zahlungen, Übersicht, Tickets, Nachrichten
+
+Gleiche Regel: nur unter `useCompactTouch()`, Desktop und Tablet bleiben unverändert.
+
+- **Zahlungen** (`AdminPayments`): Der Reiterstreifen wird zum Chip „Bereich: …“ mit
+  Auswahl-Sheet (Überblick, Offene Posten, Buchungen, Erstattungen, Fristen). Offene
+  Posten, Buchungen und Erstattungen sind `MobileRow`-Zeilen mit Suche und Filter-Sheet
+  (Anzahl der Treffer am Knopf, bei den Buchungen auch „CSV exportieren“). Eine Rechnung
+  öffnet als Sheet; „Zahlung buchen“, „Erinnerung senden“ und „Rechnung stornieren“ stehen
+  in dessen Fußzeile im Daumenbereich. Sammelaktionen laufen wie in Teil 1 über langes
+  Drücken oder das Menü „…“.
+- **Übersicht:** Die Phasenleiste zeigt dünne Segmente und eine Zeile „Phase 2 von 6:
+  Nennung offen“; die sechs Beschriftungen bleiben für Screenreader. Kennzahlen stehen
+  zweispaltig, lange Werte brechen um statt zu überlaufen.
+- **Tickets:** Der Status-Filter ist ein Chip mit Auswahl-Sheet, Tickets sind
+  `MobileRow`-Zeilen (Betreff, Status und Absender, Uhrzeit bzw. Datum, „n neu“). Im
+  Ticket liegen „Antwort senden“ und „Status“ in der Leiste unten, die Formulare öffnen als
+  Sheets. Das Portal der Teilnehmenden bleibt unverändert.
+- **Nachrichten:** Empfänger sind ein Chip „Empfänger: n · k Filter“ mit Sheet; die
+  Platzhalter-Knöpfe sind umbrechende Chips. „Nachricht senden“ und „Weitere Aktionen“
+  (Entwurf verwerfen, Verifizierung erneut senden, Offene Zahlungen erinnern) stehen in der
+  Leiste unten; der Postausgang besteht aus Zeilen mit Detail-Sheet und „Fehlgeschlagene erneut senden“.
+- **Sheet-Fußzeilen:** Knöpfe in `.nb-sheet-actions` sind mindestens 44 px hoch und
+  brechen bei Bedarf um. `SheetOption` kennt `disabled` (sichtbar, aber nicht wählbar).
+
 ## Barrierefreiheit
 
 Sheets sind benannte modale Dialoge mit Fokusfalle; Escape und die Zurück-Geste schließen sie.
@@ -55,9 +82,14 @@ mindestens 44 px hoch.
 ## Prüfung
 
 Komponententests liegen neben den Bausteinen, der Ablauf bei 390 px mit Touch in
-`packages/app/e2e/mobile-entries.spec.ts` (inklusive Langdruck über die Touch-Pipeline).
+`packages/app/e2e/mobile-entries.spec.ts` (inklusive Langdruck über die Touch-Pipeline),
+Teil 2 in `packages/app/e2e/mobile-operations.spec.ts` (nur lesend auf den Demodaten, das
+eine Ticket wird per API angelegt). Die Specs `payments-area`, `messages.smoke` verwenden
+bei 390 px die Handy-Bedienung (Bereichs-Sheet statt Reiter, Aktionsleiste darf breiter als
+der Editor sein).
 
 ## Offen (Teil 2 und später)
 
-Wischgesten, Zahlungen (#285), Übersicht (#286), Tickets, Nachrichten; ein erklärendes
-Symbolverzeichnis für die Fehlt-Symbole; Zurück-Geste per Browser-Verlauf für iOS Safari.
+Wischgesten (Mail-App-Stil): `MobileRow` hat dafür noch keine Geste mit sauberem Gegenstück
+auf Tastatur und Screenreader; jede Aktion ist deshalb vorerst über Menü, Sheet oder Leiste
+erreichbar. Ein erklärendes Symbolverzeichnis für die Fehlt-Symbole; Zurück-Geste per Browser-Verlauf für iOS Safari.
