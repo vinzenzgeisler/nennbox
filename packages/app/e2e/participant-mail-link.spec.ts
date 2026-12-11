@@ -290,7 +290,7 @@ test('personal mail link: protected address is masked until the postal code is a
     portal.getByRole('textbox', { name: 'Postleitzahl' }),
   ).toHaveValue('70173');
   await expect(
-    portal.getByRole('textbox', { name: 'Straße und Hausnummer' }),
+    portal.getByRole('textbox', { name: 'Straße', exact: true }),
   ).toHaveValue('Rennweg 7');
   await expect(
     portal.getByRole('heading', { name: 'Geschützte Angaben', exact: true }),
