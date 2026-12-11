@@ -22,14 +22,16 @@ Bestätigung.
    (Banken schreiben Vorspann davor) und Spalten erkannt; sonst oder zur Korrektur wählt
    die Person Buchungstag, Betrag, Verwendungszweck und Zahlername selbst (optional auch
    ein Soll/Haben-Kennzeichen und eine Statusspalte).
-2. **Importieren** (`…/bank/import`): speichert nur Gutschriften. Belastungen, Stornos,
-   nicht gebuchte Posten und Nullbeträge werden gezählt und verworfen. Bei CSV gilt das auch
-   für vorgemerkte Umsätze (Statusspalte, z. B. DKB „Vorgemerkt“, Sparkasse „Umsatz
+2. **Importieren** (`…/bank/import`): speichert die als Gutschriften erkannten Zeilen. Negative Beträge, CAMT-Belastungen und -Stornos,
+   nicht gebuchte Posten und Nullbeträge werden gezählt und verworfen. Bei CSV gilt das bei
+   aktiver Spaltenzuordnung auch für vorgemerkte Umsätze (Statusspalte, z. B. DKB „Vorgemerkt“, Sparkasse „Umsatz
    vorgemerkt“) und für Belastungen bei vorzeichenlosen Beträgen: Hat die Datei eine
    Soll/Haben-Spalte („S“/„H“, klassischer Volksbank-Export), zählt nur ein ausdrückliches
    „H“/„Haben“ als Gutschrift; „S“, unbekannte oder leere Kennzeichen werden verworfen.
    Die Spalten werden aus der Kopfzeile erkannt, auch wenn die manuelle Spaltenwahl sie
-   nicht nennt; nur ein ausdrücklich gewähltes „Keine“ schaltet sie ab. Bei CAMT wird die strukturierte Gläubigerreferenz
+   nicht nennt; nur ein ausdrücklich gewähltes „Keine“ schaltet sie ab. Die UI warnt dann deutlich:
+   Ohne diese Filter können positive Soll-Beträge bzw. vorgemerkte Umsätze als
+   Gutschriften eingelesen werden; die Vorschau muss vor dem Import geprüft werden. Bei CAMT wird die strukturierte Gläubigerreferenz
    (`Strd/CdtrRefInf/Ref`) auch bei vorhandenem Freitext an den gespeicherten Verwendungszweck
    angehängt, wenn dieser sie nicht schon enthält; nur dieser Text dient später dem Abgleich.
    Die Rohdatei wird

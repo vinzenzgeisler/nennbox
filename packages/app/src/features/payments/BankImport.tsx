@@ -114,6 +114,7 @@ export function BankImport({
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<BankPreview | null>(null);
   const [mapping, setMapping] = useState<CsvMapping | null>(null);
+  const [detected, setDetected] = useState({ indicator: false, status: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [fileKey, setFileKey] = useState(0);
@@ -128,6 +129,13 @@ export function BankImport({
       setError(result.message);
       return;
     }
+    if (!chosen) {
+      const initial = result.body.preview?.mapping;
+      setDetected({
+        indicator: initial?.indicator != null,
+        status: initial?.status != null,
+      });
+    }
     setPreview(result.body);
     setMapping(chosen ?? result.body.preview?.mapping ?? null);
   };
@@ -135,6 +143,7 @@ export function BankImport({
     setFile(next ?? null);
     setPreview(null);
     setMapping(null);
+    setDetected({ indicator: false, status: false });
     setError(undefined);
     if (next) void read(next);
   };
@@ -176,6 +185,21 @@ export function BankImport({
             if (file && complete(next)) void read(file, next);
           }}
         />
+      )}
+      {detected.indicator && mapping?.indicator === null && (
+        <AppNotice tone="warning">
+          Schutz deaktiviert: Die erkannte Soll/Haben-Spalte wird nicht
+          ausgewertet. Dadurch können Belastungen mit positivem Betrag als
+          Zahlungseingänge importiert werden. Bitte prüfe die Vorschau oder
+          wähle die Spalte wieder aus.
+        </AppNotice>
+      )}
+      {detected.status && mapping?.status === null && (
+        <AppNotice tone="warning">
+          Schutz deaktiviert: Die erkannte Statusspalte wird nicht ausgewertet.
+          Dadurch können vorgemerkte Umsätze als Zahlungseingänge importiert
+          werden. Bitte prüfe die Vorschau oder wähle die Spalte wieder aus.
+        </AppNotice>
       )}
       {preview && !preview.needsMapping && (
         <>
