@@ -157,6 +157,7 @@
     "organizationPaymentRecipients",
     "organizationPublicRegistrationRateLimitOverrides",
     "organizations",
+    "participantAccessKey",
     "participantMailTokens",
     "participantMemoryAccess",
     "participantMemoryAudit",
