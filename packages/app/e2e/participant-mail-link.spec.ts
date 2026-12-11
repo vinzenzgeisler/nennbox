@@ -271,7 +271,9 @@ test('personal mail link: protected address is masked until the postal code is a
   await expect(portal.getByText('••••••').first()).toBeVisible();
   await expect(portal.getByText('Rennweg 7')).toHaveCount(0);
   await expect(portal.getByText('70173')).toHaveCount(0);
-  await expect(portal.getByLabel('Postleitzahl')).toHaveCount(0);
+  await expect(
+    portal.getByRole('textbox', { name: 'Postleitzahl' }),
+  ).toHaveCount(0);
   await portal.getByRole('button', { name: 'Anzeigen', exact: true }).click();
   const dialog = portal.getByRole('dialog');
   await expect(dialog).toContainText('Postleitzahl deiner Anschrift');
@@ -284,15 +286,19 @@ test('personal mail link: protected address is masked until the postal code is a
   await dialog.getByLabel('Postleitzahl').fill(' 70 173 ');
   await dialog.getByRole('button', { name: 'Anzeigen', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(portal.getByLabel('Postleitzahl')).toHaveValue('70173');
-  await expect(portal.getByLabel('Straße und Hausnummer')).toHaveValue(
-    'Rennweg 7',
-  );
+  await expect(
+    portal.getByRole('textbox', { name: 'Postleitzahl' }),
+  ).toHaveValue('70173');
+  await expect(
+    portal.getByRole('textbox', { name: 'Straße und Hausnummer' }),
+  ).toHaveValue('Rennweg 7');
   await expect(
     portal.getByRole('heading', { name: 'Geschützte Angaben', exact: true }),
   ).toHaveCount(0);
   // Still unlocked after a reload (24 hours).
   await portal.reload();
   await openData();
-  await expect(portal.getByLabel('Postleitzahl')).toHaveValue('70173');
+  await expect(
+    portal.getByRole('textbox', { name: 'Postleitzahl' }),
+  ).toHaveValue('70173');
 });
