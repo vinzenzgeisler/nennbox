@@ -139,3 +139,52 @@ it('does not close when the content is tapped', () => {
   act(() => dialog()!.querySelector<HTMLElement>('#second')!.click());
   expect(onClose).not.toHaveBeenCalled();
 });
+
+const tick = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+
+it('adds a history entry on open and closes on browser Back', async () => {
+  const onClose = vi.fn();
+  const before = window.history.length;
+  const { dialog } = mount(onClose);
+  await tick();
+  expect(window.history.length).toBe(before + 1);
+  expect(window.history.state).toHaveProperty('nbSheet');
+  await act(async () => {
+    window.history.back();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(dialog()).toBeNull();
+  expect(window.history.state?.nbSheet).toBeUndefined();
+});
+
+it('removes its history entry again when closed by the button', async () => {
+  const onClose = vi.fn();
+  const { dialog } = mount(onClose);
+  await tick();
+  const stateOpen = window.history.state;
+  expect(stateOpen).toHaveProperty('nbSheet');
+  await act(async () => {
+    host.querySelector<HTMLElement>('.nb-bottom-sheet-close')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+  expect(dialog()).toBeNull();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(window.history.state?.nbSheet).toBeUndefined();
+});
+
+it('does not touch history when unmounted before the entry was pushed', async () => {
+  const push = vi.spyOn(window.history, 'pushState');
+  const back = vi.spyOn(window.history, 'back');
+  mount();
+  act(() => root.unmount());
+  await tick();
+  expect(push).not.toHaveBeenCalled();
+  expect(back).not.toHaveBeenCalled();
+  push.mockRestore();
+  back.mockRestore();
+  root = createRoot(host);
+});

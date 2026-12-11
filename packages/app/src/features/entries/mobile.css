@@ -22,3 +22,24 @@
   height: 44px;
   place-items: center;
 }
+
+.nb-mobile-legend-list {
+  display: grid;
+  gap: var(--nb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-mobile-legend-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--nb-space-2);
+}
+
+.nb-mobile-legend-list .nb-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--nb-warn-fg);
+}

@@ -88,7 +88,7 @@ export function TicketReplyForm({
     >
       {!portal && (
         <SelectField
-          label={t.body}
+          label={t.kind}
           value={internal ? 'internal' : 'reply'}
           disabled={busy}
           onChange={(event) => onInternal(event.target.value === 'internal')}

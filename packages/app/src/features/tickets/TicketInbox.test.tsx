@@ -161,7 +161,7 @@ it('supports explicit internal office notes, assignment and status updates', asy
     status: 'resolved',
     assigneeId: 'member-id',
   });
-  await set('Nachricht', 'internal');
+  await set('Art der Antwort', 'internal');
   await set('Interne Notiz', 'Private follow-up');
   await click('Notiz speichern');
   const note = admin.mock.calls.find(

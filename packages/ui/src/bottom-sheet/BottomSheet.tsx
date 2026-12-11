@@ -18,9 +18,52 @@ export type BottomSheetProps = {
  * page inert, closes on Escape and on the platform back gesture (the `cancel`
  * event), and the explicit Tab handling keeps focus inside even where the
  * browser lets it escape to its own chrome. Focus returns to the opener.
+ * Opening also adds a history entry so the browser Back button (iOS Safari has
+ * no back gesture event for dialogs) closes the sheet instead of leaving the
+ * page; closing by other means removes that entry again.
  */
 export function BottomSheet({ open, ...props }: BottomSheetProps) {
   return open ? <Sheet {...props} /> : null;
+}
+
+const HISTORY_KEY = 'nbSheet';
+
+/**
+ * Keeps one history entry per open sheet. The push is deferred by a tick so a
+ * synchronous unmount/remount (React StrictMode) never touches history.
+ */
+function useSheetHistory(onPop: () => void) {
+  const id = useId();
+  useEffect(() => {
+    let pushed = false;
+    const timer = window.setTimeout(() => {
+      const state = (window.history.state ?? {}) as Record<string, unknown>;
+      window.history.pushState({ ...state, [HISTORY_KEY]: id }, '');
+      pushed = true;
+    }, 0);
+    const onPopState = () => {
+      if (!pushed) return;
+      const current = (
+        window.history.state as Record<string, unknown> | null
+      )?.[HISTORY_KEY];
+      // Our entry is gone: Back was pressed. Entries of sheets opened on top
+      // of this one are still present and keep it open.
+      if (current === id) return;
+      pushed = false;
+      onPop();
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('popstate', onPopState);
+      const current = (
+        window.history.state as Record<string, unknown> | null
+      )?.[HISTORY_KEY];
+      // Closed by button, backdrop or the parent: drop our entry, but only if
+      // it is still the current one (never navigate away from the page).
+      if (pushed && current === id) window.history.back();
+    };
+  }, [id]);
 }
 
 function Sheet({
@@ -34,6 +77,7 @@ function Sheet({
   const titleId = useId();
   const close = useRef(onClose);
   close.current = onClose;
+  useSheetHistory(() => close.current());
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;

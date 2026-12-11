@@ -45,3 +45,15 @@ export function mobileEntryMissing(
       : []),
   ];
 }
+
+/** What each symbol in the phone list means, in the same order as above. */
+export const mobileMissingLegend: ReadonlyArray<{
+  key: string;
+  icon: MobileEntryMissing['icon'];
+  text: string;
+}> = [
+  { key: 'payment', icon: 'payment', text: 'Zahlung fehlt' },
+  { key: 'documents', icon: 'document', text: 'Unterlagen fehlen' },
+  { key: 'waiver', icon: 'approval', text: 'Haftverzicht fehlt' },
+  { key: 'warning', icon: 'warning', text: 'Warnung zur Nennung' },
+];
