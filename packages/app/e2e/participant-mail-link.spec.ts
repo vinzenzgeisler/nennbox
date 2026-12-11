@@ -7,6 +7,7 @@ import {
 import { createHash, randomUUID } from 'node:crypto';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 import { expireStepUp } from './support/database.js';
+import { ensurePaymentRecipient } from './support/payment-recipient.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
@@ -86,6 +87,7 @@ async function registerAndMailLink(
     ).toBe(status);
     return response.json();
   };
+  await ensurePaymentRecipient(call);
   const suffix = randomUUID().slice(0, 8);
   const slug = `plink-${suffix}`;
   const address = `plink-${suffix}@example.test`;
