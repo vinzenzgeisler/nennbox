@@ -67,8 +67,7 @@ export async function loadMatchCandidates(
 }
 
 /** A booked line whose payment was reversed in the payments area: the money is unassigned again. */
-const REVERSED = sql`(l.status = 'booked' and exists (select 1 from invoice_payment r
-  where r.organization_id = l.organization_id and r.reverses_payment_id = l.payment_id))`;
+const REVERSED = sql`(l.status = 'booked' and bank_payment_is_corrected(l.organization_id, l.payment_id))`;
 
 const SELECT = sql`select l.id, l.import_id, l.status, l.booking_date::text as booking_date, l.amount_cents,
   l.currency, l.payer_name, l.payer_iban, l.remittance, l.payment_id, l.resolved_at, l.ignore_reason,

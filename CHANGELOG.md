@@ -152,6 +152,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- Kontoauszug: Tatsächliche Rücküberweisungen geben einen verbuchten Eingang nicht erneut zur Buchung frei (#314).
+
 - **Handy-Verwaltung:** Der Zurück-Knopf des Browsers (besonders auf dem iPhone) schließt jetzt ein geöffnetes Sheet, statt die Seite zu verlassen. Im Empfänger-Sheet der Nachrichten erscheint die Überschrift nur noch einmal, und im Antwort-Formular der Tickets heißt die Auswahl „Art der Antwort“ statt wie das Textfeld „Nachricht“. Die Nennungsliste erklärt ihre „fehlt“-Symbole unter „Symbole erklären“. (#310)
 
 - **Arbeitskorb:** Die Aufgabe „Warteliste nachrücken“ zeigt bei Klassen ohne Teilnehmerlimit nicht mehr „Infinity freie Klassenplätze“, sondern „Klasse ohne Teilnehmerlimit – Nachrücken möglich“. (#303)

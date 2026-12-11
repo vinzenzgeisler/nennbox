@@ -75,8 +75,7 @@ export async function confirmBankLine(
     const [elsewhere] = rowsOf(
       await tx.execute(sql`select 1 from bank_statement_line where organization_id = ${org}
         and line_hash = ${line.line_hash} and id <> ${lineId} and status = 'booked'
-        and not exists (select 1 from invoice_payment r where r.organization_id = ${org}
-          and r.reverses_payment_id = bank_statement_line.payment_id)`),
+        and not bank_payment_is_corrected(${org}, bank_statement_line.payment_id)`),
     );
     if (elsewhere) return { ok: false, reason: 'already_booked_elsewhere' };
     const [invoice] = rowsOf<{
@@ -167,8 +166,9 @@ export async function reopenBankLine(
           where ip.organization_id = ${ctx.organizationId} and ip.id = ${line.payment_id} for update of i`),
       );
       const [reversal] = rowsOf(
-        await tx.execute(sql`select 1 from invoice_payment where organization_id = ${ctx.organizationId}
-          and reverses_payment_id = ${line.payment_id}`),
+        await tx.execute(
+          sql`select 1 where bank_payment_is_corrected(${ctx.organizationId}, ${line.payment_id})`,
+        ),
       );
       if (!invoice || !reversal)
         return { ok: false, reason: 'already_resolved' };

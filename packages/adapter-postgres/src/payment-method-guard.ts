@@ -140,8 +140,7 @@ async function countOpenPayers(
             transferRemoved.map((id) => sql`${id}::uuid`),
             sql`, `,
           )})
-          and (b.status = 'open' or (b.status = 'booked' and exists (select 1 from invoice_payment r
-            where r.organization_id = b.organization_id and r.reverses_payment_id = b.payment_id)))`),
+          and (b.status = 'open' or (b.status = 'booked' and bank_payment_is_corrected(b.organization_id, b.payment_id)))`),
       )
     : [];
   const [row] = rowsOf<{ invoices: number; payers: number; pending: number }>(

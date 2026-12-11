@@ -48,6 +48,23 @@ CREATE UNIQUE INDEX bank_statement_line_payment ON bank_statement_line(organizat
 CREATE INDEX bank_statement_line_event_status ON bank_statement_line(organization_id, event_id, status, booking_date);
 CREATE INDEX bank_statement_line_hash ON bank_statement_line(organization_id, line_hash);
 --> statement-breakpoint
+-- Only a full correction releases the receipt. An actual payout (refund_manual),
+-- a marker alone, or a positive/partial/cross-invoice entry never does.
+-- correct() inserts the counter-entry and its reversal audit atomically.
+CREATE FUNCTION bank_payment_is_corrected(org uuid, payment uuid) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+ SELECT EXISTS (
+   SELECT 1 FROM invoice_payment p
+   JOIN invoice_payment r ON r.organization_id = p.organization_id
+     AND r.reverses_payment_id = p.id AND r.invoice_id = p.invoice_id
+     AND r.amount_cents = -p.amount_cents AND r.method = p.method
+   JOIN invoice_payment_audit_event a ON a.organization_id = r.organization_id
+     AND a.payment_id = r.id AND a.action = 'reversal'
+   WHERE p.organization_id = org AND p.id = payment
+     AND p.amount_cents > 0 AND p.reverses_payment_id IS NULL
+ )
+$$;
+--> statement-breakpoint
 CREATE FUNCTION guard_bank_statement_line() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE pay record;
 BEGIN
@@ -70,8 +87,7 @@ BEGIN
  -- open -> booked | ignored, and ignored -> open. A booked line is final as long as its payment
  -- stands; once the payment was reversed (correction in the payments area) the line may be reopened.
  IF NOT ((OLD.status = 'open' AND NEW.status IN ('booked','ignored')) OR (OLD.status = 'ignored' AND NEW.status = 'open')
-         OR (OLD.status = 'booked' AND NEW.status = 'open' AND EXISTS (
-           SELECT 1 FROM invoice_payment r WHERE r.organization_id = OLD.organization_id AND r.reverses_payment_id = OLD.payment_id)))
+         OR (OLD.status = 'booked' AND NEW.status = 'open' AND bank_payment_is_corrected(OLD.organization_id, OLD.payment_id)))
     OR (to_jsonb(NEW) - 'status' - 'payment_id' - 'resolved_by' - 'resolved_at' - 'ignore_reason')
       <> (to_jsonb(OLD) - 'status' - 'payment_id' - 'resolved_by' - 'resolved_at' - 'ignore_reason') THEN
    RAISE EXCEPTION 'bank statement line is immutable';

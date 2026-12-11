@@ -41,7 +41,10 @@ Bestätigung.
    oder wieder **Öffnen** (ignorierte Zeilen, und gebuchte Zeilen, deren Zahlung im
    Zahlungsbereich per Gegenbuchung storniert wurde). Eine gebuchte Zeile mit bestehender
    Zahlung ist endgültig; Korrekturen laufen wie bisher über die Gegenbuchung
-   (`correct()`). Danach gilt die Zeile als „storniert“ (eigene Ansicht „Storniert“, in
+   (`correct()`). Nur die volle negative Gegenbuchung auf derselben Rechnung mit gleicher
+   Zahlungsart und Audit-Aktion `reversal` zählt; eine echte manuelle Rücküberweisung
+   (`refund_manual`, auch vollständig) gibt die Bankzeile niemals frei. Die gemeinsame
+   SQL-Funktion `bank_payment_is_corrected` definiert dies für Trigger und alle Abfragen. Danach gilt die Zeile als „storniert“ (eigene Ansicht „Storniert“, in
    `unassignedBankLines` und in der Summe „noch nicht gebucht“ enthalten), bis sie wieder
    geöffnet und neu zugeordnet wird. Das Öffnen prüft die Gegenbuchung unter der
    Rechnungssperre (Reihenfolge Veranstaltung → Zeile → Rechnung) und schreibt
