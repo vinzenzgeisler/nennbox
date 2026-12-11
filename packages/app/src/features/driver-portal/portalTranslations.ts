@@ -40,7 +40,7 @@ export const portalTranslations = {
       'Zur Sicherheit: Wie lautet die Postleitzahl deiner Anschrift?',
     challengeTitleBirthDate: 'Zur Sicherheit: Wie lautet dein Geburtsdatum?',
     challengeHint:
-      'Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten zeigen wir erst nach einer kurzen Kontrollfrage. Danach bleiben sie 24 Stunden freigeschaltet.',
+      'Geburtsdatum, Anschrift, Telefon, Führerscheinnummer und Gesundheitsdaten zeigen wir erst nach einer kurzen Sicherheitsabfrage. Danach bleiben sie 24 Stunden freigeschaltet.',
     challengePostalCode: 'Postleitzahl',
     challengeBirthDate: 'Geburtsdatum',
     challengeUseCode: 'Stattdessen Code per Mail',

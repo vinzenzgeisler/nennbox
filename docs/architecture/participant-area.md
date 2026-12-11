@@ -145,18 +145,51 @@ Werte verglichen werden; ein gleicher Wert antwortet also nie „unchanged“.
 verdeckten Angaben mit „Anzeigen“ und öffnet bei jeder `403` den
 Step-up-Dialog.
 
-Step-up gilt 15 Minuten und entsteht durch einen Link, der höchstens 15
-Minuten alt ist, oder durch einen 6-stelligen Code an die Kontaktadresse
-(`POST /step-up/request`, `/step-up/confirm`):
+Step-up entsteht auf drei Wegen:
+
+1. **Sicherheitsabfrage (Standard, 24 Stunden).** Wie bei einem Paketdienst
+   fragt das Portal nach der **Postleitzahl der hinterlegten Anschrift**; ist
+   keine Anschrift hinterlegt, nach dem **Geburtsdatum**; fehlt beides, bleibt
+   nur der Mail-Code. `POST /public/driver-portal/step-up/challenge` nimmt nur
+   `{ answer }` (kein Feldname) und antwortet immer in derselben Form
+   `{ confirmed, attemptsLeft }`, ohne Hinweis, was nicht stimmte. Der Vergleich
+   läuft serverseitig und normalisiert (PLZ ohne Leerzeichen und Groß-/Kleinschreibung;
+   Geburtsdatum `JJJJ-MM-TT` oder `TT.MM.JJJJ`) über SHA-256-Digests mit
+   `timingSafeEqual`. Die gestellte Frage nennt `GET /public/driver-portal` nur
+   als Art (`stepUpChallenge.kind`), nie als Wert.
+   - Höchstens 5 Fehlversuche je Sitzung, atomar gezählt
+     (`challenge_attempts = challenge_attempts + 1 … WHERE challenge_attempts < 5`
+     vor dem Vergleich); danach nur noch der Mail-Code. Zusätzlich höchstens 15
+     Fehlversuche je Nenngruppe in 24 Stunden über alle Sitzungen (ein Link
+     löst beliebig viele Sitzungen ein), serialisiert über eine Zeilensperre
+     der Nenngruppe. Ratenbegrenzung je Client: 12 je Minute.
+   - Audit `challenge-fail` / `challenge-confirm` ohne Antwort- und Referenzwert.
+   - Erfolg öffnet 24 Stunden (`PARTICIPANT_CHALLENGE_STEP_UP_WINDOW`).
+2. **Mail-Code** („Stattdessen Code per Mail“, `POST /step-up/request`,
+   `/step-up/confirm`): 15 Minuten Step-up, siehe unten. Ein späterer Code
+   verkürzt ein längeres 24-Stunden-Fenster nicht (`greatest`) und setzt die
+   Fehlversuche der Abfrage zurück.
+3. **Link** mit höchstens 15 Minuten Alter: 15 Minuten, wie bisher.
+
+**Personenbindung.** Die Abfrage verwendet ausschließlich PLZ bzw. Geburtsdatum
+der Person, deren Angaben die Sitzung zeigt: die Nenngruppe benennt genau eine
+Person (Fahrer:in, Fremdschlüssel `entry_org_group_fk`); Anschrift und
+Geburtsdatum werden über genau diese Gruppe gelesen. Beifahrer:innen haben
+keine Portal-Sitzung und einen eigenen Zugangsweg; ihre PLZ oder ihr Geburtsdatum
+schaltet nichts frei, und ihre Angaben erscheinen nie in der Sitzung der Fahrerin.
+Die Freischaltung gilt je Sitzung, also nur für die Nenngruppe, deren Angabe
+geprüft wurde.
+
+Mail-Code im Einzelnen:
 
 - Code: 10 Minuten gültig, einmalig, höchstens 5 Versuche. Der Versuchszähler
   zählt atomar (`attempts = attempts + 1 … WHERE attempts < 5`), danach scheitert
   auch der richtige Code.
 - Pro Sitzung höchstens 3 Codes in 15 Minuten; zusätzlich Ratenbegrenzung je
   Client (Anfrage 6, Bestätigung 12 je Minute).
-- Erasure-only-Sitzungen (nach vollständigem Rückzug) erhalten keinen Code und
-  brauchen keinen Step-up: Die Gesundheitsdaten-Löschung darf nicht blockiert
-  werden.
+- Erasure-only-Sitzungen (nach vollständigem Rückzug) erhalten keinen Code,
+  stellen keine Abfrage und brauchen keinen Step-up: Die
+  Gesundheitsdaten-Löschung darf nicht blockiert werden.
 
 Restrisiko: Ein Mail-Scanner, der JavaScript ausführt und den Link per POST
 einlöst, erhält bei einem Link unter 15 Minuten Alter auch den Step-up.
