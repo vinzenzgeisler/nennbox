@@ -25,7 +25,7 @@ export function decimalToCents(
  */
 export function parseBankAmount(raw: string): number {
   const text = raw
-    .replace(/[\s ]/g, '')
+    .replace(/\s/g, '')
     .replace(/(?:EUR|€)$/i, '')
     .replace(/^(?:EUR|€)/i, '');
   const lastComma = text.lastIndexOf(',');

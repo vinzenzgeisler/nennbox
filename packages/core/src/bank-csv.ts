@@ -35,7 +35,7 @@ export function decodeBankBytes(bytes: Uint8Array): string {
   try {
     return new TextDecoder('utf-8', { fatal: true, ignoreBOM: false })
       .decode(bytes)
-      .replace(/^﻿/, '');
+      .replace(/^\u{feff}/u, '');
   } catch {
     try {
       return new TextDecoder('windows-1252', { fatal: true }).decode(bytes);

@@ -54,11 +54,16 @@ export const BANK_FILE_LIMITS = {
   maxLines: 5_000,
 } as const;
 
-const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
+/** Control characters (except whitespace, which is collapsed anyway) become spaces. */
+const withoutControl = (value: string) =>
+  Array.from(value, (char) => {
+    const code = char.charCodeAt(0);
+    return code < 32 || code === 127 ? ' ' : char;
+  }).join('');
 
 /** Collapses whitespace, strips control characters and bounds the length. */
 export function cleanText(value: string, max: number): string {
-  return value.replace(CONTROL, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+  return withoutControl(value).replace(/\s+/g, ' ').trim().slice(0, max);
 }
 
 export function optionalText(
