@@ -1,4 +1,5 @@
-import { AppStatusPill, AppValueRow } from '@nennbox/ui';
+import { AppStatusPill, AppValueRow, MobileGlyph } from '@nennbox/ui';
+import './mobile-invoice-summary.css';
 import type { Receivable } from '@nennbox/contracts';
 import { formatDay, formatMoney } from '../../format.js';
 import {
@@ -33,7 +34,27 @@ export function MobileInvoiceSummary({ invoice }: { invoice: Receivable }) {
         {invoice.payer.email && invoice.payer.name && (
           <AppValueRow label="E-Mail">{invoice.payer.email}</AppValueRow>
         )}
-        <AppValueRow label="Nennung">{entryLabel(invoice)}</AppValueRow>
+        {invoice.entries.length ? (
+          <div className="nb-invoice-entries">
+            {invoice.entries.map((entry) => (
+              <a
+                key={entry.id}
+                className="nb-invoice-entry"
+                href={`/app?eventId=${encodeURIComponent(invoice.eventId)}&entryId=${encodeURIComponent(entry.id)}`}
+              >
+                <span>
+                  <span>Nennung</span>
+                  <strong>
+                    {entryLabel({ ...invoice, entries: [entry] })}
+                  </strong>
+                </span>
+                <MobileGlyph name="chevron" />
+              </a>
+            ))}
+          </div>
+        ) : (
+          <AppValueRow label="Nennung">–</AppValueRow>
+        )}
         {invoice.paidCents > 0 && (
           <AppValueRow label="Bereits bezahlt">
             {formatMoney(invoice.paidCents, invoice.currency)}

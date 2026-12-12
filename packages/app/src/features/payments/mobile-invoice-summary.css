@@ -1,0 +1,48 @@
+/* Invoice summary is mounted only in the compact-touch sheet. */
+.nb-pay-invoice-summary .nb-pay-invoice-facts .nb-app-value-row {
+  display: grid;
+  grid-template-columns: minmax(78px, 1fr) minmax(0, 3fr);
+  gap: var(--nb-space-3);
+  padding-inline: 0;
+  align-items: baseline;
+  text-align: left;
+}
+
+.nb-invoice-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nb-space-3);
+  min-height: 56px;
+  padding-block: var(--nb-space-3);
+  border-top: 1px solid var(--nb-border);
+  color: var(--nb-fg);
+  text-decoration: none;
+}
+
+.nb-invoice-entry > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nb-invoice-entry > span > span {
+  color: var(--nb-fg-muted);
+  font: var(--m-meta);
+}
+
+.nb-pay-invoice-summary .nb-app-value-row > span {
+  color: var(--nb-fg-muted);
+}
+
+.nb-pay-invoice-summary .nb-app-value-row > strong {
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.nb-invoice-entry:focus-visible {
+  outline: none;
+  box-shadow: var(--nb-focus-ring);
+  border-radius: var(--nb-radius-md);
+}

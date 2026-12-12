@@ -42,3 +42,31 @@
 .nb-admin-workspace[data-compact] .nb-mobile-outbox {
   margin-inline: 0;
 }
+
+/* Hidden section titles still leave an empty header and a grid gap. */
+.nb-admin-workspace[data-compact]
+  .nb-message-editor
+  .nb-app-section[aria-label='Inhalt']
+  > header {
+  display: none;
+}
+
+.nb-admin-workspace[data-compact]
+  .nb-message-editor
+  .nb-app-input
+  > span:first-child {
+  color: var(--nb-fg);
+  font: var(--m-body);
+}
+
+.nb-admin-workspace[data-compact] .nb-message-editor .nb-app-field {
+  min-height: 48px;
+  padding-inline: var(--nb-space-3);
+  font: var(--m-body);
+}
+
+.nb-admin-workspace[data-compact] .nb-message-editor textarea.nb-app-field {
+  height: 224px;
+  padding-block: var(--nb-space-3);
+  resize: vertical;
+}

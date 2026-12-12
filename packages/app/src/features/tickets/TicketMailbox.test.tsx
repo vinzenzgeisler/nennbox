@@ -78,3 +78,32 @@ it('is read-only without write permission', async () => {
   await act(async () => root.render(<ParkedTicketMail />));
   expect(host.querySelector('button')).toBeNull();
 });
+
+it('opens compact unassigned mail through a counted chevron row, not details', async () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+  );
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open');
+  };
+  admin.mockImplementation(async () => json(parked));
+  await act(async () => root.render(<ParkedTicketMail />));
+  expect(host.querySelector('details')).toBeNull();
+  const row = host.querySelector<HTMLButtonElement>('.nb-mrow-main')!;
+  expect(row.textContent).toContain('Nicht zugeordnete E-Mails');
+  expect(row.textContent).toContain('2');
+  expect(row.querySelector('svg')).not.toBeNull();
+  expect(document.querySelector('dialog[open]')).toBeNull();
+  await act(async () => row.click());
+  expect(document.querySelector('dialog[open]')?.textContent).toContain(
+    'Meine Antwort',
+  );
+});

@@ -120,3 +120,21 @@
   > h3 {
   display: none;
 }
+
+.nb-admin-workspace[data-compact] .nb-ticket-actions:empty {
+  display: none;
+}
+
+.nb-admin-workspace[data-compact] .nb-ticket-mail-group .nb-mrow-dot {
+  display: none;
+}
+
+.nb-admin-workspace[data-compact] .nb-ticket-mail-group .nb-mrow-main {
+  padding: var(--nb-space-4);
+}
+
+.nb-admin-workspace[data-compact] .nb-ticket-mail-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nb-space-2);
+}
