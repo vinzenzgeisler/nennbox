@@ -1,0 +1,62 @@
+import { expect, type Page } from '@playwright/test';
+
+/**
+ * Phone (390 px, Variante A): the event is chosen in the account sheet behind the profile
+ * button; there is no event picker in the page any more.
+ */
+export async function chooseEventOnPhone(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Konto', exact: true }).click();
+  await page.getByRole('button', { name: /^Veranstaltung wechseln/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Veranstaltung' });
+  await sheet.getByRole('radio', { name: new RegExp(name) }).click();
+  await expect(sheet).toHaveCount(0);
+  await sheetHistorySettled(page);
+}
+
+/**
+ * A closed sheet removes its own history entry once the view has settled (BottomSheet, 250 ms);
+ * specs that count navigations afterwards wait for that to finish.
+ */
+export async function sheetHistorySettled(page: Page) {
+  await page.waitForFunction(
+    () => !('nbSheet' in ((window.history.state as object | null) ?? {})),
+  );
+}
+
+/** Goes to a main destination of the floating bar (Übersicht, Nennungen, Zahlungen, Nachrichten). */
+export async function openTab(page: Page, name: string) {
+  await page
+    .getByRole('navigation', { name: 'Hauptnavigation' })
+    .getByRole('button', { name, exact: true })
+    .click();
+}
+
+/** Desktop: the event picker of the page; phone: the account sheet. */
+export async function chooseEvent(page: Page, name: string) {
+  const picker = page.getByRole('combobox', { name: 'Veranstaltung' });
+  if (await picker.isVisible()) await picker.selectOption({ label: name });
+  else await chooseEventOnPhone(page, name);
+}
+
+/** Settings and documents live in the account sheet on the phone, in the navigation elsewhere. */
+export async function openAccountEntry(
+  page: Page,
+  name: 'Einstellungen' | 'Dokumente',
+  width: number,
+) {
+  if (width === 390) {
+    await page.getByRole('button', { name: 'Konto', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Konto' })
+      .getByRole('button', { name, exact: true })
+      .click();
+  } else await page.getByRole('button', { name, exact: true }).click();
+}
+
+/** The active event id: the picker's value on desktop, the `eventId` query parameter on the phone. */
+export async function currentEventId(page: Page): Promise<string> {
+  const picker = page.getByRole('combobox', { name: 'Veranstaltung' });
+  if (await picker.isVisible()) return picker.inputValue();
+  await expect(page).toHaveURL(/eventId=/);
+  return new URL(page.url()).searchParams.get('eventId') ?? '';
+}

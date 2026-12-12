@@ -1,3 +1,4 @@
+import { chooseEvent } from './support/phone.js';
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -13,9 +14,7 @@ test('office prints real waiver, stamp card and confirmation artifacts', async (
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible({ timeout: 30000 });
-  await page
-    .getByRole('combobox', { name: 'Veranstaltung' })
-    .selectOption({ label: 'Historischer Bergpreis 2027' });
+  await chooseEvent(page, 'Historischer Bergpreis 2027');
   const evidence = process.env.PRINT_EVIDENCE_DIR ?? '/tmp/print-live-evidence';
   mkdirSync(evidence, { recursive: true });
   // The download must match the applied (debounced) scope, not the old list.

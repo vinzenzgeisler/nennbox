@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
+import { chooseEvent } from './support/phone.js';
 
 // Read-only on the shared demo data: dialogs are only opened and cancelled. Confirming a
 // deletion lives in entry-delete-feedback.destructive.spec.ts, which runs after all other specs.
@@ -28,9 +29,7 @@ for (const width of [1440, 1024, 390]) {
       page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
     ).toBeVisible({ timeout: 15_000 });
     // Other shared specs create empty events; exercise the populated demo fixture.
-    await page
-      .getByRole('combobox', { name: 'Veranstaltung' })
-      .selectOption({ label: 'Historischer Bergpreis 2027' });
+    await chooseEvent(page, 'Historischer Bergpreis 2027');
     // The phone list (#292) has its own compact rows; a tap opens the detail.
     const phone = width === 390;
     const row = page.locator(phone ? '.nb-mrow' : '.nb-entry-list-row').first();
@@ -70,7 +69,7 @@ for (const width of [1440, 1024, 390]) {
     const openActions = () =>
       page
         .getByRole('region', { name: 'Aktionen' })
-        .getByRole('button', { name: 'Weitere Aktionen' })
+        .getByRole('button', { name: 'Aktionen', exact: true })
         .click();
     if (phone) {
       await expect(detail.locator('.nb-entry-sidebar-actions')).toHaveCount(0);
@@ -112,10 +111,15 @@ for (const width of [1440, 1024, 390]) {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();
     await expect(detail).toBeVisible();
-    const summary = detail.locator('.nb-entry-header-actions summary').first();
-    await summary.click();
-    await page.keyboard.press('Escape');
-    await expect(summary.locator('..')).not.toHaveAttribute('open', '');
+    // The phone header shows the status as a pill; the change itself is in the actions sheet (#316).
+    if (!phone) {
+      const summary = detail
+        .locator('.nb-entry-header-actions summary')
+        .first();
+      await summary.click();
+      await page.keyboard.press('Escape');
+      await expect(summary.locator('..')).not.toHaveAttribute('open', '');
+    }
     await tabs.first().focus();
     const metrics = await page.evaluate(() => {
       const actions = document.querySelector('.nb-entry-sidebar-actions');

@@ -34,36 +34,43 @@ const noSideScroll = async (page: Page) =>
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
 
-test('phone shell: all views render in the new frame without side scroll', async ({
+/** Every target of the frame is at least 44 px (WCAG 2.5.5 target size, iOS HIG). */
+async function expectTargets(page: Page, selector: string) {
+  for (const item of await page.locator(selector).all()) {
+    const box = (await item.boundingBox())!;
+    expect(box.height, selector).toBeGreaterThanOrEqual(43.5);
+    expect(box.width, selector).toBeGreaterThanOrEqual(43.5);
+  }
+}
+
+test('phone frame: floating bar, large title, account button, no brand bar or breadcrumb', async ({
   browser,
 }) => {
   test.setTimeout(180_000);
   const { context, page, errors } = await phone(browser);
+  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.nb-admin-nav')).toBeHidden();
+  await expect(page.locator('.nb-app-breadcrumb')).toHaveCount(0);
+  await expect(
+    page.getByRole('combobox', { name: 'Veranstaltung' }),
+  ).toHaveCount(0);
+  await expect(nav.getByRole('button')).toHaveCount(4);
+  await expectTargets(
+    page,
+    '.nb-float-tab, .nb-float-search, .nb-account-button',
+  );
+  const bar = await page.locator('.nb-float-nav').boundingBox();
+  expect(bar!.y + bar!.height).toBeLessThanOrEqual(844 - 16);
   await shot(page, 'nennungen');
   await page.evaluate(() => window.scrollTo(0, 500));
+  await expect(page.locator('.nb-mheader.is-condensed')).toBeVisible();
+  await expect(page.locator('.nb-account-button')).toBeVisible();
   await shot(page, 'nennungen-gescrollt');
   await page.evaluate(() => window.scrollTo(0, 0));
-  const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
-  await page.locator('summary[aria-label="Aktionen für die Liste"]').click();
-  await shot(page, 'nennungen-menue');
-  await page.getByRole('menuitem', { name: 'Auswählen' }).click();
-  await page.locator('.nb-mrow-main').nth(1).click();
-  await shot(page, 'nennungen-auswahl');
-  await page.getByRole('button', { name: 'Fertig' }).click();
-  await page.getByRole('button', { name: /^Status: Alle/ }).click();
-  await shot(page, 'nennungen-status');
-  await page.keyboard.press('Escape');
-  await page.locator('.nb-mrow').first().waitFor();
-  await page.locator('.nb-float-search').click();
-  await shot(page, 'nennungen-suche');
-  await page
-    .getByRole('button', { name: 'Ziffernblock für Startnummern' })
-    .click();
-  await shot(page, 'nennungen-ziffernblock');
-  await page.locator('.nb-search-done').click();
+
   for (const [name, heading] of [
     ['Übersicht', 'Übersicht'],
     ['Zahlungen', 'Zahlungen'],
@@ -73,21 +80,119 @@ test('phone shell: all views render in the new frame without side scroll', async
     await expect(
       page.getByRole('heading', { level: 1, name: heading, exact: true }),
     ).toBeVisible();
+    await expect(page.locator('.nb-account-button')).toBeVisible();
     await shot(page, name.toLowerCase());
     await noSideScroll(page);
   }
-  await page.getByRole('button', { name: 'Konto' }).click();
+  // Tickets are the second segment under Nachrichten.
+  const segment = page.getByRole('group', { name: 'Nachrichten und Tickets' });
+  await segment.getByRole('button', { name: /^Tickets/ }).click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Tickets', exact: true }),
+  ).toBeVisible();
+  await shot(page, 'tickets');
+  await noSideScroll(page);
+
+  // Account sheet: head, event, documents, settings, sign out set apart.
+  await page.getByRole('button', { name: 'Konto', exact: true }).click();
+  const account = page.getByRole('dialog', { name: 'Konto' });
+  await expect(account.getByRole('button', { name: 'Abmelden' })).toBeVisible();
   await shot(page, 'konto');
+  await account
+    .getByRole('button', { name: /^Veranstaltung wechseln/ })
+    .click();
+  await shot(page, 'veranstaltung');
   await page.keyboard.press('Escape');
-  await nav.getByRole('button', { name: 'Nennungen' }).click();
+  for (const [entry, heading] of [
+    ['Dokumente', 'Dokumente'],
+    ['Einstellungen', 'Einstellungen'],
+  ] as const) {
+    await page.getByRole('button', { name: 'Konto', exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Konto' })
+      .getByRole('button', { name: entry, exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: heading, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Zurück zur Übersicht' }),
+    ).toBeVisible();
+    await shot(page, entry.toLowerCase());
+    await noSideScroll(page);
+    await nav.getByRole('button', { name: 'Nennungen' }).click();
+  }
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test('phone entry list: menu, selection bar, search, sheets', async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const { context, page, errors } = await phone(browser);
+  await page.locator('.nb-mrow').first().waitFor({ timeout: 30_000 });
+  await page.locator('summary[aria-label="Aktionen für die Liste"]').click();
+  await shot(page, 'nennungen-menue');
+  await page.getByRole('menuitem', { name: 'Auswählen' }).click();
+  await page.locator('.nb-mrow-main').nth(1).click();
+  await shot(page, 'nennungen-auswahl');
+  await expectTargets(page, '.nb-select-actions button');
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await page.getByRole('button', { name: /^Status: Alle/ }).click();
+  await shot(page, 'nennungen-status');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Neueste zuerst/ }).click();
+  await shot(page, 'nennungen-filter');
+  await page.keyboard.press('Escape');
+  await page.locator('.nb-float-search').click();
+  await shot(page, 'nennungen-suche');
+  await page
+    .getByRole('button', { name: 'Ziffernblock für Startnummern' })
+    .click();
+  await shot(page, 'nennungen-ziffernblock');
+  await page.locator('.nb-search-done').click();
+  expect(errors).toEqual([]);
+  await context.close();
+});
+
+test('phone entry detail: header, Was fehlt, action bar instead of the floating bar, sheet', async ({
+  browser,
+}) => {
+  test.setTimeout(180_000);
+  const { context, page, errors } = await phone(browser);
   await page.locator('.nb-mrow-main').first().click();
   await expect(page.locator('.nb-entry-page')).toBeVisible();
+  await expect(page.locator('.nb-float-nav')).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Zurück zu den Nennungen' }),
+  ).toBeVisible();
+  await expect(page.locator('.nb-account-button')).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'Was fehlt' }),
+  ).toBeVisible();
+  await expectTargets(
+    page,
+    '.nb-detail-action-bar > *, .nb-mmissing li > button',
+  );
+  await noSideScroll(page);
   await shot(page, 'nennung');
   await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(page.locator('.nb-mheader.is-condensed')).toBeVisible();
   await shot(page, 'nennung-gescrollt');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole('button', { name: 'Aktionen', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Aktionen' });
+  await expect(sheet).toBeVisible();
+  // The sheet panel is opaque from the first frame: only the backdrop is animated.
+  const opacity = await sheet.evaluate(
+    (dialog) => getComputedStyle(dialog).opacity,
+  );
+  expect(opacity).toBe('1');
   await shot(page, 'nennung-aktionen');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Zurück zu den Nennungen' }).click();
+  await expect(page.locator('.nb-mrow').first()).toBeVisible();
   expect(errors).toEqual([]);
   await context.close();
 });

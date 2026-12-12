@@ -36,7 +36,7 @@ test('deleting an entry confirms and reports back at 390px', async ({
   await expect(detail).toBeVisible();
   await page
     .getByRole('region', { name: 'Aktionen' })
-    .getByRole('button', { name: 'Weitere Aktionen' })
+    .getByRole('button', { name: 'Aktionen', exact: true })
     .click();
   const destructive = page
     .getByRole('dialog', { name: 'Aktionen' })

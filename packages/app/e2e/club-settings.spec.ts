@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
+import { openAccountEntry } from './support/phone.js';
 
 // Edits the shared club address and restores it; nothing else reads that value, so it runs with the shared-data specs.
 for (const width of [1440, 1024, 390]) {
@@ -17,11 +18,8 @@ for (const width of [1440, 1024, 390]) {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     const openClub = async () => {
-      // On phones the settings entry sits behind the bottom bar's "Mehr".
-      if (width === 390) await page.getByText('Mehr', { exact: true }).click();
-      await page
-        .getByRole('button', { name: 'Einstellungen', exact: true })
-        .click();
+      // On phones the settings entry sits in the account sheet behind the profile button.
+      await openAccountEntry(page, 'Einstellungen', width);
       await page
         .getByRole('link', { name: 'Vereinsdaten', exact: true })
         .click();

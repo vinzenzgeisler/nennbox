@@ -74,7 +74,6 @@ for (const width of [1440, 1024, 390]) {
         },
       );
       await page.reload();
-      if (width === 390) await page.getByText('Mehr', { exact: true }).click();
       await openEventSetup(page);
       await page
         .getByLabel('Gespeicherte Veranstaltung bearbeiten')

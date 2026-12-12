@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, expect, it, vi } from 'vitest';
+import { MobileAccountSheet } from './MobileAccountSheet.js';
+import { MobileShellHeader } from './MobileShellHeader.js';
+
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: ReturnType<typeof createRoot>;
+let host: HTMLDivElement;
+afterEach(() => {
+  act(() => root?.unmount());
+  host?.remove();
+});
+const events = [
+  { id: 'a', name: 'Bergpreis 2027', status: 'open' as const },
+  { id: 'b', name: 'Vorjahr', status: 'archived' as const },
+];
+const identity = {
+  name: 'Anna Admin',
+  role: 'Administrator',
+  organization: 'Club',
+};
+function mount(node: React.ReactNode) {
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root.render(node));
+}
+const press = (scope: ParentNode, label: string | RegExp) => {
+  const item = [...scope.querySelectorAll<HTMLElement>('button')].find(
+    (button) =>
+      typeof label === 'string'
+        ? button.textContent?.trim().startsWith(label)
+        : label.test(button.textContent ?? ''),
+  );
+  if (!item) throw new Error(`no button ${String(label)}`);
+  act(() => item.click());
+};
+
+it('shows name and e-mail-like identity as the head, then event, documents, settings and a separate sign-out', () => {
+  const onNavigate = vi.fn();
+  const setSheet = vi.fn();
+  mount(
+    <MobileAccountSheet
+      sheet="account"
+      setSheet={setSheet}
+      identity={identity}
+      initials="AA"
+      events={events}
+      activeEvent="a"
+      canAdmin
+      onNavigate={onNavigate}
+    />,
+  );
+  const dialog = document.querySelector('dialog')!;
+  expect(dialog.querySelector('.nb-account-head')!.textContent).toContain(
+    'Anna Admin',
+  );
+  const labels = [...dialog.querySelectorAll('.nb-sheet-option')].map((item) =>
+    item.firstElementChild!.firstChild!.textContent!.trim(),
+  );
+  expect(labels).toEqual([
+    'Veranstaltung wechseln',
+    'Dokumente',
+    'Einstellungen',
+    'Abmelden',
+  ]);
+  expect(dialog.querySelector('.nb-account-danger .is-danger')).not.toBeNull();
+  expect(dialog.textContent).toContain('Bergpreis 2027');
+  press(dialog, 'Dokumente');
+  expect(onNavigate).toHaveBeenCalledWith('exports');
+  press(dialog, 'Einstellungen');
+  expect(onNavigate).toHaveBeenCalledWith('account');
+  press(dialog, 'Veranstaltung wechseln');
+  expect(setSheet).toHaveBeenCalledWith('events');
+});
+
+it('leaves out Einstellungen without the admin role', () => {
+  mount(
+    <MobileAccountSheet
+      sheet="account"
+      setSheet={vi.fn()}
+      identity={identity}
+      initials="AA"
+      events={events}
+      activeEvent="a"
+      canAdmin={false}
+      onNavigate={vi.fn()}
+    />,
+  );
+  expect(document.querySelector('dialog')!.textContent).not.toContain(
+    'Einstellungen',
+  );
+});
+
+const header = (
+  over: Partial<Parameters<typeof MobileShellHeader>[0]> = {},
+) => (
+  <MobileShellHeader
+    view="messages"
+    settingsView={false}
+    hidden={false}
+    identity={identity}
+    events={events}
+    activeEvent="a"
+    canAdmin
+    canMessages
+    canTickets
+    unreadTickets={2}
+    onNavigate={vi.fn()}
+    slotRef={vi.fn()}
+    {...over}
+  />
+);
+
+it('reaches Tickets through the segment under Nachrichten', () => {
+  const onNavigate = vi.fn();
+  mount(header({ onNavigate }));
+  const segment = host.querySelector('.nb-mobile-segment')!;
+  expect(segment.textContent).toContain('Nachrichten');
+  press(segment, /^Tickets/);
+  expect(onNavigate).toHaveBeenCalledWith('tickets');
+});
+
+it('puts the 44 px profile button on main pages, not on pages reached from it', () => {
+  mount(header({ view: 'entries' }));
+  expect(host.querySelector('.nb-account-button')).not.toBeNull();
+  expect(host.querySelector('.nb-mheader-back')).toBeNull();
+  act(() => root.unmount());
+  host.remove();
+  mount(header({ view: 'exports' }));
+  expect(host.querySelector('.nb-account-button')).toBeNull();
+  expect(host.querySelector('.nb-mheader-back')).not.toBeNull();
+});
+
+it('shows the event only as a kicker on the overview', () => {
+  mount(header({ view: 'overview' }));
+  expect(host.querySelector('.nb-mheader-kicker')!.textContent).toContain(
+    'Bergpreis 2027',
+  );
+  act(() => root.unmount());
+  host.remove();
+  mount(header({ view: 'entries' }));
+  expect(host.querySelector('.nb-mheader-kicker')).toBeNull();
+  expect(host.textContent).not.toContain('Bergpreis 2027');
+});

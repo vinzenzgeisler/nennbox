@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
+import { chooseEvent, openTab } from './support/phone.js';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
 
 // Phone administration, part 2 (#292): payments, overview, tickets and messages at 390 px with
@@ -36,17 +37,15 @@ async function gotoArea(page: Page, name: string) {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible({ timeout: 60_000 });
-  await page
-    .getByRole('combobox', { name: 'Veranstaltung' })
-    .selectOption({ label: 'Historischer Bergpreis 2027' });
-  const link = page.getByRole('link', { name, exact: true });
-  if (!(await link.first().isVisible()))
-    await page.getByText('Mehr', { exact: true }).click();
-  await page
-    .getByRole('button', { name, exact: true })
-    .or(link)
-    .first()
-    .click();
+  await chooseEvent(page, 'Historischer Bergpreis 2027');
+  // Tickets are the second segment under Nachrichten, the rest is in the floating bar (#316).
+  if (name === 'Tickets') {
+    await openTab(page, 'Nachrichten');
+    await page
+      .getByRole('group', { name: 'Nachrichten und Tickets' })
+      .getByRole('button', { name: /^Tickets/ })
+      .click();
+  } else await openTab(page, name);
 }
 
 async function phoneContext(browser: import('@playwright/test').Browser) {
