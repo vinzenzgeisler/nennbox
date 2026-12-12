@@ -175,7 +175,12 @@ for (const width of [1440, 390]) {
         .last()
         .click();
       await page
-        .getByRole('button', { name: 'Zur Zahlungsverwaltung' })
+        .getByRole('button', {
+          name:
+            width === 390
+              ? 'Zurück zum Zahlungsüberblick'
+              : 'Zur Zahlungsverwaltung',
+        })
         .click();
       await openPaymentsSection(page, width, 'Kassenabschlüsse');
       await expect(
