@@ -76,37 +76,20 @@ const receivable = (over: Partial<Receivable> = {}) =>
     ...over,
   }) as unknown as Receivable;
 
-it('shows the payments areas as a chip with a chooser sheet instead of tabs', () => {
+it('keeps phone navigation in overview groups instead of tabs or a chooser', () => {
   mount(
     <SessionPermissions.Provider value={['event:write']}>
       <AdminPayments eventId="ev" />
     </SessionPermissions.Provider>,
   );
   expect(host.querySelector('[role="tablist"]')).toBeNull();
-  const chip = [...host.querySelectorAll('button')].find((button) =>
-    button.textContent?.startsWith('Bereich: Überblick'),
+  expect(host.textContent).not.toContain('Bereich:');
+  const timing = [...host.querySelectorAll('button')].find(
+    (button) => button.textContent === 'Fristen und Erinnerungen',
   )!;
-  expect(chip).toBeTruthy();
-  act(() => chip.click());
-  const options = [...document.querySelectorAll('[role="radio"]')].map(
-    (option) => option.textContent,
-  );
-  expect(options).toEqual([
-    'Überblick',
-    'Offene Posten',
-    'Buchungen',
-    'Erstattungen',
-    'Fristen und Erinnerungen',
-  ]);
-  act(() =>
-    (
-      [...document.querySelectorAll('[role="radio"]')].find((option) =>
-        option.textContent?.startsWith('Buchungen'),
-      ) as HTMLElement
-    ).click(),
-  );
-  expect(host.textContent).toContain('Bereich: Buchungen');
-  expect(host.textContent).toContain('Buchungen-Inhalt');
+  act(() => timing.click());
+  expect(host.textContent).toContain('Fristen-Inhalt');
+  expect(host.querySelector('dialog')).toBeNull();
 });
 
 it('lists open items as compact rows with open amount and due text; booking-ineligible rows stay out of selection', () => {

@@ -36,7 +36,7 @@ async function phoneContext(browser: import('@playwright/test').Browser) {
   return { context, page, errors };
 }
 
-test('phone payments: area sheet, compact rows, booking and reminder in the thumb zone', async ({
+test('phone payments: subpages, compact rows, booking and reminder in the thumb zone', async ({
   browser,
 }) => {
   test.setTimeout(150_000);
@@ -48,20 +48,16 @@ test('phone payments: area sheet, compact rows, booking and reminder in the thum
     await noSideScroll(page);
     await shot(page, 'payments-overview');
 
-    // The area chooser is a sheet with all areas of the administrator.
-    await page.getByRole('button', { name: /^Bereich: / }).click();
-    const areas = page.getByRole('dialog', { name: 'Bereich der Zahlungen' });
-    // Kontoauszug (#287) is a seventh area while bank transfer is active.
-    await expect(areas.getByRole('radio')).toHaveCount(7);
-    await expect(
-      areas.getByRole('radio', { name: 'Kontoauszug', exact: true }),
-    ).toBeVisible();
-    await expect(
-      areas.getByRole('radio', { name: 'Kassenabschlüsse', exact: true }),
-    ).toBeVisible();
+    // All former areas remain reachable as overview destinations, not a chooser.
+    for (const name of [
+      'Kontoauszug',
+      'Kassenabschlüsse',
+      'Fristen und Erinnerungen',
+    ])
+      await expect(
+        page.locator('.nb-mrow-main').filter({ hasText: name }),
+      ).toBeVisible();
     await shot(page, 'payments-areas');
-    await page.keyboard.press('Escape');
-    await expect(areas).toHaveCount(0);
 
     await openPaymentsSection(page, 390, 'Offene Posten');
     const rows = page.locator('.nb-mrow');

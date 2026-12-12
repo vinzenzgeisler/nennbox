@@ -1,17 +1,20 @@
-import { useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import {
-  AppActions,
   AppButton,
   AppStatusPill,
   BottomSheet,
   FilterChips,
   type FilterChip,
-  Icon,
   Menu,
   MenuItem,
   MobileRow,
   MobileSearch,
 } from '@nennbox/ui';
+import { createPortal } from 'react-dom';
+import {
+  MobileShellContext,
+  useMobileSearch,
+} from '../shell/MobileShellContext.js';
 import type { Receivable } from '@nennbox/contracts';
 import { formatMoney } from '../../format.js';
 import {
@@ -35,6 +38,8 @@ export function MobileReceivableFilters({
   onChange: (patch: Partial<ReceivableFilterState>) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  useMobileSearch(useCallback(() => setSearching(true), []));
   const methodText = methodOptions.find(([id]) => id === value.method)?.[1];
   const active: FilterChip[] = [];
   if (value.filter !== 'all')
@@ -54,38 +59,42 @@ export function MobileReceivableFilters({
   const count = active.length + (value.sort === 'due' ? 0 : 1);
   return (
     <>
-      <MobileSearch
-        value={value.search}
-        onChange={(search) => onChange({ search })}
-        label="Suche"
-        placeholder="Name, E-Mail, Verwendungszweck"
-        clearLabel="Leeren"
-        actions={
-          <AppButton
-            tone="ghost"
-            className="nb-mobile-tool"
-            aria-haspopup="dialog"
-            aria-label={
-              count
-                ? `Filter und Sortierung (${count} aktiv)`
-                : 'Filter und Sortierung'
-            }
-            onClick={() => setOpen(true)}
-          >
-            <Icon name="filter" />
-            {count > 0 && <span>{count}</span>}
-          </AppButton>
-        }
-      />
+      {searching && (
+        <MobileSearch
+          value={value.search}
+          onChange={(search) => onChange({ search })}
+          label="Suche"
+          placeholder="Name, E-Mail, Verwendungszweck"
+          clearLabel="Leeren"
+          actions={
+            <AppButton tone="ghost" onClick={() => setSearching(false)}>
+              Fertig
+            </AppButton>
+          }
+        />
+      )}
       <FilterChips
         label="Anzeige und aktive Filter"
         chips={[
           {
             id: 'scope',
-            label: `Anzeigen: ${scopeLabel[value.scope]}`,
+            label: `Filter: ${scopeLabel[value.scope]}${count ? ` (${count})` : ''}`,
+            ariaLabel: count
+              ? `Filter und Sortierung (${count} aktiv)`
+              : 'Filter und Sortierung',
             onPress: () => setOpen(true),
             haspopup: true,
           },
+          ...(value.search
+            ? [
+                {
+                  id: 'search',
+                  label: `Suche: ${value.search}`,
+                  removeLabel: 'Suche entfernen',
+                  onRemove: () => onChange({ search: '' }),
+                },
+              ]
+            : []),
           ...active,
         ]}
       />
@@ -132,15 +141,16 @@ export function MobileReceivableList({
   onStartSelecting: (id?: string) => void;
   onOpen: (id: string) => void;
 }) {
+  const { headerSlot } = useContext(MobileShellContext);
+  const menu =
+    canWrite && !selecting ? (
+      <Menu label="Aktionen für Offene Posten">
+        <MenuItem onClick={() => onStartSelecting()}>Auswählen</MenuItem>
+      </Menu>
+    ) : null;
   return (
     <>
-      {canWrite && !selecting && (
-        <AppActions>
-          <Menu label="Aktionen für Offene Posten">
-            <MenuItem onClick={() => onStartSelecting()}>Auswählen</MenuItem>
-          </Menu>
-        </AppActions>
-      )}
+      {headerSlot ? createPortal(menu, headerSlot) : menu}
       <ul
         className="nb-mrows nb-mgroup nb-pay-group nb-pay-receivables"
         aria-label="Offene Posten"

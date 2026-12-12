@@ -1,12 +1,6 @@
 import { useCallback, useState } from 'react';
-import {
-  AppButton,
-  BottomSheet,
-  FilterChips,
-  SheetOptions,
-  TabList,
-  useCompactTouch,
-} from '@nennbox/ui';
+import { AppButton, MobileRow, TabList, useCompactTouch } from '@nennbox/ui';
+import { usePaymentPage } from './usePaymentPage.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { NoEventSelected } from '../remote/RemoteNotice.js';
 import { PaymentsJournal } from './PaymentsJournal.js';
@@ -63,6 +57,10 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
   );
   const { state: ownSessions } = useRemoteResource(loadSessions);
   const [eventMode, setEventMode] = useState(false);
+  const compact = useCompactTouch();
+  usePaymentPage(compact, eventMode ? 'Kasse' : null, () =>
+    setEventMode(false),
+  );
   const enabled = state.status === 'ready' && state.data.activeMethods.onsite;
   // Reconciliation needs bank transfer as an active payment method, but statement lines that are
   // already imported stay reachable after transfer was switched off: assigning and ignoring go on.
@@ -78,7 +76,7 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
       ownSessions.data.sessions.some((session) => !session.closedAt));
   return (
     <div className="nb-pay-nav">
-      {reachable && (
+      {reachable && !(compact && eventMode) && (
         <AppButton
           aria-pressed={eventMode}
           onClick={() => setEventMode(!eventMode)}
@@ -114,12 +112,12 @@ function PaymentsNavigation({
 }) {
   const [section, setSection] = useState<PaymentsSection>('overview');
   const compact = useCompactTouch();
-  const [chooser, setChooser] = useState(false);
+
   const canConfigure = useSessionPermission('event:write');
   const canRefund = useSessionPermission('payment:refund');
   const admin = useSessionPermission('role:admin');
   const [filter, setFilter] = useState<'overdue' | undefined>();
-  if (!eventId) return <NoEventSelected appDesign />;
+
   const tabs = [
     ...sections,
     ...(bankEnabled ? [bankTab] : []),
@@ -132,45 +130,39 @@ function PaymentsNavigation({
     setFilter(undefined);
     setSection(id as PaymentsSection);
   };
+  usePaymentPage(
+    compact,
+    section === 'overview'
+      ? null
+      : (tabs.find((tab) => tab.id === section)?.label ?? ''),
+    () => choose('overview'),
+  );
+  if (!eventId) return <NoEventSelected appDesign />;
   return (
     <div className="nb-pay-nav">
-      {compact ? (
-        <>
-          <FilterChips
-            label="Bereich der Zahlungen"
-            chips={[
-              {
-                id: 'section',
-                label: `Bereich: ${tabs.find((tab) => tab.id === section)?.label ?? ''}`,
-                haspopup: true,
-                onPress: () => setChooser(true),
-              },
-            ]}
-          />
-          <BottomSheet
-            open={chooser}
-            title="Bereich der Zahlungen"
-            closeLabel="Schließen"
-            onClose={() => setChooser(false)}
-          >
-            <SheetOptions
-              label="Bereiche der Zahlungen"
-              value={section}
-              options={tabs.map((tab) => ({ key: tab.id, label: tab.label }))}
-              onChoose={(id) => {
-                choose(id);
-                setChooser(false);
-              }}
-            />
-          </BottomSheet>
-        </>
-      ) : (
+      {!compact && (
         <TabList
           label="Bereiche der Zahlungen"
           tabs={tabs}
           selected={section}
           onChange={choose}
         />
+      )}
+      {compact && section === 'overview' && (
+        <ul
+          className="nb-mrows nb-mgroup nb-pay-group"
+          aria-label="Weitere Zahlungsbereiche"
+        >
+          {tabs
+            .filter((tab) => ['bank', 'timing', 'cashReports'].includes(tab.id))
+            .map((tab) => (
+              <MobileRow
+                key={tab.id}
+                title={tab.label}
+                onOpen={() => choose(tab.id)}
+              />
+            ))}
+        </ul>
       )}
       <div
         {...(compact

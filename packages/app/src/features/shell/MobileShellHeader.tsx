@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import {
   AccountButton,
   MobilePageHeader,
   MobileSegment,
   PageKicker,
 } from '@nennbox/ui';
+import { MobileShellContext } from './MobileShellContext.js';
 import { MobileAccountSheet } from './MobileAccountSheet.js';
 import type { EventOption } from './ShellEventPicker.js';
 import { MAIN_VIEWS } from './mobileTabs.js';
@@ -48,10 +49,11 @@ export function MobileShellHeader({
   onNavigate: (id: string) => void;
   slotRef: (element: HTMLElement | null) => void;
 }) {
+  const { page } = useContext(MobileShellContext);
   const [sheet, setSheet] = useState<'account' | 'events' | null>(null);
   // Settings and documents own their header so subpages have a local way back.
   if (hidden || settingsView || view === 'exports') return null;
-  const main = MAIN_VIEWS.includes(view);
+  const main = !page && MAIN_VIEWS.includes(view);
   const initials = (identity?.name ?? '')
     .split(/\s+/)
     .map((part) => part[0])
@@ -62,15 +64,20 @@ export function MobileShellHeader({
   return (
     <>
       <MobilePageHeader
-        title={view === 'overview' ? 'Heute zu tun' : VIEW_TITLES[view]}
+        title={
+          page?.title ??
+          (view === 'overview' ? 'Heute zu tun' : VIEW_TITLES[view])
+        }
         {...(main
           ? {}
           : {
-              onBack: () => onNavigate('overview'),
-              backLabel: 'Zurück zur Übersicht',
+              onBack: page?.onBack ?? (() => onNavigate('overview')),
+              backLabel: page
+                ? 'Zurück zum Zahlungsüberblick'
+                : 'Zurück zur Übersicht',
             })}
         kicker={
-          view === 'overview' ? (
+          view === 'overview' && !page ? (
             <PageKicker
               label={eventName ?? 'Veranstaltung wählen'}
               actionLabel="Veranstaltung wechseln"

@@ -5,7 +5,7 @@ import { ShellEventPicker, type EventOption } from './ShellEventPicker.js';
 import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AdminNavigation,
   AppButton,
@@ -15,7 +15,10 @@ import {
 } from '@nennbox/ui';
 import { ShellPalette } from './ShellPalette.js';
 import { ShellBrand, ShellUser, nennungsschluss } from './ShellParts.js';
-import { MobileShellContext } from './MobileShellContext.js';
+import {
+  MobileShellContext,
+  useMobileShellState,
+} from './MobileShellContext.js';
 import { MobileShellHeader } from './MobileShellHeader.js';
 import { currentMobileTab, mobileTabs } from './mobileTabs.js';
 import {
@@ -25,9 +28,7 @@ import {
   type View,
 } from './navigationRegistry.js';
 import { useCommandShortcut } from './useCommandShortcut.js';
-
 export { APP_NAVIGATION_REGISTRY } from './navigationRegistry.js';
-
 export type ShellModule = {
   id: string;
   displayName: string;
@@ -79,18 +80,11 @@ export function AppShell({
 }) {
   const [commandOpen, setCommandOpen] = useState(false);
   const compact = useCompactTouch();
-  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const listSearch = useRef<(() => void) | null>(null);
   const navigateTo = useRef<(id: string) => void>(() => undefined);
-  const mobileShell = useMemo(
-    () => ({
-      headerSlot,
-      navigate: (id: string) => navigateTo.current(id),
-      setSearch: (open: (() => void) | null) => {
-        listSearch.current = open;
-      },
-    }),
-    [headerSlot],
+  const [mobileShell, setHeaderSlot] = useMobileShellState(
+    navigateTo,
+    listSearch,
   );
   useCommandShortcut(() => setCommandOpen((open) => !open));
   const [selection, setSelection] = useState<{ view: View; revision: number }>({
