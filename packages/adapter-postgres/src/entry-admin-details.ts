@@ -19,6 +19,7 @@ import { loadConsentEvidence } from './entry-admin-consents.js';
 import { loadDriverContexts } from './entry-admin-driver-context.js';
 import { loadInvoiceSummaries } from './entry-admin-invoice.js';
 import { loadEntryAdminHistory } from './entry-admin-history.js';
+import { loadChallengeHistory } from './participant-challenge-history.js';
 import { loadPassengerDetails } from './passenger-detail.js';
 import { customAnswersFor } from './entry-admin-custom-answers.js';
 
@@ -169,7 +170,13 @@ export async function attachAdminEntryDetails(
   const invoiceByGroup = await loadInvoiceSummaries(db, ctx, groupIds);
   const driverContexts = await loadDriverContexts(db, ctx, ids);
   const consentsByGroup = await loadConsentEvidence(db, ctx, groupIds);
-  const historyByEntry = await loadEntryAdminHistory(db, ctx, ids);
+  const challenge = await loadChallengeHistory(db, ctx, ids);
+  const historyByEntry = await loadEntryAdminHistory(
+    db,
+    ctx,
+    ids,
+    challenge.items,
+  );
   const { passengers, spareVehicles } = await loadPassengerDetails(
     db,
     ctx,
@@ -250,6 +257,15 @@ export async function attachAdminEntryDetails(
         passenger: passengers.get(item.id) ?? null,
         spareVehicle: spareVehicles.get(item.id) ?? null,
         invoice: invoiceByGroup.get(item.registrationGroupId) ?? null,
+        ...(challenge.lockedAtByGroup.has(item.registrationGroupId)
+          ? {
+              challengeLock: {
+                lockedAt: challenge.lockedAtByGroup
+                  .get(item.registrationGroupId)!
+                  .toISOString(),
+              },
+            }
+          : {}),
         consents: consentsByGroup.get(item.registrationGroupId) ?? [],
         eventClass: {
           code: eventClass?.code ?? '',

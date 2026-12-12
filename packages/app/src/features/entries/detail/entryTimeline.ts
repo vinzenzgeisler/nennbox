@@ -1,4 +1,5 @@
 import { actorName } from './actorName.js';
+import { challengeFailureTitle, challengeLockTitle } from './entryChallenge.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { WorkflowView } from '../AdminEntriesModel.js';
 
@@ -66,7 +67,7 @@ export type TimelineItem = {
   occurredAt: string;
   actor: string;
   detail?: string;
-  tone: 'dark' | 'accent' | 'open';
+  tone: 'dark' | 'accent' | 'open' | 'warn';
 };
 
 /** Turns raw audit events into sentences; never shows internal keys such as "f_pending". */
@@ -121,6 +122,20 @@ function describe(
       title: 'Fahrernotiz',
       tone: 'accent',
       ...(detail ? { detail } : {}),
+    };
+  if (event.label === 'portal_challenge_failed')
+    return {
+      title: challengeFailureTitle(
+        event.count ?? 1,
+        event.occurredAt,
+        event.endedAt ?? event.occurredAt,
+      ),
+      tone: 'warn',
+    };
+  if (event.label === 'portal_challenge_locked')
+    return {
+      title: challengeLockTitle(event.count ?? 15),
+      tone: 'warn',
     };
   const change = /^change_(requested|accepted|rejected|withdrawn): (\w+)$/.exec(
     event.label,

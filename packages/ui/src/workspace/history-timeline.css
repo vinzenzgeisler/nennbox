@@ -22,6 +22,9 @@
 .nb-history-timeline li.is-accent::before {
   background: var(--nb-ok);
 }
+.nb-history-timeline li.is-warn::before {
+  background: var(--nb-warn);
+}
 .nb-history-timeline strong {
   color: var(--nb-fg);
   font-weight: 400;
