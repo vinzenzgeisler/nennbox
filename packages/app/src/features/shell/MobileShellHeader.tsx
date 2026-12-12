@@ -72,9 +72,10 @@ export function MobileShellHeader({
           ? {}
           : {
               onBack: page?.onBack ?? (() => onNavigate('overview')),
-              backLabel: page
-                ? 'Zurück zum Zahlungsüberblick'
-                : 'Zurück zur Übersicht',
+              backLabel:
+                page && view === 'payments'
+                  ? 'Zurück zum Zahlungsüberblick'
+                  : 'Zurück zur Übersicht',
             })}
         kicker={
           view === 'overview' && !page ? (

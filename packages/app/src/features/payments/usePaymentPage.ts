@@ -9,7 +9,9 @@ export function usePaymentPage(
 ) {
   const { setPage } = useContext(MobileShellContext);
   const back = useRef(onBack);
-  back.current = onBack;
+  useEffect(() => {
+    back.current = onBack;
+  });
   const close = useCallback(() => {
     if (history.state?.nbPaymentPage) history.back();
     else back.current();

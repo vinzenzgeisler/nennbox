@@ -4,8 +4,11 @@ import {
   Metric,
   MetricGrid,
   MobileRow,
+  MobileGlyph,
 } from '@nennbox/ui';
 import type { PaymentOverview } from '@nennbox/contracts';
+import { useAnalysisNavigation } from '../overview/useAnalysisNavigation.js';
+import { MobilePaymentsAnalysis } from './MobilePaymentsAnalysis.js';
 import { formatMoney } from '../../format.js';
 
 export type OverviewTarget = 'receivables' | 'refunds' | 'bank' | 'journal';
@@ -20,6 +23,20 @@ export function MobilePaymentsOverview({
   canBook: boolean;
   onOpen: (section: OverviewTarget, filter?: 'overdue') => void;
 }) {
+  const analysis = useAnalysisNavigation(
+    'paymentAnalysis',
+    new URLSearchParams(window.location.search).get('eventId') ?? '',
+  );
+  if (analysis.open)
+    return (
+      <AppView className="nb-pay-mobile-overview">
+        <MobilePaymentsAnalysis
+          data={data}
+          onBack={analysis.back}
+          hasShellHeader={analysis.hasShellHeader}
+        />
+      </AppView>
+    );
   const { totals, attention } = data;
   const money = (cents: number) => formatMoney(cents, data.currency);
   return (
@@ -74,6 +91,12 @@ export function MobilePaymentsOverview({
             onOpen={() => onOpen('bank')}
           />
         )}
+        <MobileRow
+          title="Auswertung"
+          detail="Nach Zahlungsart und Eingang pro Tag"
+          value={<MobileGlyph name="chevron" className="nb-mrow-chevron" />}
+          onOpen={analysis.show}
+        />
       </ul>
       {(attention.failedRefunds > 0 ||
         attention.expiredCheckouts > 0 ||

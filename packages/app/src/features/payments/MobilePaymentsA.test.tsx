@@ -27,7 +27,8 @@ const invoice = {
   openCents: 12000,
   dueAt: '2026-11-25',
   overdueDays: 16,
-  entries: [{ driverName: 'Miriam Keller', startNumber: '32' }],
+  entries: [{ id: 'entry-32', driverName: 'Miriam Keller', startNumber: '32' }],
+  eventId: 'ev',
 } as Receivable;
 let root: ReturnType<typeof createRoot>;
 let host: HTMLDivElement;
@@ -112,6 +113,10 @@ it('heads the invoice with its open amount and separates contact from the overdu
   expect(host.textContent).toContain('16 Tage überfällig');
   expect(host.textContent).toContain('miriam@example.test');
   expect(host.textContent).toContain('RF123');
+  const entry = host.querySelector<HTMLAnchorElement>('.nb-invoice-entry')!;
+  expect(entry.textContent).toContain('32 Miriam Keller');
+  expect(entry.getAttribute('href')).toBe('/app?eventId=ev&entryId=entry-32');
+  expect(entry.querySelector('svg')).not.toBeNull();
 });
 
 it('offers the reminder main action only in the overdue open-items filter', async () => {
@@ -168,4 +173,12 @@ it('hides empty invoice ledger and reminder sections on compact touch', async ()
   expect(host.querySelectorAll('.nb-pay-invoice-actions button')).toHaveLength(
     3,
   );
+});
+
+it('retains the payment reference and already-paid amount for partial invoices', async () => {
+  await mount(
+    <MobileInvoiceSummary invoice={{ ...invoice, paidCents: 5000 }} />,
+  );
+  expect(host.textContent).toContain('RF123');
+  expect(host.textContent).toContain('Bereits bezahlt50,00');
 });

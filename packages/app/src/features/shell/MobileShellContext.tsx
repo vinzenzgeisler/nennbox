@@ -43,7 +43,9 @@ export function useMobileShellState(
   listSearch: RefObject<(() => void) | null>,
 ) {
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
-  const [page, setPage] = useState<MobileShellValue['page']>(null);
+  const [page, setPage] = useState<NonNullable<
+    MobileShellValue['page']
+  > | null>(null);
   const value = useMemo(
     () => ({
       headerSlot,
