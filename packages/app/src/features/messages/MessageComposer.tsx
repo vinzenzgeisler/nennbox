@@ -1,4 +1,5 @@
 import {
+  BottomSheet,
   AppButton,
   AppFileInput,
   AppSection,
@@ -50,6 +51,7 @@ export function MessageComposer({
   onAttachments,
   onUploading,
 }: Props) {
+  const [inserting, setInserting] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const compact = useCompactTouch();
@@ -57,9 +59,12 @@ export function MessageComposer({
     <AppButton
       key={key}
       tone="ghost"
-      onClick={() => onText(text + '{{' + key + '}}')}
+      onClick={() => {
+        onText(text + '{{' + key + '}}');
+        setInserting(false);
+      }}
     >
-      {label} einfügen
+      {compact ? label : `${label} einfügen`}
     </AppButton>
   ));
   async function upload(file: File) {
@@ -109,7 +114,10 @@ export function MessageComposer({
     <>
       <AppSection
         title="Inhalt"
-        description="Vorlage wählen und für diesen Versand anpassen."
+        {...(!compact
+          ? { description: 'Vorlage wählen und für diesen Versand anpassen.' }
+          : {})}
+        hideTitle={compact}
       >
         <AppSelect
           label="Vorlage"
@@ -145,13 +153,29 @@ export function MessageComposer({
           onChange={(event) => onText(event.target.value)}
         />
         {compact ? (
-          <div
-            className="nb-insert-row"
-            role="group"
-            aria-label="Platzhalter einfügen"
-          >
-            {insertButtons}
-          </div>
+          <>
+            <AppButton
+              tone="secondary"
+              aria-haspopup="dialog"
+              onClick={() => setInserting(true)}
+            >
+              Platzhalter einfügen ⌄
+            </AppButton>
+            <BottomSheet
+              open={inserting}
+              title="Platzhalter einfügen"
+              closeLabel="Schließen"
+              onClose={() => setInserting(false)}
+            >
+              <div
+                className="nb-insert-row"
+                role="group"
+                aria-label="Platzhalter einfügen"
+              >
+                {insertButtons}
+              </div>
+            </BottomSheet>
+          </>
         ) : (
           <AppActions>{insertButtons}</AppActions>
         )}

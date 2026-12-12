@@ -26,8 +26,11 @@ import { AdminEntryRow } from './AdminEntryRow.js';
 import { AdminEntryFilters } from './AdminEntryFilters.js';
 import { AdminEntryListStatus } from './AdminEntryListStatus.js';
 
+import type { MessageSeed } from '../messages/messageSeed.js';
+
 type Selection = { eventId: string; ids: Set<string> };
 export type AdminEntryListProps = {
+  onMessage?: ((seed: MessageSeed) => void) | undefined;
   printFilters?: EntryQuery;
   onQuickAction?: OnEntryQuickAction | undefined;
   canMessage?: boolean | undefined;

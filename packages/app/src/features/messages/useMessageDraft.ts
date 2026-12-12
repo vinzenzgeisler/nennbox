@@ -3,7 +3,7 @@ import {
   MessageRecipientFilterSchema,
   type MessageAttachmentRecord,
 } from '@nennbox/contracts';
-import type { MessageSeed } from './messageSeed.js';
+import { messageSeedIds, type MessageSeed } from './messageSeed.js';
 
 const isDirty = (draft: {
   subject: string;
@@ -40,7 +40,7 @@ export function useMessageDraft(eventId: string, seed?: MessageSeed) {
     return {
       ...empty,
       filter: MessageRecipientFilterSchema.parse({
-        entryIds: seed ? [seed.entryId] : [],
+        entryIds: messageSeedIds(seed),
       }),
       subject: seed?.subject ?? '',
       body: seed?.body ?? '',
@@ -55,7 +55,11 @@ export function useMessageDraft(eventId: string, seed?: MessageSeed) {
   }, [draft, storageKey]);
   const dirty = isDirty(draft);
   const [seedKept] = useState(
-    () => Boolean(seed) && dirty && draft.filter.entryIds[0] !== seed?.entryId,
+    () =>
+      Boolean(seed) &&
+      dirty &&
+      JSON.stringify([...draft.filter.entryIds].sort()) !==
+        JSON.stringify([...messageSeedIds(seed)].sort()),
   );
   useEffect(() => {
     if (!dirty) return;

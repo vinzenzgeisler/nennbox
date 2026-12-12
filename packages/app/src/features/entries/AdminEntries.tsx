@@ -20,13 +20,9 @@ import { useAutoPreviewEntry } from './useAutoPreviewEntry.js';
 import { useEntryCounts } from './useEntryCounts.js';
 import { useEntryDetailNavigation } from './useEntryDetailNavigation.js';
 import { useEntryFilters } from './useEntryFilters.js';
-
-/** Event changes reset view state and cancel requests scoped to the previous event. */
-
 export function AdminEntries(props: AdminEntriesProps = {}) {
   return <AdminEntriesView key={props.eventId ?? 'standalone'} {...props} />;
 }
-
 function AdminEntriesView({
   detailOpen,
   preview,
@@ -108,7 +104,6 @@ function AdminEntriesView({
     refreshRevision,
     setActionError,
   });
-  // Saved detail responses update the hidden list immediately, before its refetch.
   const items = useMemo(
     () => listItems.map((item) => (item.id === selected?.id ? selected : item)),
     [listItems, selected],
@@ -187,7 +182,6 @@ function AdminEntriesView({
     closePreview: onClosePreview,
     setSelected,
   });
-
   function changeEvent(nextEventId: string) {
     resetData();
     invalidateActionRequests();
@@ -203,7 +197,6 @@ function AdminEntriesView({
     setActionError('');
     setBusy(false);
   }
-
   function changeSort(nextSort: string, nextDirection = draft.direction) {
     applyEntrySort(
       nextSort,
@@ -214,12 +207,10 @@ function AdminEntriesView({
       setApplied,
     );
   }
-
   // A reload while the detail is open must not replace it: it would lose open dialogs such as a freshly created link.
   const waitingForEvents = !events.length && apiState !== 'ready';
   if (waitingForEvents && !(isDetailOpen && selected))
     return <AdminEntriesState state={apiState} />;
-
   return (
     <section className="admin-entries" aria-labelledby="admin-entries-title">
       <h2
@@ -237,6 +228,7 @@ function AdminEntriesView({
       )}
       {!(isDetailOpen && selected) && (
         <AdminEntryList
+          onMessage={onMessage}
           onQuickAction={quick.onQuickAction}
           canMessage={Boolean(onMessage)}
           preview={preview}
@@ -251,8 +243,7 @@ function AdminEntriesView({
           setDraft={setDraft}
           changeSort={changeSort}
           counts={counts}
-          classes={classes}
-          workflow={workflow}
+          {...{ classes, workflow }}
           total={total}
           items={items}
           selected={selected}
@@ -280,8 +271,7 @@ function AdminEntriesView({
           onQuickActionHandled={quick.clear}
           key={selected.id}
           selected={selected}
-          classes={classes}
-          workflow={workflow}
+          {...{ classes, workflow }}
           busy={busy}
           error={actionError}
           transition={transition}
@@ -298,7 +288,6 @@ function AdminEntriesView({
           setRefreshRevision={setRefreshRevision}
         />
       )}
-
       <EntryStatusToast
         notice={notice ?? bulkNotice}
         clear={notice ? clearNotice : clearBulkNotice}

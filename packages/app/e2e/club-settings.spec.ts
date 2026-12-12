@@ -21,7 +21,10 @@ for (const width of [1440, 1024, 390]) {
       // On phones the settings entry sits in the account sheet behind the profile button.
       await openAccountEntry(page, 'Einstellungen', width);
       await page
-        .getByRole('link', { name: 'Vereinsdaten', exact: true })
+        .getByRole(width === 390 ? 'button' : 'link', {
+          name: 'Vereinsdaten',
+          exact: true,
+        })
         .click();
       await expect(
         page.getByRole('region', { name: 'Vereinsdaten' }),

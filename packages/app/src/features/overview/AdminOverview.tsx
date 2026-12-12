@@ -1,6 +1,7 @@
+import { OverviewFollowups } from './OverviewFollowups.js';
 import { WorkbasketOverview } from '../workbasket/WorkbasketOverview.js';
 import { useCallback, useEffect } from 'react';
-import { AppEmptyState, AppView } from '@nennbox/ui';
+import { AppEmptyState, AppView, useCompactTouch } from '@nennbox/ui';
 import {
   LoadingNotice,
   NoEventSelected,
@@ -16,6 +17,8 @@ import { totalEntries, type EntryFilters } from './overviewModel.js';
 
 type Props = {
   eventId: string;
+  onOpenPayments?: (() => void) | undefined;
+  onOpenTickets?: (() => void) | undefined;
   onOpenSettings?: (() => void) | undefined;
   onOpenEntries: (filters: EntryFilters) => void;
   onTotalChange: (total: number) => void;
@@ -33,11 +36,15 @@ export function AdminOverview({
   onTotalChange,
   onOpenEntry,
   onOpenSettings,
+  onOpenPayments,
+  onOpenTickets,
 }: Props) {
   return eventId ? (
     <OverviewForEvent
       key={eventId}
       eventId={eventId}
+      onOpenPayments={onOpenPayments}
+      onOpenTickets={onOpenTickets}
       onOpenSettings={onOpenSettings}
       onOpenEntries={onOpenEntries}
       onTotalChange={onTotalChange}
@@ -54,7 +61,10 @@ function OverviewForEvent({
   onTotalChange,
   onOpenEntry,
   onOpenSettings,
+  onOpenPayments,
+  onOpenTickets,
 }: Props) {
+  const compact = useCompactTouch();
   const load = useCallback(
     (signal: AbortSignal) => overviewApi.load(eventId, signal),
     [eventId],
@@ -81,33 +91,46 @@ function OverviewForEvent({
   const preparing = overview.phase.key === 'preparation';
   return (
     <AppView>
-      <OverviewPhase phase={overview.phase} />
+      {!compact && <OverviewPhase phase={overview.phase} />}
       {onOpenEntry && (
         <WorkbasketOverview
           eventId={eventId}
           onOpenEntry={onOpenEntry}
           onOpenClass={(classId) => onOpenEntries({ classId })}
           onOpenList={onOpenEntries}
+          followups={
+            compact ? (
+              <OverviewFollowups
+                eventId={eventId}
+                onOpenPayments={onOpenPayments}
+                onOpenTickets={onOpenTickets}
+              />
+            ) : undefined
+          }
         />
       )}
-      <OverviewFigures
-        overview={overview}
-        eventId={eventId}
-        onOpenEntries={onOpenEntries}
-        onOpenSettings={onOpenSettings}
-      />
-      <OverviewUnverified
-        eventId={eventId}
-        warnings={overview.warnings}
-        onOpenEntries={onOpenEntries}
-      />
-      {!hasContent && !preparing && (
+      {!compact && (
+        <OverviewFigures
+          overview={overview}
+          eventId={eventId}
+          onOpenEntries={onOpenEntries}
+          onOpenSettings={onOpenSettings}
+        />
+      )}
+      {!compact && (
+        <OverviewUnverified
+          eventId={eventId}
+          warnings={overview.warnings}
+          onOpenEntries={onOpenEntries}
+        />
+      )}
+      {!compact && !hasContent && !preparing && (
         <AppEmptyState
           title="Noch keine Nennungen"
           description="Sobald die ersten Nennungen eingehen, erscheinen hier Kennzahlen, Belegung und Hinweise."
         />
       )}
-      {(hasContent || overview.classes.length > 0) && (
+      {!compact && (hasContent || overview.classes.length > 0) && (
         <OverviewClasses
           classes={overview.classes}
           currency={overview.money.currency}

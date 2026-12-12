@@ -125,3 +125,29 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* The same inset-grouped primitive also contains the generic phone rows. */
+.nb-admin-workspace[data-compact] .nb-mgroup .nb-mrow-plain {
+  border: 0;
+}
+.nb-admin-workspace[data-compact] .nb-mgroup .nb-mrow-plain + .nb-mrow-plain {
+  border-top: 0.5px solid var(--m-hair);
+}
+.nb-admin-workspace[data-compact] .nb-mgroup .nb-mrow-plain .nb-mrow-main {
+  min-height: 76px;
+  padding: 14px 16px;
+}
+.nb-admin-workspace[data-compact]
+  .nb-mgroup
+  .nb-mrow-plain
+  .nb-mrow-main::after {
+  content: '›';
+  flex: none;
+  color: var(--m-chevron);
+  font-size: 24px;
+}
+.nb-admin-workspace[data-compact]
+  .nb-mgroup
+  .nb-mrow-main:has(.nb-mrow-value .nb-glyph)::after {
+  display: none;
+}

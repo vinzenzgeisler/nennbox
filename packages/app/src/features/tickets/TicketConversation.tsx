@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AppButton,
+  AppStatusPill,
   BottomSheet,
   DetailActionBar,
   useCompactTouch,
@@ -92,10 +93,27 @@ export function TicketConversation({
     />
   );
   return (
-    <section aria-label={ticket.subject}>
+    <section
+      className={compact ? 'nb-mobile-ticket-detail' : undefined}
+      aria-label={ticket.subject}
+    >
       <h3>{ticket.subject}</h3>
       <p>
-        {t[ticket.status]}
+        {compact ? (
+          <AppStatusPill
+            status={
+              ticket.status === 'resolved'
+                ? 'zu'
+                : ticket.status === 'open'
+                  ? 'offen'
+                  : 'vor'
+            }
+          >
+            {t[ticket.status]}
+          </AppStatusPill>
+        ) : (
+          t[ticket.status]
+        )}
         {!portal && <> · {ticket.participantEmail}</>}
       </p>
       <ol className="nb-ticket-thread">
@@ -124,13 +142,17 @@ export function TicketConversation({
       {writable &&
         (compact ? (
           <>
-            <DetailActionBar label="Aktionen zum Ticket">
+            <DetailActionBar edge label="Aktionen zum Ticket">
               <AppButton tone="primary" onClick={() => setSheet('reply')}>
-                {t.reply}
+                {locale === 'de' ? 'Antwort schreiben' : 'Write reply'}
               </AppButton>
               {!portal && (
-                <AppButton tone="secondary" onClick={() => setSheet('status')}>
-                  {t.status}
+                <AppButton
+                  tone="secondary"
+                  aria-haspopup="dialog"
+                  onClick={() => setSheet('status')}
+                >
+                  {t.status} <span aria-hidden="true">⌄</span>
                 </AppButton>
               )}
             </DetailActionBar>

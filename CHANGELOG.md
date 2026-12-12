@@ -17,6 +17,10 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ## [Unreleased]
 
+### Changed
+
+- **Handy-Verwaltung, Clean native Teil 2:** „Heute zu tun“ bündelt Prüfungen ohne Phasenleiste und Fülltexte; Doppelnennungen erscheinen einmal. Zahlungslisten, Rechnungen, Nachrichten und Tickets verwenden klare Gruppen und Status-Pillen, Einstellungen und Dokumente führen über antippbare Listen auf Unterseiten. Nachrichten an angezeigte oder ausgewählte Nennungen übernehmen deren Empfänger; „Fertig“ in der Auswahl konkurriert nicht mehr mit „Zulassen“. Desktop unverändert (Part of #316).
+
 ### Added
 
 - Kontoauszug-Abgleich im Zahlungsbereich: CAMT.053-Kontoauszüge und CSV-Exporte gängiger deutscher Banken hochladen (Spalten werden erkannt, mit Vorschau und eigener Spaltenwahl), Zahlungseingänge als „sicher“, „prüfen“ oder „nicht zuordenbar“ vorgeschlagen und erst nach Bestätigung als Zahlung gebucht. Doppelter Import derselben Umsatzzeile wird erkannt, Teilzahlungen werden gebucht, Überzahlungen nicht. Nur sichtbar, wenn Überweisung aktiv ist; Hinweis im Überblick bei nicht gebuchten Eingängen (#287, #314).

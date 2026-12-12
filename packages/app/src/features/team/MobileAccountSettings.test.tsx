@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, expect, it, vi } from 'vitest';
+import { AccountSettings } from './AccountSettings.js';
+import { MobileShellContext } from '../shell/MobileShellContext.js';
+
+vi.mock('../legal/LegalTextsSettings.js', () => ({
+  LegalTextsSettings: () => <p>Legal editor</p>,
+}));
+vi.mock(
+  '../participant-notifications/ParticipantNotificationSettings.js',
+  () => ({ ParticipantNotificationSettings: () => <p>Mail editor</p> }),
+);
+vi.mock('./TeamView.js', () => ({ TeamView: () => <p>Team editor</p> }));
+vi.mock('../event-setup/EventPaymentSettings.js', () => ({
+  EventPaymentSettings: () => <p>Payment editor</p>,
+}));
+vi.mock('../domain/DomainSettings.js', () => ({
+  DomainSettings: () => <p>Domain editor</p>,
+}));
+vi.mock('../club/ClubSettings.js', () => ({
+  ClubSettings: () => <p>Club editor</p>,
+}));
+(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true;
+let root: ReturnType<typeof createRoot>;
+let host: HTMLDivElement;
+afterEach(() => {
+  act(() => root?.unmount());
+  host?.remove();
+  window.history.replaceState(null, '', '/');
+});
+function mount(compact = true, canManageModules = true) {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: compact,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
+  const navigate = vi.fn();
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  act(() =>
+    root.render(
+      <MobileShellContext.Provider
+        value={{ navigate, headerSlot: null, setSearch: vi.fn() }}
+      >
+        <AccountSettings
+          eventId="event"
+          onNavigate={navigate}
+          canManageModules={canManageModules}
+        >
+          <p>Registration editor</p>
+        </AccountSettings>
+      </MobileShellContext.Provider>,
+    ),
+  );
+  return navigate;
+}
+function press(label: string) {
+  const button = [...host.querySelectorAll('button')].find(
+    (item) =>
+      item.textContent?.trim() === label ||
+      item.getAttribute('aria-label') === label,
+  );
+  expect(button, label).toBeDefined();
+  act(() => button!.click());
+}
+it('uses two compact groups with chevrons, opens editors and returns with the same header', () => {
+  const navigate = mount();
+  expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(2);
+  expect(host.querySelector('.nb-app-settings-nav')).toBeNull();
+  expect(host.querySelectorAll('.nb-mgroup .nb-mrow-main')).toHaveLength(10);
+  press('Nennformular');
+  expect(host.textContent).toContain('Registration editor');
+  expect(host.querySelector('h1')?.textContent).toBe('Nennformular');
+  press('Alle Einstellungen');
+  press('Vereinsdaten');
+  expect(host.textContent).toContain('Club editor');
+  press('Alle Einstellungen');
+  press('Module');
+  expect(navigate).toHaveBeenLastCalledWith('modules');
+  press('Zurück zur Übersicht');
+  expect(navigate).toHaveBeenLastCalledWith('overview');
+});
+it('preserves legal-text deep links and clears them when returning to the hub', () => {
+  window.location.hash = '#legal-texts';
+  mount();
+  expect(host.textContent).toContain('Legal editor');
+  press('Alle Einstellungen');
+  expect(window.location.hash).toBe('');
+  expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(2);
+});
+it('hides module management without permission', () => {
+  mount(true, false);
+  expect(host.textContent).not.toContain('Module');
+});
+it('retains the desktop settings navigation and cards without a mobile header', () => {
+  mount(false);
+  expect(host.querySelector('.nb-app-settings-nav')).not.toBeNull();
+  expect(host.querySelector('.nb-app-settings-card')).not.toBeNull();
+  expect(host.querySelector('.nb-mheader')).toBeNull();
+});

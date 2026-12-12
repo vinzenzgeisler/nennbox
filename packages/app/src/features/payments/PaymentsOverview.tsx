@@ -7,6 +7,7 @@ import {
   AppView,
   Metric,
   MetricGrid,
+  useCompactTouch,
 } from '@nennbox/ui';
 import type { PaymentOverview } from '@nennbox/contracts';
 import { formatDay, formatMoney } from '../../format.js';
@@ -16,13 +17,15 @@ import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { paymentsApi } from './paymentsApi.js';
 import { groupMethodLabel } from './paymentsModel.js';
 import './payments.css';
+import './payments-mobile.css';
+import {
+  MobilePaymentsOverview,
+  type OverviewTarget,
+} from './MobilePaymentsOverview.js';
 
 type Props = {
   eventId: string;
-  onOpen: (
-    section: 'receivables' | 'refunds' | 'bank',
-    filter?: 'overdue',
-  ) => void;
+  onOpen: (section: OverviewTarget, filter?: 'overdue') => void;
 };
 
 /** Soll, Ist, Offen and what needs attention in one event's payments. */
@@ -54,6 +57,7 @@ function OverviewContent({
   onOpen: Props['onOpen'];
 }) {
   const canBook = useSessionPermission('payment:write');
+  const compact = useCompactTouch();
   const { totals, attention, currency } = data;
   const money = (cents: number) => formatMoney(cents, currency);
   const notices: Array<{
@@ -99,6 +103,10 @@ function OverviewContent({
       cta: 'Kontoauszug öffnen',
     });
   const peak = Math.max(1, ...data.inflow.map((day) => day.cents));
+  if (compact)
+    return (
+      <MobilePaymentsOverview data={data} canBook={canBook} onOpen={onOpen} />
+    );
   return (
     <AppView>
       <MetricGrid label="Kennzahlen der Zahlungen">

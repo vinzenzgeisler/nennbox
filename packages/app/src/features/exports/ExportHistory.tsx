@@ -1,6 +1,7 @@
 import { relativeEntryTime } from '../entries/detail/relativeEntryTime.js';
 import type { ExportJob } from '@nennbox/contracts';
 import {
+  useCompactTouch,
   AppButton,
   AppTable,
   AppSection,
@@ -31,8 +32,9 @@ export function ExportHistory({
   onRetry?: (job: ExportJob) => void;
   retrying?: boolean;
 }) {
+  const compact = useCompactTouch();
   return (
-    <AppSection title="Bisherige Exporte">
+    <AppSection title="Bisherige Exporte" hideTitle={compact}>
       {jobs.length === 0 ? (
         <AppEmptyState
           title="Noch keine Exporte"

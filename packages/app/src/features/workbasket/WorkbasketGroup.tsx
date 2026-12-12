@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { AppActions, AppButton } from '@nennbox/ui';
+import { AppActions, AppButton, useCompactTouch } from '@nennbox/ui';
 import {
   TASKS_PER_GROUP,
   type TaskGroup,
   type TaskListFilter,
   type WorkbasketTask,
 } from './workbasketModel.js';
+import { compactTasks } from './compactTasks.js';
 import { WorkbasketBulkActions } from './WorkbasketBulkActions.js';
 import { WorkbasketTaskRow } from './WorkbasketTaskRow.js';
 
@@ -25,7 +26,9 @@ export function WorkbasketGroup({
   onOpenList?: ((filters: TaskListFilter) => void) | undefined;
   onDone: () => void;
 }) {
-  const { kind, tasks } = group;
+  const compact = useCompactTouch();
+  const { kind } = group;
+  const tasks = compact ? compactTasks(group.tasks) : group.tasks;
   const [all, setAll] = useState(false);
   const shown = all ? tasks : tasks.slice(0, TASKS_PER_GROUP);
   const bulkEntryIds = kind.bulkRule
@@ -41,9 +44,14 @@ export function WorkbasketGroup({
   return (
     <section aria-label={kind.title}>
       <h3 className="nb-workbasket-group-heading">
-        {kind.title} ({tasks.length})
+        {kind.title}
+        {!compact && ` (${tasks.length})`}
       </h3>
-      <ul className="nb-workbasket-list">
+      <ul
+        className={
+          compact ? 'nb-mgroup nb-workbasket-list' : 'nb-workbasket-list'
+        }
+      >
         {shown.map((task, index) => (
           <WorkbasketTaskRow
             key={`${task.ruleId}-${task.entryId ?? task.classId}-${index}`}

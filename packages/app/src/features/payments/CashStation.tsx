@@ -1,6 +1,13 @@
 import { useCallback, useRef, useState } from 'react';
 import { z } from 'zod';
-import { AppButton, AppSection, AppTextInput, AppView } from '@nennbox/ui';
+import {
+  AppButton,
+  AppSection,
+  AppTextInput,
+  AppView,
+  useCompactTouch,
+} from '@nennbox/ui';
+import { MobileCashSessions } from './MobileCashSessions.js';
 import { formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
@@ -24,6 +31,7 @@ export function CashStation({
   currency: string;
   bookingEnabled?: boolean;
 }) {
+  const compact = useCompactTouch();
   const load = useCallback(
     (signal: AbortSignal) => cashApi.sessions(eventId, signal),
     [eventId],
@@ -81,7 +89,7 @@ export function CashStation({
   const active = sessions.find((session) => !session.closedAt);
   const selectedReport = sessions.find((session) => session.id === report?.id);
   return (
-    <AppView>
+    <AppView className={compact ? 'nb-pay-form' : undefined}>
       <AppSection
         title="Kasse"
         description="Veranstaltungsmodus · Deine eigenen Kassensitzungen"
@@ -195,6 +203,20 @@ export function CashStation({
       <AppSection title="Deine Kassensitzungen">
         {sessions.length === 0 ? (
           <p>Noch keine Kassensitzungen.</p>
+        ) : compact ? (
+          <MobileCashSessions
+            sessions={sessions}
+            currency={currency}
+            listLabel="Kassensitzungen"
+            openLabel={(session) =>
+              `${session.label} · ${session.closedAt ? 'Abgeschlossen' : 'Offen'}`
+            }
+            onOpen={(session) => {
+              setError(undefined);
+              setReport({ id: session.id, closing: false });
+            }}
+            busy={busy}
+          />
         ) : (
           <ul className="nb-cash-results" aria-label="Kassensitzungen">
             {sessions.map((session) => (

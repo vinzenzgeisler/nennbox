@@ -40,6 +40,7 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
 - **Auswahl:** keine Dauer-Kästchen. Wege: Menü „…“ der Liste → „Auswählen“ (Tastatur
   und Screenreader) oder langes Drücken. Sammelleiste unten: „Zulassen“ als Hauptaktion (mit
   Berechtigung und zulassbarer Auswahl, „Zulassen (n)“), „Nachricht“ und „Drucken“. Ohne zulassbare Auswahl entfällt „Zulassen“; „Nachricht“ wird zur Hauptaktion.
+  „Fertig“ ist ein tertiärer Textknopf mit mindestens 44 px Zielhöhe.
 - **Drucken:** „Drucken“ und „Druckeinstellungen“ liegen im Menü „…“
   (`PrintDocuments presentation="menu"`).
 - **Suche:** der runde Knopf der Leiste öffnet den Suchmodus (auf anderen Ansichten
@@ -71,15 +72,16 @@ Gleiche Regel: nur unter `useCompactTouch()`, Desktop und Tablet bleiben unverä
   öffnet als Sheet; „Zahlung buchen“, „Erinnerung senden“ und „Rechnung stornieren“ stehen
   in dessen Fußzeile im Daumenbereich. Sammelaktionen laufen wie in Teil 1 über langes
   Drücken oder das Menü „…“.
-- **Übersicht:** Die Phasenleiste zeigt dünne Segmente und eine Zeile „Phase 2 von 6:
-  Nennung offen“; die sechs Beschriftungen bleiben für Screenreader. Kennzahlen stehen
-  zweispaltig, lange Werte brechen um statt zu überlaufen.
+- **Übersicht:** „Heute zu tun“ zeigt „Zu prüfen“ als Inset-Gruppe. Eine Doppelnennung
+  ist genau eine Zeile pro Paar, gefolgt von überfälligen Zahlungen und offenen Tickets.
+  Weitere Arbeitskorb-Gruppen und ihre bestätigten Sammelaktionen bleiben erreichbar.
+  Phasenleiste, Datum und erklärende Fülltexte entfallen nur auf dem Handy.
 - **Tickets:** Der Status-Filter ist ein Chip mit Auswahl-Sheet, Tickets sind
   `MobileRow`-Zeilen (Betreff, Status und Absender, Uhrzeit bzw. Datum, „n neu“). Im
-  Ticket liegen „Antwort senden“ und „Status“ in der Leiste unten, die Formulare öffnen als
+  Ticket liegen „Antwort schreiben“ und „Status ⌄“ in der Leiste unten, die Formulare öffnen als
   Sheets. Das Portal der Teilnehmenden bleibt unverändert.
 - **Nachrichten:** Empfänger sind ein Chip „Empfänger: n · k Filter“ mit Sheet; die
-  Platzhalter-Knöpfe sind umbrechende Chips. „Nachricht senden“ und „Weitere Aktionen“
+  Platzhalter öffnen über „Platzhalter einfügen“ ein Sheet. „Nachricht senden“ und „Weitere Aktionen“
   (Entwurf verwerfen, Verifizierung erneut senden, Offene Zahlungen erinnern) stehen in der
   Leiste unten; der Postausgang besteht aus Zeilen mit Detail-Sheet und „Fehlgeschlagene erneut senden“.
 - **Sheet-Fußzeilen:** Knöpfe in `.nb-sheet-actions` sind mindestens 44 px hoch und
@@ -148,9 +150,9 @@ Nennungsdetail bleibt die kontextabhängige Hauptaktion (zum Beispiel „Unterla
   kühle Neutrale (Hintergrund `#f2f4f7`), Inter 400/500/600, Steuerhöhe 44 px, Kontur 3,2 : 1.
 - **Sheets:** das Panel ist von der ersten Bildzeile an deckend und gleitet nur per Verschiebung; nur der Hintergrund
   blendet ein. `prefers-reduced-motion` schaltet beides ab.
-- **Nicht in Teil 1:** Übersicht, Zahlungen, Nachrichten und Einstellungen behalten ihre Inhalte aus #292 und
-  bekommen nur Leiste, Kopf und Tokens. „Nachricht an die angezeigten Nennungen“ öffnet wie bisher die
-  Nachrichtenansicht; die Vorbelegung der Empfänger mit den angezeigten Nennungen gehört zu Teil 2.
+- **Inhalte (Teil 2):** Übersicht, Zahlungen, Nachrichten/Tickets und Einstellungen verwenden dieselben
+  Gruppen, Zeilen, Pillen, Sheets und Köpfe. Nachrichten aus der Nennungsliste übernehmen die angezeigten
+  bzw. ausgewählten IDs; ein bereits bearbeiteter Entwurf wird nicht still überschrieben.
 
 ### Arbeitskorb erreichen
 
@@ -175,10 +177,23 @@ Beim Bildvergleich verbleiben folgende Unterschiede:
 - Das Nennungsdetail zeigt die vollständigen vorhandenen Fahrerfelder mit Bearbeiten und
   E-Mail-Bestätigung statt der drei exemplarischen Entwurfsfelder. Die Doppelnennung steht genau
   einmal als eigene antippbare Zeile oben; Reiter haben keine Zähler oder Ellipsen.
-- Teil 2 gestaltet den Inhalt der Übersicht (kompakte Arbeitskorb-Gruppen statt ausführlicher
-  Vorschau, kein Fülltext), Offene Posten (Inset-Gruppen, Filter und kontextabhängige Hauptaktion)
-  und Rechnung (kompakte Zusammenfassung, Zeilen und gestapelte Aktionen) um.
-- Zu Teil 2 gehören außerdem Kontoauszug, Kasse, Nachrichten/Tickets und Einstellungen sowie
-  Empfänger-Vorbelegung für Nachrichten an die angezeigten bzw. ausgewählten Nennungen.
-  Die Nachrichten-Einstiege navigieren derzeit nur in die Nachrichtenansicht; die Vorbelegung
-  ist nicht Bestandteil von Teil 1. Weitere funktionslose neue Steuerelemente wurden nicht gefunden.
+- Die Übersicht zeigt weitere reale Arbeitskorb-Gruppen unter den priorisierten Aufgaben. Der Entwurf
+  zeigt nur ein Beispiel; Unterlagen anfordern, Listenöffnung und Freigaben bleiben erreichbar.
+- Zahlungsüberblick, Buchungen, Erstattungen, Fristen, Kontoauszug und Kasse nutzen denselben kühlen
+  Gruppenstil. „Überfällige erinnern“ erscheint nur im Filter Überfällig und fragt in einem Sheet nach, bevor E-Mails gehen. Rechnungen führen mit dem
+  offenen Betrag; leere Abschnitte entfallen, Buchungs-/Erstattungsdaten werden nicht versteckt.
+- Nachrichten behalten echte Versandprüfung, Anhänge und Entwurfsschutz; Platzhalter stehen im Sheet.
+  Der Postausgang ist eine Gruppe. Tickets zeigen Status-Pillen und eine einzige Überschrift;
+  Rechtstext-Hinweis, Aktualisieren und dekorative Quadrat-Knöpfe entfallen auf dem Handy.
+- Einstellungen und Dokumente sind Gruppen mit Chevron. Unterseiten haben denselben Kopf mit
+  lokalem Zurück-Ziel; Einstellungen aus dem Konto-Sheet bleiben administrativen Rollen vorbehalten.
+- Demo-Feldwerte und Anzahl realer Aufgaben weichen von den Musterseiten ab. Keine gezeichnete
+  iOS-Statusleiste oder Home-Indikator. Es werden keine funktionslosen Attrappen übernommen.
+
+### Prüfung Teil 2
+
+Gezielte Tests für Paar-Zusammenfassung, Nachrichten-Einstiege/Empfänger, Gruppen und Unterseiten
+liegen neben den jeweiligen Komponenten. `mobile-operations.spec.ts` erwartet auf dem Handy keine
+Phase mehr, sondern den erreichbaren Arbeitskorb. Desktop-Erwartungen bleiben unverändert.
+Vergleiche je Ansicht liegen lokal in `.openclaw/evidence/vergleich-*.png` (Entwurf | Umsetzung,
+bei Ansichten ohne Vorlage Vorher | Nachher). Die Abschlussläufe stehen im PR-Bericht.

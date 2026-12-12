@@ -137,3 +137,23 @@
   color: var(--nb-fg-muted);
   font-size: var(--nb-text-sm);
 }
+
+/* Variante A: the existing workbasket keeps its actions, with shared inset rows. */
+.nb-admin-workspace[data-compact] .nb-workbasket-group-heading {
+  padding: 0 var(--nb-space-2) var(--nb-space-2);
+  background: transparent;
+  font: var(--m-meta);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-admin-workspace[data-compact] .nb-workbasket-list .nb-mrow-main {
+  min-height: 76px;
+}
+
+.nb-admin-workspace[data-compact] .nb-workbasket-groups .nb-mgroup {
+  margin: 0;
+}
+
+.nb-admin-workspace[data-compact] .nb-workbasket-duplicate {
+  color: var(--nb-warn-fg);
+}

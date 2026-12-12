@@ -169,8 +169,8 @@
   cursor: pointer;
 }
 .nb-select-bar-done {
-  background: var(--nb-brand);
-  color: var(--nb-bg);
+  background: transparent;
+  color: var(--nb-fg);
 }
 .nb-select-bar-all[aria-pressed='true'] {
   background: var(--nb-bg-hover);

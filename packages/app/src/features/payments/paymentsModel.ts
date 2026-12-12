@@ -75,7 +75,7 @@ export function dueShort(receivable: Receivable): string {
   if (receivable.status === 'cancelled') return 'storniert';
   if (!receivable.dueAt) return 'Zulassung offen';
   return receivable.overdueDays && receivable.overdueDays > 0
-    ? `${receivable.overdueDays} Tg. überfällig`
+    ? `${receivable.overdueDays} Tage überfällig`
     : `fällig ${formatDay(receivable.dueAt)}`;
 }
 export function receivableTone(

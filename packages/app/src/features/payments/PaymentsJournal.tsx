@@ -26,6 +26,7 @@ import {
 import { MobileJournalFilters, MobileJournalList } from './MobileJournal.js';
 import { kindLabel, methodLabel } from './paymentsModel.js';
 import './payments.css';
+import './payments-mobile.css';
 
 const PAGE = 50;
 

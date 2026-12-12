@@ -149,7 +149,10 @@
 .nb-admin-workspace[data-compact]
   .nb-detail-action-bar
   > :last-child:not(:first-child) {
-  flex: 1;
+  /* Never narrower than its label ("Weitere Aktionen" at 390 px). */
+  flex: 0 0 auto;
+  padding-inline: 20px;
+  white-space: nowrap;
 }
 .nb-admin-workspace[data-compact] .nb-detail-action-bar .nb-app-btn-primary {
   box-shadow: 0 10px 24px -8px rgba(25, 59, 48, 0.55);

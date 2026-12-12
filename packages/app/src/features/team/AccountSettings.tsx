@@ -1,7 +1,10 @@
+import { MobileAccountSettings } from './MobileAccountSettings.js';
+import './mobile-settings.css';
 import { LegalTextsSettings } from '../legal/LegalTextsSettings.js';
 import { ParticipantNotificationSettings } from '../participant-notifications/ParticipantNotificationSettings.js';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
+  useCompactTouch,
   AppSettingsLayout,
   AppSettingsNav,
   AppSection,
@@ -24,6 +27,7 @@ export function AccountSettings({
   onNavigate?: (id: string) => void;
   canManageModules?: boolean;
 }) {
+  const compact = useCompactTouch();
   const [section, setSection] = useState(() =>
     window.location.hash.startsWith('#legal-texts') ? 'legal' : 'overview',
   );
@@ -34,6 +38,16 @@ export function AccountSettings({
     window.addEventListener('hashchange', openLegal);
     return () => window.removeEventListener('hashchange', openLegal);
   }, []);
+  if (compact)
+    return (
+      <MobileAccountSettings
+        eventId={eventId}
+        onNavigate={onNavigate}
+        canManageModules={canManageModules}
+      >
+        {children}
+      </MobileAccountSettings>
+    );
   const eventSettings = [
     {
       label: 'Eckdaten, Klassen und Gebühren',

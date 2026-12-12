@@ -69,6 +69,7 @@ it('lists tickets as compact rows with the unread count and opens one by tap', (
   expect(row.textContent).toContain('Frage zur Nennung');
   expect(row.textContent).toContain('Offen · max@example.test');
   expect(row.textContent).toContain('2 neu');
+  expect(host.querySelector('.nb-mgroup .nb-app-pill')).not.toBeNull();
   act(() => row.click());
   expect(onOpen).toHaveBeenCalledWith('t1');
 });
@@ -102,13 +103,13 @@ it('puts reply and status into a bar at the bottom with sheets for their forms',
     />,
   );
   const bar = host.querySelector('.nb-detail-action-bar')!;
-  expect(bar.textContent).toContain('Antwort senden');
+  expect(bar.textContent).toContain('Antwort schreiben');
   expect(bar.textContent).toContain('Status');
   // The forms are not on the page until their sheet is opened.
   expect(host.querySelector('textarea')).toBeNull();
   act(() =>
     [...bar.querySelectorAll('button')]
-      .find((button) => button.textContent === 'Antwort senden')!
+      .find((button) => button.textContent === 'Antwort schreiben')!
       .click(),
   );
   const sheet = document.querySelector('.nb-bottom-sheet')!;

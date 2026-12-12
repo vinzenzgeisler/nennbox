@@ -42,3 +42,81 @@
   border-inline-start: 4px solid var(--color-line);
   padding-inline-start: var(--space-4);
 }
+
+/* Inset phone groups and conversation cards; participant portal stays unchanged. */
+.nb-admin-workspace[data-compact] .nb-mobile-tickets .nb-mrow-main {
+  padding: var(--nb-space-4);
+  align-items: start;
+}
+
+.nb-admin-workspace[data-compact] .nb-mobile-tickets .nb-mrow:last-child {
+  border-bottom: 0;
+}
+
+.nb-admin-workspace[data-compact] .nb-mobile-tickets .nb-mrow-dot {
+  display: none;
+}
+
+.nb-admin-workspace[data-compact] .nb-mobile-tickets .nb-mrow-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nb-space-1);
+  align-items: center;
+}
+
+.nb-admin-workspace[data-compact] .nb-mobile-ticket-detail h3 {
+  font: var(--m-title-lg);
+  margin-block: var(--nb-space-4);
+  overflow-wrap: anywhere;
+}
+
+.nb-admin-workspace[data-compact] .nb-mobile-ticket-detail > p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nb-space-2);
+  overflow-wrap: anywhere;
+}
+
+.nb-admin-workspace[data-compact] .nb-mobile-ticket-detail .nb-ticket-thread {
+  display: grid;
+  gap: var(--nb-space-4);
+}
+
+.nb-admin-workspace[data-compact]
+  .nb-mobile-ticket-detail
+  .nb-ticket-thread
+  li {
+  background: var(--nb-bg);
+  padding: var(--nb-space-4);
+  border: 0;
+  border-radius: var(--m-radius-group);
+}
+
+.nb-admin-workspace[data-compact]
+  .nb-mobile-ticket-detail
+  .nb-ticket-thread
+  li.nb-ticket-note {
+  box-shadow: inset 3px 0 0 var(--nb-border-strong);
+}
+
+.nb-admin-workspace[data-compact]
+  .nb-mobile-ticket-detail
+  .nb-ticket-thread
+  li
+  > div {
+  color: var(--nb-fg-muted);
+  font: var(--m-meta);
+}
+
+.nb-admin-workspace[data-compact]:has(.nb-ticket-mobile-page)
+  .nb-mheader:not(.nb-ticket-mobile-page .nb-mheader) {
+  display: none;
+}
+
+.nb-admin-workspace[data-compact]
+  .nb-ticket-mobile-page
+  .nb-mobile-ticket-detail
+  > h3 {
+  display: none;
+}

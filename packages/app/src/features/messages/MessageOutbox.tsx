@@ -38,11 +38,13 @@ export function MessageOutbox({
   };
   return (
     <AppSection title="Postausgang">
-      <AppActions>
-        <AppButton tone="secondary" onClick={onChanged}>
-          Postausgang aktualisieren
-        </AppButton>
-      </AppActions>
+      {!compact && (
+        <AppActions>
+          <AppButton tone="secondary" onClick={onChanged}>
+            Postausgang aktualisieren
+          </AppButton>
+        </AppActions>
+      )}
       {error && <AppNotice tone="error">{error}</AppNotice>}
       {compact ? (
         <MobileOutbox

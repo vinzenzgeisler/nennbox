@@ -1,4 +1,9 @@
-import { AppButton, AppNotice } from '@nennbox/ui';
+import {
+  AppButton,
+  AppNotice,
+  MobilePageHeader,
+  useCompactTouch,
+} from '@nennbox/ui';
 import type { ReactNode } from 'react';
 import { AccountSettings } from '../team/AccountSettings.js';
 import { AdminModules } from '../modules/AdminModules.js';
@@ -23,13 +28,24 @@ type Props = {
 function Subpage({
   onBack,
   children,
+  title,
 }: {
   onBack: () => void;
+  title: string;
   children: ReactNode;
 }) {
+  const compact = useCompactTouch();
   return (
     <div className="nb-app-stack">
-      <AppButton onClick={onBack}>Alle Einstellungen</AppButton>
+      {compact ? (
+        <MobilePageHeader
+          title={title}
+          onBack={onBack}
+          backLabel="Alle Einstellungen"
+        />
+      ) : (
+        <AppButton onClick={onBack}>Alle Einstellungen</AppButton>
+      )}
       {children}
     </div>
   );
@@ -40,7 +56,10 @@ export function SettingsViews(props: Props) {
   const back = () => navigate('account');
   if (view === 'setup' || view === 'workflow')
     return (
-      <Subpage onBack={back}>
+      <Subpage
+        onBack={back}
+        title={view === 'workflow' ? 'Nennungsablauf' : 'Veranstaltung'}
+      >
         <EventSetup
           key={view}
           initialView={view === 'workflow' ? 'workflow' : 'event'}
@@ -53,7 +72,7 @@ export function SettingsViews(props: Props) {
     );
   if (props.archived && view === 'account')
     return (
-      <Subpage onBack={() => navigate('setup')}>
+      <Subpage onBack={() => navigate('setup')} title="Einstellungen">
         <AppNotice>
           Diese Veranstaltung ist archiviert. Veranstaltungseinstellungen können
           nicht mehr bearbeitet werden.
@@ -62,7 +81,7 @@ export function SettingsViews(props: Props) {
     );
   if (view === 'modules')
     return props.canManageModules ? (
-      <Subpage onBack={back}>
+      <Subpage onBack={back} title="Module">
         <AdminModules />
       </Subpage>
     ) : null;

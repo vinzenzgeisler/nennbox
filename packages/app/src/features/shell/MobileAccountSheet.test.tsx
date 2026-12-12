@@ -134,7 +134,8 @@ it('puts the 44 px profile button on main pages, not on pages reached from it', 
   host.remove();
   mount(header({ view: 'exports' }));
   expect(host.querySelector('.nb-account-button')).toBeNull();
-  expect(host.querySelector('.nb-mheader-back')).not.toBeNull();
+  expect(host.querySelector('.nb-mheader')).toBeNull();
+  // Documents supply the same header locally so subpages can go back to their hub.
 });
 
 it('shows the event only as a kicker on the overview', () => {

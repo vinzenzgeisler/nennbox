@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Button, SelectField, useCompactTouch } from '@nennbox/ui';
+import {
+  AppButton,
+  Button,
+  MobilePageHeader,
+  SelectField,
+  useCompactTouch,
+} from '@nennbox/ui';
 import {
   loadTicket,
   loadTickets,
@@ -75,11 +81,28 @@ export function TicketInbox({
     if (!portal) ticketChanged();
   };
   return (
-    <section className="nb-tickets" aria-label={portal ? t.title : t.inbox}>
-      <h2>{portal ? t.title : t.inbox}</h2>
+    <section
+      className={
+        compact && (selectedId || creating)
+          ? 'nb-tickets nb-ticket-mobile-page'
+          : 'nb-tickets'
+      }
+      aria-label={portal ? t.title : t.inbox}
+    >
+      {compact && (selectedId || creating) && (
+        <MobilePageHeader
+          title={selected?.subject ?? (creating ? t.new : 'Ticket')}
+          onBack={() => {
+            setSelectedId(null);
+            setCreating(false);
+          }}
+          backLabel="Zurück zu Tickets"
+        />
+      )}
+      {!compact && <h2>{portal ? t.title : t.inbox}</h2>}
       {portal && <p>{t.intro}</p>}
       <div className="nb-ticket-actions">
-        {(selectedId || creating) && (
+        {!compact && (selectedId || creating) && (
           <Button
             variant="secondary"
             onClick={() => {
@@ -90,10 +113,17 @@ export function TicketInbox({
             {t.back}
           </Button>
         )}
-        {!creating && !selectedId && writable && (
-          <Button onClick={() => setCreating(true)}>{t.new}</Button>
-        )}
-        {!creating && (
+        {!creating &&
+          !selectedId &&
+          writable &&
+          (compact ? (
+            <AppButton tone="secondary" onClick={() => setCreating(true)}>
+              {t.new}
+            </AppButton>
+          ) : (
+            <Button onClick={() => setCreating(true)}>{t.new}</Button>
+          ))}
+        {!creating && !compact && (
           <Button variant="secondary" onClick={() => void refresh()}>
             {t.refresh}
           </Button>

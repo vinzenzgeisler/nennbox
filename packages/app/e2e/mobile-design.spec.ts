@@ -80,7 +80,7 @@ test('phone frame: floating bar, large title, account button, no brand bar or br
   await page.evaluate(() => window.scrollTo(0, 0));
 
   for (const [name, heading] of [
-    ['Übersicht', 'Übersicht'],
+    ['Übersicht', 'Heute zu tun'],
     ['Zahlungen', 'Zahlungen'],
     ['Nachrichten', 'Nachrichten'],
   ] as const) {
@@ -96,7 +96,7 @@ test('phone frame: floating bar, large title, account button, no brand bar or br
         exact: true,
       });
       await expect(tasks).toBeVisible();
-      await expect(tasks.locator('.nb-workbasket-task').first()).toBeVisible();
+      await expect(tasks.locator('.nb-mrow').first()).toBeVisible();
     }
     await shot(page, name.toLowerCase());
     await noSideScroll(page);

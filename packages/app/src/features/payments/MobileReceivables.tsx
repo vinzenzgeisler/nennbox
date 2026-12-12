@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import {
+  AppActions,
   AppButton,
+  AppStatusPill,
   BottomSheet,
   FilterChips,
   type FilterChip,
@@ -16,13 +18,7 @@ import {
   ReceivableFilterFields,
   type ReceivableFilterState,
 } from './ReceivableFilters.js';
-import {
-  dueShort,
-  entryLabel,
-  payerLabel,
-  receivableTone,
-  statusLabel,
-} from './paymentsModel.js';
+import { dueShort, payerLabel, receivableTone } from './paymentsModel.js';
 
 const scopeLabel = { open: 'Offene Posten', paid: 'Bezahlt', all: 'Alle' };
 
@@ -133,51 +129,58 @@ export function MobileReceivableList({
   selecting: boolean;
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
-  onStartSelecting: (id: string) => void;
+  onStartSelecting: (id?: string) => void;
   onOpen: (id: string) => void;
 }) {
   return (
-    <ul className="nb-mrows" aria-label="Offene Posten">
-      {items.map((row) => {
-        const selectable = canWrite && row.openCents > 0;
-        const payer = payerLabel(row);
-        return (
-          <MobileRow
-            key={row.invoiceId}
-            title={payer}
-            detail={`${statusLabel[row.status]} · ${entryLabel(row)}`}
-            tone={receivableTone(row)}
-            value={formatMoney(
-              row.openCents > 0 ? row.openCents : row.totalCents,
-              row.currency,
-            )}
-            valueNote={dueShort(row)}
-            selecting={selecting}
-            disabled={!selectable}
-            checked={selected.has(row.invoiceId)}
-            selectLabel={`${payer} auswählen`}
-            onOpen={() => onOpen(row.invoiceId)}
-            onToggle={() => onToggle(row.invoiceId)}
-            {...(selectable
-              ? { onLongPress: () => onStartSelecting(row.invoiceId) }
-              : {})}
-            menu={
-              <Menu label={`Weitere Aktionen für ${payer}`}>
-                <MenuItem onClick={() => onOpen(row.invoiceId)}>
-                  <Icon name="next" />
-                  Öffnen
-                </MenuItem>
-                {selectable && (
-                  <MenuItem onClick={() => onStartSelecting(row.invoiceId)}>
-                    <Icon name="check" />
-                    Auswählen
-                  </MenuItem>
-                )}
-              </Menu>
-            }
-          />
-        );
-      })}
-    </ul>
+    <>
+      {canWrite && !selecting && (
+        <AppActions>
+          <Menu label="Aktionen für Offene Posten">
+            <MenuItem onClick={() => onStartSelecting()}>Auswählen</MenuItem>
+          </Menu>
+        </AppActions>
+      )}
+      <ul
+        className="nb-mrows nb-mgroup nb-pay-group nb-pay-receivables"
+        aria-label="Offene Posten"
+      >
+        {items.map((row) => {
+          const selectable = canWrite && row.openCents > 0;
+          const payer = payerLabel(row);
+          return (
+            <MobileRow
+              key={row.invoiceId}
+              title={payer}
+              detail={row.paymentReference}
+              tone={receivableTone(row)}
+              value={formatMoney(
+                row.openCents > 0 ? row.openCents : row.totalCents,
+                row.currency,
+              )}
+              valueNote={
+                <AppStatusPill
+                  status={receivableTone(row)}
+                  data-overdue={
+                    !!row.overdueDays && row.overdueDays > 0 ? '' : undefined
+                  }
+                >
+                  {dueShort(row)}
+                </AppStatusPill>
+              }
+              selecting={selecting}
+              disabled={!selectable}
+              checked={selected.has(row.invoiceId)}
+              selectLabel={`${payer} auswählen`}
+              onOpen={() => onOpen(row.invoiceId)}
+              onToggle={() => onToggle(row.invoiceId)}
+              {...(selectable
+                ? { onLongPress: () => onStartSelecting(row.invoiceId) }
+                : {})}
+            />
+          );
+        })}
+      </ul>
+    </>
   );
 }

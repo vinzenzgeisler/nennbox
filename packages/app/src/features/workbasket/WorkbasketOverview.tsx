@@ -1,8 +1,16 @@
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { loadEntryChangeTasks } from './workbasketEntryChanges.js';
 import './workbasket.css';
-import { useCallback, useEffect, useState } from 'react';
 import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  DetailActionBar,
+  useCompactTouch,
   AppActions,
   AppButton,
   AppNotice,
@@ -17,6 +25,7 @@ import {
   type TaskListFilter,
   type WorkbasketTask,
 } from './workbasketModel.js';
+import { compactTasks } from './compactTasks.js';
 import { WorkbasketGroup } from './WorkbasketGroup.js';
 
 export function WorkbasketOverview({
@@ -24,13 +33,16 @@ export function WorkbasketOverview({
   onOpenEntry,
   onOpenClass,
   onOpenList,
+  followups,
 }: {
+  followups?: ReactNode;
   eventId: string;
   onOpenEntry: (id: string) => void | Promise<void>;
   onOpenClass: (classId: string) => void;
   /** Opens the entry list with the filter that belongs to a group of tasks. */
   onOpenList?: (filters: TaskListFilter) => void;
 }) {
+  const compact = useCompactTouch();
   const canReadEntries = useSessionPermission('entry:read');
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -75,11 +87,35 @@ export function WorkbasketOverview({
   }
   const data = state.status === 'ready' ? state.data : null;
   const groups = groupTasks(data?.tasks ?? []);
+  const review = compactTasks(
+    groups.find((group) => group.kind.key === 'review')?.tasks ?? [],
+  );
+  const nextReview =
+    compact && review.length === 1 && review[0]?.ruleId.startsWith('duplicate')
+      ? review[0]
+      : null;
   return (
     <AppSection
       title="Heute zu tun"
-      description="Eine Liste für alles, was auf dich wartet. Keine Regel verändert Daten ohne deine Bestätigung."
+      hideTitle={compact}
+      {...(!compact
+        ? {
+            description:
+              'Eine Liste für alles, was auf dich wartet. Keine Regel verändert Daten ohne deine Bestätigung.',
+          }
+        : {})}
     >
+      {nextReview && (
+        <DetailActionBar label="Nächste Prüfung">
+          <AppButton
+            tone="primary"
+            disabled={opening}
+            onClick={() => void openTask(nextReview)}
+          >
+            Doppelnennung prüfen
+          </AppButton>
+        </DetailActionBar>
+      )}
       {openError && <AppNotice tone="error">{openError}</AppNotice>}
       {state.status === 'loading' ? (
         <LoadingNotice subject="Der Arbeitskorb" />
@@ -93,23 +129,33 @@ export function WorkbasketOverview({
       ) : (
         data && (
           <>
+            {groups.length === 0 && compact && followups}
             {groups.length === 0 ? (
               <AppEmptyState
                 title="Alles erledigt"
-                description="Für diese Veranstaltung gibt es gerade nichts zu tun. Neue Aufgaben erscheinen hier, sobald sie anstehen."
+                description={
+                  compact
+                    ? ''
+                    : 'Für diese Veranstaltung gibt es gerade nichts zu tun. Neue Aufgaben erscheinen hier, sobald sie anstehen.'
+                }
               />
             ) : (
               <div className="nb-workbasket-groups">
+                {compact &&
+                  !groups.some((group) => group.kind.key === 'review') &&
+                  followups}
                 {groups.map((group) => (
-                  <WorkbasketGroup
-                    key={group.kind.key}
-                    eventId={eventId}
-                    group={group}
-                    disabled={opening}
-                    onOpen={(task, entryId) => void openTask(task, entryId)}
-                    onOpenList={onOpenList}
-                    onDone={reload}
-                  />
+                  <Fragment key={group.kind.key}>
+                    <WorkbasketGroup
+                      eventId={eventId}
+                      group={group}
+                      disabled={opening}
+                      onOpen={(task, entryId) => void openTask(task, entryId)}
+                      onOpenList={onOpenList}
+                      onDone={reload}
+                    />
+                    {compact && group.kind.key === 'review' && followups}
+                  </Fragment>
                 ))}
               </div>
             )}

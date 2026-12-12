@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { MessageCampaignRecord } from '@nennbox/contracts';
+import { MessageComposer } from './MessageComposer.js';
 import { MessageActions } from './MessageActions.js';
 import { MobileOutbox } from './MobileOutbox.js';
 
@@ -121,4 +122,54 @@ it('shows campaigns as rows and offers a resend for a failed one in its sheet', 
   expect(retry.textContent).toBe('Fehlgeschlagene erneut senden');
   act(() => retry.click());
   expect(onRetry).toHaveBeenCalledWith('b');
+});
+
+it('removes composer filler only on compact touch and retains insertion controls', () => {
+  const onText = vi.fn();
+  mount(
+    <MessageComposer
+      eventId="event"
+      templates={[]}
+      subject=""
+      text=""
+      attachments={[]}
+      onSubject={vi.fn()}
+      onText={onText}
+      onAttachments={vi.fn()}
+    />,
+  );
+  expect(host.textContent).not.toContain(
+    'Vorlage wählen und für diesen Versand anpassen.',
+  );
+  act(() =>
+    [...host.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button) => button.textContent?.startsWith('Platzhalter einfügen'))!
+      .click(),
+  );
+  const buttons = [
+    ...document.querySelectorAll<HTMLButtonElement>('.nb-insert-row button'),
+  ];
+  expect(buttons).toHaveLength(7);
+  act(() => buttons[0]!.click());
+  expect(onText).toHaveBeenCalledWith('{{firstName}}');
+});
+it('keeps desktop composer description and placeholder labels', () => {
+  media(false);
+  mount(
+    <MessageComposer
+      eventId="event"
+      templates={[]}
+      subject=""
+      text=""
+      attachments={[]}
+      onSubject={vi.fn()}
+      onText={vi.fn()}
+      onAttachments={vi.fn()}
+    />,
+  );
+  expect(host.textContent).toContain(
+    'Vorlage wählen und für diesen Versand anpassen.',
+  );
+  expect(host.textContent).toContain('Vorname einfügen');
+  expect(host.querySelector('.nb-insert-row')).toBeNull();
 });

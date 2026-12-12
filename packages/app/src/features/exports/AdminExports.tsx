@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppNotice, AppView } from '@nennbox/ui';
+import { AppNotice, AppView, useCompactTouch } from '@nennbox/ui';
 import type { ExportJob } from '@nennbox/contracts';
 import {
   LoadingNotice,
@@ -8,6 +8,7 @@ import {
 } from '../remote/RemoteNotice.js';
 import { errorKindOf } from '../remote/apiRequest.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
+import { MobileDocuments } from './MobileDocuments.js';
 import { ExportForm } from './ExportForm.js';
 import { ExportHistory } from './ExportHistory.js';
 import { exportsApi } from './exportsApi.js';
@@ -20,14 +21,20 @@ import {
 import { useExportJobs } from './useExportJobs.js';
 
 export function AdminExports({ eventId }: { eventId: string }) {
+  const compact = useCompactTouch();
   return eventId ? (
     <ExportsForEvent key={eventId} eventId={eventId} />
+  ) : compact ? (
+    <MobileDocuments form={null} history={null}>
+      <NoEventSelected appDesign />
+    </MobileDocuments>
   ) : (
     <NoEventSelected appDesign />
   );
 }
 
 function ExportsForEvent({ eventId }: { eventId: string }) {
+  const compact = useCompactTouch();
   const [draft, setDraft] = useState<ExportDraft>(initialDraft);
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState<string | null>(null);
@@ -118,49 +125,62 @@ function ExportsForEvent({ eventId }: { eventId: string }) {
       if (!request.signal.aborted) setDownloading(null);
     }
   }
-  return (
-    <AppView>
-      {options.state.status === 'loading' ? (
-        <LoadingNotice subject="Die Exportauswahl" />
-      ) : options.state.status === 'error' ? (
-        <RemoteError
-          appDesign
-          subject="Die Exportauswahl"
-          kind={options.state.kind}
-          onRetry={options.reload}
-        />
-      ) : (
-        <ExportForm
-          draft={draft}
-          onChange={setDraft}
-          classes={options.state.data.classes}
-          statuses={options.state.data.statuses}
-          busy={busy}
-          onSubmit={() => void create()}
-        />
-      )}
+  const form =
+    options.state.status === 'loading' ? (
+      <LoadingNotice subject="Die Exportauswahl" />
+    ) : options.state.status === 'error' ? (
+      <RemoteError
+        appDesign
+        subject="Die Exportauswahl"
+        kind={options.state.kind}
+        onRetry={options.reload}
+      />
+    ) : (
+      <ExportForm
+        draft={draft}
+        onChange={setDraft}
+        classes={options.state.data.classes}
+        statuses={options.state.data.statuses}
+        busy={busy}
+        onSubmit={() => void create()}
+      />
+    );
+  const history =
+    jobs.state.status === 'loading' ? (
+      <LoadingNotice subject="Die Exportliste" />
+    ) : jobs.state.status === 'error' ? (
+      <RemoteError
+        appDesign
+        subject="Die Exportliste"
+        kind={jobs.state.kind}
+        onRetry={jobs.reload}
+      />
+    ) : (
+      <ExportHistory
+        jobs={jobs.state.data}
+        classes={classNames}
+        statuses={statusNames}
+        downloading={downloading}
+        retrying={busy}
+        onRetry={(job) => void create(retryExportQuery(job))}
+        onDownload={(job, path) => void download(job, path)}
+      />
+    );
+  const notices = (
+    <>
       {error && <AppNotice tone="error">{error}</AppNotice>}
       {notice && <AppNotice tone="success">{notice}</AppNotice>}
-      {jobs.state.status === 'loading' ? (
-        <LoadingNotice subject="Die Exportliste" />
-      ) : jobs.state.status === 'error' ? (
-        <RemoteError
-          appDesign
-          subject="Die Exportliste"
-          kind={jobs.state.kind}
-          onRetry={jobs.reload}
-        />
-      ) : (
-        <ExportHistory
-          jobs={jobs.state.data}
-          classes={classNames}
-          statuses={statusNames}
-          downloading={downloading}
-          retrying={busy}
-          onRetry={(job) => void create(retryExportQuery(job))}
-          onDownload={(job, path) => void download(job, path)}
-        />
-      )}
+    </>
+  );
+  return compact ? (
+    <MobileDocuments form={form} history={history}>
+      {notices}
+    </MobileDocuments>
+  ) : (
+    <AppView>
+      {form}
+      {notices}
+      {history}
     </AppView>
   );
 }

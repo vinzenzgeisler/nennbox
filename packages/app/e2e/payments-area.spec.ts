@@ -28,9 +28,15 @@ for (const width of [1440, 1024, 390]) {
     };
     try {
       await openPayments(page, width);
-      await expect(page.getByText('Soll (fakturiert)')).toBeVisible();
-      await expect(page.getByText('Ist (eingegangen)')).toBeVisible();
-      await expect(page.getByText('Nach Zahlungsart')).toBeVisible();
+      // Phone (#316, Variante A): the overview is a card, two figures and a list of areas.
+      if (width === 390) {
+        await expect(page.getByText('Soll · fakturiert')).toBeVisible();
+        await expect(page.getByText('Ist · eingegangen')).toBeVisible();
+      } else {
+        await expect(page.getByText('Soll (fakturiert)')).toBeVisible();
+        await expect(page.getByText('Ist (eingegangen)')).toBeVisible();
+        await expect(page.getByText('Nach Zahlungsart')).toBeVisible();
+      }
       await shot('overview');
 
       await openPaymentsSection(page, width, 'Offene Posten');
@@ -41,9 +47,13 @@ for (const width of [1440, 1024, 390]) {
       expect(await rows.count()).toBeGreaterThan(2);
       await shot('receivables');
       await rows.first().getByRole('button').first().click();
-      const drawer = page.getByRole('dialog', { name: /^Rechnung / });
+      // Phone (#316): the sheet is titled "Rechnung" and leaves out an empty booking ledger.
+      const drawer = page.getByRole('dialog', { name: /^Rechnung(?: |$)/ });
       await expect(drawer).toBeVisible();
-      await expect(drawer.getByText('Buchungen dieser Rechnung')).toBeVisible();
+      if (!phone)
+        await expect(
+          drawer.getByText('Buchungen dieser Rechnung'),
+        ).toBeVisible();
       await shot('receivable-detail');
       await drawer.getByRole('button', { name: 'Schließen' }).click();
       await expect(drawer).toBeHidden();

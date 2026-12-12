@@ -42,25 +42,36 @@ for (const width of [1440, 1024, 390]) {
       });
       await expect(basket).toBeVisible();
       // One list, grouped by kind of work; the rule only shows as a label on each row.
-      await expect(basket.locator('.nb-workbasket-task').first()).toBeVisible({
+      await expect(
+        basket
+          .locator(width === 390 ? '.nb-mrow' : '.nb-workbasket-task')
+          .first(),
+      ).toBeVisible({
         timeout: 60_000,
       });
       await expect(
         basket.getByRole('region', { name: 'Unterlagen prüfen' }),
       ).toBeVisible();
-      const firstTask = basket.locator('.nb-workbasket-task').first();
-      await expect(
-        firstTask.locator('.nb-workbasket-identity strong'),
-      ).not.toBeEmpty();
-      await expect(
-        firstTask.locator('.nb-workbasket-meta').first(),
-      ).not.toBeEmpty();
-      await expect(firstTask.locator('.nb-workbasket-detail')).toContainText(
-        'Doppelt mit Nennung',
-      );
-      await expect(
-        firstTask.getByRole('button', { name: /Nennung .* öffnen/ }),
-      ).toHaveCount(2);
+      if (width === 390) {
+        const firstTask = basket.locator('.nb-mrow').first();
+        await expect(firstTask.locator('strong')).not.toBeEmpty();
+        await expect(firstTask).toContainText('Mögliche Doppelnennung');
+        await expect(firstTask.getByRole('button')).toHaveCount(1);
+      } else {
+        const firstTask = basket.locator('.nb-workbasket-task').first();
+        await expect(
+          firstTask.locator('.nb-workbasket-identity strong'),
+        ).not.toBeEmpty();
+        await expect(
+          firstTask.locator('.nb-workbasket-meta').first(),
+        ).not.toBeEmpty();
+        await expect(firstTask.locator('.nb-workbasket-detail')).toContainText(
+          'Doppelt mit Nennung',
+        );
+        await expect(
+          firstTask.getByRole('button', { name: /Nennung .* öffnen/ }),
+        ).toHaveCount(2);
+      }
       await expect(
         basket.getByRole('navigation', { name: 'Aufgaben nach Regel filtern' }),
       ).toHaveCount(0);

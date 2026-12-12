@@ -136,7 +136,10 @@ it('lists open items as compact rows with open amount and due text; booking-inel
   expect(boxes).toHaveLength(2);
   expect(boxes[0]!.getAttribute('aria-checked')).toBe('true');
   expect(boxes[0]!.textContent).toContain('90,00');
-  expect(boxes[0]!.textContent).toContain('4 Tg. überfällig');
+  expect(boxes[0]!.textContent).toContain('4 Tage überfällig');
+  expect(host.querySelector('.nb-pay-group')).toBeTruthy();
+  expect(boxes[0]!.textContent?.match(/Max Muster/g)).toHaveLength(1);
+  expect(boxes[0]!.textContent).toContain('NB-1');
   expect(boxes[1]!.disabled).toBe(true);
   act(() => boxes[0]!.click());
   expect(onToggle).toHaveBeenCalledWith('inv-1');

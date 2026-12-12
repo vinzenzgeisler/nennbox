@@ -12,6 +12,7 @@ import type { MobileEntryTone } from './MobileEntryRow.js';
  */
 export function MobileRow({
   title,
+  openLabel,
   detail,
   value,
   valueNote,
@@ -29,6 +30,7 @@ export function MobileRow({
   children,
 }: {
   title: string;
+  openLabel?: string;
   /** Second line, e.g. "Offen · Überweisung". */
   detail?: React.ReactNode;
   /** Right-aligned figure such as an amount or a time. */
@@ -65,7 +67,7 @@ export function MobileRow({
               'aria-checked': checked,
               'aria-label': selectLabel ?? title,
             }
-          : {})}
+          : { 'aria-label': openLabel })}
         {...(onLongPress ? press : {})}
         onClick={selecting && onToggle ? onToggle : onOpen}
       >
