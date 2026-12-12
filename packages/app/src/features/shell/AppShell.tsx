@@ -81,9 +81,11 @@ export function AppShell({
   const compact = useCompactTouch();
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const listSearch = useRef<(() => void) | null>(null);
+  const navigateTo = useRef<(id: string) => void>(() => undefined);
   const mobileShell = useMemo(
     () => ({
       headerSlot,
+      navigate: (id: string) => navigateTo.current(id),
       setSearch: (open: (() => void) | null) => {
         listSearch.current = open;
       },
@@ -200,6 +202,9 @@ export function AppShell({
       onClearMessageSelection={onClearMessageSelection}
     />
   );
+  useEffect(() => {
+    navigateTo.current = navigate;
+  });
   const phoneTabs = mobileTabs(allowed);
   return (
     <MobileShellContext.Provider value={mobileShell}>

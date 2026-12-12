@@ -1,21 +1,22 @@
-import { useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import './mobile.css';
 import {
   AppButton,
   FilterChips,
-  Icon,
-  MenuItem,
   NumberPadSearch,
   Pagination,
   SelectModeBar,
 } from '@nennbox/ui';
+import {
+  MobileShellContext,
+  useMobileSearch,
+} from '../shell/MobileShellContext.js';
 import { PrintDocuments } from '../print-documents/PrintDocuments.js';
+import { MobileEntryListMenu } from './MobileEntryListMenu.js';
 import type { AdminEntryListProps } from './AdminEntryList.js';
 import { AdminEntryListStatus } from './AdminEntryListStatus.js';
 import { AdminMobileEntryRow } from './AdminMobileEntryRow.js';
-import { MobileEntryLegend } from './MobileEntryLegend.js';
-import { mobileEntryMissing } from './mobileEntryMissing.js';
-import { activeEntryFilters } from './EntryFilterFields.js';
+import { activeEntryFilters, sortLabels } from './EntryFilterFields.js';
 import { MobileFilterSheet, MobileStatusSheet } from './MobileEntrySheets.js';
 import { EntryWarningsStatus } from './warnings/EntryWarnings.js';
 import {
@@ -35,7 +36,11 @@ const searchLabels = {
   done: 'Fertig',
 };
 
-/** Phone list: pinned search with number pad, status/filter sheets, selection on demand. */
+/**
+ * Phone list (#316): search opens from the round button of the floating bar
+ * (with the number pad), chips open the status and filter sheets, the list
+ * menu beside the title holds select, message, print. No permanent main action.
+ */
 export function MobileEntryList(
   props: AdminEntryListProps & {
     visibleItems: Entry[];
@@ -49,6 +54,7 @@ export function MobileEntryList(
   const { draft, setDraft, selectedIds, setSelection, eventId, apiState } =
     props;
   const [numeric, setNumeric] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [sheet, setSheet] = useState<'status' | 'filter' | null>(null);
   const countAll = Object.values(props.counts).reduce((a, b) => a + b, 0);
@@ -70,6 +76,9 @@ export function MobileEntryList(
     setSelecting(false);
     props.clearSelection();
   };
+  const openSearch = useCallback(() => setSearching(true), []);
+  useMobileSearch(openSearch);
+  const { headerSlot, navigate } = useContext(MobileShellContext);
   const filters = activeEntryFilters(draft, props.classes, props.warningFilter);
   const status = props.workflow?.statuses.find(
     (item) => (item.id ?? item.key) === draft.acceptanceStatus,
@@ -113,6 +122,11 @@ export function MobileEntryList(
               {selectedIds.size})
             </AppButton>
           )}
+          {props.canWrite && (
+            <AppButton tone="secondary" onClick={() => navigate('messages')}>
+              Nachricht
+            </AppButton>
+          )}
           <PrintDocuments
             key={eventId}
             presentation="button"
@@ -122,42 +136,38 @@ export function MobileEntryList(
           />
         </SelectModeBar>
       ) : (
-        <NumberPadSearch
-          value={draft.search}
-          onChange={(search) => setDraft((value) => ({ ...value, search }))}
-          numeric={numeric}
-          onNumericChange={setNumeric}
-          labels={searchLabels}
-          actions={
-            <>
+        searching && (
+          <NumberPadSearch
+            value={draft.search}
+            onChange={(search) => setDraft((value) => ({ ...value, search }))}
+            numeric={numeric}
+            onNumericChange={setNumeric}
+            labels={searchLabels}
+            autoFocus
+            actions={
               <AppButton
                 tone="ghost"
                 className="nb-mobile-tool"
-                aria-haspopup="dialog"
-                aria-label={
-                  filters.length
-                    ? `Filter und Sortierung (${filters.length} aktiv)`
-                    : 'Filter und Sortierung'
-                }
-                onClick={() => setSheet('filter')}
+                onClick={() => {
+                  setSearching(false);
+                  setNumeric(false);
+                }}
               >
-                <Icon name="filter" />
-                {filters.length > 0 && <span>{filters.length}</span>}
+                Fertig
               </AppButton>
-              <PrintDocuments
-                key={eventId}
-                presentation="menu"
-                eventId={eventId}
-                filters={props.printFilters ?? draft}
-                selectedIds={[...selectedIds]}
-                menuLead={
-                  <MenuItem onClick={() => setSelecting(true)}>
-                    <Icon name="check" />
-                    Auswählen
-                  </MenuItem>
-                }
-              />
-            </>
+            }
+          />
+        )
+      )}
+      {headerSlot && !selecting && (
+        <MobileEntryListMenu
+          slot={headerSlot}
+          eventId={eventId}
+          filters={props.printFilters ?? draft}
+          selectedIds={[...selectedIds]}
+          onSelect={() => setSelecting(true)}
+          onWriteMessage={
+            props.canWrite ? () => navigate('messages') : undefined
           }
         />
       )}
@@ -172,6 +182,23 @@ export function MobileEntryList(
             onPress: () => setSheet('status'),
             haspopup: true,
           },
+          {
+            id: 'sort',
+            label: sortLabels[draft.sort] ?? 'Sortierung',
+            onPress: () => setSheet('filter'),
+            haspopup: true,
+          },
+          ...(draft.search
+            ? [
+                {
+                  id: 'search',
+                  label: `Suche: ${draft.search}`,
+                  removeLabel: 'Suche entfernen',
+                  onRemove: () =>
+                    setDraft((value) => ({ ...value, search: '' })),
+                },
+              ]
+            : []),
           ...filters.map((filter) => ({
             ...filter,
             onRemove: () =>
@@ -192,16 +219,8 @@ export function MobileEntryList(
         status={props.warningsStatus}
         retry={props.warningsRetry}
       />
-      {apiState === 'ready' &&
-        props.visibleItems.some(
-          (entry) =>
-            mobileEntryMissing(
-              entry,
-              warningsForEntry(props.warnings, entry.id),
-            ).length > 0,
-        ) && <MobileEntryLegend />}
       {apiState === 'ready' && (
-        <ul className="nb-mrows" aria-label="Nennungen">
+        <ul className="nb-mrows nb-mgroup" aria-label="Nennungen">
           {props.visibleItems.map((entry) => (
             <AdminMobileEntryRow
               key={entry.id}
@@ -216,9 +235,6 @@ export function MobileEntryList(
               onStartSelecting={startSelecting}
               openEntry={props.openEntry}
               openDetail={props.openDetail}
-              onChangeStatus={props.onChangeStatus}
-              onQuickAction={props.onQuickAction}
-              canMessage={props.canMessage}
             />
           ))}
         </ul>

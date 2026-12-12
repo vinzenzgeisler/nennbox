@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act, useState } from 'react';
+import { act, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { SessionPermissions } from '../shell/SessionPermissions.js';
 import { RuntimeCapabilities } from '../shell/RuntimeCapabilities.js';
 import { initialQuery, type EntryQuery } from './AdminEntriesModel.js';
+import { MobileShellContext } from '../shell/MobileShellContext.js';
 import { MobileEntryList } from './MobileEntryList.js';
 
 (
@@ -18,6 +19,10 @@ vi.mock('./AdminEntriesModel.js', async (original) => ({
   request,
 }));
 
+const shell = vi.hoisted(() => ({
+  setSearch: vi.fn(),
+  navigate: vi.fn(),
+}));
 let root: ReturnType<typeof createRoot>;
 let host: HTMLDivElement;
 beforeEach(() => {
@@ -92,52 +97,57 @@ function Harness({
     eventId: 'event',
     ids: new Set<string>(),
   });
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const context = useMemo(() => ({ ...shell, headerSlot: slot }), [slot]);
   onQuery(draft);
   return (
     <RuntimeCapabilities.Provider value={['documents.print']}>
       <SessionPermissions.Provider value={permissions}>
-        <MobileEntryList
-          eventId="event"
-          apiState="ready"
-          draft={draft}
-          setDraft={setDraft}
-          changeSort={vi.fn()}
-          classes={[{ id: 'c1', name: 'Klasse C' }]}
-          workflow={workflow}
-          counts={{ pending: 2, accepted: 5 }}
-          total={7}
-          items={entries}
-          visibleItems={entries}
-          warnings={[]}
-          warningsStatus="ready"
-          warningsRetry={vi.fn()}
-          warningFilter={{
-            value: 'all',
-            onChange: vi.fn(),
-            disabled: false,
-            count: 0,
-          }}
-          canWrite={permissions.includes('entry:write')}
-          selected={null}
-          selectedIds={selection.ids}
-          setSelection={setSelection}
-          openEntry={async (id) => void onOpen(id)}
-          openDetail={async (id) => void onOpen(id)}
-          onChangeStatus={async (item, status) =>
-            void onChangeStatus(item, status)
-          }
-          eligibleSelectedItems={entries.filter((item) =>
-            selection.ids.has(item.id),
-          )}
-          busy={false}
-          clearSelection={() =>
-            setSelection({ eventId: 'event', ids: new Set() })
-          }
-          bulkAccept={async () => void bulkAccept()}
-          page={1}
-          totalPages={1}
-          setPage={vi.fn()}
-        />
+        <MobileShellContext.Provider value={context}>
+          <span className="nb-mheader-slot" ref={setSlot} />
+          <MobileEntryList
+            eventId="event"
+            apiState="ready"
+            draft={draft}
+            setDraft={setDraft}
+            changeSort={vi.fn()}
+            classes={[{ id: 'c1', name: 'Klasse C' }]}
+            workflow={workflow}
+            counts={{ pending: 2, accepted: 5 }}
+            total={7}
+            items={entries}
+            visibleItems={entries}
+            warnings={[]}
+            warningsStatus="ready"
+            warningsRetry={vi.fn()}
+            warningFilter={{
+              value: 'all',
+              onChange: vi.fn(),
+              disabled: false,
+              count: 0,
+            }}
+            canWrite={permissions.includes('entry:write')}
+            selected={null}
+            selectedIds={selection.ids}
+            setSelection={setSelection}
+            openEntry={async (id) => void onOpen(id)}
+            openDetail={async (id) => void onOpen(id)}
+            onChangeStatus={async (item, status) =>
+              void onChangeStatus(item, status)
+            }
+            eligibleSelectedItems={entries.filter((item) =>
+              selection.ids.has(item.id),
+            )}
+            busy={false}
+            clearSelection={() =>
+              setSelection({ eventId: 'event', ids: new Set() })
+            }
+            bulkAccept={async () => void bulkAccept()}
+            page={1}
+            totalPages={1}
+            setPage={vi.fn()}
+          />
+        </MobileShellContext.Provider>
       </SessionPermissions.Provider>
     </RuntimeCapabilities.Provider>
   );
@@ -159,10 +169,11 @@ const byName = (name: string | RegExp, scope: ParentNode = document) =>
   })!;
 const click = (item: HTMLElement) => act(() => item.click());
 
-it('shows compact rows without checkboxes, thumbnails or "x von 4" counters', () => {
+it('shows grouped rows with pill and "Fehlt: …" text, without checkboxes, thumbnails, counters or a menu per row', () => {
   mount();
   const rows = host.querySelectorAll('.nb-mrow');
   expect(rows).toHaveLength(2);
+  expect(host.querySelector('ul.nb-mgroup')).not.toBeNull();
   expect(
     host.querySelector('input[type="checkbox"], [role="checkbox"]'),
   ).toBeNull();
@@ -172,16 +183,17 @@ it('shows compact rows without checkboxes, thumbnails or "x von 4" counters', ()
   expect(first.textContent).toContain('47');
   expect(first.textContent).toContain('Tom Probe');
   expect(first.textContent).toContain('Klasse C');
-  expect(
-    [...first.querySelectorAll('[role="img"]')].map((item) =>
-      item.getAttribute('aria-label'),
-    ),
-  ).toEqual(['Zahlung fehlt', 'Unterlagen fehlen']);
-  expect(
-    [...rows[1]!.querySelectorAll('[role="img"]')].map((item) =>
-      item.getAttribute('aria-label'),
-    ),
-  ).toContain('Haftverzicht fehlt');
+  expect(first.querySelector('.nb-mrow-pill')!.textContent).toBe('Offen');
+  expect(first.querySelector('.nb-mrow-missing')!.textContent).toBe(
+    'Fehlt: Startgeld · Unterlagen',
+  );
+  expect(rows[1]!.querySelector('.nb-mrow-missing')!.textContent).toBe(
+    'Fehlt: Startgeld · Unterlagen + 1',
+  );
+  expect(rows[1]!.querySelector('.nb-visually-hidden')!.textContent).toContain(
+    'Haftverzicht fehlt',
+  );
+  expect(host.querySelector('.nb-mrow .nb-menu')).toBeNull();
 });
 
 it('opens the detail on tap', () => {
@@ -220,19 +232,6 @@ it('selects through "Auswählen" in the menu, with a bar for the bulk actions', 
   expect(host.querySelector('[role="checkbox"]')).toBeNull();
 });
 
-it('starts selecting through the row menu, not only by long press', () => {
-  mount();
-  click(byName('Weitere Aktionen für Tom Probe'));
-  click(byName('Auswählen', host.querySelector('.nb-mrow details[open]')!));
-  expect(
-    host.querySelector('[role="region"][aria-label="Massenaktionen"]')!
-      .textContent,
-  ).toContain('1 von 7');
-  expect(
-    host.querySelectorAll('[role="checkbox"][aria-checked="true"]'),
-  ).toHaveLength(1);
-});
-
 it('hides bulk admission without write permission but keeps selection for printing', () => {
   mount({ permissions: ['entry:print'] });
   click(byName('Aktionen für die Liste'));
@@ -264,7 +263,7 @@ it('replaces the status tabs by a sheet that filters the list', () => {
 it('holds filters and sorting in one sheet and shows removable chips', () => {
   const onQuery = vi.fn();
   mount({ onQuery });
-  click(byName('Filter und Sortierung'));
+  click(byName(/^Neueste zuerst/));
   const sheet = document.querySelector('dialog')!;
   const klass = sheet.querySelector<HTMLSelectElement>('select')!;
   expect(
@@ -281,7 +280,9 @@ it('holds filters and sorting in one sheet and shows removable chips', () => {
   );
   click(byName(/Nennungen anzeigen/, sheet));
   expect(document.querySelector('dialog')).toBeNull();
-  expect(byName('Filter und Sortierung (1 aktiv)')).toBeTruthy();
+  expect(
+    host.querySelector('.nb-filter-chip.is-removable')!.textContent,
+  ).toContain('Klasse: Klasse C');
   click(byName('Klassenfilter entfernen'));
   expect(onQuery).toHaveBeenLastCalledWith(
     expect.objectContaining({ classId: '' }),
@@ -303,9 +304,53 @@ it('offers print and print settings in the "…" menu instead of buttons above t
   expect(labels).toEqual(['Auswählen', 'Drucken', 'Druckeinstellungen']);
 });
 
-it('types start numbers with the number pad into the search', () => {
+it('puts "Nachricht an die angezeigten Nennungen" in the list menu, never as a permanent button', () => {
+  mount();
+  expect(
+    [...host.querySelectorAll('button:not([role="menuitem"])')].map(
+      (item) => item.textContent,
+    ),
+  ).not.toContain('Nachricht schreiben');
+  click(byName('Aktionen für die Liste'));
+  click(
+    byName(
+      'Nachricht an die angezeigten Nennungen',
+      host.querySelector('details[open]')!,
+    ),
+  );
+  expect(shell.navigate).toHaveBeenCalledWith('messages');
+});
+
+it('offers "Zulassen" as the main action of the selection bar, next to "Nachricht" and "Drucken"', () => {
+  mount();
+  click(byName('Aktionen für die Liste'));
+  click(byName('Auswählen', host.querySelector('details[open]')!));
+  const actions = host.querySelector('.nb-select-actions')!;
+  expect(
+    [...actions.querySelectorAll('button')].map((item) =>
+      item.textContent!.replace(/\s+/g, ' '),
+    ),
+  ).toEqual(['Zulassen (0 von 0)', 'Nachricht', 'Drucken']);
+  click(byName('Nachricht', actions as ParentNode));
+  expect(shell.navigate).toHaveBeenCalledWith('messages');
+});
+
+function openSearch() {
+  const claimed = shell.setSearch.mock.calls
+    .map(([open]) => open as (() => void) | null)
+    .filter(Boolean)
+    .at(-1)!;
+  act(() => claimed());
+}
+
+it('opens the search from the round button of the bar, with a "123" pad, and keeps the term as a chip', () => {
   const onQuery = vi.fn();
   mount({ onQuery });
+  expect(host.querySelector('input[type="search"]')).toBeNull();
+  openSearch();
+  expect(document.activeElement).toBe(
+    host.querySelector('input[type="search"]'),
+  );
   click(byName('Ziffernblock für Startnummern'));
   click(byName('4'));
   click(byName('7'));
@@ -315,17 +360,10 @@ it('types start numbers with the number pad into the search', () => {
   expect(
     host.querySelector<HTMLInputElement>('input[type="search"]')!.value,
   ).toBe('47');
-});
-
-it('changes the status of a row from a sheet reached through its menu', async () => {
-  request.mockResolvedValue({ ok: true, json: async () => entries[0] });
-  const onChangeStatus = vi.fn();
-  mount({ onChangeStatus });
-  await act(async () => byName('Weitere Aktionen für Tom Probe').click());
-  click(byName(/^Status ändern/));
-  const sheet = document.querySelector('dialog')!;
-  expect(sheet.textContent).toContain('Status ändern: Tom Probe');
-  click(byName('Zugelassen', sheet));
-  expect(onChangeStatus).toHaveBeenCalledWith(entries[0], 'accepted');
-  expect(document.querySelector('dialog')).toBeNull();
+  click(byName('Fertig', host.querySelector('.nb-number-search-bar')!));
+  expect(host.querySelector('input[type="search"]')).toBeNull();
+  click(byName('Suche entfernen'));
+  expect(onQuery).toHaveBeenLastCalledWith(
+    expect.objectContaining({ search: '' }),
+  );
 });

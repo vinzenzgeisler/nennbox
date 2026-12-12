@@ -4,8 +4,8 @@ import { completionStates } from './completionStates.js';
 import type { EntryWarning } from './warnings/entryWarnings.js';
 
 /**
- * Symbols for what still blocks an entry, in the fixed order payment, documents,
- * waiver, warning. Inspection waits for the venue and is not "missing" yet.
+ * What still blocks an entry, as the words after "Fehlt:", in the fixed order
+ * payment, documents, waiver, warning. Inspection waits for the venue and is not "missing" yet.
  */
 export function mobileEntryMissing(
   entry: Entry,
@@ -14,14 +14,14 @@ export function mobileEntryMissing(
   const [payment, documents, , waiver] = completionStates(entry);
   return [
     ...(payment === 'missing'
-      ? [{ key: 'payment', label: 'Zahlung fehlt', icon: 'payment' as const }]
+      ? [{ key: 'payment', label: 'Zahlung fehlt', short: 'Startgeld' }]
       : []),
     ...(documents === 'missing'
       ? [
           {
             key: 'documents',
             label: 'Unterlagen fehlen',
-            icon: 'document' as const,
+            short: 'Unterlagen',
           },
         ]
       : []),
@@ -30,7 +30,7 @@ export function mobileEntryMissing(
           {
             key: 'waiver',
             label: 'Haftverzicht fehlt',
-            icon: 'approval' as const,
+            short: 'Haftverzicht',
           },
         ]
       : []),
@@ -39,21 +39,9 @@ export function mobileEntryMissing(
           {
             key: 'warning',
             label: `Warnung: ${warnings.map((item) => item.reason).join('; ')}`,
-            icon: 'warning' as const,
+            short: 'Warnung',
           },
         ]
       : []),
   ];
 }
-
-/** What each symbol in the phone list means, in the same order as above. */
-export const mobileMissingLegend: ReadonlyArray<{
-  key: string;
-  icon: MobileEntryMissing['icon'];
-  text: string;
-}> = [
-  { key: 'payment', icon: 'payment', text: 'Zahlung fehlt' },
-  { key: 'documents', icon: 'document', text: 'Unterlagen fehlen' },
-  { key: 'waiver', icon: 'approval', text: 'Haftverzicht fehlt' },
-  { key: 'warning', icon: 'warning', text: 'Warnung zur Nennung' },
-];

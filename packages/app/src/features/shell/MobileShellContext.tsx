@@ -9,11 +9,14 @@ import { createContext, useContext, useEffect } from 'react';
 export type MobileShellValue = {
   headerSlot: HTMLElement | null;
   setSearch: (open: (() => void) | null) => void;
+  /** Goes to another main view, e.g. from the list menu to the messages. */
+  navigate: (id: string) => void;
 };
 
 export const MobileShellContext = createContext<MobileShellValue>({
   headerSlot: null,
   setSearch: () => undefined,
+  navigate: () => undefined,
 });
 
 /** A list claims the search button while it is mounted. */
