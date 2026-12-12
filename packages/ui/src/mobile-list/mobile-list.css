@@ -129,16 +129,6 @@
 .nb-mrow-dot[data-tone='ab'] {
   background: var(--nb-status-ab-dot);
 }
-.nb-mrow-missing {
-  display: flex;
-  flex: none;
-  gap: var(--nb-space-2);
-  color: var(--nb-warn-fg);
-}
-.nb-mrow-missing .nb-icon {
-  width: 18px;
-  height: 18px;
-}
 .nb-mrow .nb-menu {
   flex: none;
 }
@@ -152,7 +142,7 @@
   position: sticky;
   z-index: var(--layer-sheet);
   top: 0;
-  padding: var(--nb-space-2) 0;
+  padding: var(--nb-space-2) 16px;
   background: var(--nb-bg);
   border-bottom: 1px solid var(--nb-border);
 }
@@ -172,7 +162,7 @@
   min-height: 44px;
   padding: 0 var(--nb-space-3);
   border: 0;
-  border-radius: var(--nb-radius-md);
+  border-radius: var(--nb-radius-full);
   background: transparent;
   color: var(--nb-fg);
   font-weight: 500;
@@ -185,14 +175,40 @@
 .nb-select-bar-all[aria-pressed='true'] {
   background: var(--nb-bg-hover);
 }
-.nb-select-bar-actions {
+/* Bulk actions: a bar at the bottom edge (the floating navigation steps aside). */
+.nb-select-actions {
+  position: fixed;
+  z-index: var(--layer-sheet);
+  right: 0;
+  bottom: var(--m-float-bottom, 0px);
+  left: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--nb-space-2);
-  padding-top: var(--nb-space-2);
+  gap: 10px;
+  padding: 0 16px;
 }
-.nb-select-bar-actions > * {
-  flex: 1 1 auto;
+.nb-select-actions::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -44px 0 calc(-1 * var(--m-float-bottom, 0px));
+  background: linear-gradient(
+    to top,
+    rgba(242, 244, 247, 0.96) 36%,
+    rgba(242, 244, 247, 0)
+  );
+  pointer-events: none;
+}
+.nb-select-actions > *,
+.nb-select-actions .nb-print-documents > * {
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--m-action-h, 48px);
+  border-radius: var(--nb-radius-full);
+  font: 600 16px/1 var(--nb-font);
+}
+.nb-select-actions > .nb-app-btn-primary {
+  flex: 2 1 0;
+  box-shadow: 0 10px 24px -8px rgba(25, 59, 48, 0.55);
 }
 .nb-select-bar :where(button):focus-visible {
   outline: none;
@@ -200,30 +216,42 @@
 }
 .nb-filter-chips {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--nb-space-2);
   padding: var(--nb-space-1) 0 var(--nb-space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.nb-filter-chips::-webkit-scrollbar {
+  display: none;
+}
+/* Outlined (3 : 1) so a chip reads as tappable; an active filter is filled and carries a ×. */
 .nb-filter-chip {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: var(--nb-space-2);
-  min-height: 36px;
-  padding: 0 var(--nb-space-3);
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 0;
-  border-radius: var(--nb-radius-md);
-  background: var(--nb-bg-subtle);
-  color: var(--nb-fg-secondary);
-  font-size: var(--nb-text-sm);
-  font-weight: 500;
+  border-radius: var(--nb-radius-full);
+  background: var(--nb-bg);
+  box-shadow: inset 0 0 0 1px var(--m-ctl-border, var(--nb-border-strong));
+  color: var(--nb-fg);
+  font: 500 14px/1 var(--nb-font);
+  white-space: nowrap;
   cursor: pointer;
 }
+.nb-filter-chip.is-removable {
+  background: var(--nb-status-zu-bg);
+  box-shadow: inset 0 0 0 1px var(--nb-status-zu-fg);
+  color: var(--nb-status-zu-fg);
+}
 .nb-filter-chip svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentcolor;
-  stroke-width: 1.8;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

@@ -18,7 +18,6 @@ export function EntryQuickMenu({
   onQuickAction,
   onEntryLoaded,
   canMessage = false,
-  onSelect,
 }: {
   onEntryLoaded: (entry: Entry) => void;
   entry: Entry;
@@ -28,8 +27,6 @@ export function EntryQuickMenu({
   openStatus: () => void;
   onQuickAction?: OnEntryQuickAction | undefined;
   canMessage?: boolean | undefined;
-  /** Phone only: starts selecting with this entry. */
-  onSelect?: (() => void) | undefined;
 }) {
   const [fresh, setFresh] = useState<{ source: Entry; value: Entry } | null>(
     null,
@@ -75,12 +72,6 @@ export function EntryQuickMenu({
         <MenuItem shortcut="Enter" onClick={() => void openDetail(entry.id)}>
           <Icon name="next" />
           Öffnen
-        </MenuItem>
-      )}
-      {onSelect && (
-        <MenuItem onClick={onSelect}>
-          <Icon name="check" />
-          Auswählen
         </MenuItem>
       )}
       {quickStatusTransitions(current, workflow).length > 0 && (

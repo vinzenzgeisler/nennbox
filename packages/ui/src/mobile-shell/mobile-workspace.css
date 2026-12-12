@@ -1,0 +1,53 @@
+/* Phone workspace: no brand bar and no event picker, the floating bar and the
+   page header take over (#316). Scoped by data-compact, so tablets and desktops keep theirs. */
+.nb-admin-workspace[data-compact] .nb-admin-nav,
+.nb-admin-workspace[data-compact] .nb-admin-mobile-event-picker {
+  display: none;
+}
+.nb-admin-workspace[data-compact] .nb-admin-workspace-main.is-inset {
+  --nb-content-inset: 16px;
+  padding: 12px var(--nb-content-inset) var(--nb-content-inset);
+}
+.nb-mobile-segment {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 0;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--m-fill);
+}
+.nb-mobile-segment button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--nb-fg-secondary);
+  font: 500 15px/1 var(--nb-font);
+  cursor: pointer;
+}
+.nb-mobile-segment button[aria-pressed='true'] {
+  background: var(--nb-bg);
+  color: var(--nb-fg);
+  font-weight: 600;
+  box-shadow:
+    0 1px 3px rgba(16, 24, 40, 0.14),
+    0 0 0 0.5px rgba(16, 24, 40, 0.06);
+}
+.nb-mobile-segment button span {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--nb-radius-full);
+  background: var(--nb-brand);
+  color: var(--nb-bg);
+  font: 600 12px/20px var(--nb-font);
+}
+.nb-mobile-segment button:focus-visible {
+  outline: none;
+  box-shadow: var(--nb-focus-ring);
+}

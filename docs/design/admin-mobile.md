@@ -93,3 +93,23 @@ der Editor sein).
 Wischgesten (Mail-App-Stil): `MobileRow` hat dafür noch keine Geste mit sauberem Gegenstück
 auf Tastatur und Screenreader; jede Aktion ist deshalb vorerst über Menü, Sheet oder Leiste
 erreichbar. Ein erklärendes Symbolverzeichnis für die Fehlt-Symbole; Zurück-Geste per Browser-Verlauf für iOS Safari.
+
+## Variante A „Clean native“ ([#316](https://github.com/vinzenzgeisler/nennbox/issues/316))
+
+Owner-Entscheidung 12.12.: Die Handy-Verwaltung folgt dem Entwurf „Variante A“ (Ablage der Entwürfe
+`review/mobile-design-316/runde2`). Alles hängt an `.nb-admin-workspace[data-compact]`, das
+`AdminWorkspace` unter `useCompactTouch()` setzt; Desktop und Tablet bleiben unverändert.
+Teil 1 liefert Grundlagen, Nennungsliste und Nennungsdetail, Teil 2 die Inhalte der übrigen Ansichten.
+
+Vorgaben des Owners: kein Beige oder Ivory und keine warmen Neutralen (Hintergrund `#f2f4f7`),
+keine klassische Tab-Leiste, die Veranstaltung ist nicht dauerhaft sichtbar, keine Fülltexte, klarer
+Kontrast und genau eine Hauptaktion.
+
+**Regel für Hauptaktionen:** Auf Listen gibt es nur dann eine Hauptaktion, wenn sie der klar nächste
+Schritt ist (zum Beispiel „Überfällige erinnern“ in einer auf überfällig gefilterten Liste). Sonst
+bleibt der Platz frei. Die Nennungsliste hat deshalb keine dauerhafte Pille „Nachricht schreiben“:
+„Nachricht an die angezeigten Nennungen“ steht im Listenmenü „…“ neben dem Titel, zusammen mit
+Auswählen, Drucken und Druckeinstellungen. Im Auswahlmodus ersetzt eine Leiste unten die Tab-Leiste:
+„Zulassen“ als Hauptaktion (falls berechtigt), „Nachricht“ und „Drucken“ als Nebenaktionen. Im
+Nennungsdetail bleibt die kontextabhängige Hauptaktion (zum Beispiel „Unterlagen anfordern“),
+„Nachricht schreiben“ steht dort im Aktions-Sheet.

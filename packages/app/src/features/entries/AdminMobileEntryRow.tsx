@@ -1,15 +1,15 @@
-import { useState } from 'react';
-import { BottomSheet, MobileEntryRow, SheetOptions } from '@nennbox/ui';
+import { MobileEntryRow } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { EntryWarning } from './warnings/entryWarnings.js';
 import type { WorkflowView } from './AdminEntriesModel.js';
-import type { OnEntryQuickAction } from './entryQuickActions.js';
-import { EntryQuickMenu } from './EntryQuickMenu.js';
 import { assignedNumber, numberWish } from './entryStartNumber.js';
 import { mobileEntryMissing } from './mobileEntryMissing.js';
 import { statusTone } from './statusTone.js';
 
-/** One compact phone row; status changes run through the same handler as the desktop list. */
+/**
+ * One phone row. Tap opens the detail, long press selects. Status changes and
+ * the other actions live in the detail's action sheet, not in a menu per row.
+ */
 export function AdminMobileEntryRow({
   entry,
   warnings,
@@ -22,9 +22,6 @@ export function AdminMobileEntryRow({
   onStartSelecting,
   openEntry,
   openDetail,
-  onChangeStatus,
-  onQuickAction,
-  canMessage,
 }: {
   entry: Entry;
   warnings: EntryWarning[];
@@ -37,37 +34,12 @@ export function AdminMobileEntryRow({
   onStartSelecting: (id: string) => void;
   openEntry: (id: string) => Promise<void>;
   openDetail?: ((id: string) => Promise<void>) | undefined;
-  onChangeStatus: (entry: Entry, status: string) => Promise<void>;
-  onQuickAction?: OnEntryQuickAction | undefined;
-  canMessage?: boolean | undefined;
 }) {
-  // The menu loads the entry fresh; only that response may offer status changes.
-  const [fresh, setFresh] = useState<{ source: Entry; value: Entry } | null>(
-    null,
-  );
-  const [statusOpen, setStatusOpen] = useState(false);
-  const capabilities = fresh?.source === entry ? fresh.value : entry;
   const details = entry.adminDetails;
   const name = details?.driver.name ?? 'Name nicht verfügbar';
   const status = workflow?.statuses.find(
     (item) => (item.id ?? item.key) === entry.acceptanceStatus,
   );
-  const targets = (workflow?.transitions ?? [])
-    .filter(
-      (edge) =>
-        edge.from === entry.acceptanceStatus &&
-        capabilities.availableActions?.includes(`acceptance:${edge.to}`),
-    )
-    .map((edge) => {
-      const target = workflow?.statuses.find(
-        (item) => (item.id ?? item.key) === edge.to,
-      );
-      return {
-        key: edge.to,
-        label: target?.labels.de ?? edge.to,
-        tone: statusTone(target?.category),
-      };
-    });
   return (
     <MobileEntryRow
       number={assignedNumber(entry)}
@@ -90,36 +62,6 @@ export function AdminMobileEntryRow({
       onOpen={() => void (openDetail ?? openEntry)(entry.id)}
       onToggle={() => onToggle(entry.id)}
       onLongPress={() => onStartSelecting(entry.id)}
-      menu={
-        <EntryQuickMenu
-          entry={entry}
-          name={name}
-          workflow={workflow}
-          openDetail={openDetail}
-          onQuickAction={onQuickAction}
-          canMessage={canMessage}
-          onEntryLoaded={(value) => setFresh({ source: entry, value })}
-          onSelect={() => onStartSelecting(entry.id)}
-          openStatus={() => setStatusOpen(true)}
-        />
-      }
-    >
-      <BottomSheet
-        open={statusOpen}
-        title={`Status ändern: ${name}`}
-        closeLabel="Schließen"
-        onClose={() => setStatusOpen(false)}
-      >
-        <SheetOptions
-          mode="action"
-          label="Neuer Status"
-          options={targets}
-          onChoose={(key) => {
-            setStatusOpen(false);
-            void onChangeStatus(entry, key);
-          }}
-        />
-      </BottomSheet>
-    </MobileEntryRow>
+    />
   );
 }

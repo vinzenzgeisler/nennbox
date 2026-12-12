@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import { AdminMobileNavigation } from './AdminMobileNavigation.js';
 import { Icon, type IconName } from '../icon/Icon.js';
+import { useCompactTouch } from '../compact-touch/useCompactTouch.js';
+import {
+  FloatingNavigation,
+  type FloatingTab,
+} from '../mobile-shell/FloatingNavigation.js';
 
 type NavItem = {
   id: string;
@@ -28,6 +33,8 @@ export function AdminNavigation({
   eventInHeader = false,
   onSearch,
   searchLabel = 'Suchen',
+  mobileTabs,
+  mobileCurrent = null,
 }: {
   brand: ReactNode;
   eventLabel: string;
@@ -45,7 +52,11 @@ export function AdminNavigation({
   /** Shows the search field that opens „Suchen und springen“. */
   onSearch?: () => void;
   searchLabel?: string;
+  /** Phone layout: the floating bar shows these instead of the old bottom bar. */
+  mobileTabs?: readonly FloatingTab[];
+  mobileCurrent?: string | null;
 }) {
+  const phone = useCompactTouch();
   const eventPicker = (
     <label className="nb-admin-event-picker">
       <span className="nb-visually-hidden">{eventLabel}</span>
@@ -132,14 +143,25 @@ export function AdminNavigation({
           {eventPicker}
         </div>
       )}
-      <AdminMobileNavigation
-        groups={groups}
-        current={current}
-        onNavigate={onNavigate}
-        ariaLabel={ariaLabel}
-        onSearch={onSearch}
-        searchLabel={searchLabel}
-      />
+      {phone && mobileTabs ? (
+        <FloatingNavigation
+          tabs={mobileTabs}
+          current={mobileCurrent}
+          onNavigate={onNavigate}
+          onSearch={() => onSearch?.()}
+          searchLabel={searchLabel}
+          ariaLabel={ariaLabel}
+        />
+      ) : (
+        <AdminMobileNavigation
+          groups={groups}
+          current={current}
+          onNavigate={onNavigate}
+          ariaLabel={ariaLabel}
+          onSearch={onSearch}
+          searchLabel={searchLabel}
+        />
+      )}
     </>
   );
 }

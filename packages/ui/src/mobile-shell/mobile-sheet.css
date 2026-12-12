@@ -1,0 +1,174 @@
+/* Phone sheets, action bar and buttons (#316). All rules hang on data-compact. */
+.nb-admin-workspace[data-compact] {
+  --nb-overlay: rgba(16, 24, 20, 0.4);
+}
+/* The panel is opaque from the first frame: only the backdrop fades, the panel slides. */
+.nb-admin-workspace[data-compact] .nb-bottom-sheet {
+  background: var(--nb-bg);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -10px 40px rgba(16, 24, 40, 0.18);
+  animation: nb-sheet-slide var(--nb-duration-panel) var(--nb-ease-out) both;
+}
+.nb-admin-workspace[data-compact] .nb-bottom-sheet::backdrop {
+  background: var(--nb-overlay);
+  animation: nb-sheet-backdrop var(--nb-duration-panel) ease-out both;
+}
+@keyframes nb-sheet-slide {
+  from {
+    transform: translateY(24px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes nb-sheet-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-admin-workspace[data-compact] .nb-bottom-sheet,
+  .nb-admin-workspace[data-compact] .nb-bottom-sheet::backdrop {
+    animation: none;
+  }
+}
+.nb-admin-workspace[data-compact] .nb-bottom-sheet-grip {
+  width: 40px;
+  height: 5px;
+  background: #cdd2d8;
+}
+.nb-admin-workspace[data-compact] .nb-bottom-sheet h2 {
+  font: var(--m-title-bar);
+}
+.nb-admin-workspace[data-compact] .nb-bottom-sheet-close {
+  border-radius: var(--nb-radius-full);
+  background: var(--m-fill);
+  color: var(--nb-fg);
+}
+.nb-admin-workspace[data-compact] .nb-sheet-option {
+  min-height: 56px;
+  border-bottom-color: var(--m-hair);
+  font: 500 16px/23px var(--nb-font);
+}
+.nb-admin-workspace[data-compact] .nb-sheet-option small {
+  display: block;
+  color: var(--nb-fg-secondary);
+  font: var(--m-meta);
+}
+.nb-admin-workspace[data-compact] .nb-sheet-option .nb-glyph {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--m-chevron);
+}
+.nb-admin-workspace[data-compact] .nb-sheet-option.is-danger {
+  justify-content: center;
+  border-bottom: 0;
+  color: var(--nb-danger);
+  font-weight: 600;
+}
+.nb-admin-workspace[data-compact]
+  .nb-sheet-option.is-danger
+  .nb-sheet-option-label {
+  flex: none;
+}
+.nb-account-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+.nb-account-head > b {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: var(--nb-radius-full);
+  background: var(--m-brand-tint);
+  color: var(--nb-brand);
+  font: 600 15px/1 var(--nb-font);
+}
+.nb-account-head > span {
+  display: grid;
+  min-width: 0;
+}
+.nb-account-head strong {
+  font: 600 16px/23px var(--nb-font);
+}
+.nb-account-head small {
+  color: var(--nb-fg-secondary);
+  font: var(--m-meta);
+}
+.nb-account-danger,
+.nb-account-extra {
+  margin-top: 8px;
+  border-top: 0.5px solid var(--m-ctl-border);
+}
+
+/* Action bar: on a detail page (data-edge) it replaces the floating navigation, elsewhere it floats above it. */
+.nb-admin-workspace[data-compact] .nb-detail-action-bar {
+  right: 0;
+  bottom: calc(var(--m-float-bottom) + var(--m-tab-h) + 12px);
+  left: 0;
+  height: var(--m-action-h);
+  padding: 0 16px;
+  gap: 10px;
+  border-top: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.nb-admin-workspace[data-compact] .nb-detail-action-bar[data-edge] {
+  bottom: var(--m-float-bottom);
+}
+.nb-admin-workspace[data-compact] .nb-detail-action-bar[data-edge]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -44px 0 calc(-1 * var(--m-float-bottom));
+  background: linear-gradient(
+    to top,
+    rgba(242, 244, 247, 0.96) 36%,
+    rgba(242, 244, 247, 0)
+  );
+  pointer-events: none;
+}
+.nb-admin-workspace[data-compact] .nb-detail-action-bar > * {
+  height: var(--m-action-h);
+  border-radius: var(--nb-radius-full);
+  font: 600 16px/1 var(--nb-font);
+}
+.nb-admin-workspace[data-compact]
+  .nb-detail-action-bar
+  > :first-child:not(:last-child) {
+  flex: 2;
+}
+.nb-admin-workspace[data-compact]
+  .nb-detail-action-bar
+  > :last-child:not(:first-child) {
+  flex: 1;
+}
+.nb-admin-workspace[data-compact] .nb-detail-action-bar .nb-app-btn-primary {
+  box-shadow: 0 10px 24px -8px rgba(25, 59, 48, 0.55);
+}
+@media (width <= 860px) {
+  body:has(.nb-detail-action-bar) .nb-admin-workspace[data-compact] .nb-toast {
+    bottom: calc(var(--m-float-bottom) + var(--m-action-h) + 12px);
+  }
+}
+
+/* Secondary buttons keep a visible contour (3 : 1) so they read as tappable. */
+.nb-admin-workspace[data-compact] .nb-app-btn-secondary {
+  box-shadow: inset 0 0 0 1px var(--m-ctl-border);
+}
+.nb-admin-workspace[data-compact] .nb-app-btn-secondary:hover {
+  background: var(--nb-bg-hover);
+}
+
+/* The sidebar hint about "possible actions" is filler on the phone. */
+.nb-admin-workspace[data-compact] .nb-rail-note {
+  display: none;
+}

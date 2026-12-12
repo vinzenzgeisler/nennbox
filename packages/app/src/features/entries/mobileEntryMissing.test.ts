@@ -59,7 +59,7 @@ it('does not count the venue inspection as missing', () => {
   ).toEqual([]);
 });
 
-it('adds one warning symbol that speaks every reason', () => {
+it('adds one warning item that speaks every reason', () => {
   const warning = (reason: string) => ({
     ruleId: 'r',
     entryId: 'e',
@@ -76,7 +76,7 @@ it('adds one warning symbol that speaks every reason', () => {
     {
       key: 'warning',
       label: 'Warnung: Doppelstarter; Klasse voll',
-      icon: 'warning',
+      short: 'Warnung',
     },
   ]);
 });

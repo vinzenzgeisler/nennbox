@@ -14,7 +14,7 @@ export function EntryDetailPage({
   sidebar,
   children,
 }: {
-  navigation: ReactNode;
+  navigation?: ReactNode;
   header: ReactNode;
   progress: ReactNode;
   tabs: readonly EntryDetailTab[];
@@ -33,7 +33,9 @@ export function EntryDetailPage({
       className="nb-entry-page"
       style={{ '--workspace-preview-width': `${width}px` } as CSSProperties}
     >
-      <div className="nb-entry-page-navigation">{navigation}</div>
+      {navigation && (
+        <div className="nb-entry-page-navigation">{navigation}</div>
+      )}
       <div className="nb-entry-page-head">
         <div className="nb-entry-page-identity">{header}</div>
         <div

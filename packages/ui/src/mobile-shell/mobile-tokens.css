@@ -1,0 +1,52 @@
+/* Handy-Tokens (#316, Variante A „Clean native“). Gelten nur im Handy-Layout:
+   AdminWorkspace setzt data-compact unter useCompactTouch(). Desktop und Tablet
+   behalten die Werte aus app-tokens.css. Ausschließlich kühle Neutrale, kein Beige. */
+.nb-admin-workspace[data-compact] {
+  --m-bg-grouped: #f2f4f7;
+  --m-fill: #eef1f4; /* Kacheln, Segment-Spur, Nummernfeld */
+  --m-hair: #e1e5ea; /* Haarlinie in Gruppen */
+  --m-ctl-border: #8a929b; /* Kontur von Chips und Sekundärknöpfen, 3,2 : 1 auf Weiß */
+  --m-icon: #5a625d; /* inaktive Leisten-Symbole, 6 : 1 auf Weiß */
+  --m-brand-tint: #dcebe4; /* aktive Pille der Leiste */
+  --m-chevron: #6b737c;
+  --m-glass: rgba(255, 255, 255, 0.78);
+  --m-glass-blur: blur(24px) saturate(180%);
+  --m-shadow-float:
+    0 10px 30px -6px rgba(16, 24, 40, 0.28), 0 0 0 0.5px rgba(16, 24, 40, 0.1);
+  --m-radius-group: 18px;
+  --m-tab-h: 56px;
+  --m-action-h: 52px;
+  --m-bar-h: calc(env(safe-area-inset-top, 0px) + 48px);
+  --m-float-bottom: max(env(safe-area-inset-bottom, 0px), 30px);
+  /* Platz unter dem Inhalt: Leiste, ihr Abstand zum Rand und etwas Luft. */
+  --m-nav-space: calc(var(--m-float-bottom) + var(--m-tab-h) + 16px);
+  --mobile-nav-clearance: var(--m-nav-space);
+
+  /* Kühle Neutrale statt der warmen Desktop-Werte. */
+  --nb-bg-subtle: #f2f4f7;
+  --nb-bg-hover: #eef1f4;
+  --nb-bg-hover-nav: #e8ecf0;
+  --nb-bg-row-hover: #f6f8fa;
+  --nb-border: #e1e5ea;
+  --nb-border-row: #e1e5ea;
+  --nb-border-strong: #c3cad2;
+  --nb-brand-subtle: #eaf3ee;
+
+  /* Schrift: Inter 400/500/600; Inhalt 16/23, Meta 13/18. */
+  --m-title-lg: 600 32px/38px var(--nb-font);
+  --m-title-bar: 600 17px/22px var(--nb-font);
+  --m-body: 400 16px/23px var(--nb-font);
+  --m-meta: 400 13px/18px var(--nb-font);
+  --nb-text-base: 16px;
+  --nb-text-md: 16px;
+  --nb-text-sm: 13px;
+
+  /* Ziele mindestens 44 px. */
+  --nb-control-h: 44px;
+  --nb-control-h-lg: 44px;
+  --nb-control-h-sm: 36px;
+
+  background: var(--m-bg-grouped);
+  font-family: var(--nb-font);
+  -webkit-font-smoothing: antialiased;
+}

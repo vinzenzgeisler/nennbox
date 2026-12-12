@@ -76,3 +76,8 @@ export * from './mobile-list/MobileRow.js';
 export * from './mobile-list/SelectModeBar.js';
 export * from './mobile-list/FilterChips.js';
 export * from './mobile-list/MobileSearch.js';
+export * from './mobile-shell/MobileGlyph.js';
+export * from './mobile-shell/FloatingNavigation.js';
+export * from './mobile-shell/MobilePageHeader.js';
+export * from './mobile-shell/MobileSegment.js';
+export * from './bottom-sheet/SheetAction.js';

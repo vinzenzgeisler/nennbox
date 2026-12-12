@@ -1,16 +1,23 @@
-import { useState, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { AppButton, BottomSheet, DetailActionBar } from '@nennbox/ui';
 import { EntryActionRail, statusSteps } from './EntryActionRail.js';
+import { useActionsSheet } from './EntryActionsSheetState.js';
 
 type RailProps = ComponentProps<typeof EntryActionRail>;
 
 /**
- * Phone replacement of the sidebar "Aktionen": the next step and "Weitere
- * Aktionen" sit in a bar at the bottom edge; everything else is in a sheet.
- * Choosing an action closes the sheet before its confirmation dialog opens.
+ * Phone replacement of the sidebar "Aktionen" (#316): one context-dependent
+ * main action plus "Aktionen" sit in a bar at the bottom edge, in place of the
+ * floating navigation. The main action is "Unterlagen anfordern" while
+ * documents are missing (`requestDocuments`), otherwise the next status step,
+ * otherwise none. Everything else is in the sheet; choosing an action closes
+ * the sheet before its confirmation dialog opens.
  */
-export function EntryMobileActions(props: RailProps) {
-  const [open, setOpen] = useState(false);
+export function EntryMobileActions({
+  requestDocuments,
+  ...props
+}: RailProps & { requestDocuments?: (() => void) | undefined }) {
+  const [open, setOpen] = useActionsSheet();
   const { primary } = statusSteps(props.entry, props.workflow);
   const closing =
     <Args extends unknown[]>(handler: ((...args: Args) => void) | undefined) =>
@@ -20,22 +27,32 @@ export function EntryMobileActions(props: RailProps) {
     };
   return (
     <>
-      <DetailActionBar label="Aktionen">
-        {primary && (
+      <DetailActionBar label="Aktionen" edge>
+        {requestDocuments ? (
           <AppButton
             tone="primary"
             disabled={props.busy}
-            onClick={() => props.onStatus(primary)}
+            onClick={requestDocuments}
           >
-            {primary.label}
+            Unterlagen anfordern
           </AppButton>
+        ) : (
+          primary && (
+            <AppButton
+              tone="primary"
+              disabled={props.busy}
+              onClick={() => props.onStatus(primary)}
+            >
+              {primary.label}
+            </AppButton>
+          )
         )}
         <AppButton
           tone="secondary"
           aria-haspopup="dialog"
           onClick={() => setOpen(true)}
         >
-          Weitere Aktionen
+          Aktionen
         </AppButton>
       </DetailActionBar>
       <BottomSheet
@@ -46,7 +63,7 @@ export function EntryMobileActions(props: RailProps) {
       >
         <EntryActionRail
           {...props}
-          hidePrimary
+          hidePrimary={!requestDocuments}
           onStatus={closing(props.onStatus)}
           onVerify={closing(props.onVerify)}
           onPayment={closing(props.onPayment)}
