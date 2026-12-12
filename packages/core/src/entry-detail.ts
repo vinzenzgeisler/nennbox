@@ -28,11 +28,6 @@ export interface AdminEntryHistoryItem {
   endedAt?: string;
 }
 
-/** The security question of the registration is locked until the participant redeems the mail code (#321). */
-export interface AdminEntryChallengeLock {
-  lockedAt: string;
-}
-
 export interface AdminEntryDriver {
   /** Display name; edit the structured parts below, never split this string. */
   name: string;
@@ -112,8 +107,8 @@ export interface AdminEntryDetails {
   passengerMode?: PassengerMode;
   passenger?: AdminEntryPassenger | null;
   spareVehicle?: AdminEntrySpareVehicle | null;
-  /** Set while the participant's security question is hard locked; absent otherwise. */
-  challengeLock?: AdminEntryChallengeLock | null;
+  /** Set while the participant's security question is hard locked until the mail code is redeemed (#321). */
+  challengeLock?: { lockedAt: string } | null;
   eventClass: {
     code: string;
     name: string;
