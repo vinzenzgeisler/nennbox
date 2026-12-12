@@ -1,3 +1,4 @@
+import { requestPreviewLink } from '../signin/preview-mail-request.js';
 import { PreviewMailHint } from '../signin/PreviewMail.js';
 import { DriverPortalHeader } from './DriverPortalHeader.js';
 import { PortalLocaleProvider } from './PortalLocale.js';
@@ -99,16 +100,7 @@ export function DriverPortalContent({
     setWorking(true);
     try {
       setPreviewTicket(undefined);
-      const response = await fetch(`${portalUrl}/request`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventSlug, email, locale }),
-      });
-      if (!response.ok) throw new Error('Request failed');
-      setPreviewTicket(
-        response.headers.get('X-Nennbox-Preview-Request') ?? undefined,
-      );
+      setPreviewTicket(await requestPreviewLink({ eventSlug, email, locale }));
       setPhase('sent');
     } catch {
       setNotice(t.requestError, 'error');

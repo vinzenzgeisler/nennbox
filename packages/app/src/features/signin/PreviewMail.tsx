@@ -24,13 +24,16 @@ export function PreviewMailHint({
   onCode,
   disabled,
 }: {
-  ticket?: string;
+  ticket?: string | undefined;
   onCode?: (code: string) => void;
   disabled?: boolean;
 }) {
-  const [mail, setMail] = useState<{ code?: string; link?: string }>({});
+  const [mail, setMail] = useState<{
+    ticket?: string;
+    code?: string;
+    link?: string;
+  }>({});
   useEffect(() => {
-    setMail({});
     if (!ticket) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
@@ -48,7 +51,7 @@ export function PreviewMailHint({
         const value = response.ok ? await response.json() : {};
         if (controller.signal.aborted) return;
         if (value.code || value.link) {
-          setMail(value);
+          setMail({ ...value, ticket });
           return;
         }
       } catch {
@@ -62,6 +65,7 @@ export function PreviewMailHint({
       clearTimeout(timer);
     };
   }, [ticket]);
+  if (mail.ticket !== ticket) return null;
   if (mail.code && onCode)
     return (
       <p role="status">
