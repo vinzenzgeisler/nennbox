@@ -26,7 +26,6 @@ import type { MessageSeed } from '../messages/messageSeed.js';
 import { EntryPreview } from './EntryPreview.js';
 import { useLoadShellEvents } from './useLoadShellEvents.js';
 import { useAdminIdentity } from './useAdminIdentity.js';
-
 export function AdminApplication() {
   const previewViewport = useWorkspacePreview();
   const identity = useAdminIdentity();
@@ -38,7 +37,6 @@ export function AdminApplication() {
     filters: EntryFilters;
   }>({ revision: 0, filters: {} });
   const [selectedEvent, setSelectedEvent] = useState(readEntryEvent);
-
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const [messageSeed, setMessageSeed] = useState<MessageSeed | null>(null);
   const [previewWorkflow, setPreviewWorkflow] = useState<WorkflowView | null>(
@@ -49,7 +47,6 @@ export function AdminApplication() {
   const [detailOpen, setDetailOpen] = useState(false);
   const closePreview = () => setPreviewOpen(false);
   const activeEvent = useRef('');
-  /** One place for leaving an event: nothing of the old one may stay selected, open or busy. */
   const changeEvent = useCallback((id: string) => {
     pushEntryEvent(id);
     activeEvent.current = id;
@@ -100,7 +97,6 @@ export function AdminApplication() {
   } | null>(null);
   const previewAccepted = useCallback(
     ({ eventId, entryId }: { eventId: string; entryId: string }) => {
-      // The list owns advancing to the next eligible entry.
       setPreviewAdvance({ eventId, entryId });
     },
     [],
@@ -171,11 +167,12 @@ export function AdminApplication() {
       <AppShell
         initialView={onboarding.created ? 'setup' : 'entries'}
         onNewEvent={onboarding.start}
-
         permissions={identity?.permissions ?? []}
         canManageModules={identity?.canManageModules ?? false}
         events={events}
-        messageEntryId={messageSeed?.entryId ?? null}
+        messageEntryId={
+          messageSeed?.entryId ?? messageSeed?.entryIds?.[0] ?? null
+        }
         onClearMessageSelection={() => setMessageSeed(null)}
         activeEvent={selectedEvent}
         entryCount={entryCount}
@@ -198,6 +195,8 @@ export function AdminApplication() {
         {(view, navigate) =>
           view === 'overview' ? (
             <AdminOverview
+              onOpenPayments={() => navigate('payments')}
+              onOpenTickets={() => navigate('tickets')}
               eventId={selectedEvent}
               onOpenSettings={
                 identity?.permissions?.includes('role:admin')
@@ -242,7 +241,6 @@ export function AdminApplication() {
                   ? entryPreview
                   : undefined
               }
-              // Below the preview breakpoint a row opens its detail; a stale selection never covers the list.
               mobilePreviewOpen={false}
               eventId={selectedEvent}
               onEventChange={changeEvent}
@@ -256,7 +254,6 @@ export function AdminApplication() {
               }}
               onCloseDetail={() => {
                 setDetailOpen(false);
-                // A6 mobile returns to the list; only the wide workspace reopens its inline preview.
                 setPreviewOpen(previewViewport);
               }}
               onClosePreview={closePreview}

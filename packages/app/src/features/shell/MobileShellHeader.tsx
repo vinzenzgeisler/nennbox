@@ -49,7 +49,8 @@ export function MobileShellHeader({
   slotRef: (element: HTMLElement | null) => void;
 }) {
   const [sheet, setSheet] = useState<'account' | 'events' | null>(null);
-  if (hidden) return null;
+  // Settings and documents own their header so subpages have a local way back.
+  if (hidden || settingsView || view === 'exports') return null;
   const main = MAIN_VIEWS.includes(view);
   const initials = (identity?.name ?? '')
     .split(/\s+/)
@@ -61,7 +62,7 @@ export function MobileShellHeader({
   return (
     <>
       <MobilePageHeader
-        title={settingsView ? 'Einstellungen' : VIEW_TITLES[view]}
+        title={view === 'overview' ? 'Heute zu tun' : VIEW_TITLES[view]}
         {...(main
           ? {}
           : {

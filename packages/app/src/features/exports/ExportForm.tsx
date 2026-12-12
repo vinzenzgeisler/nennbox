@@ -1,4 +1,5 @@
 import {
+  useCompactTouch,
   AppButton,
   AppGrid,
   AppChoiceGroup,
@@ -35,15 +36,18 @@ export function ExportForm({
   busy: boolean;
   onSubmit: () => void;
 }) {
+  const compact = useCompactTouch();
   const update = (part: Partial<ExportDraft>) =>
     onChange({ ...draft, ...part });
   return (
-    <AppSection title="Nennliste als CSV">
+    <AppSection title="Nennliste als CSV" hideTitle={compact}>
       <>
-        <p>
-          Wähle dieselben Filter wie in der Nennungsliste. Die Datei enthält
-          UTF-8 mit BOM für Excel.
-        </p>
+        {!compact && (
+          <p>
+            Wähle dieselben Filter wie in der Nennungsliste. Die Datei enthält
+            UTF-8 mit BOM für Excel.
+          </p>
+        )}
         <AppGrid>
           <AppTextInput
             label="Suche"

@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { AppButton, AppValueRow, BottomSheet, MobileRow } from '@nennbox/ui';
+import {
+  AppButton,
+  AppStatusPill,
+  AppValueRow,
+  BottomSheet,
+  MobileRow,
+} from '@nennbox/ui';
 import type { MessageCampaignRecord } from '@nennbox/contracts';
 import { relativeEntryTime } from '../entries/detail/relativeEntryTime.js';
 
@@ -30,12 +36,19 @@ export function MobileOutbox({
   const campaign = campaigns.find((item) => item.id === openId) ?? null;
   return (
     <>
-      <ul className="nb-mrows" aria-label="Postausgang">
+      <ul
+        className="nb-mrows nb-mgroup nb-mobile-outbox"
+        aria-label="Postausgang"
+      >
         {campaigns.map((item) => (
           <MobileRow
             key={item.id}
             title={item.subject}
-            detail={campaignStatusLabel[item.status]}
+            detail={
+              <AppStatusPill status={tone[item.status]}>
+                {campaignStatusLabel[item.status]}
+              </AppStatusPill>
+            }
             tone={tone[item.status]}
             value={`${item.sent}/${item.total}`}
             valueNote={relativeEntryTime(item.createdAt)}

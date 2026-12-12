@@ -1,38 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { shot, noSideScroll, inThumbZone } from './support/mobile-evidence.js';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 import { chooseEvent, openTab } from './support/phone.js';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
 
-// Phone administration, part 2 (#292): payments, overview, tickets and messages at 390 px with
-// touch. Nothing on the demo event is booked or sent; the one ticket it needs is added through
-// the API and only opened, never answered.
-
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
-const evidence = process.env.NENNBOX_DESIGN_EVIDENCE;
-async function shot(page: Page, name: string) {
-  if (!evidence) return;
-  mkdirSync(evidence, { recursive: true });
-  await page.waitForTimeout(500); // let a sheet finish sliding in
-  await page.screenshot({ path: `${evidence}/mobile2-${name}-390.png` });
-}
-
-const noSideScroll = async (page: Page) =>
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
-
-/** Thumb zone: the lower half of the screen, above the tab bar. */
-const inThumbZone = async (page: Page, name: string) => {
-  const box = (await page
-    .getByRole('button', { name, exact: true })
-    .boundingBox())!;
-  expect(box.y).toBeGreaterThan(844 / 2);
-  expect(box.y + box.height).toBeLessThanOrEqual(844);
-  expect(box.height).toBeGreaterThanOrEqual(44);
-};
-
 async function gotoArea(page: Page, name: string) {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
@@ -71,7 +44,7 @@ test('phone payments: area sheet, compact rows, booking and reminder in the thum
   try {
     await openPayments(page, 390);
     await expect(page.getByRole('tablist')).toHaveCount(0);
-    await expect(page.getByText('Soll (fakturiert)')).toBeVisible();
+    await expect(page.getByText('Soll · fakturiert')).toBeVisible();
     await noSideScroll(page);
     await shot(page, 'payments-overview');
 
@@ -113,8 +86,13 @@ test('phone payments: area sheet, compact rows, booking and reminder in the thum
 
     // Opening an invoice: the actions sit in the sheet's footer, in reach of the thumb.
     await rows.first().getByRole('button').first().click();
-    const sheet = page.getByRole('dialog', { name: /^Rechnung / });
-    await expect(sheet.getByText('Buchungen dieser Rechnung')).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: /^Rechnung(?: |$)/ });
+    await expect(sheet.locator('.nb-pay-invoice-summary h3')).toContainText(
+      'offen',
+    );
+    await expect(
+      sheet.getByText('Noch keine Buchungen.', { exact: true }),
+    ).toHaveCount(0);
     await inThumbZone(page, 'Zahlung buchen');
     await expect(
       sheet
@@ -149,7 +127,7 @@ test('phone payments: area sheet, compact rows, booking and reminder in the thum
   }
 });
 
-test('phone overview: phase line, two-column figures and no overflow', async ({
+test('phone overview: grouped tasks without phase or filler and no overflow', async ({
   browser,
 }) => {
   test.setTimeout(120_000);
@@ -157,18 +135,19 @@ test('phone overview: phase line, two-column figures and no overflow', async ({
   try {
     await signInAsAdmin(page);
     await gotoArea(page, 'Übersicht');
-    const phases = page.getByRole('list', { name: 'Phasen der Veranstaltung' });
-    await expect(phases).toBeVisible({ timeout: 60_000 });
-    // One line says where we stand; the six labels stay for screen readers only.
-    await expect(page.locator('.nb-phasebar-position')).toHaveText(
-      /^Phase \d von 6: /,
-    );
-    const label = phases.locator('.nb-phasebar-label').first();
-    expect((await label.boundingBox())!.width).toBeLessThanOrEqual(1);
-    await expect(phases.getByRole('listitem')).toHaveCount(6);
-    await expect(phases.locator('[aria-current="step"]')).toHaveText(
-      'Nennung offen',
-    );
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Heute zu tun' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('list', { name: 'Phasen der Veranstaltung' }),
+    ).toHaveCount(0);
+    const basket = page.getByRole('region', {
+      name: 'Heute zu tun',
+      exact: true,
+    });
+    await expect(basket.locator('.nb-mrow').first()).toBeVisible();
+    await expect(basket).not.toContainText('Eine Liste für alles');
+    await expect(basket.locator('.nb-workbasket-related')).toHaveCount(0);
     await noSideScroll(page);
     // Everything inside the main column stays inside the screen.
     expect(
@@ -291,11 +270,11 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
     await expect(recipients).toHaveCount(0);
 
     // Sending is in the bar above the tab bar, the rest behind "Weitere Aktionen".
-    await inThumbZone(page, 'Nachricht senden');
+    await inThumbZone(page, 'Versand prüfen');
     await expect(
       page.getByRole('button', { name: 'Verifizierung erneut senden' }),
     ).toHaveCount(0);
-    await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
+    await page.getByRole('button', { name: 'Aktionen', exact: true }).click();
     const more = page.getByRole('dialog', { name: 'Weitere Aktionen' });
     await expect(
       more.getByRole('button', { name: 'Offene Zahlungen erinnern' }),

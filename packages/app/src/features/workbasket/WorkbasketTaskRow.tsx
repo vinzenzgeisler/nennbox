@@ -45,11 +45,15 @@ export function WorkbasketTaskRow({
       <MobileRow
         title={name}
         openLabel={openLabel}
-        onOpen={() => onOpen()}
+        onOpen={() => {
+          if (!disabled) onOpen();
+        }}
         detail={
-          duplicate
-            ? `Mögliche Doppelnennung${numbers.length ? ` · Nr. ${numbers.join(' und ')}` : ''}`
-            : (task.detail?.de ?? task.reason)
+          duplicate ? (
+            <span className="nb-workbasket-duplicate">{`Mögliche Doppelnennung${numbers.length ? ` · Nr. ${numbers.join(' und ')}` : ''}`}</span>
+          ) : (
+            (task.detail?.de ?? task.reason)
+          )
         }
       />
     );

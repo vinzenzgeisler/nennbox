@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { BottomSheet, FilterChips, MobileRow, SheetOptions } from '@nennbox/ui';
+import {
+  AppStatusPill,
+  BottomSheet,
+  FilterChips,
+  MobileRow,
+  SheetOptions,
+} from '@nennbox/ui';
 import type { Ticket } from './ticketsApi.js';
 import type { TicketTranslations } from './ticketTranslations.js';
 
@@ -81,14 +87,24 @@ export function MobileTicketList({
   onOpen: (id: string) => void;
 }) {
   return (
-    <ul className="nb-mrows" aria-label={t.inbox}>
+    <ul className="nb-mrows nb-mgroup nb-mobile-tickets" aria-label={t.inbox}>
       {items.map((ticket) => {
         const unread = ticket.unreadCount ?? 0;
         return (
           <MobileRow
             key={ticket.id}
             title={ticket.subject}
-            detail={`${t[ticket.status]} · ${ticket.participantEmail}`}
+            detail={
+              <>
+                <AppStatusPill status={tone[ticket.status]}>
+                  {t[ticket.status]}
+                </AppStatusPill>
+                <span>
+                  {' · '}
+                  {ticket.participantEmail}
+                </span>
+              </>
+            }
             tone={tone[ticket.status]}
             emphasis={unread > 0}
             value={shortTime(ticket.updatedAt)}

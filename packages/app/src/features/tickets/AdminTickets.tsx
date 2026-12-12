@@ -1,15 +1,17 @@
+import { useCompactTouch } from '@nennbox/ui';
 import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import { ParkedTicketMail } from './TicketMailbox.js';
 import { TicketInbox } from './TicketInbox.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 
 export function AdminTickets({ eventId }: { eventId: string }) {
+  const compact = useCompactTouch();
   const writable = useSessionPermission('ticket:write');
   const query = new URLSearchParams(location.search);
   if (!eventId) return <p>Bitte wähle eine Veranstaltung.</p>;
   return (
     <>
-      <LegalEnablingHint kind="privacy" />
+      {!compact && <LegalEnablingHint kind="privacy" />}
       <TicketInbox
         key={eventId + query.toString()}
         eventId={eventId}

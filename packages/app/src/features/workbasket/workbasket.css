@@ -153,3 +153,7 @@
 .nb-admin-workspace[data-compact] .nb-workbasket-groups .nb-mgroup {
   margin: 0;
 }
+
+.nb-admin-workspace[data-compact] .nb-workbasket-duplicate {
+  color: var(--nb-warn-fg);
+}

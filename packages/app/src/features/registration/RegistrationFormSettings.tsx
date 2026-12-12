@@ -1,5 +1,6 @@
 import { adminFetch } from '../../auth.js';
 import {
+  useCompactTouch,
   AppActions,
   AppButton,
   AppGrid,
@@ -37,6 +38,7 @@ export function RegistrationFormSettings({
   eventId: string;
   embedded?: boolean;
 }) {
+  const compact = useCompactTouch();
   const {
     config,
     organizationConfig,
@@ -174,6 +176,7 @@ export function RegistrationFormSettings({
     <AppView>
       <AppSection
         title={embedded ? 'Formularfelder' : 'Nennformular'}
+        hideTitle={compact && !embedded}
         {...(embedded
           ? {
               description:

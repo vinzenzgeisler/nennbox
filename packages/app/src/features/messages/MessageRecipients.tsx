@@ -56,7 +56,12 @@ export function MessageRecipients({
       role="group"
       title="Empfänger"
       hideTitle={inSheet === true}
-      description="Filter und einzelne Nennungen können kombiniert werden."
+      {...(!inSheet
+        ? {
+            description:
+              'Filter und einzelne Nennungen können kombiniert werden.',
+          }
+        : {})}
     >
       <AppGrid>
         <AppSelect

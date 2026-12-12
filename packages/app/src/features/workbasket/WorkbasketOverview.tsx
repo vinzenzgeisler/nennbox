@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  DetailActionBar,
   useCompactTouch,
   AppActions,
   AppButton,
@@ -24,6 +25,7 @@ import {
   type TaskListFilter,
   type WorkbasketTask,
 } from './workbasketModel.js';
+import { compactTasks } from './compactTasks.js';
 import { WorkbasketGroup } from './WorkbasketGroup.js';
 
 export function WorkbasketOverview({
@@ -85,6 +87,13 @@ export function WorkbasketOverview({
   }
   const data = state.status === 'ready' ? state.data : null;
   const groups = groupTasks(data?.tasks ?? []);
+  const review = compactTasks(
+    groups.find((group) => group.kind.key === 'review')?.tasks ?? [],
+  );
+  const nextReview =
+    compact && review.length === 1 && review[0]?.ruleId.startsWith('duplicate')
+      ? review[0]
+      : null;
   return (
     <AppSection
       title="Heute zu tun"
@@ -96,6 +105,17 @@ export function WorkbasketOverview({
           }
         : {})}
     >
+      {nextReview && (
+        <DetailActionBar label="Nächste Prüfung">
+          <AppButton
+            tone="primary"
+            disabled={opening}
+            onClick={() => void openTask(nextReview)}
+          >
+            Doppelnennung prüfen
+          </AppButton>
+        </DetailActionBar>
+      )}
       {openError && <AppNotice tone="error">{openError}</AppNotice>}
       {state.status === 'loading' ? (
         <LoadingNotice subject="Der Arbeitskorb" />

@@ -126,7 +126,11 @@ export function MobileEntryList(
               tone={
                 props.eligibleSelectedItems.length ? 'secondary' : 'primary'
               }
-              onClick={() => navigate('messages')}
+              disabled={!selectedIds.size}
+              onClick={() => {
+                navigate('messages');
+                props.onMessage?.({ entryIds: [...selectedIds] });
+              }}
             >
               Nachricht
             </AppButton>
@@ -171,7 +175,12 @@ export function MobileEntryList(
           selectedIds={[...selectedIds]}
           onSelect={() => setSelecting(true)}
           onWriteMessage={
-            props.canWrite ? () => navigate('messages') : undefined
+            props.canWrite && allVisible.length
+              ? () => {
+                  navigate('messages');
+                  props.onMessage?.({ entryIds: allVisible });
+                }
+              : undefined
           }
         />
       )}
