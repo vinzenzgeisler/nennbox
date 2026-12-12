@@ -22,6 +22,7 @@ import { EntryConsentsSection } from './EntryConsentsSection.js';
 import { EntryMessagesSection } from './EntryMessagesSection.js';
 import { EntryConfirmation } from './EntryConfirmation.js';
 import { EntryHistorySection } from './EntryHistorySection.js';
+import { EntryChallengeLock } from './EntryChallengeLock.js';
 export function EntryDetailContent({
   entry,
   warnings = [],
@@ -72,6 +73,12 @@ export function EntryDetailContent({
           }}
         />
       )}
+      {entry.adminDetails?.challengeLock &&
+        (tab === 'overview' || tab === 'history') && (
+          <EntryChallengeLock
+            lockedAt={entry.adminDetails.challengeLock.lockedAt}
+          />
+        )}
       {tab === 'overview' && (
         <>
           <EntryChangeRequests

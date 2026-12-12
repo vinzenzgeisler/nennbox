@@ -1,4 +1,9 @@
 import { actorName } from './actorName.js';
+import {
+  CHALLENGE_LOCK_HINT,
+  challengeFailureTitle,
+  challengeLockTitle,
+} from './entryChallenge.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { WorkflowView } from '../AdminEntriesModel.js';
 
@@ -121,6 +126,21 @@ function describe(
       title: 'Fahrernotiz',
       tone: 'accent',
       ...(detail ? { detail } : {}),
+    };
+  if (event.label === 'portal_challenge_failed')
+    return {
+      title: challengeFailureTitle(
+        event.count ?? 1,
+        event.occurredAt,
+        event.endedAt ?? event.occurredAt,
+      ),
+      tone: 'dark',
+    };
+  if (event.label === 'portal_challenge_locked')
+    return {
+      title: challengeLockTitle(event.count ?? 15),
+      tone: 'accent',
+      detail: CHALLENGE_LOCK_HINT,
     };
   const change = /^change_(requested|accepted|rejected|withdrawn): (\w+)$/.exec(
     event.label,

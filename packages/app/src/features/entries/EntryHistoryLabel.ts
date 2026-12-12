@@ -1,4 +1,5 @@
 import type { WorkflowView } from './AdminEntriesModel.js';
+import { challengeLockTitle } from './detail/entryChallenge.js';
 
 const lifecycleLabels: Record<string, string> = {
   acceptance: 'Nennung',
@@ -38,6 +39,9 @@ export function formatEntryHistoryLabel(
     const [, state = ''] = label.split(': ');
     return state === 'sent' ? 'E-Mail gesendet' : 'E-Mail aktualisiert';
   }
+  if (label === 'portal_challenge_failed')
+    return 'Sicherheitsabfrage: falsche Antwort';
+  if (label === 'portal_challenge_locked') return challengeLockTitle(15);
   const match = /^([^:]+): (.+) → (.+)$/.exec(label);
   if (!match)
     return kind === 'entry' ? 'Nennung aktualisiert' : 'Status aktualisiert';
