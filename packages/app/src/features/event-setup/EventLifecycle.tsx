@@ -121,6 +121,7 @@ export function EventLifecycle({
             tone="secondary"
             disabled={disabled || busy}
             onClick={onNewEvent}
+            className="nb-event-template-action"
           >
             Als Vorlage für neue Veranstaltung verwenden
           </AppButton>

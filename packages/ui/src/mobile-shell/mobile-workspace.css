@@ -67,3 +67,10 @@
 .nb-admin-workspace[data-compact] .nb-pagination > span {
   color: var(--nb-fg-secondary);
 }
+
+/* The template action's full label must fit the larger phone typography. */
+.nb-admin-workspace[data-compact] .nb-event-template-action {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
