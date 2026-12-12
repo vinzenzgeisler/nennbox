@@ -109,13 +109,14 @@ verbrauchen nichts.
   (`POST /logout-all`), durch den Nennbüro-Widerruf
   (`POST /admin/entries/:id/portal-access/revoke`), beim Ändern der
   Kontaktadresse über `contactEmail` und durch den vollständigen Rückzug (dann
-  bleibt nur die auf Löschung verengte Sitzung). „E-Mail ändern“ durch die
-  Teilnehmenden gibt es noch nicht; ein Adresswechsel über die Fallback-Adresse
-  der Person (`person.email`) löst den Widerruf nicht aus (Folgearbeit).
+  bleibt nur die auf Löschung verengte Sitzung). „E-Mail-Adresse ändern“ im Teilnehmerbereich verlangt frischen Step-up.
+  Ein Code an die neue Adresse bestätigt deren Besitz; erst danach wird die
+  Kontaktadresse ersetzt und die alte Adresse informiert. Alle alten Links und
+  Geräte-Sitzungen werden widerrufen, auch die bestätigende Sitzung. Neue Links
+  müssen an der neuen Adresse angefordert werden. Belegte Adressen derselben
+  Veranstaltung werden nicht übernommen; die Antwort verrät keine Belegung.
 - Rückbau des alten Einweg-`driver_portal_link` ist Folgearbeit (#305);
-  Alt-Links sind bis zu ihrem Ablauf einlösbar. Weitere Folgepunkte aus dem
-  Security-Review (u. a. Vereinheitlichung des Teilnehmer-Gedächtnisses,
-  Bereinigung abgelaufener Token) sammelt #307.
+  Alt-Links sind bis zu ihrem Ablauf einlösbar. Die Vereinheitlichung des Teilnehmer-Gedächtnisses bleibt separat bei #195/#246 offen.
 
 ### Sitzung
 
@@ -193,7 +194,8 @@ Mail-Code im Einzelnen:
 - Code: 10 Minuten gültig, einmalig, höchstens 5 Versuche. Der Versuchszähler
   zählt atomar (`attempts = attempts + 1 … WHERE attempts < 5`), danach scheitert
   auch der richtige Code.
-- Pro Sitzung höchstens 3 Codes in 15 Minuten; zusätzlich Ratenbegrenzung je
+- Pro Sitzung höchstens 3 Codes in 15 Minuten, pro Nenngruppe höchstens 6
+  Code-Mails pro Stunde (über Sitzungen hinweg); zusätzlich Ratenbegrenzung je
   Client (Anfrage 6, Bestätigung 12 je Minute).
 - Archivierte Veranstaltungen sind schreibgeschützt: Sicherheitsabfrage und
   Code-Anforderung/-Bestätigung lehnen vor jedem Schreiben ab (Ereignissperre
@@ -213,8 +215,9 @@ wenigen hundert PLZ oder ein oft öffentliches Geburtsdatum sind trotzdem kein
 Beweis des Inhabers: Der Schutz ist ein Zusatz zum Link, kein zweiter starker
 Faktor. Ein Angreifer kann den Inhaber außerdem auf den Mail-Code zwingen
 (Aussperren der Abfrage, nicht des Zugangs). Der Inhaber erfährt es durch die
-Info-Mail. Offen (#307): Limit für Code-Mails je Nenngruppe (heute 3 je Sitzung,
-aber beliebig viele Sitzungen) und `challenge-fail` im Nennbüro-Protokoll.
+Info-Mail. Fehlversuche bleiben im internen, wertfreien Sicherheitsaudit. Ob das
+Nennbüro sie künftig sehen soll, ist eine offene Owner-Entscheidung; sie werden
+nicht im Nennbüro-Protokoll ausgegeben.
 
 Restrisiko: Ein Mail-Scanner, der JavaScript ausführt und den Link per POST
 einlöst, erhält bei einem Link unter 15 Minuten Alter auch den Step-up.
@@ -230,10 +233,10 @@ Token zählen dabei nicht. Die Sperre gilt nur dort: Jede Teilnehmer-Mail
 (Eingang, Zahlung, Status …) bekommt auch innerhalb einer Minute ihren
 eigenen Link.
 
-Jede Einlösung, jeder Widerruf und jede Step-up-Vorgang wird in
+Jede Einlösung, jeder Widerruf und jeder Step-up-Vorgang wird in
 `driver_portal_audit_event` protokolliert (ohne personenbezogene Daten).
-Abgelaufene Token, Codes und Sitzungen werden noch nicht automatisch gelöscht
-(Folgearbeit, #307).
+Abgelaufene Token, Codes und Sitzungen entfernt der bestehende stündliche
+Retention-Lauf (siehe unten).
 
 ## Sprache und Erweiterungen
 
@@ -271,3 +274,19 @@ Absage- und Nachher-Ansicht bleiben ohne Teilnehmerkonto bewusst offen.
 R3 (Zahlung): Verwendungszweck, Empfänger, IBAN und BIC einzeln kopierbar.
 R7: vorhandene Nennbüro-Freigaben aus #264 werden wiederverwendet; kein zweites
 Nennbüro-Redesign in dieser Portal-Lane.
+
+## Adresswechsel und Aufräumen (#307, Community 1.0)
+
+Der Adresswechsel verwendet die bestehenden Nonce-/HMAC-Mail-Bausteine und
+gruppengebundenen Berechtigungen. Die Bestätigung ist kurzlebig, einmalig und
+versuchsbegrenzt; Versand und Bestätigung haben eigene Client-Budgets.
+Abgelaufene Mail-Tokens, Step-up-Codes, Adressbestätigungen und Sitzungen werden
+im vorhandenen stündlichen mandantengebundenen Retention-Lauf entfernt, auch
+während laufender Veranstaltungen. Lebende Credentials bleiben unverändert.
+Die Sicherheitsabfrage ist Sitzungszustand und verschwindet mit deren Ablauf;
+ihre wertfreien Fehlversuche bleiben bis zur regulären Audit-Aufbewahrung intern.
+Nennbüro-Widerrufe speichern den auslösenden Akteur; dessen Identität wird bei
+der Teilnehmer-Retention wie die übrigen Audit-Akteure anonymisiert.
+
+Der gesonderte Gedächtnis-Login (#195/#246) bleibt ausdrücklich außerhalb dieses
+Schritts; es entsteht keine veranstaltungsübergreifende Sitzung.
