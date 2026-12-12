@@ -83,6 +83,11 @@ export function AdminEntryDetail({
 }) {
   const compact = useCompactTouch();
   const warnings = useEntryWarnings(selected.eventId, selected.id, selected);
+  const fieldWarnings = compact
+    ? warnings.warnings.filter(
+        (warning) => warning.ruleId !== 'duplicatePerson',
+      )
+    : warnings.warnings;
   const [localTab, setLocalTab] = useState('overview');
   const tab = activeTab ?? localTab;
   const setTab = onTab ?? setLocalTab;
@@ -176,12 +181,14 @@ export function AdminEntryDetail({
             {
               key: 'documents',
               label: 'Unterlagen',
-              count: uploadLines(selected).length,
+              ...(!compact ? { count: uploadLines(selected).length } : {}),
             },
             {
               key: 'messages',
               label: 'Nachrichten',
-              ...(messages.items ? { count: messages.items.length } : {}),
+              ...(!compact && messages.items
+                ? { count: messages.items.length }
+                : {}),
             },
             { key: 'history', label: 'Verlauf' },
           ]}
@@ -194,7 +201,7 @@ export function AdminEntryDetail({
             <>
               {!compact && <EntrySidebarActions {...railProps} />}
               <EntryProperties
-                warnings={warnings.warnings}
+                warnings={fieldWarnings}
                 recent={timeline}
                 entry={selected}
                 onOpenRelated={onOpenRelated}
@@ -235,12 +242,17 @@ export function AdminEntryDetail({
           }
         >
           {compact && tab === 'overview' && (
-            <EntryMobileMissing entry={selected} onTab={setTab} />
+            <EntryMobileMissing
+              entry={selected}
+              onTab={setTab}
+              warnings={warnings.warnings}
+              onOpenRelated={onOpenRelated}
+            />
           )}
           <EntryWarningsStatus {...warnings} />
           <EntryDetailContent
             entry={selected}
-            warnings={warnings.warnings}
+            warnings={fieldWarnings}
             tab={tab}
             numberOpen={numberOpen}
             error={error}

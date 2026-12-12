@@ -135,7 +135,11 @@ for (const width of [1440, 1024, 390]) {
         page
           .getByRole('region', { name: 'Nennung im Detail', exact: true })
           .getByRole('tabpanel', { name: 'Übersicht', exact: true }),
-      ).toContainText('Dieselbe Person ist mehrfach genannt');
+      ).toContainText(
+        width === 390
+          ? 'Mögliche Doppelnennung'
+          : 'Dieselbe Person ist mehrfach genannt',
+      );
       await page.keyboard.press('Escape');
       await expect(
         page.getByRole('region', { name: 'Nennung im Detail', exact: true }),

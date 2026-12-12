@@ -122,8 +122,8 @@ export function MobileEntryRow({
             </span>
           )}
           {warnings.map((item) => (
-            <span key={item.key} className="nb-mrow-missing" aria-hidden="true">
-              Warnung: {item.short}
+            <span key={item.key} className="nb-mrow-warning" aria-hidden="true">
+              {item.short}
             </span>
           ))}
           {missing.length > 0 && (

@@ -330,7 +330,15 @@ it('offers "Zulassen" as the main action of the selection bar, next to "Nachrich
     [...actions.querySelectorAll('button')].map((item) =>
       item.textContent!.replace(/\s+/g, ' '),
     ),
-  ).toEqual(['Zulassen', 'Nachricht', 'Drucken']);
+  ).toEqual(['Nachricht', 'Drucken']);
+  expect(
+    byName('Nachricht', actions).classList.contains('nb-app-btn-primary'),
+  ).toBe(true);
+  click(host.querySelector<HTMLElement>('.nb-mrow-main')!);
+  expect(byName('Zulassen (1)', actions)).toBeTruthy();
+  expect(
+    byName('Zulassen (1)', actions).classList.contains('nb-app-btn-primary'),
+  ).toBe(true);
   click(byName('Nachricht', actions as ParentNode));
   expect(shell.navigate).toHaveBeenCalledWith('messages');
 });

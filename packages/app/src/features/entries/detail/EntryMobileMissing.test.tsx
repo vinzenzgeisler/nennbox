@@ -22,14 +22,18 @@ const entry = (over: object) =>
     statusProjection: { dimensions: [] },
     ...over,
   }) as unknown as Entry;
-function mount(value: Entry, onTab = vi.fn()) {
+function mount(
+  value: Entry,
+  onTab = vi.fn(),
+  extra: Partial<Parameters<typeof EntryMobileMissing>[0]> = {},
+) {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
   act(() =>
     root.render(
       <ActionsSheetProvider>
-        <EntryMobileMissing entry={value} onTab={onTab} />
+        <EntryMobileMissing entry={value} onTab={onTab} {...extra} />
       </ActionsSheetProvider>,
     ),
   );
@@ -56,4 +60,41 @@ it('lists only what is open, each row leading somewhere', () => {
 it('shows nothing at all when nothing is missing', () => {
   mount(entry({}));
   expect(host.querySelector('.nb-mmissing')).toBeNull();
+});
+
+it('shows a duplicate once above fields and opens the linked entry', () => {
+  const onOpenRelated = vi.fn().mockResolvedValue(undefined);
+  mount(
+    entry({
+      statusProjection: {
+        dimensions: [],
+        hints: [
+          {
+            key: 'double_starter',
+            present: true,
+            relatedEntries: [{ entryId: 'other', startNumber: '69' }],
+          },
+        ],
+      },
+    }),
+    vi.fn(),
+    {
+      onOpenRelated,
+      warnings: [
+        {
+          ruleId: 'duplicatePerson',
+          entryId: 'one',
+          classId: 'c',
+          reason: 'Dieselbe Person ist mehrfach genannt',
+          severity: 'warning',
+          fields: ['firstName', 'lastName', 'dateOfBirth', 'email'],
+        },
+      ],
+    },
+  );
+  const rows = host.querySelectorAll('li > button');
+  expect(rows).toHaveLength(1);
+  expect(rows[0]!.textContent).toBe('Mögliche Doppelnennung · Nr. 69');
+  act(() => (rows[0] as HTMLElement).click());
+  expect(onOpenRelated).toHaveBeenCalledWith('other');
 });

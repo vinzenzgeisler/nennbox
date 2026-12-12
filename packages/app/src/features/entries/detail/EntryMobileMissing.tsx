@@ -1,4 +1,6 @@
-import { AppButton, MobileGlyph } from '@nennbox/ui';
+import type { EntryWarning } from '../warnings/entryWarnings.js';
+import { useState } from 'react';
+import { AppButton, BottomSheet, MobileGlyph } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { completionStates } from '../completionStates.js';
 import { requestableUploads } from '../documents/documentLines.js';
@@ -12,13 +14,35 @@ import { useActionsSheet } from './EntryActionsSheetState.js';
 export function EntryMobileMissing({
   entry,
   onTab,
+  warnings = [],
+  onOpenRelated,
 }: {
   entry: Entry;
+  warnings?: EntryWarning[];
+  onOpenRelated?: ((id: string) => Promise<void>) | undefined;
   onTab: (tab: string) => void;
 }) {
   const [, openActions] = useActionsSheet();
+  const [review, setReview] = useState(false);
   const [payment, documents, , waiver] = completionStates(entry);
+  const related =
+    entry.statusProjection?.hints?.find((hint) => hint.key === 'double_starter')
+      ?.relatedEntries ?? [];
+  const findings = warnings.filter(
+    (warning) =>
+      warning.severity === 'warning' && warning.ruleId === 'duplicatePerson',
+  );
   const rows = [
+    ...findings.map((warning) => ({
+      key: warning.ruleId,
+      title: `Mögliche Doppelnennung${related.length ? ' · ' + related.map((item) => (item.startNumber ? 'Nr. ' + item.startNumber : 'Weitere Nennung')).join(', ') : ''}`,
+      detail: '',
+      open: () => {
+        if (related.length === 1 && related[0] && onOpenRelated)
+          void onOpenRelated(related[0].entryId);
+        else setReview(true);
+      },
+    })),
     ...(payment === 'missing'
       ? [
           {
@@ -57,21 +81,50 @@ export function EntryMobileMissing({
   return (
     <section className="nb-mmissing" aria-labelledby="nb-mmissing-title">
       <h2 id="nb-mmissing-title" className="nb-mlabel">
-        Was fehlt
+        {findings.length && !rows.some((row) => row.detail)
+          ? 'Zu prüfen'
+          : 'Was fehlt'}
       </h2>
       <ul className="nb-mgroup">
         {rows.map((row) => (
-          <li key={row.key}>
+          <li
+            key={row.key}
+            className={row.key === 'duplicatePerson' ? 'nb-mreview' : undefined}
+          >
             <AppButton tone="ghost" onClick={row.open}>
               <span>
                 <strong>{row.title}</strong>
-                <small>{row.detail}</small>
+                {row.detail && <small>{row.detail}</small>}
               </span>
               <MobileGlyph name="chevron" />
             </AppButton>
           </li>
         ))}
       </ul>
+      <BottomSheet
+        open={review}
+        onClose={() => setReview(false)}
+        title="Mögliche Doppelnennung"
+        closeLabel="Schließen"
+      >
+        {findings.map((warning) => (
+          <p key={warning.ruleId}>{warning.reason}</p>
+        ))}
+        {onOpenRelated &&
+          related.map((item) => (
+            <AppButton
+              key={item.entryId}
+              tone="secondary"
+              onClick={() => {
+                setReview(false);
+                void onOpenRelated(item.entryId);
+              }}
+            >
+              {item.startNumber ? `Nr. ${item.startNumber}` : 'Weitere Nennung'}{' '}
+              öffnen
+            </AppButton>
+          ))}
+      </BottomSheet>
     </section>
   );
 }

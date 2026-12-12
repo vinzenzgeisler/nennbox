@@ -39,7 +39,13 @@ export function mobileEntryMissing(
           {
             key: 'warning',
             label: `Warnung: ${warnings.map((item) => item.reason).join('; ')}`,
-            short: warnings.map((item) => item.reason).join('; '),
+            short: warnings
+              .map((item) =>
+                item.ruleId === 'duplicatePerson'
+                  ? 'Mögliche Doppelnennung'
+                  : item.reason,
+              )
+              .join('; '),
             kind: 'warning' as const,
           },
         ]

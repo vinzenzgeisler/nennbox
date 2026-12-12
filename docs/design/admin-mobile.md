@@ -30,7 +30,7 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
 
 - **Fehlendes:** „Fehlt: Startgeld · Unterlagen · Haftverzicht“ als Text in der Warnfarbe
   (nur was fehlt, bei mehr als zwei „+ n“, vollständig für Screenreader). Warnungen stehen
-  als eigene Zeile „Warnung: …“. Die Abnahme vor Ort zählt nicht als fehlend. Quelle:
+  als eigene Zeile; Doppelnennungen heißen kurz „Mögliche Doppelnennung“, ohne Ellipse. Die Abnahme vor Ort zählt nicht als fehlend. Quelle:
   `completionStates`. Die Symbole und ihre Legende entfallen.
 - **Status:** der Chip „Status: …“ öffnet das Sheet (ersetzt die Reiter). Ein Status je
   Nennung wird in den Aktionen der Detailansicht gewählt und läuft über denselben Handler
@@ -39,7 +39,7 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
   (`EntryFilterFields`); Änderungen gelten sofort, „n Nennungen anzeigen“ schließt.
 - **Auswahl:** keine Dauer-Kästchen. Wege: Menü „…“ der Liste → „Auswählen“ (Tastatur
   und Screenreader) oder langes Drücken. Sammelleiste unten: „Zulassen“ als Hauptaktion (mit
-  Berechtigung), „Nachricht“ und „Drucken“.
+  Berechtigung und zulassbarer Auswahl, „Zulassen (n)“), „Nachricht“ und „Drucken“. Ohne zulassbare Auswahl entfällt „Zulassen“; „Nachricht“ wird zur Hauptaktion.
 - **Drucken:** „Drucken“ und „Druckeinstellungen“ liegen im Menü „…“
   (`PrintDocuments presentation="menu"`).
 - **Suche:** der runde Knopf der Leiste öffnet den Suchmodus (auf anderen Ansichten
@@ -53,7 +53,12 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
   zeigt Zurück-Knopf, „Nr. · Klasse“ mit Status-Pille, den Namen als großen Titel und
   Fahrzeug mit Orga-Code. „Was fehlt“ führt nur Offenes auf (Unterlagen und Haftverzicht →
   Reiter „Unterlagen“, Startgeld → Aktionen); ohne Offenes entfällt die Liste. Ein
-  Platzhalterbild erscheint nicht, ein echtes Fahrzeugfoto schon.
+  Platzhalterbild erscheint nicht, ein echtes Fahrzeugfoto schon. Die Reiter haben auf dem
+  Handy keine Zähler und passen ohne abgeschnittenen Text in die Breite. Eine mögliche
+  Doppelnennung steht genau einmal unter „Was fehlt“ bzw. „Zu prüfen“: „Mögliche
+  Doppelnennung · Nr. …“. Die Zeile öffnet die verknüpfte Nennung (bei mehreren einen
+  Vergleich mit Links); die ausführlichen Warnkästen an den Feldern bleiben dem Desktop
+  vorbehalten. Andere Warnungsarten bleiben unverändert.
 
 ## Teil 2: Zahlungen, Übersicht, Tickets, Nachrichten
 
@@ -146,3 +151,12 @@ Nennungsdetail bleibt die kontextabhängige Hauptaktion (zum Beispiel „Unterla
 - **Nicht in Teil 1:** Übersicht, Zahlungen, Nachrichten und Einstellungen behalten ihre Inhalte aus #292 und
   bekommen nur Leiste, Kopf und Tokens. „Nachricht an die angezeigten Nennungen“ öffnet wie bisher die
   Nachrichtenansicht; die Vorbelegung der Empfänger mit den angezeigten Nennungen gehört zu Teil 2.
+
+### Arbeitskorb erreichen
+
+Der Arbeitskorb „Heute zu tun“ bleibt unter Übersicht über die schwebende Leiste erreichbar.
+Das Schließen eines von dort geöffneten Details kehrt auf dem Handy zur Übersicht zurück.
+Für anschließendes Filtern der Nennungsliste muss deshalb ausdrücklich „Nennungen“ in der
+Leiste gewählt werden. Der Browser-Test `workbasket.smoke.spec.ts` belegt den kompletten
+Ablauf einschließlich Vorschau und Detail; `mobile-design.spec.ts` prüft zusätzlich die
+Erreichbarkeit des Arbeitskorbs sowie aller bisherigen Navigationsziele.

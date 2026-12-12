@@ -201,8 +201,8 @@
 .nb-select-bar .nb-select-actions > *,
 .nb-select-bar .nb-select-actions .nb-print-documents > *,
 .nb-select-bar .nb-select-actions .nb-app-actions > * {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: 44px;
   height: var(--m-action-h, 48px);
   border-radius: var(--nb-radius-full);
   font: 600 16px/1 var(--nb-font);
@@ -264,8 +264,6 @@
   top: var(--m-bar-h);
 }
 .nb-select-bar .nb-select-actions > * {
-  overflow: hidden;
   padding-inline: 12px;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }

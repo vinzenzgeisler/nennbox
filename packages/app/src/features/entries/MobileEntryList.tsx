@@ -112,19 +112,22 @@ export function MobileEntryList(
             select(allVisible, !allVisible.every((id) => selectedIds.has(id)))
           }
         >
-          {props.canWrite && (
+          {props.canWrite && props.eligibleSelectedItems.length > 0 && (
             <AppButton
               tone="primary"
-              disabled={props.busy || props.eligibleSelectedItems.length === 0}
+              disabled={props.busy}
               onClick={() => void props.bulkAccept()}
             >
-              {props.eligibleSelectedItems.length === selectedIds.size
-                ? 'Zulassen'
-                : `Zulassen (${props.eligibleSelectedItems.length} von ${selectedIds.size})`}
+              Zulassen ({props.eligibleSelectedItems.length})
             </AppButton>
           )}
           {props.canWrite && (
-            <AppButton tone="secondary" onClick={() => navigate('messages')}>
+            <AppButton
+              tone={
+                props.eligibleSelectedItems.length ? 'secondary' : 'primary'
+              }
+              onClick={() => navigate('messages')}
+            >
               Nachricht
             </AppButton>
           )}

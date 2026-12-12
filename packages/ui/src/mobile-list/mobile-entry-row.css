@@ -118,3 +118,10 @@
     background: var(--nb-bg-row-hover);
   }
 }
+
+.nb-mrow-warning {
+  color: var(--nb-warn-fg);
+  font: var(--m-meta, 400 13px/18px var(--nb-font));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -163,6 +163,22 @@ test('phone entry list: menu, selection bar, search, sheets', async ({
   await page.getByRole('menuitem', { name: 'Auswählen' }).click();
   await page.locator('.nb-mrow-main').nth(1).click();
   await shot(page, 'nennungen-auswahl');
+  await expect(page.getByRole('button', { name: /^Zulassen/ })).toHaveCount(0);
+  await expect(
+    page.locator('.nb-select-actions .nb-app-btn-primary'),
+  ).toHaveText('Nachricht');
+  await page.locator('.nb-mrow-main').nth(2).click();
+  const accept = page.getByRole('button', {
+    name: 'Zulassen (1)',
+    exact: true,
+  });
+  await expect(accept).toBeEnabled();
+  await shot(page, 'nennungen-auswahl-zulassen');
+  const primaryBox = (await accept.boundingBox())!;
+  const secondaryBox = (await page
+    .getByRole('button', { name: 'Nachricht', exact: true })
+    .boundingBox())!;
+  expect(primaryBox.width).toBeGreaterThan(secondaryBox.width);
   await expectTargets(page, '.nb-select-actions button');
   await page.getByRole('button', { name: 'Fertig' }).click();
   await page.getByRole('button', { name: /^Status: Alle/ }).click();
@@ -202,7 +218,18 @@ test('phone entry detail: header, Was fehlt, action bar instead of the floating 
     '.nb-detail-action-bar > *, .nb-mmissing li > button',
   );
   await noSideScroll(page);
+  const duplicate = page.getByRole('button', {
+    name: /Mögliche Doppelnennung · Nr. 69/,
+  });
+  await expect(duplicate).toHaveCount(1);
+  await expect(
+    page.getByText('Dieselbe Person ist mehrfach genannt', { exact: false }),
+  ).toHaveCount(0);
   await shot(page, 'nennung');
+  await duplicate.click();
+  await expect(page.locator('.nb-mdetail-kicker')).toContainText('69');
+  await page.getByRole('button', { name: 'Zurück zu den Nennungen' }).click();
+  await page.locator('.nb-mrow-main').first().click();
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect(page.locator('.nb-mheader.is-condensed')).toBeVisible();
   await shot(page, 'nennung-gescrollt');
