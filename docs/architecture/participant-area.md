@@ -173,6 +173,29 @@ Step-up entsteht auf drei Wegen:
      bei Zweifel Veranstalter kontaktieren oder „Überall abmelden“ (Link zur eigenen
      Nennung liegt bei). Ratenbegrenzung je Client: 12 je Minute.
    - Audit `challenge-fail` / `challenge-confirm` ohne Antwort- und Referenzwert.
+   - **Nennbüro-Sicht (#321).** Dieselben Audit-Ereignisse erscheinen im Verlauf
+     der Nennung (Reiter „Verlauf“, `GET /admin/entries/:id`, `entry:read`),
+     ohne neue Tabelle und ohne Migration: `loadChallengeHistory()`
+     (`participant-challenge-history.ts`) liest `challenge-fail` und
+     `challenge-lock` der Nenngruppe (Mandant und Veranstaltung der Nennung) und
+     fasst sie **je Sitzung und Zeitfenster** zusammen (Pause über 30 Minuten
+     trennt) zu einem Eintrag „Sicherheitsabfrage: 3 falsche Antworten (12.12.,
+     14:02–14:05)“, nicht je Versuch. Die Sperre ist ein eigener Eintrag. Der
+     Eintrag hat nur Anzahl, Beginn und Ende (`adminHistory[].count`/`endedAt`),
+     als Akteur den festen Wert `driver-portal` („Teilnehmer“). Ob die Abfrage
+     gerade gesperrt ist, liefert `adminDetails.challengeLock` (gleiche
+     Definition wie die Sperre selbst, `failuresSinceReset()`); sie verschwindet,
+     sobald der Teilnehmer einen Mail-Code einlöst. Die Detailansicht zeigt dann
+     einen Hinweis (Übersicht und Verlauf) mit dem Satz, dass der Teilnehmer die
+     Sperre selbst über den Code per Mail aufhebt. Eine Entsperr-Aktion für das
+     Nennbüro gibt es bewusst nicht (mögliche Folge). Antwort, Referenzwert,
+     IP-Adresse und Gerät werden nirgends gespeichert und deshalb auch nie
+     angezeigt: `driver_portal_audit_event` hat keine Spalte dafür
+     (Integrationstest prüft Spaltenliste, Tabelleninhalt und API-Antwort).
+     Die Aufbewahrung ist die des Audits; die Einträge tragen keine
+     personenbezogene Kennung, die Teilnehmer-Retention anonymisiert den
+     Akteur der übrigen Audit-Zeilen wie bisher. Fehlversuche des Mail-Codes
+     (`step-up-fail`) sind nicht Teil dieser Sicht.
    - Erfolg öffnet 24 Stunden (`PARTICIPANT_CHALLENGE_STEP_UP_WINDOW`).
 2. **Mail-Code** („Stattdessen Code per Mail“, `POST /step-up/request`,
    `/step-up/confirm`): 15 Minuten Step-up, siehe unten. Ein späterer Code
@@ -290,7 +313,7 @@ und `SKIP LOCKED` bleiben erhalten. Pro Lauf sind höchstens
 bleibt fest und der Cursor erhält PostgreSQL-Mikrosekunden. Gesperrte Zeilen
 bleiben für den nächsten Lauf, ohne spätere freie Gruppen zu blockieren.
 Die Sicherheitsabfrage ist Sitzungszustand und verschwindet mit deren Ablauf;
-ihre wertfreien Fehlversuche bleiben bis zur regulären Audit-Aufbewahrung intern.
+ihre wertfreien Fehlversuche bleiben bis zur regulären Audit-Aufbewahrung gespeichert und sind seit #321 im Verlauf der Nennung zusammengefasst sichtbar.
 Nennbüro-Widerrufe speichern den auslösenden Akteur; dessen Identität wird bei
 der Teilnehmer-Retention wie die übrigen Audit-Akteure anonymisiert.
 
