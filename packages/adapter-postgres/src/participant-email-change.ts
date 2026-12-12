@@ -174,6 +174,18 @@ export function createParticipantEmailChange(
           action: 'revoke',
           actor: 'driver-portal',
         });
+        // Only independent passenger links actually mailed to the former
+        // group mailbox are affected; a passenger's own mailbox stays valid.
+        await tx.execute(sql`update entry_passenger_link l set revoked_at=${now}
+          where l.organization_id=${ctx.organizationId} and l.revoked_at is null
+          and exists(select 1 from entry_passenger p join entry e
+            on e.organization_id=p.organization_id and e.id=p.entry_id
+            where p.organization_id=l.organization_id and p.id=l.passenger_id
+            and e.registration_group_id=${group.id})
+          and exists(select 1 from email_outbox m
+            where m.organization_id=l.organization_id
+            and m.idempotency_key='passenger-link:' || l.id::text
+            and lower(trim(m.recipient))=lower(trim(${row.oldEmail})))`);
         await tx
           .update(participantStepUpCodes)
           .set({ consumedAt: now })

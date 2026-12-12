@@ -193,6 +193,68 @@ describe.skipIf(!url)('participant email change (#307)', () => {
       await t.cleanup();
     }
   });
+
+  it('revokes passenger links mailed to the old group address, not the passenger mailbox', async () => {
+    const t = await setup();
+    try {
+      const session = await t.session();
+      const links: string[] = [];
+      for (const recipient of [
+        ' OLD@EXAMPLE.TEST ',
+        'passenger@example.test',
+      ]) {
+        const entry = await t.s.addEntry('ok-1');
+        const passenger = (
+          await t.pool.query(
+            "INSERT INTO entry_passenger(organization_id,event_id,entry_id,first_name,last_name,source,created_by) VALUES($1,$2,$3,'Co','Driver','admin','test') RETURNING id",
+            [t.s.org.id, t.s.event.id, entry],
+          )
+        ).rows[0].id;
+        const link = (
+          await t.pool.query(
+            "INSERT INTO entry_passenger_link(organization_id,event_id,passenger_id,token_hash,expires_at,created_by) VALUES($1,$2,$3,$4,now()+interval '1 hour','test') RETURNING id",
+            [
+              t.s.org.id,
+              t.s.event.id,
+              passenger,
+              hashPersonalLinkToken(crypto.randomUUID()),
+            ],
+          )
+        ).rows[0].id;
+        links.push(link);
+        await t.pool.query(
+          "INSERT INTO email_outbox(organization_id,event_id,template_key,template_version,locale,recipient,idempotency_key) VALUES($1,$2,'passenger-link',1,'de',$3,$4)",
+          [t.s.org.id, t.s.event.id, recipient, 'passenger-link:' + link],
+        );
+      }
+      expect(
+        await t.portal.requestEmailChange(
+          t.s.ctx,
+          session.token,
+          'new@example.test',
+          'de',
+        ),
+      ).toBe(true);
+      expect(
+        await t.portal.confirmEmailChange(
+          t.s.ctx,
+          session.token,
+          await t.code(),
+        ),
+      ).toBe(true);
+      const revoked = async (id: string) =>
+        (
+          await t.pool.query(
+            'SELECT revoked_at FROM entry_passenger_link WHERE id=$1',
+            [id],
+          )
+        ).rows[0].revoked_at;
+      expect(await revoked(links[0]!)).not.toBeNull();
+      expect(await revoked(links[1]!)).toBeNull();
+    } finally {
+      await t.cleanup();
+    }
+  });
   it('checks effective group emails at request and confirmation and serializes competing confirmations', async () => {
     const t = await setup();
     try {
