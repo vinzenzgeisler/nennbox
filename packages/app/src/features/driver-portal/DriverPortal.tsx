@@ -1,8 +1,10 @@
+import { DriverPortalHeader } from './DriverPortalHeader.js';
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Banner, Button, Field, Wordmark } from '@nennbox/ui';
+import { Banner, Button, Field } from '@nennbox/ui';
 import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
+import { DriverPortalEmailChange } from './DriverPortalEmailChange.js';
 import { DriverPortalStepUp } from './DriverPortalStepUp.js';
 import { DriverPortalReady } from './DriverPortalReady.js';
 import { DriverPortalDeadLink } from './DriverPortalDeadLink.js';
@@ -58,6 +60,7 @@ export function DriverPortalContent({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [withdrawId, setWithdrawId] = useState<string | null>(null);
   const [stepUpOpen, setStepUpOpen] = useState(false);
+  const [emailChangeOpen, setEmailChangeOpen] = useState(false);
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     if (!params.has('payment')) return;
@@ -156,26 +159,7 @@ export function DriverPortalContent({
   return (
     <div className="driver-portal" lang={locale} style={passengerBrandStyle}>
       <div className="driver-portal-hero">
-        <header className="driver-portal-header">
-          <Wordmark variant="on-green" />
-          <span>{t.header}</span>
-          <div className="driver-portal-languages" aria-label="Language">
-            <Button
-              variant="text"
-              aria-pressed={locale === 'de'}
-              onClick={() => setLocale('de')}
-            >
-              DE
-            </Button>
-            <Button
-              variant="text"
-              aria-pressed={locale === 'en'}
-              onClick={() => setLocale('en')}
-            >
-              EN
-            </Button>
-          </div>
-        </header>
+        <DriverPortalHeader locale={locale} setLocale={setLocale} />
         <div className="driver-portal-intro">
           <p className="driver-portal-eyebrow">{t.event}</p>
           {view && (
@@ -261,10 +245,30 @@ export function DriverPortalContent({
                 setPhase('request');
               });
             }}
+            onEmailChange={() => {
+              if (view.stepUpLocked) setStepUpOpen(true);
+              else setEmailChangeOpen(true);
+            }}
             onUnlock={() => setStepUpOpen(true)}
           />
         )}
       </div>
+      {emailChangeOpen && (
+        <DriverPortalEmailChange
+          onClose={() => setEmailChangeOpen(false)}
+          onStepUp={() => setStepUpOpen(true)}
+          onChanged={() => {
+            setEmailChangeOpen(false);
+            setView(null);
+            setPhase('request');
+            setNotice(
+              locale === 'de'
+                ? 'E-Mail-Adresse geändert. Bitte fordere einen neuen Link an.'
+                : 'Email address changed. Please request a new link.',
+            );
+          }}
+        />
+      )}
       <DriverPortalStepUp
         open={stepUpOpen}
         challenge={view?.stepUpChallenge}

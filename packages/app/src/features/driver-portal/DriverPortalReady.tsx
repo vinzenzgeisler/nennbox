@@ -20,6 +20,7 @@ export function DriverPortalReady({
   onLogout,
   onLogoutAll,
   onUnlock,
+  onEmailChange,
 }: {
   view: View;
   working: boolean;
@@ -32,6 +33,7 @@ export function DriverPortalReady({
   onLogout: () => void;
   onLogoutAll: () => void;
   onUnlock: () => void;
+  onEmailChange?: () => void;
 }) {
   const { locale } = usePortalLocale();
   const t = portalTranslations[locale];
@@ -132,6 +134,11 @@ export function DriverPortalReady({
           </section>
         </aside>
       </div>
+      {onEmailChange && (
+        <Button variant="text" onClick={onEmailChange}>
+          {locale === 'de' ? 'E-Mail-Adresse ändern' : 'Change email address'}
+        </Button>
+      )}
       <Button variant="text" onClick={onLogout}>
         {t.logout}
       </Button>
