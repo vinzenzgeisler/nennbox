@@ -18,7 +18,10 @@ import {
 } from './participant-access-key.js';
 import { confirmParticipantChallenge } from './participant-step-up-challenge.js';
 import { participantStepUpCodes } from './schema/participant-access.js';
-import { driverPortalSessions } from './schema/driver-portal.js';
+import {
+  driverPortalAuditEvents,
+  driverPortalSessions,
+} from './schema/driver-portal.js';
 import { registrationGroups, people } from './schema/entries.js';
 import { events } from './schema/organization.js';
 import { enqueueMailOutbox } from './mail-outbox.js';
@@ -103,12 +106,13 @@ export async function requestParticipantStepUp(
       .for('update');
     const [recent] = await tx
       .select({ n: sql<number>`count(*)::int` })
-      .from(participantStepUpCodes)
+      .from(driverPortalAuditEvents)
       .where(
         and(
-          eq(participantStepUpCodes.organizationId, ctx.organizationId),
-          eq(participantStepUpCodes.sessionId, session.id),
-          sql`${participantStepUpCodes.createdAt} > now() - ${`${PARTICIPANT_STEP_UP_REQUEST_WINDOW / 60_000} minutes`}::interval`,
+          eq(driverPortalAuditEvents.organizationId, ctx.organizationId),
+          eq(driverPortalAuditEvents.sessionId, session.id),
+          eq(driverPortalAuditEvents.action, 'step-up-request'),
+          sql`${driverPortalAuditEvents.occurredAt} > now() - ${`${PARTICIPANT_STEP_UP_REQUEST_WINDOW / 60_000} minutes`}::interval`,
         ),
       );
     if ((recent?.n ?? 0) >= PARTICIPANT_STEP_UP_MAX_REQUESTS) return false;

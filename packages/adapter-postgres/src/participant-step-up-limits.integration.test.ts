@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createEventRetentionRepository } from './event-retention.js';
 import { createDatabase } from './database-service.js';
 import { seedPaths } from './entry-status-path-fixture.js';
 import { createDriverPortalRepository } from './driver-portal.js';
@@ -54,7 +55,17 @@ describe.skipIf(!url)('step-up code limits (#291)', () => {
         "SELECT * FROM driver_portal_audit_event WHERE organization_id=$1 AND action='step-up-fail'",
         [s.org.id],
       );
-    return { s, pool, token, portal, mails, lastCode, attempts, failedAudits };
+    return {
+      db,
+      s,
+      pool,
+      token,
+      portal,
+      mails,
+      lastCode,
+      attempts,
+      failedAudits,
+    };
   };
   const wrongCodes = (right: string, n: number) =>
     Array.from({ length: n }, (_, i) =>
@@ -124,7 +135,7 @@ describe.skipIf(!url)('step-up code limits (#291)', () => {
   });
 
   it('a session gets at most three codes in 15 minutes, however many requests come in', async () => {
-    const { s, pool, token, portal, mails } = await setup('p-su-requests');
+    const { db, s, pool, token, portal, mails } = await setup('p-su-requests');
     try {
       const results = await Promise.all(
         Array.from({ length: 8 }, () =>
@@ -135,9 +146,29 @@ describe.skipIf(!url)('step-up code limits (#291)', () => {
       expect(await mails()).toBe(3);
       expect(await portal.requestStepUp(s.ctx, token, 'de')).toBe(false);
       expect(await mails()).toBe(3);
-      // The window slides: old requests stop counting after 15 minutes.
+      // Simulate minute 11 in the database, then execute real credential cleanup.
       await pool.query(
-        "UPDATE participant_step_up_code SET created_at=now()-interval '16 minutes' WHERE organization_id=$1",
+        "UPDATE participant_step_up_code SET created_at=now()-interval '11 minutes', expires_at=now()-interval '1 minute' WHERE organization_id=$1",
+        [s.org.id],
+      );
+      await pool.query(
+        "UPDATE driver_portal_audit_event SET occurred_at=now()-interval '11 minutes' WHERE organization_id=$1 AND action='step-up-request'",
+        [s.org.id],
+      );
+      await createEventRetentionRepository(db).cleanupParticipantAccess(s.ctx);
+      expect(
+        (
+          await pool.query(
+            'SELECT count(*)::int AS n FROM participant_step_up_code WHERE organization_id=$1',
+            [s.org.id],
+          )
+        ).rows[0].n,
+      ).toBe(0);
+      expect(await portal.requestStepUp(s.ctx, token, 'de')).toBe(false);
+      expect(await mails()).toBe(3);
+      // The durable request window, not code retention, refills at minute 15.
+      await pool.query(
+        "UPDATE driver_portal_audit_event SET occurred_at=now()-interval '16 minutes' WHERE organization_id=$1 AND action='step-up-request'",
         [s.org.id],
       );
       expect(await portal.requestStepUp(s.ctx, token, 'de')).toBe(true);
