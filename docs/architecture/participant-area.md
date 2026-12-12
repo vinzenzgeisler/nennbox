@@ -283,6 +283,12 @@ versuchsbegrenzt; Versand und Bestätigung haben eigene Client-Budgets.
 Abgelaufene Mail-Tokens, Step-up-Codes, Adressbestätigungen und Sitzungen werden
 im vorhandenen stündlichen mandantengebundenen Retention-Lauf entfernt, auch
 während laufender Veranstaltungen. Lebende Credentials bleiben unverändert.
+Die Sitzungsbereinigung prüft 250er-Fenster per `(expires_at, id)`-Keyset und
+setzt auch nach vollständig gesperrten Fenstern fort. Event → Gruppe → Sitzung
+und `SKIP LOCKED` bleiben erhalten. Pro Lauf sind höchstens
+`ceil(anfängliche abgelaufene Sitzungen / 250) + 1` Fenster erlaubt; der Cutoff
+bleibt fest und der Cursor erhält PostgreSQL-Mikrosekunden. Gesperrte Zeilen
+bleiben für den nächsten Lauf, ohne spätere freie Gruppen zu blockieren.
 Die Sicherheitsabfrage ist Sitzungszustand und verschwindet mit deren Ablauf;
 ihre wertfreien Fehlversuche bleiben bis zur regulären Audit-Aufbewahrung intern.
 Nennbüro-Widerrufe speichern den auslösenden Akteur; dessen Identität wird bei
