@@ -1,6 +1,7 @@
 import React from 'react';
 import { MobileGlyph } from '../mobile-shell/MobileGlyph.js';
-import { useLongPress } from './useLongPress.js';
+import { useRowGesture, type RowSwipeProps } from './useRowGesture.js';
+import { RowSwipeActions } from './RowSwipeActions.js';
 
 export type MobileEntryTone = 'offen' | 'vor' | 'zu' | 'neg' | 'ab';
 export type MobileEntryMissing = {
@@ -40,7 +41,10 @@ export function MobileEntryRow({
   onLongPress,
   openActionId,
   children,
-}: {
+  swipeRight,
+  swipeLeft,
+  menu,
+}: RowSwipeProps & {
   number: string | null;
   /** Shown instead of the number when none is assigned, e.g. the wish. */
   numberLabel?: string | null;
@@ -60,12 +64,19 @@ export function MobileEntryRow({
   openActionId?: string;
   /** Overlays that belong to this row, e.g. its status sheet. */
   children?: React.ReactNode;
+  menu?: React.ReactNode;
 }) {
-  const press = useLongPress(onLongPress);
+  const gesture = useRowGesture({
+    swipeRight,
+    swipeLeft,
+    selecting,
+    onLongPress,
+  });
   const gaps = missing.filter((item) => item.kind !== 'warning');
   const warnings = missing.filter((item) => item.kind === 'warning');
   return (
     <li
+      data-swipe={gesture.revealed ?? undefined}
       className={`nb-mrow${dimmed ? ' is-dim' : ''}${opened ? ' is-opened' : ''}${checked ? ' is-checked' : ''}`}
     >
       <button
@@ -79,7 +90,7 @@ export function MobileEntryRow({
               'aria-label': selectLabel,
             }
           : {})}
-        {...press}
+        {...gesture.handlers}
         onClick={selecting ? onToggle : onOpen}
       >
         {selecting && (
@@ -136,6 +147,16 @@ export function MobileEntryRow({
           <MobileGlyph name="chevron" className="nb-mrow-chevron" />
         )}
       </button>
+      {!selecting && (
+        <RowSwipeActions
+          swipeRight={swipeRight}
+          swipeLeft={swipeLeft}
+          revealed={gesture.revealed}
+          close={gesture.close}
+          menu={!menu}
+        />
+      )}
+      {!selecting && menu}
       {children}
     </li>
   );

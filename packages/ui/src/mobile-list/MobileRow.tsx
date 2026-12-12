@@ -1,5 +1,6 @@
 import React from 'react';
-import { useLongPress } from './useLongPress.js';
+import { useRowGesture, type RowSwipeProps } from './useRowGesture.js';
+import { RowSwipeActions } from './RowSwipeActions.js';
 import type { MobileEntryTone } from './MobileEntryRow.js';
 
 /**
@@ -28,7 +29,9 @@ export function MobileRow({
   onLongPress,
   menu,
   children,
-}: {
+  swipeRight,
+  swipeLeft,
+}: RowSwipeProps & {
   title: string;
   openLabel?: string;
   /** Second line, e.g. "Offen · Überweisung". */
@@ -52,9 +55,15 @@ export function MobileRow({
   menu?: React.ReactNode;
   children?: React.ReactNode;
 }) {
-  const press = useLongPress(onLongPress ?? (() => undefined));
+  const gesture = useRowGesture({
+    swipeRight,
+    swipeLeft,
+    selecting: selecting || disabled,
+    onLongPress,
+  });
   return (
     <li
+      data-swipe={gesture.revealed ?? undefined}
       className={`nb-mrow nb-mrow-plain${dimmed ? ' is-dim' : ''}${checked ? ' is-checked' : ''}${emphasis ? ' is-emphasis' : ''}`}
     >
       <button
@@ -68,7 +77,7 @@ export function MobileRow({
               'aria-label': selectLabel ?? title,
             }
           : { 'aria-label': openLabel })}
-        {...(onLongPress ? press : {})}
+        {...gesture.handlers}
         onClick={selecting && onToggle ? onToggle : onOpen}
       >
         {selecting && (
@@ -102,6 +111,15 @@ export function MobileRow({
           </span>
         )}
       </button>
+      {!selecting && (
+        <RowSwipeActions
+          swipeRight={swipeRight}
+          swipeLeft={swipeLeft}
+          revealed={gesture.revealed}
+          close={gesture.close}
+          menu={!menu}
+        />
+      )}
       {!selecting && menu}
       {children}
     </li>

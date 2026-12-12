@@ -34,8 +34,10 @@ export function ReceivableDrawer({
   invoiceId,
   onClose,
   onChanged,
+  initialBook = false,
 }: {
   invoiceId: string;
+  initialBook?: boolean;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -46,7 +48,7 @@ export function ReceivableDrawer({
   const { state, reload } = useRemoteResource(load);
   const canWrite = useSessionPermission('payment:write');
   const compact = useCompactTouch();
-  const [dialog, setDialog] = useState<Dialog>(null);
+  const [dialog, setDialog] = useState<Dialog>(initialBook ? 'book' : null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
   const done = () => {

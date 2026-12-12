@@ -50,7 +50,10 @@ export function PaymentsReceivables({
   });
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [openInvoice, setOpenInvoice] = useState<string | null>(null);
+  const [openInvoice, setOpenInvoice] = useState<{
+    id: string;
+    book: boolean;
+  } | null>(null);
   const [bulkBook, setBulkBook] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | undefined>();
@@ -224,7 +227,8 @@ export function PaymentsReceivables({
               selected={selected}
               onToggle={toggle}
               onStartSelecting={startSelecting}
-              onOpen={setOpenInvoice}
+              onOpen={(id) => setOpenInvoice({ id, book: false })}
+              onBook={(id) => setOpenInvoice({ id, book: true })}
             />
           ) : (
             <ReceivableTable
@@ -232,7 +236,7 @@ export function PaymentsReceivables({
               canWrite={canWrite}
               selected={selected}
               onToggle={toggle}
-              onOpen={setOpenInvoice}
+              onOpen={(id) => setOpenInvoice({ id, book: false })}
             />
           )}
           <Pagination
@@ -280,7 +284,8 @@ export function PaymentsReceivables({
       )}
       {openInvoice && (
         <ReceivableDrawer
-          invoiceId={openInvoice}
+          invoiceId={openInvoice.id}
+          initialBook={openInvoice.book}
           onClose={() => setOpenInvoice(null)}
           onChanged={reload}
         />

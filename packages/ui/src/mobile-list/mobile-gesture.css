@@ -1,0 +1,63 @@
+/* Gesture controls are scoped to compact rows, not desktop menus. */
+.nb-mrow-main {
+  touch-action: pan-y pinch-zoom;
+}
+
+.nb-mrow-swipe-action {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--nb-space-2) var(--nb-space-3);
+  border: 0;
+  border-radius: var(--nb-radius-md);
+  background: var(--nb-brand-subtle);
+  color: var(--nb-fg);
+  font: inherit;
+  animation: nb-row-reveal 120ms ease-out;
+}
+
+.nb-mrow[data-swipe='right'] > .nb-mrow-swipe-action {
+  order: -1;
+}
+
+.nb-mrow-compact-menu {
+  display: grid;
+  gap: var(--nb-space-2);
+}
+
+.nb-mrow-compact-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--nb-space-2) var(--nb-space-3);
+  border: 0;
+  border-radius: var(--nb-radius-md);
+  background: var(--nb-bg-subtle);
+  color: var(--nb-fg);
+  text-align: left;
+  font: inherit;
+}
+
+.nb-mrow-compact-menu button,
+.nb-mrow-more,
+.nb-mrow-tools .nb-menu summary,
+.nb-mrow-tools .nb-menu-disclosure button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@keyframes nb-row-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-mrow-swipe-action {
+    animation: none;
+  }
+}

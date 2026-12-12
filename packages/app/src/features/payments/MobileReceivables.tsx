@@ -132,6 +132,7 @@ export function MobileReceivableList({
   onToggle,
   onStartSelecting,
   onOpen,
+  onBook,
 }: {
   items: Receivable[];
   canWrite: boolean;
@@ -140,6 +141,7 @@ export function MobileReceivableList({
   onToggle: (id: string) => void;
   onStartSelecting: (id?: string) => void;
   onOpen: (id: string) => void;
+  onBook?: ((id: string) => void) | undefined;
 }) {
   const { headerSlot } = useContext(MobileShellContext);
   const menu =
@@ -182,6 +184,14 @@ export function MobileReceivableList({
               disabled={!selectable}
               checked={selected.has(row.invoiceId)}
               selectLabel={`${payer} auswählen`}
+              swipeRight={
+                selectable && onBook
+                  ? {
+                      label: 'Zahlung buchen',
+                      onAction: () => onBook(row.invoiceId),
+                    }
+                  : undefined
+              }
               onOpen={() => onOpen(row.invoiceId)}
               onToggle={() => onToggle(row.invoiceId)}
               {...(selectable

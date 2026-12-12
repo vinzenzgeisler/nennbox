@@ -27,7 +27,13 @@ export function useLongPress(onLongPress: () => void, delay = 500) {
     shield.current = null;
   };
   // A still-pending shield must not outlive the row.
-  useEffect(() => dropShield, []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      dropShield();
+    },
+    [],
+  );
   const raiseShield = () => {
     dropShield();
     let expire: number | undefined;
