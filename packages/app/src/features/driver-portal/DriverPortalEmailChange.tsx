@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './driver-portal-dialog.css';
 import { Banner, Button, Dialog, Field } from '@nennbox/ui';
 import { HttpError, json, portalUrl } from './useDriverPortalAccess.js';
 import { usePortalLocale } from './PortalLocale.js';
@@ -12,6 +13,8 @@ const copy = {
     code: '6-stelliger Code',
     sent: 'Prüfe das Postfach der neuen Adresse. Der Code gilt zehn Minuten.',
     confirm: 'Adresse bestätigen',
+    attempts: (left: number) =>
+      `Noch höchstens ${left} Versuche. Danach fordere einen neuen Code an.`,
     close: 'Abbrechen',
     error:
       'Das hat nicht geklappt. Prüfe Adresse und Code oder versuche es später erneut.',
@@ -24,6 +27,8 @@ const copy = {
     code: '6-digit code',
     sent: 'Check the new inbox. The code is valid for ten minutes.',
     confirm: 'Confirm address',
+    attempts: (left: number) =>
+      `At most ${left} attempts left. Then request a new code.`,
     close: 'Cancel',
     error: 'This did not work. Check the address and code or try again later.',
   },
@@ -43,9 +48,11 @@ export function DriverPortalEmailChange({
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
+  const [attemptsLeft, setAttemptsLeft] = useState(5);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const submit = async () => {
+    if (busy || (sent && attemptsLeft === 0)) return;
     setBusy(true);
     setError(false);
     try {
@@ -60,7 +67,10 @@ export function DriverPortalEmailChange({
           code,
         });
         if (result.confirmed) onChanged();
-        else setError(true);
+        else {
+          setAttemptsLeft((left) => Math.max(0, left - 1));
+          setError(true);
+        }
       }
     } catch (failure) {
       if (failure instanceof HttpError && failure.status === 403) {
@@ -84,10 +94,11 @@ export function DriverPortalEmailChange({
           </Button>
           <Button
             variant="primary"
+            className="driver-portal-dialog-primary"
             disabled={
               busy ||
               (sent
-                ? !/^\d{6}$/.test(code)
+                ? attemptsLeft === 0 || !/^\d{6}$/.test(code)
                 : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
             }
             onClick={() => void submit()}
@@ -103,11 +114,17 @@ export function DriverPortalEmailChange({
           void submit();
         }}
       >
-        <p>{t.hint}</p>
-        {error && <Banner tone="error">{t.error}</Banner>}
+        {error ? (
+          <Banner tone="error">
+            {t.error}
+            {sent && ` ${t.attempts(attemptsLeft)}`}
+          </Banner>
+        ) : (
+          !sent && <p>{t.hint}</p>
+        )}
         {sent ? (
           <>
-            <Banner tone="success">{t.sent}</Banner>
+            {!error && <Banner tone="success">{t.sent}</Banner>}
             <Field
               label={t.code}
               inputMode="numeric"

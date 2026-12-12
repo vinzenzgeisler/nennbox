@@ -147,6 +147,8 @@ describe('protected participant details (#291)', () => {
     await type('Postleitzahl', '99999');
     await press('Anzeigen');
     expect(dialogText()).toContain('Du hast noch 4 Versuche.');
+    expect(dialogText()).not.toContain('kurzen Sicherheitsabfrage');
+    expect(stepUpDialog()!.querySelectorAll('.nb-banner')).toHaveLength(1);
     // The wrong answer is gone from the field and no hint names what was off.
     expect(
       stepUpDialog()!.querySelector<HTMLInputElement>(

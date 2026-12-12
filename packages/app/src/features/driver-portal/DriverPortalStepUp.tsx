@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import './driver-portal-dialog.css';
 import { Banner, Button, Dialog, Field } from '@nennbox/ui';
 import { portalTranslations } from './portalTranslations.js';
 import { usePortalLocale, type PortalLocale } from './PortalLocale.js';
@@ -144,6 +145,7 @@ export function DriverPortalStepUp({
           </Button>
           <Button
             variant="primary"
+            className="driver-portal-dialog-primary"
             disabled={
               busy || (question ? answer.trim() === '' : !/^\d{6}$/.test(code))
             }
@@ -157,8 +159,11 @@ export function DriverPortalStepUp({
       <form onSubmit={submit} noValidate>
         {question ? (
           <>
-            <p>{t.challengeHint}</p>
-            {wrong && <Banner tone="error">{wrong}</Banner>}
+            {wrong ? (
+              <Banner tone="error">{wrong}</Banner>
+            ) : (
+              <p>{t.challengeHint}</p>
+            )}
             <Field
               label={
                 kind === 'dateOfBirth'
@@ -186,7 +191,7 @@ export function DriverPortalStepUp({
           </>
         ) : (
           <>
-            <p>{t.stepUpHint}</p>
+            {!wrong && <p>{t.stepUpHint}</p>}
             {locked && <Banner tone="warning">{t.challengeLocked}</Banner>}
             {phase === 'sent' && <Banner tone="success">{t.stepUpSent}</Banner>}
             {wrong && <Banner tone="error">{wrong}</Banner>}

@@ -55,7 +55,11 @@ const press = async (label: string) => {
   await act(async () => button.click());
 };
 it('has one primary action and never changes the address before confirmation', async () => {
-  expect(document.querySelectorAll('dialog .nb-primary')).toHaveLength(1);
+  expect(
+    document.querySelectorAll(
+      'dialog .nb-primary.driver-portal-dialog-primary',
+    ),
+  ).toHaveLength(1);
   await type('Neue E-Mail-Adresse', 'new@example.test');
   await press('Code an neue Adresse schicken');
   expect(fetchMock).toHaveBeenLastCalledWith(
@@ -65,7 +69,11 @@ it('has one primary action and never changes the address before confirmation', a
     }),
   );
   expect(changed).not.toHaveBeenCalled();
-  expect(document.querySelectorAll('dialog .nb-primary')).toHaveLength(1);
+  expect(
+    document.querySelectorAll(
+      'dialog .nb-primary.driver-portal-dialog-primary',
+    ),
+  ).toHaveLength(1);
   await type('6-stelliger Code', '123456');
   fetchMock.mockResolvedValueOnce(
     new Response(JSON.stringify({ confirmed: false })),
@@ -73,6 +81,11 @@ it('has one primary action and never changes the address before confirmation', a
   await press('Adresse bestätigen');
   expect(changed).not.toHaveBeenCalled();
   expect(document.body.textContent).toContain('Das hat nicht geklappt');
+  expect(document.body.textContent).toContain('Noch höchstens 4 Versuche');
+  expect(document.body.textContent).not.toContain(
+    'Wir schicken einen Bestätigungscode',
+  );
+  expect(document.body.textContent).not.toContain('Prüfe das Postfach');
   fetchMock.mockResolvedValueOnce(
     new Response(JSON.stringify({ confirmed: true })),
   );
@@ -86,4 +99,20 @@ it('returns to step-up when server rejects an expired grant', async () => {
   expect(close).toHaveBeenCalledOnce();
   expect(stepUp).toHaveBeenCalledOnce();
   expect(changed).not.toHaveBeenCalled();
+});
+
+it('replaces the address hint with an error when sending fails', async () => {
+  expect(document.body.textContent).toContain(
+    'Wir schicken einen Bestätigungscode',
+  );
+  await type('Neue E-Mail-Adresse', 'new@example.test');
+  fetchMock.mockRejectedValueOnce(new Error('offline'));
+  await press('Code an neue Adresse schicken');
+  expect(document.body.textContent).toContain('Das hat nicht geklappt');
+  expect(document.body.textContent).not.toContain(
+    'Wir schicken einen Bestätigungscode',
+  );
+  await press('Code an neue Adresse schicken');
+  expect(document.body.textContent).not.toContain('Das hat nicht geklappt');
+  expect(document.body.textContent).toContain('Prüfe das Postfach');
 });

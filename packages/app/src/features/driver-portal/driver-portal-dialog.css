@@ -1,0 +1,19 @@
+.nb-dialog footer .driver-portal-dialog-primary {
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+}
+
+.nb-dialog footer .driver-portal-dialog-primary:disabled {
+  background: var(--color-sage);
+  color: var(--color-graphite);
+}
+
+.nb-dialog footer .driver-portal-dialog-primary:enabled:hover,
+.nb-dialog footer .driver-portal-dialog-primary:enabled:focus-visible {
+  background: var(--color-night);
+  color: var(--brand-primary-text);
+}
+
+.driver-portal-dialog-primary .nb-button-signal {
+  display: none;
+}

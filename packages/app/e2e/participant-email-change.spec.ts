@@ -37,7 +37,18 @@ test('email change verifies new inbox and revokes existing links and devices', a
     const dialog = portal.getByRole('dialog');
     await expect(dialog).toHaveCount(1);
     await dialog.getByLabel('Neue E-Mail-Adresse').fill(newAddress);
-    await expect(dialog.locator('.nb-primary')).toHaveCount(1);
+    const primary = dialog.locator('.nb-primary');
+    await expect(primary).toHaveCount(1);
+    await expect(primary.locator('.nb-button-signal')).toBeHidden();
+    expect(
+      await primary.evaluate((button) => {
+        const styles = getComputedStyle(button);
+        return (
+          styles.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+          styles.color !== styles.backgroundColor
+        );
+      }),
+    ).toBe(true);
     expect(
       await portal.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -46,7 +57,7 @@ test('email change verifies new inbox and revokes existing links and devices', a
     if (evidence)
       await portal.screenshot({
         path: `${evidence}/email-change-address-${width}.png`,
-        fullPage: true,
+        fullPage: false,
       });
     await dialog
       .locator('button.nb-secondary', { hasText: 'Abbrechen' })
@@ -67,13 +78,16 @@ test('email change verifies new inbox and revokes existing links and devices', a
     .fill('000000' === code ? '111111' : '000000');
   await dialog.getByRole('button', { name: 'Adresse bestätigen' }).click();
   await expect(dialog).toContainText('Das hat nicht geklappt');
+  await expect(dialog).toContainText('Noch höchstens 4 Versuche');
+  await expect(dialog).not.toContainText('Wir schicken einen Bestätigungscode');
+  await expect(dialog).not.toContainText('Prüfe das Postfach');
   await dialog.getByLabel('6-stelliger Code').fill(code!);
   if (evidence) {
     for (const width of [1440, 390]) {
       await portal.setViewportSize({ width, height: 900 });
       await portal.screenshot({
         path: `${evidence}/email-change-code-${width}.png`,
-        fullPage: true,
+        fullPage: false,
       });
     }
   }
