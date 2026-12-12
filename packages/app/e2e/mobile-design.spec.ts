@@ -89,6 +89,15 @@ test('phone frame: floating bar, large title, account button, no brand bar or br
       page.getByRole('heading', { level: 1, name: heading, exact: true }),
     ).toBeVisible();
     await expect(page.locator('.nb-account-button')).toBeVisible();
+    if (name === 'Übersicht') {
+      // The workbasket remains reachable through the floating bar, not hidden in Konto.
+      const tasks = page.getByRole('region', {
+        name: 'Heute zu tun',
+        exact: true,
+      });
+      await expect(tasks).toBeVisible();
+      await expect(tasks.locator('.nb-workbasket-task').first()).toBeVisible();
+    }
     await shot(page, name.toLowerCase());
     await noSideScroll(page);
   }

@@ -140,6 +140,13 @@ for (const width of [1440, 1024, 390]) {
       await expect(
         page.getByRole('region', { name: 'Nennung im Detail', exact: true }),
       ).not.toBeVisible();
+      // Closing a task returns to Übersicht, its origin. Open the list explicitly:
+      // the floating navigation replaces the old persistent list beneath the detail.
+      if (width === 390)
+        await page
+          .getByRole('navigation', { name: 'Hauptnavigation' })
+          .getByRole('button', { name: 'Nennungen', exact: true })
+          .click();
       // The phone list (#292) filters in a bottom sheet and shows removable chips.
       const phone = width === 390;
       const filter = phone
