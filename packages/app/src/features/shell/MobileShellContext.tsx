@@ -39,8 +39,8 @@ export function useMobileSearch(open: (() => void) | null) {
 
 /** State shared by the shell header, its portal slot and the current phone view. */
 export function useMobileShellState(
-  navigateTo: RefObject<(id: string) => void>,
-  listSearch: RefObject<(() => void) | null>,
+  navigateToRef: RefObject<(id: string) => void>,
+  listSearchRef: RefObject<(() => void) | null>,
 ) {
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   const [page, setPage] = useState<NonNullable<
@@ -51,12 +51,12 @@ export function useMobileShellState(
       headerSlot,
       page,
       setPage,
-      navigate: (id: string) => navigateTo.current(id),
+      navigate: (id: string) => navigateToRef.current(id),
       setSearch: (open: (() => void) | null) => {
-        listSearch.current = open;
+        listSearchRef.current = open;
       },
     }),
-    [headerSlot, page, navigateTo, listSearch],
+    [headerSlot, page, navigateToRef, listSearchRef],
   );
   return [value, setHeaderSlot] as const;
 }
