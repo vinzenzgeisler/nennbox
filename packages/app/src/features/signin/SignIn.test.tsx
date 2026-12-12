@@ -22,6 +22,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
+  vi.unstubAllGlobals();
 });
 const setValue = (input: HTMLInputElement, value: string) => {
   const setter = Object.getOwnPropertyDescriptor(
@@ -54,6 +55,23 @@ const render = (locale: 'de' | 'en', onAuthenticated = vi.fn()) =>
   );
 
 describe('email-code sign-in screen', () => {
+  it.each([true, false])(
+    'sets the phone style scope only for compact touch: %s',
+    async (matches) => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      );
+      await render('de');
+      expect(
+        container.querySelector('.nb-signin')!.hasAttribute('data-compact'),
+      ).toBe(matches);
+    },
+  );
   it('asks for the address in German, then for the code, and signs in', async () => {
     const done = vi.fn();
     auth.verifyEmailCode.mockResolvedValue('authenticated');
@@ -75,6 +93,9 @@ describe('email-code sign-in screen', () => {
       'de',
     );
     expect(container.textContent).toContain('Code eingeben');
+    const code = container.querySelector<HTMLInputElement>('input[name=code]')!;
+    expect(code.inputMode).toBe('numeric');
+    expect(code.autocomplete).toBe('one-time-code');
     await act(async () =>
       setValue(container.querySelector('input[name=code]')!, '12ab34 56'),
     );

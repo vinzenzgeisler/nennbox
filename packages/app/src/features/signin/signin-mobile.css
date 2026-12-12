@@ -1,0 +1,61 @@
+/* Variante A only on the existing compact-touch breakpoint. */
+.nb-signin[data-compact] {
+  --nb-bg-subtle: #f2f4f7;
+  --nb-bg-hover: #eef1f4;
+  --nb-border: #e1e5ea;
+  --nb-border-strong: #8a929b;
+  --nb-fg-muted: #59636f;
+  --nb-fg-faint: #59636f;
+  --color-ivory: #fff;
+  --color-sage: #eef1f4;
+  --color-line: #e1e5ea;
+  --nb-focus: #1f7a4d;
+  --nb-control-h: 44px;
+  --access-body-size: 16px;
+  --access-body-line: 1.45;
+  --access-title: 600 32px/38px var(--nb-font);
+  --access-tracking: -0.02em;
+
+  padding-block: max(32px, env(safe-area-inset-top))
+    max(24px, env(safe-area-inset-bottom));
+  font-size: var(--access-body-size);
+  line-height: var(--access-body-line);
+}
+
+.nb-signin[data-compact] .nb-signin-card {
+  border-radius: 18px;
+  padding: var(--nb-space-6) var(--nb-space-5);
+  box-shadow: none;
+}
+
+.nb-signin[data-compact] .nb-signin-form h1 {
+  font: var(--access-title);
+  letter-spacing: var(--access-tracking);
+}
+
+.nb-signin[data-compact] .nb-button {
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.nb-signin[data-compact] .nb-signin-form input,
+.nb-signin[data-compact] .nb-signin-form > .nb-button {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+}
+
+.nb-signin[data-compact] .nb-signin-form input {
+  font-size: var(--access-body-size);
+  border-color: var(--nb-border-strong);
+  border-radius: 8px;
+}
+
+.nb-signin[data-compact] .nb-button-signal {
+  display: none;
+}
+
+.nb-signin[data-compact] .nb-signin-form input:focus-visible {
+  outline-color: var(--nb-focus);
+}

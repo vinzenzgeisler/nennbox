@@ -2,7 +2,7 @@ import { DriverPortalHeader } from './DriverPortalHeader.js';
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Banner, Button, Field } from '@nennbox/ui';
+import { Banner, Button, useCompactTouch } from '@nennbox/ui';
 import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
 import { DriverPortalEmailChange } from './DriverPortalEmailChange.js';
 import { DriverPortalStepUp } from './DriverPortalStepUp.js';
@@ -12,6 +12,8 @@ import { DriverPortalWithdrawDialog } from './DriverPortalWithdrawDialog.js';
 import { DriverPortalRequestSent } from './DriverPortalRequestSent.js';
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
+import './driver-portal-mobile.css';
+import { DriverPortalAccessForm } from './DriverPortalAccessForm.js';
 import type { NoticeTone } from './driverPortalTypes.js';
 import { usePortalChangeActions } from './usePortalChangeActions.js';
 
@@ -30,6 +32,7 @@ export function DriverPortalContent({
   locale: 'de' | 'en';
   setLocale: (locale: 'de' | 'en') => void;
 }) {
+  const compact = useCompactTouch();
   const t = portalTranslations[locale];
   const [email, setEmail] = useState('');
   const {
@@ -157,7 +160,12 @@ export function DriverPortalContent({
     }
   };
   return (
-    <div className="driver-portal" lang={locale} style={passengerBrandStyle}>
+    <div
+      className="driver-portal"
+      lang={locale}
+      style={passengerBrandStyle}
+      data-compact={compact || undefined}
+    >
       <div className="driver-portal-hero">
         <DriverPortalHeader locale={locale} setLocale={setLocale} />
         <div className="driver-portal-intro">
@@ -205,23 +213,13 @@ export function DriverPortalContent({
           />
         )}
         {phase === 'request' && (
-          <section className="driver-portal-panel">
-            <h2>{t.requestTitle}</h2>
-            <p>{t.requestHint}</p>
-            <form onSubmit={(event) => void request(event)}>
-              <Field
-                label={t.email}
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-              <Button type="submit" disabled={working}>
-                {t.send}
-              </Button>
-            </form>
-          </section>
+          <DriverPortalAccessForm
+            locale={locale}
+            email={email}
+            setEmail={setEmail}
+            working={working}
+            request={request}
+          />
         )}
         {phase === 'ready' && view && (
           <DriverPortalReady
