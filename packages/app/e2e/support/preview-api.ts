@@ -12,17 +12,18 @@ export async function startPreviewApi() {
   if (!address || typeof address === 'string') throw new Error('No test port');
   const port = address.port;
   await new Promise<void>((done) => socket.close(() => done()));
-  // Restore-smoke starts API/worker in a child shell, so their shared auth key
-  // is persisted locally rather than exported to Playwright's parent shell.
-  const staffKey =
-    globalThis.process.env.STAFF_EMAIL_CODE_KEY ??
-    (
-      JSON.parse(
-        readFileSync(resolve('.community-local/config.json'), 'utf8'),
-      ) as {
-        staffEmailCodeKey: string;
-      }
-    ).staffEmailCodeKey;
+  // Restore-smoke starts API/worker in a child shell. Share both persisted keys
+  // with that stack; a different/missing invitation key disables participant mail.
+  const env = globalThis.process.env;
+  const persisted =
+    env.STAFF_EMAIL_CODE_KEY && env.TEAM_INVITATION_TOKEN_KEY
+      ? undefined
+      : (JSON.parse(
+          readFileSync(resolve('.community-local/config.json'), 'utf8'),
+        ) as {
+          staffEmailCodeKey: string;
+          invitationTokenKey: string;
+        });
   const process = spawn(
     globalThis.process.execPath,
     [resolve('packages/api/dist/server.js')],
@@ -32,7 +33,10 @@ export async function startPreviewApi() {
         PORT: String(port),
         HOST: '127.0.0.1',
         STAFF_EMAIL_CODE_ENABLED: 'true',
-        STAFF_EMAIL_CODE_KEY: staffKey,
+        STAFF_EMAIL_CODE_KEY:
+          env.STAFF_EMAIL_CODE_KEY ?? persisted!.staffEmailCodeKey,
+        TEAM_INVITATION_TOKEN_KEY:
+          env.TEAM_INVITATION_TOKEN_KEY ?? persisted!.invitationTokenKey,
         NENNBOX_STAGE: 'preview',
         NENNBOX_PREVIEW_MAILBOX_URL:
           globalThis.process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025',
