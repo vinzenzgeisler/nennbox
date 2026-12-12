@@ -187,6 +187,47 @@ describe.skipIf(!url)(
       }
     });
 
+    it('shows the same summary on both entries of one group, counted once', async () => {
+      const { s, db, pool, session, portal, entry } = await setup('c-hist-two');
+      try {
+        const secondId = await s.addEntry('ok-2');
+        const token = 'f'.repeat(43);
+        await session(token);
+        await portal.confirmStepUpAnswer(s.ctx, token, '91001');
+        await portal.confirmStepUpAnswer(s.ctx, token, '91002');
+        const second = (await createEntryRepository(db).getById(
+          s.ctx,
+          secondId,
+        ))!;
+        expect(challengeItems(await entry()).map((i) => i.count)).toEqual([2]);
+        expect(challengeItems(second).map((i) => i.count)).toEqual([2]);
+      } finally {
+        await s.cleanup();
+        await pool.end();
+      }
+    });
+
+    it('ends the window at a right answer: 3 wrong, right, 2 wrong are two entries', async () => {
+      const { s, pool, session, portal, entry } = await setup('c-hist-ok');
+      try {
+        const token = 'g'.repeat(43);
+        await session(token);
+        for (const answer of ['92001', '92002', '92003'])
+          await portal.confirmStepUpAnswer(s.ctx, token, answer);
+        expect(await portal.confirmStepUpAnswer(s.ctx, token, '70173')).toBe(
+          true,
+        );
+        for (const answer of ['92004', '92005'])
+          await portal.confirmStepUpAnswer(s.ctx, token, answer);
+        expect(challengeItems(await entry()).map((i) => i.count)).toEqual([
+          3, 2,
+        ]);
+      } finally {
+        await s.cleanup();
+        await pool.end();
+      }
+    });
+
     it('shows nothing of another tenant, and anonymization keeps the entries free of identities', async () => {
       const a = await setup('c-hist-a');
       const b = await setup('c-hist-b');
