@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { adminApiHeaders, newAdminContext } from './support/admin-session.js';
 import { expireStepUp, withDatabase } from './support/database.js';
@@ -108,15 +109,30 @@ test('office sees failed security questions in the history, summarised and witho
         [group.id],
       )
     ).rows[0].id as string;
-    for (let i = 0; i < 12; i++)
-      await query(
-        `INSERT INTO driver_portal_audit_event(organization_id,event_id,registration_group_id,session_id,action)
-         VALUES($1,$2,$3,$4,'challenge-fail')`,
-        [group.organization_id, group.event_id, group.id, sessionId],
-      );
+    // Five wrong answers per session at most: two more in the real session,
+    // then two further sessions with five each (3 + 2 + 5 + 5 = 15).
+    const sessions = [
+      { id: sessionId, extra: 2, minutes: 0 },
+      { id: randomUUID(), extra: 5, minutes: -120 },
+      { id: randomUUID(), extra: 5, minutes: -60 },
+    ];
+    for (const session of sessions)
+      for (let i = 0; i < session.extra; i++)
+        await query(
+          `INSERT INTO driver_portal_audit_event(organization_id,event_id,registration_group_id,session_id,action,occurred_at)
+           VALUES($1,$2,$3,$4,'challenge-fail', now() + make_interval(mins => $5, secs => $6))`,
+          [
+            group.organization_id,
+            group.event_id,
+            group.id,
+            session.id,
+            session.minutes,
+            i,
+          ],
+        );
     await query(
-      `INSERT INTO driver_portal_audit_event(organization_id,event_id,registration_group_id,session_id,action)
-       VALUES($1,$2,$3,$4,'challenge-lock')`,
+      `INSERT INTO driver_portal_audit_event(organization_id,event_id,registration_group_id,session_id,action,occurred_at)
+       VALUES($1,$2,$3,$4,'challenge-lock', now() + interval '1 minute')`,
       [group.organization_id, group.event_id, group.id, sessionId],
     );
   });
@@ -127,6 +143,10 @@ test('office sees failed security questions in the history, summarised and witho
     });
     await expect(lock).toBeVisible();
     await expect(lock).toContainText('Code per Mail');
+    const windows = adminPage
+      .getByRole('region', { name: 'Verlauf' })
+      .getByText(/Sicherheitsabfrage: 5 falsche Antworten/);
+    await expect(windows).toHaveCount(3);
     await expect(
       adminPage
         .getByRole('region', { name: 'Verlauf' })
