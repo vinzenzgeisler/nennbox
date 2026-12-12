@@ -14,13 +14,12 @@ export async function chooseEventOnPhone(page: Page, name: string) {
 }
 
 /**
- * A closed sheet removes its own history entry once the view has settled (BottomSheet, 250 ms);
- * specs that count navigations afterwards wait for that to finish.
+ * A closed sheet removes its own history entry once the view has settled (BottomSheet, 250 ms) -
+ * unless the view changed the URL meanwhile (then the entry stays). Specs that count navigations
+ * afterwards give that a moment, so the late `history.back()` cannot land inside their counting.
  */
 export async function sheetHistorySettled(page: Page) {
-  await page.waitForFunction(
-    () => !('nbSheet' in ((window.history.state as object | null) ?? {})),
-  );
+  await page.waitForTimeout(800);
 }
 
 /** Goes to a main destination of the floating bar (Übersicht, Nennungen, Zahlungen, Nachrichten). */
@@ -59,4 +58,16 @@ export async function currentEventId(page: Page): Promise<string> {
   if (await picker.isVisible()) return picker.inputValue();
   await expect(page).toHaveURL(/eventId=/);
   return new URL(page.url()).searchParams.get('eventId') ?? '';
+}
+
+/** Like `chooseEvent`, by event id: the picker on desktop, the `eventId` query parameter on the phone. */
+export async function chooseEventById(page: Page, id: string) {
+  const picker = page.getByRole('combobox', { name: 'Veranstaltung' });
+  if (await picker.isVisible()) await picker.selectOption(id);
+  else {
+    await page.goto(`/app?eventId=${encodeURIComponent(id)}`);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nennungen' }),
+    ).toBeVisible({ timeout: 15_000 });
+  }
 }

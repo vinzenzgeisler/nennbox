@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
+import { chooseEvent } from './support/phone.js';
 import { openPaymentsSection } from './support/payments-area.js';
 
 // Variante A (#316): every phone view at 390 px with touch. With NENNBOX_DESIGN_EVIDENCE set the
@@ -27,6 +28,12 @@ async function phone(browser: import('@playwright/test').Browser) {
     if (message.type() === 'error') errors.push(message.text());
   });
   await signInAsAdmin(page);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+  ).toBeVisible({ timeout: 60_000 });
+  // The demo event has the populated list; the default event of a fresh stack may be an empty one.
+  await chooseEvent(page, 'Historischer Bergpreis 2027');
+  await page.locator('.nb-mrow').first().waitFor({ timeout: 30_000 });
   return { context, page, errors };
 }
 

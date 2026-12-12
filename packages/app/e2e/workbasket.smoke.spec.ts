@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
+import { chooseEvent } from './support/phone.js';
 
 test.use({
   launchOptions: {
@@ -31,9 +32,7 @@ for (const width of [1440, 1024, 390]) {
       await expect(
         page.getByRole('heading', { level: 1, name: 'Nennungen' }),
       ).toBeVisible({ timeout: 60_000 });
-      await page
-        .getByRole('combobox', { name: 'Veranstaltung' })
-        .selectOption({ label: 'Historischer Bergpreis 2027' });
+      await chooseEvent(page, 'Historischer Bergpreis 2027');
       await page
         .getByRole('button', { name: 'Übersicht', exact: true })
         .click();
