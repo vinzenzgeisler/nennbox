@@ -67,7 +67,7 @@ export type TimelineItem = {
   occurredAt: string;
   actor: string;
   detail?: string;
-  tone: 'dark' | 'accent' | 'open';
+  tone: 'dark' | 'accent' | 'open' | 'warn';
 };
 
 /** Turns raw audit events into sentences; never shows internal keys such as "f_pending". */
@@ -130,12 +130,12 @@ function describe(
         event.occurredAt,
         event.endedAt ?? event.occurredAt,
       ),
-      tone: 'dark',
+      tone: 'warn',
     };
   if (event.label === 'portal_challenge_locked')
     return {
       title: challengeLockTitle(event.count ?? 15),
-      tone: 'accent',
+      tone: 'warn',
     };
   const change = /^change_(requested|accepted|rejected|withdrawn): (\w+)$/.exec(
     event.label,

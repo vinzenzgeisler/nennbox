@@ -36,6 +36,7 @@ describe('security question in the office history (#321)', () => {
       null,
       new Map(),
     );
+    expect(titles.map((item) => item.tone)).toEqual(['warn', 'warn', 'open']);
     expect(titles.map((item) => [item.title, item.actor])).toEqual([
       [
         'Sicherheitsabfrage: 3 falsche Antworten (12.12., 14:02–14:05)',
@@ -72,11 +73,14 @@ describe('security question in the office history (#321)', () => {
     // The hint stands once, in the banner, not repeated in the entry.
     expect(lock).toMatchObject({
       title: 'Sicherheitsabfrage gesperrt nach 15 falschen Antworten',
+      tone: 'warn',
     });
     expect(lock?.detail).toBeUndefined();
     const html = renderToStaticMarkup(
       <EntryChallengeLock lockedAt="2026-12-12T13:05:00.000Z" />,
     );
+    expect(html).toContain('nb-app-notice-warning');
+    expect(html).not.toContain('nb-banner');
     expect(html).toContain('Sicherheitsabfrage gesperrt');
     expect(html).toContain('12.12., 14:05');
     expect(html).toContain('Code per Mail');

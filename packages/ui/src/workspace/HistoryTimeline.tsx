@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-export type HistoryTone = 'dark' | 'accent' | 'open';
+export type HistoryTone = 'dark' | 'accent' | 'open' | 'warn';
 export function HistoryTimeline({
   title,
   items,
