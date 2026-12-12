@@ -1,8 +1,15 @@
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { loadEntryChangeTasks } from './workbasketEntryChanges.js';
 import './workbasket.css';
-import { useCallback, useEffect, useState } from 'react';
 import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  useCompactTouch,
   AppActions,
   AppButton,
   AppNotice,
@@ -24,13 +31,16 @@ export function WorkbasketOverview({
   onOpenEntry,
   onOpenClass,
   onOpenList,
+  followups,
 }: {
+  followups?: ReactNode;
   eventId: string;
   onOpenEntry: (id: string) => void | Promise<void>;
   onOpenClass: (classId: string) => void;
   /** Opens the entry list with the filter that belongs to a group of tasks. */
   onOpenList?: (filters: TaskListFilter) => void;
 }) {
+  const compact = useCompactTouch();
   const canReadEntries = useSessionPermission('entry:read');
   const load = useCallback(
     async (signal: AbortSignal) => {
@@ -78,7 +88,13 @@ export function WorkbasketOverview({
   return (
     <AppSection
       title="Heute zu tun"
-      description="Eine Liste für alles, was auf dich wartet. Keine Regel verändert Daten ohne deine Bestätigung."
+      hideTitle={compact}
+      {...(!compact
+        ? {
+            description:
+              'Eine Liste für alles, was auf dich wartet. Keine Regel verändert Daten ohne deine Bestätigung.',
+          }
+        : {})}
     >
       {openError && <AppNotice tone="error">{openError}</AppNotice>}
       {state.status === 'loading' ? (
@@ -93,23 +109,33 @@ export function WorkbasketOverview({
       ) : (
         data && (
           <>
+            {groups.length === 0 && compact && followups}
             {groups.length === 0 ? (
               <AppEmptyState
                 title="Alles erledigt"
-                description="Für diese Veranstaltung gibt es gerade nichts zu tun. Neue Aufgaben erscheinen hier, sobald sie anstehen."
+                description={
+                  compact
+                    ? ''
+                    : 'Für diese Veranstaltung gibt es gerade nichts zu tun. Neue Aufgaben erscheinen hier, sobald sie anstehen.'
+                }
               />
             ) : (
               <div className="nb-workbasket-groups">
+                {compact &&
+                  !groups.some((group) => group.kind.key === 'review') &&
+                  followups}
                 {groups.map((group) => (
-                  <WorkbasketGroup
-                    key={group.kind.key}
-                    eventId={eventId}
-                    group={group}
-                    disabled={opening}
-                    onOpen={(task, entryId) => void openTask(task, entryId)}
-                    onOpenList={onOpenList}
-                    onDone={reload}
-                  />
+                  <Fragment key={group.kind.key}>
+                    <WorkbasketGroup
+                      eventId={eventId}
+                      group={group}
+                      disabled={opening}
+                      onOpen={(task, entryId) => void openTask(task, entryId)}
+                      onOpenList={onOpenList}
+                      onDone={reload}
+                    />
+                    {compact && group.kind.key === 'review' && followups}
+                  </Fragment>
                 ))}
               </div>
             )}

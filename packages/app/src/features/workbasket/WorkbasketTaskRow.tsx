@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { AppButton, Icon } from '@nennbox/ui';
+import { AppButton, Icon, MobileRow, useCompactTouch } from '@nennbox/ui';
 import { ruleLabels } from './workbasketModel.js';
 import type { WorkbasketTask } from './workbasketModel.js';
 
@@ -24,6 +24,7 @@ export function WorkbasketTaskRow({
   disabled: boolean;
   onOpen: (entryId?: string) => void;
 }) {
+  const compact = useCompactTouch();
   const descriptionId = useId();
   const identityId = useId();
   const ageId = useId();
@@ -35,6 +36,24 @@ export function WorkbasketTaskRow({
       ? `Nennung ${name} öffnen`
       : 'Nennung öffnen'
     : 'Nennungen der Klasse öffnen';
+  if (compact) {
+    const duplicate = task.ruleId.startsWith('duplicate');
+    const numbers = [task.entry, ...(task.relatedEntries ?? [])]
+      .map((entry) => entry?.startNumber)
+      .filter(Boolean);
+    return (
+      <MobileRow
+        title={name}
+        openLabel={openLabel}
+        onOpen={() => onOpen()}
+        detail={
+          duplicate
+            ? `Mögliche Doppelnennung${numbers.length ? ` · Nr. ${numbers.join(' und ')}` : ''}`
+            : (task.detail?.de ?? task.reason)
+        }
+      />
+    );
+  }
   return (
     <li className="nb-workbasket-task">
       <AppButton
