@@ -135,6 +135,13 @@ export async function adminApiHeaders(
 export async function openEventSetup(page: Page): Promise<void> {
   // Phone (#316): the settings sit in the account sheet behind the profile button.
   const account = page.getByRole('button', { name: 'Konto', exact: true });
+  const settings = page.getByRole('button', {
+    name: 'Einstellungen',
+    exact: true,
+  });
+  // reload() resolves before React has rendered the navigation. Wait for either
+  // real entry point before choosing a route; absence during boot is not desktop.
+  await expect(account.or(settings).first()).toBeVisible();
   if (await account.isVisible()) {
     await account.click();
     await page
