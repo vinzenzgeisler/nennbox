@@ -51,3 +51,19 @@
   outline: none;
   box-shadow: var(--nb-focus-ring);
 }
+
+/* Paging under a list: readable text with 44 px targets. */
+.nb-admin-workspace[data-compact] .nb-pagination {
+  padding-block: 12px 8px;
+}
+.nb-admin-workspace[data-compact] .nb-pagination .nb-button {
+  min-height: 44px;
+  color: var(--nb-fg);
+  font-weight: 600;
+}
+.nb-admin-workspace[data-compact] .nb-pagination .nb-button:disabled {
+  color: var(--nb-fg-muted);
+}
+.nb-admin-workspace[data-compact] .nb-pagination > span {
+  color: var(--nb-fg-secondary);
+}

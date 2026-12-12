@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
+import { openPaymentsSection } from './support/payments-area.js';
 
 // Variante A (#316): every phone view at 390 px with touch. With NENNBOX_DESIGN_EVIDENCE set the
 // screens are written there for the side-by-side comparison with the design. Read-only on the demo data.
@@ -84,6 +85,15 @@ test('phone frame: floating bar, large title, account button, no brand bar or br
     await shot(page, name.toLowerCase());
     await noSideScroll(page);
   }
+  // Offene Posten and the invoice sheet (content follows in part 2; only checked for breakage here).
+  await nav.getByRole('button', { name: 'Zahlungen' }).click();
+  await openPaymentsSection(page, 390, 'Offene Posten');
+  await shot(page, 'offene-posten');
+  await page.locator('.nb-mrow-main').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await shot(page, 'rechnung');
+  await page.keyboard.press('Escape');
+  await nav.getByRole('button', { name: 'Nachrichten' }).click();
   // Tickets are the second segment under Nachrichten.
   const segment = page.getByRole('group', { name: 'Nachrichten und Tickets' });
   await segment.getByRole('button', { name: /^Tickets/ }).click();

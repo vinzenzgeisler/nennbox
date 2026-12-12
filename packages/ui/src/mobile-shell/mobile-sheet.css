@@ -172,3 +172,12 @@
 .nb-admin-workspace[data-compact] .nb-rail-note {
   display: none;
 }
+
+/* A disabled action stays solid, so the text behind the fade does not show through it. */
+.nb-admin-workspace[data-compact] .nb-detail-action-bar .nb-app-btn:disabled,
+.nb-select-bar .nb-select-actions .nb-app-btn:disabled {
+  background: var(--m-hair);
+  box-shadow: none;
+  color: var(--nb-fg-muted);
+  opacity: 1;
+}

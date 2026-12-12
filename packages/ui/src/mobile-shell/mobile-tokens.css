@@ -32,6 +32,10 @@
   --nb-border-strong: #c3cad2;
   --nb-brand-subtle: #eaf3ee;
 
+  /* Sichtbarer Fokus mit mindestens 3 : 1 gegen Weiß und gegen den Hintergrund. */
+  --nb-focus: #1f7a4d;
+  --nb-focus-ring: 0 0 0 2px #ffffff, 0 0 0 4px #1f7a4d;
+
   /* Schrift: Inter 400/500/600; Inhalt 16/23, Meta 13/18. */
   --m-title-lg: 600 32px/38px var(--nb-font);
   --m-title-bar: 600 17px/22px var(--nb-font);

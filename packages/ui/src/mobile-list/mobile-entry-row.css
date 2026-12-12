@@ -77,7 +77,7 @@
 }
 .nb-mrow-pill[data-tone='ab'] {
   background: var(--m-fill, var(--nb-bg-subtle));
-  color: var(--nb-fg-muted);
+  color: var(--nb-fg-secondary);
 }
 .nb-mgroup .nb-mrow-text {
   gap: 1px;

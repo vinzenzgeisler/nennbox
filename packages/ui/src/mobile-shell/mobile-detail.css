@@ -186,3 +186,19 @@
   width: 22px;
   height: 22px;
 }
+
+/* Edit link of a section and the tabs: visibly tappable, no sticky hover fill after a touch. */
+.nb-admin-workspace[data-compact]
+  .nb-entry-page
+  .nb-detail-section
+  > header
+  button {
+  min-height: 44px;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--nb-brand);
+  font: 600 15px/1 var(--nb-font);
+}
+.nb-admin-workspace[data-compact] .nb-entry-page-tabs button:hover {
+  background: transparent;
+}
