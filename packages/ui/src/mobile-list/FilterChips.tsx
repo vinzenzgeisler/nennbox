@@ -9,6 +9,8 @@ export type FilterChip = {
   removeLabel?: string;
   onRemove?: () => void;
   haspopup?: boolean;
+  /** Spoken name when it explains more than the visible label (which it must contain). */
+  ariaLabel?: string;
 };
 
 /** Row of tappable chips under the phone search: one chooser chip plus removable filters. */
@@ -39,6 +41,7 @@ export function FilterChips({
             key={chip.id}
             className="nb-filter-chip"
             {...(chip.haspopup ? { 'aria-haspopup': 'dialog' as const } : {})}
+            {...(chip.ariaLabel ? { 'aria-label': chip.ariaLabel } : {})}
             onClick={chip.onPress}
           >
             {chip.label}

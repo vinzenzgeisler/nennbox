@@ -173,7 +173,7 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await sheet.getByRole('radio').first().click();
 
   // Filters and sorting share one sheet.
-  await page.getByRole('button', { name: /^Neueste zuerst/ }).click();
+  await page.getByRole('button', { name: /^Filter und Sortierung/ }).click();
   const filter = page.getByRole('dialog', { name: 'Filter und Sortierung' });
   await expect(filter.getByLabel('Klasse')).toBeVisible();
   await expect(filter.getByLabel('Sortierung')).toBeVisible();

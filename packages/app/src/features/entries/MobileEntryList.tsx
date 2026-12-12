@@ -186,6 +186,7 @@ export function MobileEntryList(
           {
             id: 'sort',
             label: sortLabels[draft.sort] ?? 'Sortierung',
+            ariaLabel: `Filter und Sortierung: ${sortLabels[draft.sort] ?? 'Sortierung'}`,
             onPress: () => setSheet('filter'),
             haspopup: true,
           },

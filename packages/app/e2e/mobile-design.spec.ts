@@ -159,7 +159,7 @@ test('phone entry list: menu, selection bar, search, sheets', async ({
   await page.getByRole('button', { name: /^Status: Alle/ }).click();
   await shot(page, 'nennungen-status');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Neueste zuerst/ }).click();
+  await page.getByRole('button', { name: /^Filter und Sortierung/ }).click();
   await shot(page, 'nennungen-filter');
   await page.keyboard.press('Escape');
   await page.locator('.nb-float-search').click();

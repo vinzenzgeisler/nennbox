@@ -263,7 +263,7 @@ it('replaces the status tabs by a sheet that filters the list', () => {
 it('holds filters and sorting in one sheet and shows removable chips', () => {
   const onQuery = vi.fn();
   mount({ onQuery });
-  click(byName(/^Neueste zuerst/));
+  click(byName(/^Filter und Sortierung/));
   const sheet = document.querySelector('dialog')!;
   const klass = sheet.querySelector<HTMLSelectElement>('select')!;
   expect(
