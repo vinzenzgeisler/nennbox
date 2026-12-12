@@ -23,6 +23,7 @@ export function createEventRetentionTask(deps: {
     for (const tenant of tenants) {
       const ctx = { organizationId: organizationId(tenant) };
       try {
+        await repository.cleanupParticipantAccess(ctx);
         await expireLegalPersonalData(deps.db, tenant);
         for (const id of await repository.dueEvents(ctx)) {
           try {

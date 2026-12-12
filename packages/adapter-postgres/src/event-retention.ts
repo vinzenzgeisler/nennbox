@@ -141,6 +141,23 @@ export function createEventRetentionRepository(
         order by e.ends_on,e.id limit ${limit}`);
       return result.rows.map((row) => row.id);
     },
+    /** Expired credentials are not event-phase data: clean them even for live events.
+     * Session deletion cascades its step-up codes; retain the value-free audit trail.
+     */
+    async cleanupParticipantAccess(ctx: Scope) {
+      await db.transaction(async (tx) => {
+        await enableArchiveSystemOp(tx);
+        for (const table of [
+          'participant_email_change',
+          'participant_step_up_code',
+          'driver_portal_session',
+          'participant_mail_token',
+        ]) {
+          await tx.execute(sql`delete from ${sql.identifier(table)}
+            where organization_id = ${ctx.organizationId} and expires_at <= ${now()}`);
+        }
+      });
+    },
     async claimObjects(ctx: Scope, limit = 100, leaseMs = 300_000) {
       const rows = await db.execute<{
         objectId: string;

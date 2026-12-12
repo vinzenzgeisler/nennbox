@@ -1,3 +1,5 @@
+import { noStore } from './no-store.js';
+import { participantAccessTokenPattern } from '@nennbox/contracts';
 import { z } from 'zod';
 import type { DriverPortalRepository } from '@nennbox/adapter-postgres';
 import { logMissingParticipantAccessKey } from '../participant-access-key-check.js';
@@ -6,7 +8,7 @@ import type {
   PublicRegistrationRouteDeps,
 } from './context.js';
 
-const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{40,64}$/);
+const tokenSchema = z.string().regex(participantAccessTokenPattern);
 
 type PortalMailLinkBudget = (
   c: Parameters<PublicRegistrationRouteDeps['consumeRegistrationBudget']>[0] &
@@ -15,9 +17,6 @@ type PortalMailLinkBudget = (
   scope: string,
   limit: number,
 ) => Promise<429 | 503 | null>;
-
-const noStore = (c: { header(name: string, value: string): void }) =>
-  c.header('Cache-Control', 'private, no-store');
 
 /**
  * Token-based mail-link helpers and the step-up flow for sensitive

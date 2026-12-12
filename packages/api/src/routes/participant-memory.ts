@@ -1,3 +1,4 @@
+import { noStore } from './no-store.js';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import {
@@ -51,8 +52,6 @@ const takeSchema = z
 /** A transaction that kept colliding is a conflict the caller may retry, never an internal error. */
 const isConcurrentUpdate = (error: unknown) =>
   error instanceof Error && error.message === 'concurrent_update';
-const noStore = (c: { header(name: string, value: string): void }) =>
-  c.header('Cache-Control', 'private, no-store');
 const cookieToken = (request: Request) => {
   const raw = request.headers
     .get('cookie')

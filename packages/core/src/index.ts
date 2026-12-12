@@ -96,3 +96,7 @@ export * from './bank-line-hash.js';
 export * from './bank-matching.js';
 export * from './bank-statements.js';
 export type { CsvMapping } from './bank-csv.js';
+export {
+  participantAccessTokenPattern,
+  type ParticipantEmailChangeRepository,
+} from './participant-email-change.js';

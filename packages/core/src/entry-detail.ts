@@ -118,6 +118,7 @@ export interface AdminEntryDetails {
 }
 
 export interface EntryDriverPatch {
+  contactEmail?: string | null;
   firstName?: string;
   lastName?: string;
   dateOfBirth?: string | null;
@@ -187,7 +188,11 @@ export interface EntryDetailRepository {
    * portal link and session of the entry's registration group. True when the
    * entry exists; the revocation itself is recorded in the portal audit trail.
    */
-  revokePortalAccess(ctx: RequestContext, entryId: string): Promise<boolean>;
+  revokePortalAccess(
+    ctx: RequestContext,
+    entryId: string,
+    actor: string,
+  ): Promise<boolean>;
   /** Null when the entry does not exist in the caller's organization. */
   listMessages(
     ctx: RequestContext,

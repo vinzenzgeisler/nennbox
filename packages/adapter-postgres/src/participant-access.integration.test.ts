@@ -114,7 +114,9 @@ describe.skipIf(!url)('personal participant mail links (#291)', () => {
       );
       await portal.request(s.ctx, s.slug, 'erika@example.test', 'de');
       const mailToken2 = await mailTokenOf(pool, s.org.id);
-      expect(await details.revokePortalAccess(s.ctx, entryId)).toBe(true);
+      expect(
+        await details.revokePortalAccess(s.ctx, entryId, 'office:test'),
+      ).toBe(true);
       expect(await portal.redeem(s.ctx, mailToken2)).toBeNull();
       expect(
         (
@@ -159,7 +161,7 @@ describe.skipIf(!url)('personal participant mail links (#291)', () => {
         mailsBefore + 1,
       );
       // A revoked token names no resend target.
-      await details.revokePortalAccess(s.ctx, entryId);
+      await details.revokePortalAccess(s.ctx, entryId, 'office:test');
       expect(await portal.mailLinkResendInfo(s.ctx, dead)).toBeNull();
     } finally {
       await s.cleanup();

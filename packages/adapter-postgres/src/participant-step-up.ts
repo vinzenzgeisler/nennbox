@@ -1,6 +1,7 @@
+import { stepUpSession } from './participant-step-up-session.js';
+import { allowGroupStepUpRequest } from './participant-step-up-requests.js';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import type { RequestContext } from '@nennbox/core';
-import { hashPersonalLinkToken } from './personal-link-token.js';
 import {
   auditParticipantAccess,
   PARTICIPANT_STEP_UP_CODE_TTL,
@@ -8,7 +9,6 @@ import {
   PARTICIPANT_STEP_UP_MAX_REQUESTS,
   PARTICIPANT_STEP_UP_REQUEST_WINDOW,
   PARTICIPANT_STEP_UP_WINDOW,
-  participantAccessTokenSchema,
 } from './participant-access-token.js';
 import {
   deriveParticipantStepUpCode,
@@ -24,40 +24,6 @@ import { events } from './schema/organization.js';
 import { enqueueMailOutbox } from './mail-outbox.js';
 import { lockEventShared } from './event-write-guard.js';
 import type { Database } from './database.js';
-
-type StepUpSession = {
-  id: string;
-  eventId: string;
-  groupId: string;
-  healthErasureOnly: boolean;
-};
-
-/** Loads the live session the presented token names; erasure-only sessions never step up. */
-const stepUpSession = async (
-  db: Database,
-  ctx: RequestContext,
-  token: string,
-): Promise<StepUpSession | null> => {
-  if (!participantAccessTokenSchema.test(token)) return null;
-  const [row] = await db
-    .select({
-      id: driverPortalSessions.id,
-      eventId: driverPortalSessions.eventId,
-      groupId: driverPortalSessions.registrationGroupId,
-      healthErasureOnly: driverPortalSessions.healthErasureOnly,
-    })
-    .from(driverPortalSessions)
-    .where(
-      and(
-        eq(driverPortalSessions.organizationId, ctx.organizationId),
-        eq(driverPortalSessions.tokenHash, hashPersonalLinkToken(token)),
-        isNull(driverPortalSessions.revokedAt),
-        sql`${driverPortalSessions.expiresAt} > now()`,
-      ),
-    )
-    .limit(1);
-  return row ?? null;
-};
 
 /**
  * Mails a fresh 6-digit code to the group's contact address. The session
@@ -115,6 +81,11 @@ export async function requestParticipantStepUp(
     if (
       (await lockEventShared(tx, ctx.organizationId, session.eventId)) !==
       'writable'
+    )
+      return false;
+    // Lock order: event → group → session, matching challenge/revocation.
+    if (
+      !(await allowGroupStepUpRequest(tx, ctx.organizationId, session.groupId))
     )
       return false;
     // Serialize requests per session, then cap them: every code is a fresh
@@ -239,11 +210,18 @@ export async function confirmParticipantStepUp(
         ),
       )
       .returning({ codeHash: participantStepUpCodes.codeHash });
-    if (
-      !attempt ||
-      attempt.codeHash !== hashParticipantStepUpCode(key, session.id, code)
-    )
+    if (!attempt) return false;
+    if (attempt.codeHash !== hashParticipantStepUpCode(key, session.id, code)) {
+      // Internal security trail only: never store the guess or expected code.
+      await auditParticipantAccess(tx, {
+        organizationId: ctx.organizationId,
+        eventId: session.eventId,
+        registrationGroupId: session.groupId,
+        sessionId: session.id,
+        action: 'step-up-fail',
+      });
       return false;
+    }
     // Single use, also against two parallel correct confirmations.
     const [consumed] = await tx
       .update(participantStepUpCodes)

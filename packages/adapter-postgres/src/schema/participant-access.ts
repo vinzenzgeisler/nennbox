@@ -13,7 +13,7 @@ import { driverPortalSessions } from './driver-portal.js';
 /**
  * Personal participant access (#291). Every participant mail carries a personal
  * link whose token lives in the URL fragment and is exchanged per POST for an
- * address-bound session. Tokens are stored hashed only and stay redeemable
+ * registration-group-bound device session. Tokens are stored hashed only and stay redeemable
  * while they are valid, so mail scanners following links with GET consume
  * nothing and a mailed link keeps working for its whole lifetime.
  */

@@ -1,3 +1,4 @@
+import { noStore } from './no-store.js';
 import type { DriverPortalRepository } from '@nennbox/adapter-postgres';
 import type {
   ApiRoutesContext,
@@ -63,6 +64,3 @@ export function registerDriverPortalSessionRoutes(
     return c.json({ done: true });
   });
 }
-
-const noStore = (c: { header(name: string, value: string): void }) =>
-  c.header('Cache-Control', 'private, no-store');

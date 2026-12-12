@@ -223,6 +223,9 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
     const revoked = await deps.entryDetails.revokePortalAccess(
       guard.context,
       entryId.data,
+      guard.context.subject
+        ? `${guard.context.subject.issuer}#${guard.context.subject.subject}`
+        : guard.context.correlationId,
     );
     return revoked
       ? c.json({ revoked: true })
