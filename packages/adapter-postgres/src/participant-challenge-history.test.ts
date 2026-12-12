@@ -39,6 +39,37 @@ describe('summarizeChallengeFailures (#321)', () => {
     expect(items.map((item) => item.count)).toEqual([1, 1, 1]);
   });
 
+  it('ends the window at a success: 3 wrong, right, 2 wrong are two items', () => {
+    const items = summarizeChallengeFailures([
+      fail('1', 's1', 0),
+      fail('2', 's1', 1),
+      fail('3', 's1', 2),
+      {
+        id: 'ok',
+        sessionId: 's1',
+        action: 'challenge-confirm',
+        occurredAt: at(3),
+      },
+      fail('4', 's1', 4),
+      fail('5', 's1', 5),
+    ]);
+    expect(items.map((item) => [item.id, item.count])).toEqual([
+      ['1', 3],
+      ['4', 2],
+    ]);
+    const mail = summarizeChallengeFailures([
+      fail('1', 's1', 0),
+      {
+        id: 'm',
+        sessionId: null,
+        action: 'step-up-confirm',
+        occurredAt: at(1),
+      },
+      fail('2', 's1', 2),
+    ]);
+    expect(mail.map((item) => item.count)).toEqual([1, 1]);
+  });
+
   it('lists the lock as its own item and never carries a person', () => {
     const items = summarizeChallengeFailures([
       fail('1', 's1', 0),

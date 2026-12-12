@@ -9,6 +9,9 @@ import { failuresSinceReset } from './participant-challenge-lock.js';
 /** A pause longer than this ends one window of wrong answers within a session. */
 export const CHALLENGE_FAILURE_WINDOW_MS = 30 * 60_000;
 
+/** Proof of the owner: wrong answers before and after it are different windows. */
+const CONFIRM_ACTIONS = ['step-up-confirm', 'challenge-confirm'];
+
 /** No person: the participant side of the portal, shown as "Teilnehmer". */
 const PORTAL_ACTOR = 'driver-portal';
 
@@ -37,7 +40,7 @@ export interface ChallengeAuditRow {
  * One item per session and time window instead of one per attempt (#321).
  * Pure, so the grouping is testable without a database. Consecutive wrong
  * answers of one session belong together until a pause longer than the
- * window; the lock is its own item at the moment it was set.
+ * window or a success of the owner; the lock is its own item at the moment it was set.
  */
 export function summarizeChallengeFailures(
   rows: ChallengeAuditRow[],
@@ -48,6 +51,11 @@ export function summarizeChallengeFailures(
     (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
   )) {
     const time = row.occurredAt.getTime();
+    // A right answer or a redeemed mail code ends every open window of the group.
+    if (CONFIRM_ACTIONS.includes(row.action)) {
+      open.clear();
+      continue;
+    }
     if (row.action === 'challenge-lock') {
       items.push({
         id: row.id,
@@ -137,6 +145,7 @@ export async function loadChallengeHistory(
         inArray(driverPortalAuditEvents.action, [
           'challenge-fail',
           'challenge-lock',
+          ...CONFIRM_ACTIONS,
         ]),
       ),
     )
