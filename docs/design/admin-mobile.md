@@ -218,3 +218,7 @@ Die Handy-Tests folgen den Gruppen-Unterseiten statt dem bisherigen Bereich-Shee
 Sucheinstieg, Gesten ohne Datenänderung, Menüalternativen und Browser-Zurück geprüft; Desktop-
 Erwartungen bleiben unverändert. Ein physischer iOS-/Android-Gerätetest ist zusätzlich zur
 Touch-Emulation erforderlich und wird nicht als durch Chromium ersetzt dargestellt.
+
+Die kompakte Zahlungsbuchung verwendet den vorhandenen FormDialog mit optionaler
+BottomSheet-Hülle. Browser-Zurück schließt zunächst die Buchung, danach die
+Rechnung und erst danach die Zahlungsunterseite; Desktop-Dialoge bleiben gleich.

@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { AppSelect, AppTextInput, AppTextarea, FormDialog } from '@nennbox/ui';
+import {
+  AppSelect,
+  AppTextInput,
+  AppTextarea,
+  FormDialog,
+  useCompactTouch,
+} from '@nennbox/ui';
 import type { ActiveMethods } from '@nennbox/contracts';
 import { formatAmountInput } from '../../format.js';
 import { parseAmount, todayIso } from './paymentsModel.js';
@@ -40,6 +46,7 @@ function BookPaymentForm({
   onConfirm,
   onClose,
 }: DialogProps) {
+  const compact = useCompactTouch();
   const options = [
     ...(methods.transfer ? [['transfer', 'Überweisung'] as const] : []),
     ...(methods.onsite
@@ -62,6 +69,7 @@ function BookPaymentForm({
     (!fixedAmount && (cents === null || cents > openCents));
   return (
     <FormDialog
+      sheet={compact}
       open={open}
       title={title}
       cancelLabel="Abbrechen"
