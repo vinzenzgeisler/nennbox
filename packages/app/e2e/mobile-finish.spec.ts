@@ -31,11 +31,11 @@ test('phone payment subpages, search, safe swipe and browser Back', async ({
     ).toBeVisible();
     await openPaymentsSection(page, 390, 'Offene Posten');
     await expect(
-      page.getByRole('textbox', { name: 'Suche', exact: true }),
+      page.getByRole('searchbox', { name: 'Suche', exact: true }),
     ).toHaveCount(0);
     await page.locator('.nb-float-search').click();
     await expect(
-      page.getByRole('textbox', { name: 'Suche', exact: true }),
+      page.getByRole('searchbox', { name: 'Suche', exact: true }),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     const row = page.locator('.nb-pay-receivables .nb-mrow').first();

@@ -39,6 +39,15 @@ it('registers a compact subpage header and closes it on browser Back, but ignore
   expect(history.state.nbPaymentPage).toBe('Offene Posten');
   act(() => window.dispatchEvent(new PopStateEvent('popstate')));
   expect(back).not.toHaveBeenCalled();
+  const traverse = vi.spyOn(history, 'back').mockImplementation(() => {});
+  const header = setPage.mock.calls.at(-1)![0];
+  header.onBack();
+  expect(traverse).toHaveBeenCalledTimes(1);
+  // The first traversal only removed a just-dismissed sheet.
+  act(() => window.dispatchEvent(new PopStateEvent('popstate')));
+  expect(traverse).toHaveBeenCalledTimes(2);
+  expect(back).not.toHaveBeenCalled();
+  traverse.mockRestore();
   history.replaceState(null, '');
   act(() => window.dispatchEvent(new PopStateEvent('popstate')));
   expect(back).toHaveBeenCalledOnce();
