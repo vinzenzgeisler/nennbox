@@ -93,11 +93,9 @@ export function CashStation({
       <AppSection
         title="Kasse"
         hideTitle={compact}
-        description={
-          compact
-            ? undefined
-            : 'Veranstaltungsmodus · Deine eigenen Kassensitzungen'
-        }
+        {...(!compact && {
+          description: 'Veranstaltungsmodus · Deine eigenen Kassensitzungen',
+        })}
       >
         {error && !opening && !report && <p role="alert">{error}</p>}
         {!bookingEnabled && (
