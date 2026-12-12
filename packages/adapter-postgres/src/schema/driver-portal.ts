@@ -82,6 +82,10 @@ export const driverPortalSessions = pgTable(
       t.organizationId,
       t.id,
     ),
+    index('driver_portal_session_org_expiry_idx').on(
+      t.organizationId,
+      t.expiresAt,
+    ),
     index('driver_portal_session_group_idx').on(
       t.organizationId,
       t.registrationGroupId,

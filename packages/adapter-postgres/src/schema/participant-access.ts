@@ -40,6 +40,10 @@ export const participantMailTokens = pgTable(
         registrationGroups.id,
       ],
     }).onDelete('cascade'),
+    index('participant_mail_token_org_expiry_idx').on(
+      t.organizationId,
+      t.expiresAt,
+    ),
     index('participant_mail_token_group_idx').on(
       t.organizationId,
       t.registrationGroupId,
@@ -74,6 +78,10 @@ export const participantStepUpCodes = pgTable(
         driverPortalSessions.id,
       ],
     }).onDelete('cascade'),
+    index('participant_step_up_code_org_expiry_idx').on(
+      t.organizationId,
+      t.expiresAt,
+    ),
     index('participant_step_up_code_session_idx').on(
       t.organizationId,
       t.sessionId,

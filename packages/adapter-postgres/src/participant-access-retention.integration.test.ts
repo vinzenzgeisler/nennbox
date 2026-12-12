@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { enableArchiveSystemOp } from './archive-system-op.js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from './database-service.js';
 import { migrate } from './database-service.js';
 import { seedPaths } from './entry-status-path-fixture.js';
@@ -125,6 +125,176 @@ describe.skipIf(!url)('participant credential retention', () => {
       });
       await a.cleanup();
       await b.cleanup();
+      await pool.end();
+    }
+  });
+  it('drains more than two batches per table in separate transactions and is repeatable', async () => {
+    const { db, pool } = await createDatabase(url!);
+    const s = await seedPaths(db, pool, 'access-batches');
+    const clock = new Date('2030-01-01T12:00:00Z');
+    const repo = createEventRetentionRepository(db, { now: () => clock });
+    const batchRows = 501; // More than two production batches (250).
+    try {
+      await s.addEntry('ok-1');
+      for (const table of ['participant_mail_token', 'driver_portal_session']) {
+        await pool.query(
+          `INSERT INTO ${table}(organization_id,event_id,registration_group_id,token_hash,expires_at)
+           SELECT $1,$2,$3,gen_random_uuid()::text,$4::timestamptz FROM generate_series(1,$5)`,
+          [s.org.id, s.event.id, s.group.id, clock, batchRows],
+        );
+      }
+      const live = (
+        await pool.query(
+          `INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at)
+         VALUES($1,$2,$3,gen_random_uuid()::text,$4) RETURNING id`,
+          [
+            s.org.id,
+            s.event.id,
+            s.group.id,
+            new Date(clock.getTime() + 60_000),
+          ],
+        )
+      ).rows[0].id;
+      await pool.query(
+        `INSERT INTO participant_step_up_code(organization_id,session_id,code_hash,expires_at)
+         SELECT $1,$2,'hash',$3::timestamptz FROM generate_series(1,$4)`,
+        [s.org.id, live, clock, batchRows],
+      );
+      await pool.query(
+        `INSERT INTO participant_email_change(organization_id,event_id,registration_group_id,session_id,email,old_email,code_hash,expires_at)
+         SELECT $1,$2,$3,$4,'new@example.test','old@example.test','hash',$5::timestamptz FROM generate_series(1,$6)`,
+        [s.org.id, s.event.id, s.group.id, live, clock, batchRows],
+      );
+      // Children with a later TTL must cascade when their expired sessions go.
+      await pool.query(
+        `INSERT INTO participant_step_up_code(organization_id,session_id,code_hash,expires_at)
+         SELECT organization_id,id,'hash',expires_at + interval '1 day'
+         FROM driver_portal_session WHERE organization_id=$1`,
+        [s.org.id],
+      );
+      await pool.query(
+        `INSERT INTO participant_email_change(organization_id,event_id,registration_group_id,session_id,email,old_email,code_hash,expires_at)
+         SELECT organization_id,event_id,registration_group_id,id,'new@example.test','old@example.test','hash',expires_at + interval '1 day'
+         FROM driver_portal_session WHERE organization_id=$1`,
+        [s.org.id],
+      );
+      const transactions = vi.spyOn(db, 'transaction');
+      try {
+        await repo.cleanupParticipantAccess(s.ctx);
+        // Three nonempty batches plus the terminating empty batch, for each table.
+        expect(transactions).toHaveBeenCalledTimes(16);
+        transactions.mockClear();
+        await repo.cleanupParticipantAccess(s.ctx);
+        expect(transactions).toHaveBeenCalledTimes(4);
+      } finally {
+        transactions.mockRestore();
+      }
+      for (const table of [
+        'participant_mail_token',
+        'driver_portal_session',
+        'participant_step_up_code',
+        'participant_email_change',
+      ]) {
+        const { rows } = await pool.query(
+          `SELECT count(*)::int AS n FROM ${table} WHERE organization_id=$1`,
+          [s.org.id],
+        );
+        expect(rows[0].n).toBe(table === 'participant_mail_token' ? 0 : 1);
+      }
+    } finally {
+      await s.cleanup();
+      await pool.end();
+    }
+  });
+  it('skips locked credentials and confirmation parents, then reclaims them on replay', async () => {
+    const testUrl = new URL(url!);
+    testUrl.searchParams.set('options', '-c statement_timeout=2000');
+    const { db, pool } = await createDatabase(testUrl.toString());
+    const s = await seedPaths(db, pool, 'access-batch-locks');
+    const clock = new Date('2030-01-01T12:00:00Z');
+    const repo = createEventRetentionRepository(db, { now: () => clock });
+    const blocker = await pool.connect();
+    try {
+      await s.addEntry('ok-1');
+      const session = (
+        await pool.query(
+          `INSERT INTO driver_portal_session(organization_id,event_id,registration_group_id,token_hash,expires_at)
+         VALUES($1,$2,$3,gen_random_uuid()::text,$4) RETURNING id`,
+          [s.org.id, s.event.id, s.group.id, clock],
+        )
+      ).rows[0].id;
+      await pool.query(
+        `INSERT INTO participant_email_change(organization_id,event_id,registration_group_id,session_id,email,old_email,code_hash,expires_at)
+         VALUES($1,$2,$3,$4,'new@example.test','old@example.test','hash',$5)`,
+        [
+          s.org.id,
+          s.event.id,
+          s.group.id,
+          session,
+          new Date(clock.getTime() + 60_000),
+        ],
+      );
+      await pool.query(
+        `INSERT INTO participant_mail_token(organization_id,event_id,registration_group_id,token_hash,expires_at)
+         SELECT $1,$2,$3,gen_random_uuid()::text,$4::timestamptz FROM generate_series(1,2)`,
+        [s.org.id, s.event.id, s.group.id, clock],
+      );
+      await blocker.query('BEGIN');
+      // Confirmation locks event → group → session → pending, and later revokes
+      // every session in the group. Cleanup must not claim another session first.
+      await blocker.query('SELECT id FROM event WHERE id=$1 FOR UPDATE', [
+        s.event.id,
+      ]);
+      await blocker.query(
+        'SELECT id FROM registration_group WHERE id=$1 FOR UPDATE',
+        [s.group.id],
+      );
+      await blocker.query(
+        'SELECT id FROM participant_email_change WHERE session_id=$1 FOR UPDATE',
+        [session],
+      );
+      await blocker.query(
+        'SELECT id FROM participant_mail_token WHERE organization_id=$1 LIMIT 1 FOR UPDATE',
+        [s.org.id],
+      );
+      await repo.cleanupParticipantAccess(s.ctx);
+      expect(
+        (
+          await pool.query(
+            'SELECT count(*)::int AS n FROM driver_portal_session WHERE organization_id=$1',
+            [s.org.id],
+          )
+        ).rows[0].n,
+      ).toBe(1);
+      expect(
+        (
+          await pool.query(
+            'SELECT count(*)::int AS n FROM participant_mail_token WHERE organization_id=$1',
+            [s.org.id],
+          )
+        ).rows[0].n,
+      ).toBe(1);
+      await blocker.query('COMMIT');
+      await repo.cleanupParticipantAccess(s.ctx);
+      await repo.cleanupParticipantAccess(s.ctx);
+      for (const table of [
+        'driver_portal_session',
+        'participant_email_change',
+        'participant_mail_token',
+      ]) {
+        expect(
+          (
+            await pool.query(
+              `SELECT count(*)::int AS n FROM ${table} WHERE organization_id=$1`,
+              [s.org.id],
+            )
+          ).rows[0].n,
+        ).toBe(0);
+      }
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+      await s.cleanup();
       await pool.end();
     }
   });

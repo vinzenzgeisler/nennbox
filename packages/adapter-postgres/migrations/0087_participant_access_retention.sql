@@ -27,3 +27,15 @@ ALTER TABLE "driver_portal_audit_event" ADD CONSTRAINT "driver_portal_audit_acto
 ALTER TABLE "driver_portal_audit_event" ADD CONSTRAINT "driver_portal_audit_action_check" CHECK ("driver_portal_audit_event"."action" in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm','step-up-fail','challenge-confirm','challenge-fail','challenge-lock'));
 --> statement-breakpoint
 SELECT install_archive_guard('participant_email_change');
+
+--> statement-breakpoint
+CREATE INDEX "participant_email_change_org_expiry_idx" ON "participant_email_change" USING btree ("organization_id","expires_at");
+
+--> statement-breakpoint
+CREATE INDEX "participant_step_up_code_org_expiry_idx" ON "participant_step_up_code" USING btree ("organization_id","expires_at");
+
+--> statement-breakpoint
+CREATE INDEX "driver_portal_session_org_expiry_idx" ON "driver_portal_session" USING btree ("organization_id","expires_at");
+
+--> statement-breakpoint
+CREATE INDEX "participant_mail_token_org_expiry_idx" ON "participant_mail_token" USING btree ("organization_id","expires_at");

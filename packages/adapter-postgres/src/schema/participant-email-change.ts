@@ -46,6 +46,10 @@ export const participantEmailChanges = pgTable(
         driverPortalSessions.id,
       ],
     }).onDelete('cascade'),
+    index('participant_email_change_org_expiry_idx').on(
+      t.organizationId,
+      t.expiresAt,
+    ),
     index('participant_email_change_group_idx').on(
       t.organizationId,
       t.registrationGroupId,

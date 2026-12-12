@@ -141,22 +141,63 @@ export function createEventRetentionRepository(
         order by e.ends_on,e.id limit ${limit}`);
       return result.rows.map((row) => row.id);
     },
-    /** Expired credentials are not event-phase data: clean them even for live events.
-     * Session deletion cascades its step-up codes; retain the value-free audit trail.
+    /** Expired credentials are independent of event retention phases.
+     * Each bounded batch commits separately; busy rows are left for a later run.
      */
     async cleanupParticipantAccess(ctx: Scope) {
-      await db.transaction(async (tx) => {
-        await enableArchiveSystemOp(tx);
-        for (const table of [
-          'participant_email_change',
-          'participant_step_up_code',
-          'driver_portal_session',
-          'participant_mail_token',
-        ]) {
-          await tx.execute(sql`delete from ${sql.identifier(table)}
-            where organization_id = ${ctx.organizationId} and expires_at <= ${now()}`);
-        }
-      });
+      const org = ctx.organizationId;
+      const cutoff = now();
+      const batchSize = 250;
+      for (const table of [
+        'participant_email_change',
+        'participant_step_up_code',
+        'driver_portal_session',
+        'participant_mail_token',
+      ]) {
+        let deleted: number;
+        do {
+          deleted = await db.transaction(async (tx) => {
+            await enableArchiveSystemOp(tx);
+            // Session cascades touch pending changes and codes. Claim parents in
+            // the same event → group → session order as confirmation, before any
+            // child locks; otherwise its group-wide revocation could deadlock.
+            // MATERIALIZED fixes the lock order even if PostgreSQL inlines CTEs.
+            const candidates =
+              table === 'driver_portal_session'
+                ? sql`with hints as materialized (
+                    select id, event_id, registration_group_id from driver_portal_session
+                    where organization_id = ${org} and expires_at <= ${cutoff}
+                    order by expires_at, id limit ${batchSize}
+                  ), locked_events as materialized (
+                    select e.id from event e
+                    where e.organization_id = ${org} and e.id in (select event_id from hints)
+                    order by e.id for share skip locked
+                  ), locked_groups as materialized (
+                    select g.id from registration_group g
+                    where g.organization_id = ${org}
+                      and g.event_id in (select id from locked_events)
+                      and g.id in (select registration_group_id from hints)
+                    order by g.id for update skip locked
+                  ), candidates as materialized (
+                    select s.id from driver_portal_session s
+                    where s.organization_id = ${org} and s.expires_at <= ${cutoff}
+                      and s.id in (select id from hints)
+                      and s.registration_group_id in (select id from locked_groups)
+                    order by s.expires_at, s.id for update skip locked
+                  )`
+                : sql`with candidates as materialized (
+                    select id from ${sql.identifier(table)}
+                    where organization_id = ${org} and expires_at <= ${cutoff}
+                    order by expires_at, id limit ${batchSize} for update skip locked
+                  )`;
+            const result = await tx.execute(sql`${candidates}
+              delete from ${sql.identifier(table)} where organization_id = ${org}
+                and id in (select id from candidates)`);
+            return result.rowCount ?? 0;
+          });
+          // A short batch may have skipped locked rows; drain all available work.
+        } while (deleted > 0);
+      }
     },
     async claimObjects(ctx: Scope, limit = 100, leaseMs = 300_000) {
       const rows = await db.execute<{
