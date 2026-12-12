@@ -118,8 +118,9 @@ export function MobileEntryList(
               disabled={props.busy || props.eligibleSelectedItems.length === 0}
               onClick={() => void props.bulkAccept()}
             >
-              Zulassen ({props.eligibleSelectedItems.length} von{' '}
-              {selectedIds.size})
+              {props.eligibleSelectedItems.length === selectedIds.size
+                ? 'Zulassen'
+                : `Zulassen (${props.eligibleSelectedItems.length} von ${selectedIds.size})`}
             </AppButton>
           )}
           {props.canWrite && (
@@ -147,7 +148,7 @@ export function MobileEntryList(
             actions={
               <AppButton
                 tone="ghost"
-                className="nb-mobile-tool"
+                className="nb-search-done"
                 onClick={() => {
                   setSearching(false);
                   setNumeric(false);

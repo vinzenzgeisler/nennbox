@@ -47,6 +47,23 @@ test('phone shell: all views render in the new frame without side scroll', async
   await shot(page, 'nennungen-gescrollt');
   await page.evaluate(() => window.scrollTo(0, 0));
   const nav = page.getByRole('navigation', { name: 'Hauptnavigation' });
+  await page.locator('summary[aria-label="Aktionen für die Liste"]').click();
+  await shot(page, 'nennungen-menue');
+  await page.getByRole('menuitem', { name: 'Auswählen' }).click();
+  await page.locator('.nb-mrow-main').nth(1).click();
+  await shot(page, 'nennungen-auswahl');
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await page.getByRole('button', { name: /^Status: Alle/ }).click();
+  await shot(page, 'nennungen-status');
+  await page.keyboard.press('Escape');
+  await page.locator('.nb-mrow').first().waitFor();
+  await page.locator('.nb-float-search').click();
+  await shot(page, 'nennungen-suche');
+  await page
+    .getByRole('button', { name: 'Ziffernblock für Startnummern' })
+    .click();
+  await shot(page, 'nennungen-ziffernblock');
+  await page.locator('.nb-search-done').click();
   for (const [name, heading] of [
     ['Übersicht', 'Übersicht'],
     ['Zahlungen', 'Zahlungen'],

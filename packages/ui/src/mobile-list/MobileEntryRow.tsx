@@ -7,8 +7,10 @@ export type MobileEntryMissing = {
   key: string;
   /** Spoken, e.g. "Zahlung fehlt". */
   label: string;
-  /** Shown after "Fehlt:", e.g. "Startgeld". */
+  /** Shown after "Fehlt:", e.g. "Startgeld"; for a warning its reasons. */
   short: string;
+  /** A warning is shown as its own "Warnung: …" line, not as something missing. */
+  kind?: 'warning';
 };
 
 /** More than this many open items collapse into "+ n". */
@@ -60,6 +62,8 @@ export function MobileEntryRow({
   children?: React.ReactNode;
 }) {
   const press = useLongPress(onLongPress);
+  const gaps = missing.filter((item) => item.kind !== 'warning');
+  const warnings = missing.filter((item) => item.kind === 'warning');
   return (
     <li
       className={`nb-mrow${dimmed ? ' is-dim' : ''}${opened ? ' is-opened' : ''}${checked ? ' is-checked' : ''}`}
@@ -106,21 +110,26 @@ export function MobileEntryRow({
             </span>
           </span>
           <span className="nb-mrow-detail">{detail}</span>
+          {gaps.length > 0 && (
+            <span className="nb-mrow-missing" aria-hidden="true">
+              Fehlt:{' '}
+              {gaps
+                .slice(0, SHOWN_MISSING)
+                .map((m) => m.short)
+                .join(' · ')}
+              {gaps.length > SHOWN_MISSING &&
+                ` + ${gaps.length - SHOWN_MISSING}`}
+            </span>
+          )}
+          {warnings.map((item) => (
+            <span key={item.key} className="nb-mrow-missing" aria-hidden="true">
+              Warnung: {item.short}
+            </span>
+          ))}
           {missing.length > 0 && (
-            <>
-              <span className="nb-mrow-missing" aria-hidden="true">
-                Fehlt:{' '}
-                {missing
-                  .slice(0, SHOWN_MISSING)
-                  .map((m) => m.short)
-                  .join(' · ')}
-                {missing.length > SHOWN_MISSING &&
-                  ` + ${missing.length - SHOWN_MISSING}`}
-              </span>
-              <span className="nb-visually-hidden">
-                {missing.map((m) => m.label).join(', ')}
-              </span>
-            </>
+            <span className="nb-visually-hidden">
+              {missing.map((m) => m.label).join(', ')}
+            </span>
           )}
         </span>
         {!selecting && (

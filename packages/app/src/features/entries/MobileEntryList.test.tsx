@@ -330,7 +330,7 @@ it('offers "Zulassen" as the main action of the selection bar, next to "Nachrich
     [...actions.querySelectorAll('button')].map((item) =>
       item.textContent!.replace(/\s+/g, ' '),
     ),
-  ).toEqual(['Zulassen (0 von 0)', 'Nachricht', 'Drucken']);
+  ).toEqual(['Zulassen', 'Nachricht', 'Drucken']);
   click(byName('Nachricht', actions as ParentNode));
   expect(shell.navigate).toHaveBeenCalledWith('messages');
 });

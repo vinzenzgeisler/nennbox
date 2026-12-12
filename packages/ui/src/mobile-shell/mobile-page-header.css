@@ -137,3 +137,50 @@
     transition: none;
   }
 }
+/* The list menu "…" beside the profile picture: a visible round control, not bare dots. */
+.nb-admin-workspace[data-compact] .nb-mheader-slot {
+  display: flex;
+  align-items: center;
+}
+.nb-admin-workspace[data-compact] .nb-mheader-slot .nb-menu > summary {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: var(--nb-radius-full);
+  background: var(--nb-bg);
+  box-shadow:
+    0 0 0 0.5px rgba(16, 24, 40, 0.12),
+    0 1px 3px rgba(16, 24, 40, 0.08);
+  color: var(--nb-fg);
+  list-style: none;
+  cursor: pointer;
+}
+.nb-admin-workspace[data-compact]
+  .nb-mheader-slot
+  .nb-menu
+  > summary:focus-visible {
+  outline: none;
+  box-shadow: var(--nb-focus-ring);
+}
+.nb-admin-workspace[data-compact] .nb-mheader-slot .nb-menu-disclosure {
+  top: calc(100% + 6px);
+  width: min(320px, calc(100vw - 32px));
+  padding: 6px;
+  border-radius: 16px;
+}
+.nb-admin-workspace[data-compact] .nb-mheader-slot .nb-menu-disclosure button {
+  height: auto;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font: 500 16px/22px var(--nb-font);
+  text-align: left;
+}
+.nb-admin-workspace[data-compact]
+  .nb-mheader-slot
+  .nb-menu-disclosure
+  button
+  > span {
+  justify-content: flex-start;
+}

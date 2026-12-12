@@ -76,7 +76,8 @@ it('adds one warning item that speaks every reason', () => {
     {
       key: 'warning',
       label: 'Warnung: Doppelstarter; Klasse voll',
-      short: 'Warnung',
+      short: 'Doppelstarter; Klasse voll',
+      kind: 'warning',
     },
   ]);
 });

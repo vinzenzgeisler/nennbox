@@ -39,7 +39,8 @@ export function mobileEntryMissing(
           {
             key: 'warning',
             label: `Warnung: ${warnings.map((item) => item.reason).join('; ')}`,
-            short: 'Warnung',
+            short: warnings.map((item) => item.reason).join('; '),
+            kind: 'warning' as const,
           },
         ]
       : []),
