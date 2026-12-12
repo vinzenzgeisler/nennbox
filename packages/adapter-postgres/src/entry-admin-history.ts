@@ -8,10 +8,6 @@ import {
   entryNotes,
 } from './schema/entry-admin.js';
 import { eq, and, inArray, sql } from 'drizzle-orm';
-import {
-  organizationMemberships,
-  userIdentities,
-} from './schema/organization.js';
 import { entryStatusDimensionAudit } from './schema/status.js';
 import {
   invoices,
@@ -21,6 +17,8 @@ import {
 import { emailOutbox } from './mail-schema.js';
 import { loadPassengerHistory } from './passenger-history.js';
 import { loadChangeRequestHistory } from './entry-change-history.js';
+import { resolveActorNames } from './entry-admin-actors.js';
+import type { ChallengeHistoryItem } from './participant-challenge-history.js';
 import type { Database } from './database.js';
 import type { RequestContext } from '@nennbox/core';
 
@@ -28,6 +26,7 @@ export async function loadEntryAdminHistory(
   db: Pick<Database, 'select'>,
   ctx: RequestContext,
   ids: string[],
+  challenge: ChallengeHistoryItem[] = [],
 ) {
   const [
     entryAudits,
@@ -171,6 +170,8 @@ export async function loadEntryAdminHistory(
     label: string;
     actor: string;
     detail: string;
+    count?: number;
+    endedAt?: string;
   };
   const historyByEntry = new Map<
     string,
@@ -249,56 +250,16 @@ export async function loadEntryAdminHistory(
     });
   for (const { entryId, ...item } of [...changeRequests, ...passengerHistory])
     appendHistory(entryId, { ...item, kind: 'entry' });
+  for (const { entryId, ...item } of challenge)
+    appendHistory(entryId, {
+      ...item,
+      kind: 'entry',
+      endedAt: item.endedAt.toISOString(),
+    });
   await resolveActorNames(db, ctx, historyByEntry);
   for (const items of historyByEntry.values())
     items.sort((left, right) =>
       left.occurredAt.localeCompare(right.occurredAt),
     );
   return historyByEntry;
-}
-
-const actorPattern = /^(.+)[#|]([^#|]+)$/;
-
-/** Replaces stored `issuer#subject` actors with the member's display name when one is known. */
-async function resolveActorNames(
-  db: Pick<Database, 'select'>,
-  ctx: RequestContext,
-  history: Map<string, Array<{ actor: string }>>,
-) {
-  const subjects = new Set<string>();
-  for (const list of history.values())
-    for (const item of list) {
-      const match = actorPattern.exec(item.actor);
-      if (match) subjects.add(match[2]!);
-    }
-  if (!subjects.size) return;
-  const members = await db
-    .select({
-      issuer: userIdentities.issuer,
-      subject: userIdentities.subject,
-      displayName: userIdentities.displayName,
-      email: userIdentities.email,
-    })
-    .from(userIdentities)
-    .innerJoin(
-      organizationMemberships,
-      and(
-        eq(organizationMemberships.userIdentityId, userIdentities.id),
-        eq(organizationMemberships.organizationId, ctx.organizationId),
-      ),
-    )
-    .where(inArray(userIdentities.subject, [...subjects]));
-  const names = new Map<string, string>(
-    members.flatMap((member) => {
-      const name = member.displayName?.trim() || member.email?.trim();
-      return name
-        ? [
-            [`${member.issuer}#${member.subject}`, name] as const,
-            [`${member.issuer}|${member.subject}`, name] as const,
-          ]
-        : [];
-    }),
-  );
-  for (const list of history.values())
-    for (const item of list) item.actor = names.get(item.actor) ?? item.actor;
 }
