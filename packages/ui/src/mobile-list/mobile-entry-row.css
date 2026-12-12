@@ -146,3 +146,8 @@
   color: var(--m-chevron);
   font-size: 24px;
 }
+.nb-admin-workspace[data-compact]
+  .nb-mgroup
+  .nb-mrow-main:has(.nb-mrow-value .nb-glyph)::after {
+  display: none;
+}

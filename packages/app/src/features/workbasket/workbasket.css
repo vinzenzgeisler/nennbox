@@ -140,14 +140,16 @@
 
 /* Variante A: the existing workbasket keeps its actions, with shared inset rows. */
 .nb-admin-workspace[data-compact] .nb-workbasket-group-heading {
-  padding: 0 6px 8px;
+  padding: 0 var(--nb-space-2) var(--nb-space-2);
   background: transparent;
   font: var(--m-meta);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
+
 .nb-admin-workspace[data-compact] .nb-workbasket-list .nb-mrow-main {
   min-height: 76px;
 }
+
 .nb-admin-workspace[data-compact] .nb-workbasket-groups .nb-mgroup {
   margin: 0;
 }
