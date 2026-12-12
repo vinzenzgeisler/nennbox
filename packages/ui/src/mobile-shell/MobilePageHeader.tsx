@@ -98,3 +98,26 @@ export function AccountButton({
     </button>
   );
 }
+
+/** Small switch above the title (event name plus switch symbol); opens its chooser. */
+export function PageKicker({
+  label,
+  actionLabel,
+  onClick,
+}: {
+  label: string;
+  actionLabel: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="nb-mheader-kicker"
+      aria-haspopup="dialog"
+      onClick={onClick}
+    >
+      <span>{label}</span>
+      <MobileGlyph name="swap" label={actionLabel} />
+    </button>
+  );
+}

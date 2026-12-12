@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BottomSheet, MobileGlyph, SheetOptions } from '@nennbox/ui';
+import { BottomSheet, SheetAction, SheetOptions } from '@nennbox/ui';
 import { signOut } from '../../auth.js';
 import type { EventOption } from './ShellEventPicker.js';
 
@@ -61,45 +61,28 @@ export function MobileAccountSheet({
           </div>
         )}
         <div className="nb-sheet-options" role="group" aria-label="Konto">
-          <button
-            type="button"
-            className="nb-sheet-option"
-            aria-haspopup="dialog"
+          <SheetAction
+            label="Veranstaltung wechseln"
+            detail={eventName}
+            chevron
+            haspopup
             onClick={() => setSheet('events')}
-          >
-            <span className="nb-sheet-option-label">
-              Veranstaltung wechseln
-              <small>{eventName}</small>
-            </span>
-            <MobileGlyph name="chevron" />
-          </button>
-          <button
-            type="button"
-            className="nb-sheet-option"
+          />
+          <SheetAction
+            label="Dokumente"
+            chevron
             onClick={() => go('exports')}
-          >
-            <span className="nb-sheet-option-label">Dokumente</span>
-            <MobileGlyph name="chevron" />
-          </button>
+          />
           {canAdmin && (
-            <button
-              type="button"
-              className="nb-sheet-option"
+            <SheetAction
+              label="Einstellungen"
+              chevron
               onClick={() => go('account')}
-            >
-              <span className="nb-sheet-option-label">Einstellungen</span>
-              <MobileGlyph name="chevron" />
-            </button>
+            />
           )}
         </div>
         <div className="nb-account-danger">
-          <button
-            type="button"
-            className="nb-sheet-option is-danger"
-            onClick={() => void signOut()}
-          >
-            <span className="nb-sheet-option-label">Abmelden</span>
-          </button>
+          <SheetAction label="Abmelden" danger onClick={() => void signOut()} />
         </div>
       </BottomSheet>
       <BottomSheet
@@ -131,30 +114,20 @@ export function MobileAccountSheet({
           (canAdmin && onNewEvent)) && (
           <div className="nb-account-extra">
             {events.some((event) => event.status === 'archived') && (
-              <button
-                type="button"
-                className="nb-sheet-option"
-                aria-pressed={archived}
+              <SheetAction
+                label={archived ? 'Archiv ausblenden' : 'Archiv anzeigen'}
+                pressed={archived}
                 onClick={() => setArchived((value) => !value)}
-              >
-                <span className="nb-sheet-option-label">
-                  {archived ? 'Archiv ausblenden' : 'Archiv anzeigen'}
-                </span>
-              </button>
+              />
             )}
             {canAdmin && onNewEvent && (
-              <button
-                type="button"
-                className="nb-sheet-option"
+              <SheetAction
+                label="Neue Veranstaltung"
                 onClick={() => {
                   close();
                   onNewEvent();
                 }}
-              >
-                <span className="nb-sheet-option-label">
-                  Neue Veranstaltung
-                </span>
-              </button>
+              />
             )}
           </div>
         )}

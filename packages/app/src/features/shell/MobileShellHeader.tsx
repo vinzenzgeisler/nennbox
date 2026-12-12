@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
   AccountButton,
-  MobileGlyph,
   MobilePageHeader,
   MobileSegment,
+  PageKicker,
 } from '@nennbox/ui';
 import { MobileAccountSheet } from './MobileAccountSheet.js';
 import type { EventOption } from './ShellEventPicker.js';
@@ -70,15 +70,11 @@ export function MobileShellHeader({
             })}
         kicker={
           view === 'overview' ? (
-            <button
-              type="button"
-              className="nb-mheader-kicker"
-              aria-haspopup="dialog"
+            <PageKicker
+              label={eventName ?? 'Veranstaltung wählen'}
+              actionLabel="Veranstaltung wechseln"
               onClick={() => setSheet('events')}
-            >
-              <span>{eventName ?? 'Veranstaltung wählen'}</span>
-              <MobileGlyph name="swap" label="Veranstaltung wechseln" />
-            </button>
+            />
           ) : undefined
         }
         trailing={
