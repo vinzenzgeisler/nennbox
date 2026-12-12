@@ -105,13 +105,6 @@ eine Ticket wird per API angelegt). Die Specs `payments-area`, `messages.smoke` 
 bei 390 px die Handy-Bedienung (Bereichs-Sheet statt Reiter, Aktionsleiste darf breiter als
 der Editor sein).
 
-## Offen (Teil 2 und später)
-
-Wischgesten (Mail-App-Stil): `MobileRow` hat dafür noch keine Geste mit sauberem Gegenstück
-auf Tastatur und Screenreader; jede Aktion ist deshalb vorerst über Menü, Sheet oder Leiste
-erreichbar. Zurück-Geste per Browser-Verlauf für iOS Safari. Die Symbol-Legende ist mit
-Variante A entfallen (Text statt Symbole).
-
 ## Variante A „Clean native“ ([#316](https://github.com/vinzenzgeisler/nennbox/issues/316))
 
 Owner-Entscheidung 12.12.: Die Handy-Verwaltung folgt dem Entwurf „Variante A“ (Ablage der Entwürfe
@@ -197,3 +190,31 @@ liegen neben den jeweiligen Komponenten. `mobile-operations.spec.ts` erwartet au
 Phase mehr, sondern den erreichbaren Arbeitskorb. Desktop-Erwartungen bleiben unverändert.
 Vergleiche je Ansicht liegen lokal in `.openclaw/evidence/vergleich-*.png` (Entwurf | Umsetzung,
 bei Ansichten ohne Vorlage Vorher | Nachher). Die Abschlussläufe stehen im PR-Bericht.
+
+## Abschlussrunde (#316, schließt #310)
+
+- Zahlungsbereiche öffnen auf dem Handy als Unterseiten mit großem Titel und Zurück-Knopf.
+  Der Bereich-Chip entfällt; Kontoauszug, Fristen und Kassenabschlüsse bleiben als Gruppenzeilen
+  im Zahlungsüberblick erreichbar. Die Kasse verwendet denselben Unterseitenkopf.
+- Offene Posten: Suche über den runden Suchknopf der Leiste; Anzeige, Filter und Sortierung teilen
+  ein Sheet. Das Menü zur Auswahl liegt im Kopf, nicht in einer eigenen leeren Zeile.
+- Tickets: Neue Frage liegt im Listenmenü. Unzugeordnete E-Mails sind eine Gruppenzeile mit
+  Anzahl und Chevron und öffnen ein Sheet; im Ticketdetail entfällt dieser Listeneinstieg.
+- Nachrichten: kein leerer Abschnittskopf zwischen Empfänger-Chip und Betreff; klare Feldabstände.
+  Rechnungen haben ein linksbündiges Label-Wert-Raster und verlinkte Nennungszeilen mit Chevron.
+- Auswertung ist auf Übersicht und Zahlungsüberblick als Gruppenzeile erreichbar. Kennzahlen,
+  Klassenbelegung, Zahlungsarten und tägliche Eingänge bleiben auf Unterseiten erhalten.
+- Wischen auf Nennungen: rechts Zulassen (nur bei Berechtigung und erlaubtem Übergang), links
+  Mehr. Offene Posten: rechts Zahlung buchen. Die Geste legt nur einen antippbaren Knopf frei;
+  sie ändert keine Daten. Dieselben Aktionen stehen im Menü, vollständig per Tastatur erreichbar.
+  Vertikales Scrollen und Langdruck bleiben erhalten, Escape schließt die freigelegte Aktion.
+- Browser-Zurück schließt zunächst das oberste Sheet, danach die Unterseite. Der sichtbare
+  Zurück-Knopf bleibt als gleichwertiges Gegenstück vorhanden.
+- Anmeldung und Zugangslink-Anforderung: kühl, große Überschrift und volle Feld-/Knopfbreite
+  auf dem Handy, keine Quadrat-Glyphe; öffentliche Markenfarben bleiben erhalten. Codefelder
+  verwenden `inputMode="numeric"` und `autoComplete="one-time-code"`.
+
+Die Handy-Tests folgen den Gruppen-Unterseiten statt dem bisherigen Bereich-Sheet. Neu werden
+Sucheinstieg, Gesten ohne Datenänderung, Menüalternativen und Browser-Zurück geprüft; Desktop-
+Erwartungen bleiben unverändert. Ein physischer iOS-/Android-Gerätetest ist zusätzlich zur
+Touch-Emulation erforderlich und wird nicht als durch Chromium ersetzt dargestellt.

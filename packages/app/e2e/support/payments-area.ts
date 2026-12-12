@@ -36,6 +36,7 @@ export async function openPaymentsSection(
   await expect(
     page.getByRole('heading', { level: 1, name: 'Zahlungen', exact: true }),
   ).toBeVisible();
+  if (name === 'Überblick') return;
   await page
     .locator('.nb-mrow-main')
     .filter({ hasText: new RegExp(`^${name}`) })

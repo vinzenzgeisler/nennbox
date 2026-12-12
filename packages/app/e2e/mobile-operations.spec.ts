@@ -42,6 +42,17 @@ test('phone payments: subpages, compact rows, booking and reminder in the thumb 
   test.setTimeout(150_000);
   const { context, page, errors } = await phoneContext(browser);
   try {
+    // Demo bank details are absent: explicitly enable the bank destination for this layout case.
+    await page.route('**/admin/events/*/payments/overview', async (route) => {
+      const response = await route.fetch();
+      const data = await response.json();
+      await route.fulfill({
+        json: {
+          ...data,
+          activeMethods: { ...data.activeMethods, transfer: true },
+        },
+      });
+    });
     await openPayments(page, 390);
     await expect(page.getByRole('tablist')).toHaveCount(0);
     await expect(page.getByText('Soll · fakturiert')).toBeVisible();
