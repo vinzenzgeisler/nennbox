@@ -1,3 +1,5 @@
+import { requestPreviewLink } from '../signin/preview-mail-request.js';
+import { PreviewMailHint } from '../signin/PreviewMail.js';
 import { DriverPortalHeader } from './DriverPortalHeader.js';
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
@@ -31,6 +33,7 @@ export function DriverPortalContent({
   setLocale: (locale: 'de' | 'en') => void;
 }) {
   const t = portalTranslations[locale];
+  const [previewTicket, setPreviewTicket] = useState<string>();
   const [email, setEmail] = useState('');
   const {
     phase,
@@ -96,11 +99,8 @@ export function DriverPortalContent({
     event?.preventDefault();
     setWorking(true);
     try {
-      await json(`${portalUrl}/request`, 'POST', {
-        eventSlug,
-        email,
-        locale,
-      });
+      setPreviewTicket(undefined);
+      setPreviewTicket(await requestPreviewLink({ eventSlug, email, locale }));
       setPhase('sent');
     } catch {
       setNotice(t.requestError, 'error');
@@ -195,6 +195,7 @@ export function DriverPortalContent({
             onNotice={setNotice}
           />
         )}
+        {phase === 'sent' && <PreviewMailHint ticket={previewTicket} />}
         {phase === 'sent' && (
           <DriverPortalRequestSent
             locale={locale}

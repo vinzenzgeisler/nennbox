@@ -1,3 +1,4 @@
+import { PreviewBadge, PreviewMailHint } from './PreviewMail.js';
 import { useRef, useState, type FormEvent } from 'react';
 import { Button, Disclosure, TextInput } from '@nennbox/ui';
 import type { AuthLocale, EmailCodeAuth } from '../../auth.js';
@@ -23,6 +24,7 @@ export function EmailCodeSignIn({
   emailHint?: string;
   onAuthenticated: (email: string) => void;
 }) {
+  const [previewTicket, setPreviewTicket] = useState<string>();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -49,7 +51,9 @@ export function EmailCodeSignIn({
 
   const sendCode = (resend: boolean) =>
     guarded(async () => {
-      await auth.requestEmailCode(email.trim(), locale);
+      setPreviewTicket(undefined);
+      const ticket = await auth.requestEmailCode(email.trim(), locale);
+      setPreviewTicket(ticket || undefined);
       setCode('');
       setStep('code');
       if (resend) setNotice(copy.resent);
@@ -62,16 +66,19 @@ export function EmailCodeSignIn({
   const submitCode = (event: FormEvent) => {
     event.preventDefault();
     if (!/^\d{6}$/.test(code)) return setError(copy.codeInvalid);
-    void guarded(async () => {
-      const result = await auth.verifyEmailCode(email.trim(), code);
+    void redeemCode(code);
+  };
+  const redeemCode = (value: string) =>
+    guarded(async () => {
+      const result = await auth.verifyEmailCode(email.trim(), value);
       if (result === 'authenticated') return onAuthenticated(email.trim());
       setError(copy.codeInvalid);
     });
-  };
 
   if (step === 'email')
     return (
       <form onSubmit={submitEmail} noValidate className="nb-signin-form">
+        <PreviewBadge />
         <h1>{title ?? copy.title}</h1>
         <p className="nb-signin-lead">{subtitle ?? copy.subtitle}</p>
         <TextInput
@@ -106,6 +113,7 @@ export function EmailCodeSignIn({
       >
         ‹ {copy.back}
       </Button>
+      <PreviewBadge />
       <h1>{copy.codeTitle}</h1>
       <p className="nb-signin-lead">{copy.codeSent(email.trim())}</p>
       <TextInput
@@ -122,6 +130,14 @@ export function EmailCodeSignIn({
         onChange={(event) =>
           setCode(event.target.value.replace(/\D/g, '').slice(0, 6))
         }
+      />
+      <PreviewMailHint
+        ticket={previewTicket}
+        disabled={busy}
+        onCode={(value) => {
+          setCode(value);
+          void redeemCode(value);
+        }}
       />
       {notice && <p role="status">{notice}</p>}
       <Button type="submit" size={48} disabled={busy || code.length !== 6}>
