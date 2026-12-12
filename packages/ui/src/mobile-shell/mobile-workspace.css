@@ -8,6 +8,15 @@
   --nb-content-inset: 16px;
   padding: 12px var(--nb-content-inset) var(--nb-content-inset);
 }
+/* The page already carries the side inset: groups and headers inside it must not add a second one. */
+.nb-admin-workspace[data-compact] .nb-admin-workspace-main.is-inset .nb-mgroup {
+  margin-inline: 0;
+}
+.nb-admin-workspace[data-compact]
+  .nb-admin-workspace-main.is-inset
+  .nb-mheader-large {
+  margin-inline: calc(-1 * var(--nb-content-inset));
+}
 .nb-mobile-segment {
   display: flex;
   gap: 4px;

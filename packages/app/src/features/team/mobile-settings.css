@@ -1,5 +1,5 @@
 .nb-admin-workspace[data-compact] .nb-mobile-settings-label {
-  margin: 0 var(--nb-space-8) var(--nb-space-2);
+  margin: var(--nb-space-4) 0 var(--nb-space-2) var(--nb-space-4);
   color: var(--nb-fg-muted);
   font-size: var(--nb-text-sm);
   font-weight: var(--weight-semibold);

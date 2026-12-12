@@ -53,14 +53,14 @@ const actions = (over = {}) => ({
   ...over,
 });
 
-it('puts "Versand prüfen" in the bottom bar and the rest into the sheet', () => {
+it('puts "Nachricht senden" in the bottom bar and the rest into the sheet', () => {
   const props = actions();
   mount(<MessageActions {...props} />);
   const bar = host.querySelector('.nb-detail-action-bar')!;
   const buttons = [...bar.querySelectorAll('button')];
   expect(buttons.map((button) => button.textContent)).toEqual([
-    'Versand prüfen',
-    'Aktionen',
+    'Nachricht senden',
+    'Weitere Aktionen',
   ]);
   act(() => buttons[0]!.click());
   expect(props.onSend).toHaveBeenCalledTimes(1);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AppButton,
   Button,
   MobilePageHeader,
   SelectField,
@@ -112,9 +113,16 @@ export function TicketInbox({
             {t.back}
           </Button>
         )}
-        {!creating && !selectedId && writable && (
-          <Button onClick={() => setCreating(true)}>{t.new}</Button>
-        )}
+        {!creating &&
+          !selectedId &&
+          writable &&
+          (compact ? (
+            <AppButton tone="secondary" onClick={() => setCreating(true)}>
+              {t.new}
+            </AppButton>
+          ) : (
+            <Button onClick={() => setCreating(true)}>{t.new}</Button>
+          ))}
         {!creating && !compact && (
           <Button variant="secondary" onClick={() => void refresh()}>
             {t.refresh}

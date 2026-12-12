@@ -4,7 +4,6 @@ import {
   AppEmptyState,
   AppNotice,
   AppView,
-  DetailActionBar,
   Pagination,
   SelectModeBar,
   useCompactTouch,
@@ -19,6 +18,7 @@ import {
   ReceivableFilters,
   type ReceivableFilterState,
 } from './ReceivableFilters.js';
+import { MobileRemindAction } from './MobileRemindAction.js';
 import { ReceivableDrawer } from './ReceivableDrawer.js';
 import {
   MobileReceivableFilters,
@@ -251,17 +251,13 @@ export function PaymentsReceivables({
         filters.filter === 'overdue' &&
         filters.scope === 'open' &&
         selectable.length > 0 && (
-          <DetailActionBar label="Überfällige Posten">
-            <AppButton
-              tone="primary"
-              disabled={busy}
-              onClick={() =>
-                void runBulk({ action: 'remind', invoiceIds: selectable })
-              }
-            >
-              Überfällige erinnern
-            </AppButton>
-          </DetailActionBar>
+          <MobileRemindAction
+            count={selectable.length}
+            busy={busy}
+            onConfirm={() =>
+              void runBulk({ action: 'remind', invoiceIds: selectable })
+            }
+          />
         )}
       {data && (
         <BookPaymentDialog

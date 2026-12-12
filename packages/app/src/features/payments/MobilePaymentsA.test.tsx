@@ -130,6 +130,28 @@ it('offers the reminder main action only in the overdue open-items filter', asyn
   expect(host.querySelector('.nb-detail-action-bar')).toBeNull();
 });
 
+it('asks before the overdue reminders are sent', async () => {
+  vi.mocked(paymentsApi.bulk).mockResolvedValue({
+    ok: true,
+    results: [{ invoiceId: 'inv', outcome: 'done' }],
+  } as never);
+  await mount(<PaymentsReceivables eventId="ev" initialFilter="overdue" />);
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('.nb-detail-action-bar button')!
+      .click(),
+  );
+  expect(paymentsApi.bulk).not.toHaveBeenCalled();
+  const confirm = [
+    ...document.querySelectorAll<HTMLButtonElement>('button'),
+  ].find((button) => button.textContent === 'Erinnerungen senden')!;
+  await act(async () => confirm.click());
+  expect(paymentsApi.bulk).toHaveBeenCalledWith('ev', {
+    action: 'remind',
+    invoiceIds: ['inv'],
+  });
+});
+
 it('hides empty invoice ledger and reminder sections on compact touch', async () => {
   vi.mocked(paymentsApi.detail).mockResolvedValue({
     receivable: invoice,

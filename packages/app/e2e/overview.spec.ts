@@ -30,6 +30,28 @@ for (const width of [1440, 1024, 390]) {
         .getByRole('button', { name: 'Übersicht', exact: true })
         .click();
 
+      if (width === 390) {
+        // Phone (#316, Variante A): "Heute zu tun" is the whole view; phase bar, figures and
+        // class occupancy are desktop and tablet content (mobile-operations.spec.ts covers it).
+        await expect(
+          page.getByRole('heading', { level: 1, name: 'Heute zu tun' }),
+        ).toBeVisible({ timeout: 60_000 });
+        await expect(
+          page.getByRole('list', { name: 'Phasen der Veranstaltung' }),
+        ).toHaveCount(0);
+        await expect(
+          page
+            .getByRole('region', { name: 'Heute zu tun', exact: true })
+            .locator('.nb-mrow')
+            .first(),
+        ).toBeVisible({ timeout: 60_000 });
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth),
+        ).toBeLessThanOrEqual(width);
+        expect(errors).toEqual([]);
+        return;
+      }
+
       // 1. Wo stehen wir: the phase bar, one current phase, the next milestone.
       const phases = page.getByRole('list', {
         name: 'Phasen der Veranstaltung',

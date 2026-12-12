@@ -270,11 +270,11 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
     await expect(recipients).toHaveCount(0);
 
     // Sending is in the bar above the tab bar, the rest behind "Weitere Aktionen".
-    await inThumbZone(page, 'Versand prüfen');
+    await inThumbZone(page, 'Nachricht senden');
     await expect(
       page.getByRole('button', { name: 'Verifizierung erneut senden' }),
     ).toHaveCount(0);
-    await page.getByRole('button', { name: 'Aktionen', exact: true }).click();
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).click();
     const more = page.getByRole('dialog', { name: 'Weitere Aktionen' });
     await expect(
       more.getByRole('button', { name: 'Offene Zahlungen erinnern' }),
@@ -292,6 +292,95 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       .fill('Nicht senden.');
     await noSideScroll(page);
     await shot(page, 'messages-composer');
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('phone messages: recipients come from the entry list and the composer holds no filler', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const { context, page, errors } = await phoneContext(browser);
+  try {
+    await signInAsAdmin(page);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+    ).toBeVisible({ timeout: 60_000 });
+    await chooseEvent(page, 'Historischer Bergpreis 2027');
+    await page.locator('.nb-mrow').first().waitFor({ timeout: 30_000 });
+    // Two selected entries are the recipients of the message, nothing else is prefilled.
+    await page.locator('summary[aria-label="Aktionen für die Liste"]').click();
+    await page.getByRole('menuitem', { name: 'Auswählen' }).click();
+    await page.locator('.nb-mrow-main').nth(0).click();
+    await page.locator('.nb-mrow-main').nth(1).click();
+    await page
+      .locator('.nb-select-actions')
+      .getByRole('button', { name: 'Nachricht', exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nachrichten' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /^Empfänger: \d+ · 2 Filter$/ }),
+    ).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Betreff' })).toHaveValue(
+      '',
+    );
+    await expect(page.getByRole('textbox', { name: 'Nachricht' })).toHaveValue(
+      '',
+    );
+    // No explanatory prose above the fields; the placeholders sit behind one button.
+    await expect(
+      page.getByText('Vorlage wählen und für diesen Versand anpassen.'),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: /^Platzhalter einfügen/ }),
+    ).toBeVisible();
+    await noSideScroll(page);
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('phone payments: "Überfällige erinnern" is the main action only on the overdue filter', async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const { context, page, errors } = await phoneContext(browser);
+  try {
+    await signInAsAdmin(page);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+    ).toBeVisible({ timeout: 60_000 });
+    await chooseEvent(page, 'Historischer Bergpreis 2027');
+    await openTab(page, 'Zahlungen');
+    await openPaymentsSection(page, 390, 'Offene Posten');
+    await expect(page.locator('.nb-mrow').first()).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Überfällige erinnern' }),
+    ).toHaveCount(0);
+    // The overview row "Überfällige Posten" opens the list with the overdue filter on.
+    await openPaymentsSection(page, 390, 'Überblick');
+    await page.getByRole('button', { name: /Überfällige Posten/ }).click();
+    await expect(
+      page.getByRole('button', {
+        name: 'Filter entfernen: Überfällig oder Teilbezahlt',
+      }),
+    ).toBeVisible();
+    await inThumbZone(page, 'Überfällige erinnern');
+    await page.getByRole('button', { name: 'Überfällige erinnern' }).click();
+    // It asks first; nothing is sent here.
+    const confirm = page.getByRole('dialog', { name: 'Überfällige erinnern?' });
+    await expect(confirm).toBeVisible();
+    await expect(
+      confirm.getByRole('button', { name: 'Erinnerungen senden' }),
+    ).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(confirm).toHaveCount(0);
+    await noSideScroll(page);
     expect(errors).toEqual([]);
   } finally {
     await context.close();

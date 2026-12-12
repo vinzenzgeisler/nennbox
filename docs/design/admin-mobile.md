@@ -180,7 +180,7 @@ Beim Bildvergleich verbleiben folgende Unterschiede:
 - Die Übersicht zeigt weitere reale Arbeitskorb-Gruppen unter den priorisierten Aufgaben. Der Entwurf
   zeigt nur ein Beispiel; Unterlagen anfordern, Listenöffnung und Freigaben bleiben erreichbar.
 - Zahlungsüberblick, Buchungen, Erstattungen, Fristen, Kontoauszug und Kasse nutzen denselben kühlen
-  Gruppenstil. „Überfällige erinnern“ erscheint nur im Filter Überfällig. Rechnungen führen mit dem
+  Gruppenstil. „Überfällige erinnern“ erscheint nur im Filter Überfällig und fragt in einem Sheet nach, bevor E-Mails gehen. Rechnungen führen mit dem
   offenen Betrag; leere Abschnitte entfallen, Buchungs-/Erstattungsdaten werden nicht versteckt.
 - Nachrichten behalten echte Versandprüfung, Anhänge und Entwurfsschutz; Platzhalter stehen im Sheet.
   Der Postausgang ist eine Gruppe. Tickets zeigen Status-Pillen und eine einzige Überschrift;

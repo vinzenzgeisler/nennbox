@@ -97,7 +97,7 @@ export function BankStatements({
     setOffset(0);
   };
   return (
-    <AppView>
+    <AppView className={compact ? 'nb-pay-form' : undefined}>
       {canWrite && importEnabled && (
         <AppSection title="Kontoauszug importieren">
           <BankImport

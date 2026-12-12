@@ -40,10 +40,10 @@ export function MessageActions({
       <>
         <DetailActionBar label="Aktionen zur Nachricht">
           <AppButton tone="primary" disabled={!canSend} onClick={onSend}>
-            Versand prüfen
+            Nachricht senden
           </AppButton>
           <AppButton tone="secondary" onClick={() => setMore(true)}>
-            Aktionen
+            Weitere Aktionen
           </AppButton>
         </DetailActionBar>
         <BottomSheet
