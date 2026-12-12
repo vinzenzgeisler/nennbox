@@ -143,3 +143,34 @@
 body:has(.nb-number-search-pad) {
   padding-bottom: var(--nb-number-pad-h, 308px);
 }
+
+/* Phone search (#316): opened from the round button, so it is a pill with a "Fertig" beside it. */
+.nb-admin-workspace[data-compact] .nb-number-search {
+  top: var(--m-bar-h);
+  background: var(--m-bg-grouped);
+}
+.nb-admin-workspace[data-compact] .nb-number-search-field {
+  border-radius: var(--nb-radius-full);
+  box-shadow: inset 0 0 0 1px var(--m-ctl-border);
+}
+.nb-admin-workspace[data-compact] .nb-number-search-mode {
+  border-radius: var(--nb-radius-full);
+  box-shadow: inset 0 0 0 1px var(--m-ctl-border);
+}
+.nb-admin-workspace[data-compact] .nb-number-search-mode[aria-pressed='true'] {
+  box-shadow: none;
+}
+.nb-admin-workspace[data-compact] .nb-search-done {
+  flex: none;
+  min-width: 44px;
+  padding: 0 4px;
+  color: var(--nb-brand);
+  font: 600 16px/1 var(--nb-font);
+}
+.nb-admin-workspace[data-compact] .nb-number-search-pad {
+  background: var(--m-bg-grouped);
+}
+.nb-admin-workspace[data-compact] .nb-number-pad-key {
+  border-radius: 14px;
+  box-shadow: none;
+}

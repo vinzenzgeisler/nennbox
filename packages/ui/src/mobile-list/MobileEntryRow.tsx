@@ -1,20 +1,26 @@
 import React from 'react';
-import { Icon, type IconName } from '../icon/Icon.js';
+import { MobileGlyph } from '../mobile-shell/MobileGlyph.js';
 import { useLongPress } from './useLongPress.js';
 
 export type MobileEntryTone = 'offen' | 'vor' | 'zu' | 'neg' | 'ab';
 export type MobileEntryMissing = {
   key: string;
-  /** Spoken and shown on long hover, e.g. "Zahlung fehlt". */
+  /** Spoken, e.g. "Zahlung fehlt". */
   label: string;
-  icon: IconName;
+  /** Shown after "Fehlt:", e.g. "Startgeld"; for a warning its reasons. */
+  short: string;
+  /** A warning is shown as its own "Warnung: …" line, not as something missing. */
+  kind?: 'warning';
 };
 
+/** More than this many open items collapse into "+ n". */
+const SHOWN_MISSING = 2;
+
 /**
- * One uniform phone row: start number, name, status dot with class, and a
- * symbol per missing requirement. No thumbnail, no counters. The row is a
- * single button (tap opens, long press starts selecting); in selection mode it
- * becomes a checkbox. The "…" menu sits beside it, never inside.
+ * One uniform phone row inside an inset group (#316): start number, name with a
+ * status pill, class and "Fehlt: …" as text, chevron. No thumbnail, no "…" per
+ * row. The row is a single button (tap opens, long press starts selecting); in
+ * selection mode it becomes a checkbox.
  */
 export function MobileEntryRow({
   number,
@@ -32,7 +38,6 @@ export function MobileEntryRow({
   onOpen,
   onToggle,
   onLongPress,
-  menu,
   openActionId,
   children,
 }: {
@@ -52,12 +57,13 @@ export function MobileEntryRow({
   onOpen: () => void;
   onToggle: () => void;
   onLongPress: () => void;
-  menu?: React.ReactNode;
   openActionId?: string;
   /** Overlays that belong to this row, e.g. its status sheet. */
   children?: React.ReactNode;
 }) {
   const press = useLongPress(onLongPress);
+  const gaps = missing.filter((item) => item.kind !== 'warning');
+  const warnings = missing.filter((item) => item.kind === 'warning');
   return (
     <li
       className={`nb-mrow${dimmed ? ' is-dim' : ''}${opened ? ' is-opened' : ''}${checked ? ' is-checked' : ''}`}
@@ -97,25 +103,39 @@ export function MobileEntryRow({
           {number ?? numberLabel ?? '–'}
         </span>
         <span className="nb-mrow-text">
-          <strong>{name}</strong>
-          <span className="nb-mrow-sub">
-            <i className="nb-mrow-dot" data-tone={tone} aria-hidden="true" />
-            <span className="nb-mrow-status">{status}</span>
-            <span aria-hidden="true">·</span>
-            <span className="nb-mrow-detail">{detail}</span>
+          <span className="nb-mrow-l1">
+            <strong>{name}</strong>
+            <span className="nb-mrow-pill" data-tone={tone}>
+              {status}
+            </span>
           </span>
+          <span className="nb-mrow-detail">{detail}</span>
+          {gaps.length > 0 && (
+            <span className="nb-mrow-missing" aria-hidden="true">
+              Fehlt:{' '}
+              {gaps
+                .slice(0, SHOWN_MISSING)
+                .map((m) => m.short)
+                .join(' · ')}
+              {gaps.length > SHOWN_MISSING &&
+                ` + ${gaps.length - SHOWN_MISSING}`}
+            </span>
+          )}
+          {warnings.map((item) => (
+            <span key={item.key} className="nb-mrow-warning" aria-hidden="true">
+              {item.short}
+            </span>
+          ))}
+          {missing.length > 0 && (
+            <span className="nb-visually-hidden">
+              {missing.map((m) => m.label).join(', ')}
+            </span>
+          )}
         </span>
-        {missing.length > 0 && (
-          <span className="nb-mrow-missing">
-            {missing.map((item) => (
-              <span key={item.key} title={item.label}>
-                <Icon name={item.icon} label={item.label} />
-              </span>
-            ))}
-          </span>
+        {!selecting && (
+          <MobileGlyph name="chevron" className="nb-mrow-chevron" />
         )}
       </button>
-      {!selecting && menu}
       {children}
     </li>
   );

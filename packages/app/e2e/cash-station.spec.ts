@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { adminApiHeaders } from './support/admin-session.js';
+import { currentEventId } from './support/phone.js';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
 
 for (const width of [1440, 390]) {
@@ -19,9 +20,7 @@ for (const width of [1440, 390]) {
     const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
     try {
       await openPayments(page, width);
-      eventId = await page
-        .getByRole('combobox', { name: 'Veranstaltung' })
-        .inputValue();
+      eventId = await currentEventId(page);
       headers = {
         ...(await adminApiHeaders(context)),
         'content-type': 'application/json',

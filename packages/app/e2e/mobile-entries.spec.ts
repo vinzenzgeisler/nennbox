@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
+import { chooseEventOnPhone } from './support/phone.js';
 
 // Read-only on the shared demo data (#292, part 1): the phone administration of the entry list and
 // detail at 390 px with touch. Nothing is saved; dialogs and sheets are only opened and closed.
@@ -52,9 +53,7 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible({ timeout: 15_000 });
-  await page
-    .getByRole('combobox', { name: 'Veranstaltung' })
-    .selectOption({ label: 'Historischer Bergpreis 2027' });
+  await chooseEventOnPhone(page, 'Historischer Bergpreis 2027');
   const rows = page.locator('.nb-mrow');
   await expect(rows.first()).toBeVisible();
   expect(await rows.count()).toBeGreaterThan(3);
@@ -69,11 +68,14 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
     page.locator('.nb-mrow img, .nb-mrow .nb-app-thumb'),
   ).toHaveCount(0);
   await expect(page.locator('.nb-mrows')).not.toContainText(/\d von 4/);
+  // Rows are no longer equally high: "Fehlt: …" adds a line (#316, design A).
   const heights = await rows.evaluateAll((items) =>
     items.map((item) => Math.round(item.getBoundingClientRect().height)),
   );
-  expect(new Set(heights).size).toBe(1);
-  expect(heights[0]).toBeGreaterThanOrEqual(56);
+  expect(Math.min(...heights)).toBeGreaterThanOrEqual(64);
+  await expect(page.locator('.nb-mrow .nb-menu')).toHaveCount(0);
+  await expect(page.locator('.nb-mrow .nb-mrow-chevron').first()).toBeVisible();
+  await expect(page.locator('.nb-mrow-pill').first()).toBeVisible();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
@@ -86,12 +88,15 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   ).toHaveCount(0);
   await shot(page, 'list');
 
-  // The search stays pinned while the list scrolls.
+  // The search opens from the round button of the floating bar and stays pinned while scrolling.
+  await expect(page.locator('.nb-number-search')).toHaveCount(0);
+  await page.locator('.nb-float-search').click();
   const search = page.locator('.nb-number-search');
+  await expect(page.getByRole('searchbox', { name: 'Suche' })).toBeFocused();
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect
     .poll(async () => Math.round((await search.boundingBox())!.y))
-    .toBeLessThanOrEqual(1);
+    .toBeLessThanOrEqual(56);
   await page.evaluate(() => window.scrollTo(0, 0));
 
   // Number pad: digits narrow the list to the start number, no on-screen keyboard.
@@ -121,8 +126,9 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   }
   await pad.getByRole('button', { name: 'Leeren' }).click();
   await expect(field).toHaveValue('');
-  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.locator('.nb-search-done').click();
   await expect(pad).toHaveCount(0);
+  await expect(search).toHaveCount(0);
 
   // Status sheet replaces the tab strip: Escape closes it and focus returns to the chip.
   const statusChip = page.getByRole('button', { name: /^Status: Alle/ });
@@ -167,7 +173,7 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await sheet.getByRole('radio').first().click();
 
   // Filters and sorting share one sheet.
-  await page.getByRole('button', { name: 'Filter und Sortierung' }).click();
+  await page.getByRole('button', { name: /^Filter und Sortierung/ }).click();
   const filter = page.getByRole('dialog', { name: 'Filter und Sortierung' });
   await expect(filter.getByLabel('Klasse')).toBeVisible();
   await expect(filter.getByLabel('Sortierung')).toBeVisible();
@@ -202,16 +208,7 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(1);
   await bar.getByRole('button', { name: 'Fertig' }).click();
 
-  // Row menu offers the same path without any gesture.
-  await page
-    .locator('summary[aria-label^="Weitere Aktionen für "]')
-    .first()
-    .click();
-  await page.getByRole('menuitem', { name: 'Auswählen' }).click();
-  await expect(bar).toContainText('1 von');
-  await bar.getByRole('button', { name: 'Fertig' }).click();
-
-  // Detail: actions sit at the bottom edge, above the tab bar, reachable by thumb.
+  // Detail: the action bar replaces the floating navigation at the bottom edge, reachable by thumb.
   await rows.first().locator('.nb-mrow-main').click();
   const detail = page.locator('.nb-entry-page');
   await expect(detail).toBeVisible();
@@ -219,26 +216,20 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await expect(detail.locator('.nb-app-thumb')).toHaveCount(0);
   const actions = page.getByRole('region', { name: 'Aktionen' });
   await expect(actions).toBeVisible();
+  await expect(page.locator('.nb-float-nav')).toBeHidden();
+  await expect(page.locator('.nb-entry-page-tabs')).toBeVisible();
   const placement = await page.evaluate(() => {
     const bar = document
       .querySelector('.nb-detail-action-bar')!
       .getBoundingClientRect();
-    const nav = document
-      .querySelector('.nb-admin-mobile-nav')!
-      .getBoundingClientRect();
-    return {
-      barTop: bar.top,
-      barBottom: bar.bottom,
-      navTop: nav.top,
-      height: innerHeight,
-    };
+    return { barTop: bar.top, barBottom: bar.bottom, height: innerHeight };
   });
-  expect(placement.barBottom).toBeLessThanOrEqual(placement.navTop + 1);
+  expect(placement.barBottom).toBeLessThanOrEqual(placement.height);
   expect(placement.barTop).toBeGreaterThan(placement.height * 0.7);
   for (const button of await actions.getByRole('button').all())
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await shot(page, 'detail');
-  await actions.getByRole('button', { name: 'Weitere Aktionen' }).click();
+  await actions.getByRole('button', { name: 'Aktionen', exact: true }).click();
   const more = page.getByRole('dialog', { name: 'Aktionen' });
   await expect(more).toBeVisible();
   await expect(

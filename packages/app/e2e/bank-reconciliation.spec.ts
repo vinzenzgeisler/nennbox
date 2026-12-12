@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { adminApiHeaders } from './support/admin-session.js';
+import { currentEventId } from './support/phone.js';
 import { withDatabase } from './support/database.js';
 import { ensurePaymentRecipient } from './support/payment-recipient.js';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
@@ -72,9 +73,7 @@ for (const [index, width] of [1440, 390].entries()) {
     const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
     try {
       await openPayments(page, width);
-      const eventId = await page
-        .getByRole('combobox', { name: 'Veranstaltung' })
-        .inputValue();
+      const eventId = await currentEventId(page);
       const headers = {
         ...(await adminApiHeaders(context)),
         'content-type': 'application/json',
@@ -216,9 +215,7 @@ test('imports a CSV whose columns are chosen by hand and books the sure match', 
   const page = await context.newPage();
   try {
     await openPayments(page, 1440);
-    const eventId = await page
-      .getByRole('combobox', { name: 'Veranstaltung' })
-      .inputValue();
+    const eventId = await currentEventId(page);
     const [invoice] = await withDatabase(
       async (query) =>
         (

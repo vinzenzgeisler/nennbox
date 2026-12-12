@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
+import { chooseEvent } from './support/phone.js';
 
 test.use({
   launchOptions: {
@@ -31,9 +32,7 @@ for (const width of [1440, 1024, 390]) {
       await expect(
         page.getByRole('heading', { level: 1, name: 'Nennungen' }),
       ).toBeVisible({ timeout: 60_000 });
-      await page
-        .getByRole('combobox', { name: 'Veranstaltung' })
-        .selectOption({ label: 'Historischer Bergpreis 2027' });
+      await chooseEvent(page, 'Historischer Bergpreis 2027');
       await page
         .getByRole('button', { name: 'Übersicht', exact: true })
         .click();
@@ -136,11 +135,22 @@ for (const width of [1440, 1024, 390]) {
         page
           .getByRole('region', { name: 'Nennung im Detail', exact: true })
           .getByRole('tabpanel', { name: 'Übersicht', exact: true }),
-      ).toContainText('Dieselbe Person ist mehrfach genannt');
+      ).toContainText(
+        width === 390
+          ? 'Mögliche Doppelnennung'
+          : 'Dieselbe Person ist mehrfach genannt',
+      );
       await page.keyboard.press('Escape');
       await expect(
         page.getByRole('region', { name: 'Nennung im Detail', exact: true }),
       ).not.toBeVisible();
+      // Closing a task returns to Übersicht, its origin. Open the list explicitly:
+      // the floating navigation replaces the old persistent list beneath the detail.
+      if (width === 390)
+        await page
+          .getByRole('navigation', { name: 'Hauptnavigation' })
+          .getByRole('button', { name: 'Nennungen', exact: true })
+          .click();
       // The phone list (#292) filters in a bottom sheet and shows removable chips.
       const phone = width === 390;
       const filter = phone

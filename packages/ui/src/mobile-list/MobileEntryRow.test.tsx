@@ -31,8 +31,8 @@ const row = (over: Partial<Parameters<typeof MobileEntryRow>[0]> = {}) => (
     status="Zugelassen"
     tone="zu"
     missing={[
-      { key: 'payment', label: 'Zahlung fehlt', icon: 'payment' },
-      { key: 'documents', label: 'Unterlagen fehlen', icon: 'document' },
+      { key: 'payment', label: 'Zahlung fehlt', short: 'Startgeld' },
+      { key: 'documents', label: 'Unterlagen fehlen', short: 'Unterlagen' },
     ]}
     selecting={false}
     checked={false}
@@ -57,23 +57,42 @@ function pointer(target: Element, type: string, init: PointerEventInit = {}) {
   return event;
 }
 
-it('shows number, name, status, class and a symbol per missing item, without an image or counter', () => {
+it('shows number, name, status pill, class and "Fehlt: …" as text, without an image, counter or per-row menu', () => {
   mount(row());
   const text = host.textContent!;
   expect(text).toContain('47');
   expect(text).toContain('Tom Probe');
-  expect(text).toContain('Zugelassen');
-  expect(text).toContain('Klasse C');
-  expect(text).not.toMatch(/\d von \d/);
-  expect(host.querySelector('img')).toBeNull();
-  expect(
-    [...host.querySelectorAll('[role="img"]')].map((item) =>
-      item.getAttribute('aria-label'),
-    ),
-  ).toEqual(['Zahlung fehlt', 'Unterlagen fehlen']);
-  expect(host.querySelector('.nb-mrow-dot')!.getAttribute('data-tone')).toBe(
+  expect(host.querySelector('.nb-mrow-pill')!.textContent).toBe('Zugelassen');
+  expect(host.querySelector('.nb-mrow-pill')!.getAttribute('data-tone')).toBe(
     'zu',
   );
+  expect(text).toContain('Klasse C');
+  expect(host.querySelector('.nb-mrow-missing')!.textContent).toBe(
+    'Fehlt: Startgeld · Unterlagen',
+  );
+  expect(host.querySelector('.nb-visually-hidden')!.textContent).toBe(
+    'Zahlung fehlt, Unterlagen fehlen',
+  );
+  expect(text).not.toMatch(/\d von \d/);
+  expect(host.querySelector('img, [role="img"], .nb-menu')).toBeNull();
+  expect(host.querySelector('.nb-mrow-chevron')).not.toBeNull();
+});
+
+it('names at most two missing items and counts the rest', () => {
+  mount(
+    row({
+      missing: ['A', 'B', 'C', 'D'].map((short) => ({
+        key: short,
+        label: `${short} fehlt`,
+        short,
+      })),
+    }),
+  );
+  expect(host.querySelector('.nb-mrow-missing')!.textContent).toBe(
+    'Fehlt: A · B + 2',
+  );
+  mount(row({ missing: [] }));
+  expect(host.querySelector('.nb-mrow-missing')).toBeNull();
 });
 
 it('marks an unassigned number as a wish for assistive technology', () => {
@@ -160,13 +179,6 @@ it('becomes a checkbox in selection mode and toggles on tap', () => {
   act(() => box.click());
   expect(onToggle).toHaveBeenCalledTimes(1);
   expect(onOpen).not.toHaveBeenCalled();
-});
-
-it('hides the row menu while selecting', () => {
-  mount(row({ menu: <b className="menu" /> }));
-  expect(host.querySelector('.menu')).not.toBeNull();
-  mount(row({ menu: <b className="menu" />, selecting: true }));
-  expect(host.querySelector('.menu')).toBeNull();
 });
 
 it('selection bar announces the count and offers Fertig and Alle', () => {

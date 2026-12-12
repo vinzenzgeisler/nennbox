@@ -20,3 +20,22 @@ export function requestMessageSeed(
     ].join('\n'),
   };
 }
+
+/** One request for every missing or rejected document at once (the phone's main action). */
+export function requestAllMessageSeed(
+  entryId: string,
+  lines: readonly Pick<UploadLine, 'label' | 'document'>[],
+): MessageSeed {
+  if (lines.length === 1) return requestMessageSeed(entryId, lines[0]!);
+  return {
+    entryId,
+    subject: 'Bitte reiche deine Unterlagen nach',
+    body: [
+      'Hallo {{firstName}},',
+      '',
+      'für deine Nennung fehlen noch diese Unterlagen:',
+      ...lines.map((line) => `- ${line.label}`),
+      'Bitte reiche sie nach, damit wir deine Nennung vollständig bearbeiten können.',
+    ].join('\n'),
+  };
+}

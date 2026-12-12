@@ -1,4 +1,4 @@
-import React, { useId, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { Icon } from '../icon/Icon.js';
 import { NumberPad } from './NumberPad.js';
 
@@ -24,6 +24,7 @@ export function NumberPadSearch({
   onNumericChange,
   labels,
   actions,
+  autoFocus = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -32,11 +33,18 @@ export function NumberPadSearch({
   labels: NumberPadSearchLabels;
   /** Trailing controls of the bar, e.g. filter button and menu. */
   actions?: React.ReactNode;
+  /** Phone search mode: opened by the round search button, focuses the field at once. */
+  autoFocus?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const padId = useId();
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
   return (
-    <div className={`nb-number-search${numeric ? ' is-numeric' : ''}`}>
+    <div
+      className={`nb-number-search${numeric ? ' is-numeric' : ''}${autoFocus ? ' is-searching' : ''}`}
+    >
       <div className="nb-number-search-bar" role="search">
         <label className="nb-number-search-field">
           <Icon name="search" />

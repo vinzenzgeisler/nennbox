@@ -1,9 +1,10 @@
 import React from 'react';
 
 /**
- * Bar that replaces the search while rows are being selected: "Fertig", the
- * count, "Alle", and the bulk actions underneath. It is a landmark so screen
- * readers announce the mode; focus lands on "Fertig" when it appears.
+ * Selection mode: "Fertig", the count and "Alle" stay at the top, the bulk
+ * actions sit in a bar at the bottom edge that replaces the floating
+ * navigation (main action first). It is a landmark so screen readers announce
+ * the mode; focus lands on "Fertig" when it appears.
  */
 export function SelectModeBar({
   label,
@@ -48,7 +49,7 @@ export function SelectModeBar({
           {selectAllLabel}
         </button>
       </div>
-      {children && <div className="nb-select-bar-actions">{children}</div>}
+      {children && <div className="nb-select-actions">{children}</div>}
     </section>
   );
 }

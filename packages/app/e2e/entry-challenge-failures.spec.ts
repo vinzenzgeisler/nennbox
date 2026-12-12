@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { adminApiHeaders, newAdminContext } from './support/admin-session.js';
+import { chooseEventById } from './support/phone.js';
 import { expireStepUp, withDatabase } from './support/database.js';
 import { registerAndMailLink } from './support/participant-mail-link.js';
 
@@ -65,9 +66,7 @@ test('office sees failed security questions in the history, summarised and witho
     await expect(
       adminPage.getByRole('heading', { level: 1, name: 'Nennungen' }),
     ).toBeVisible({ timeout: 15_000 });
-    await adminPage
-      .getByRole('combobox', { name: 'Veranstaltung' })
-      .selectOption(eventId);
+    await chooseEventById(adminPage, eventId);
     const phone = width < 600;
     const row = adminPage
       .locator(phone ? '.nb-mrow' : '.nb-entry-list-row')

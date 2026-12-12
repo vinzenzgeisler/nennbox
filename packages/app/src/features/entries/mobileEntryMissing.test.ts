@@ -59,7 +59,7 @@ it('does not count the venue inspection as missing', () => {
   ).toEqual([]);
 });
 
-it('adds one warning symbol that speaks every reason', () => {
+it('adds one warning item that speaks every reason', () => {
   const warning = (reason: string) => ({
     ruleId: 'r',
     entryId: 'e',
@@ -76,7 +76,23 @@ it('adds one warning symbol that speaks every reason', () => {
     {
       key: 'warning',
       label: 'Warnung: Doppelstarter; Klasse voll',
-      icon: 'warning',
+      short: 'Doppelstarter; Klasse voll',
+      kind: 'warning',
     },
   ]);
+});
+
+it('uses the complete short duplicate label while preserving the accessible reason', () => {
+  const [warning] = mobileEntryMissing(entry({ waiverReceived: true }), [
+    {
+      ruleId: 'duplicatePerson',
+      entryId: 'e',
+      classId: 'c',
+      reason: 'Dieselbe Person ist mehrfach genannt',
+      fields: [],
+      severity: 'warning',
+    },
+  ]);
+  expect(warning?.short).toBe('Mögliche Doppelnennung');
+  expect(warning?.label).toBe('Warnung: Dieselbe Person ist mehrfach genannt');
 });
