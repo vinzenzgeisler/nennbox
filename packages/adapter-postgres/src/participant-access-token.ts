@@ -205,11 +205,26 @@ export async function mintParticipantMailLink(
         eq(events.id, args.eventId),
       ),
     )
-    .limit(1);
+    .limit(1)
+    .for('share');
   if (!event) return null;
   const portalPath = `/events/${encodeURIComponent(event.slug)}/my-entry`;
   if (event.status === 'archived')
     return { path: portalPath, tokenId: null, accessNonce: null };
+  // Event → group, including callers already holding these locks. NO KEY
+  // UPDATE is compatible with FK KEY SHARE locks and avoids an upgrade to
+  // UPDATE in challenge-lock notification callers.
+  await tx
+    .select({ id: registrationGroups.id })
+    .from(registrationGroups)
+    .where(
+      and(
+        eq(registrationGroups.organizationId, args.organizationId),
+        eq(registrationGroups.eventId, args.eventId),
+        eq(registrationGroups.id, args.registrationGroupId),
+      ),
+    )
+    .for('no key update');
   const recipient = normalizeAddress(args.recipient);
   const current = normalizeAddress(
     await currentGroupContactEmail(

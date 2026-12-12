@@ -4,6 +4,7 @@ import {
   type CanonicalOrigin,
   type RequestContext,
 } from '@nennbox/core';
+import { lockEventShared } from './event-write-guard.js';
 import { hashPersonalLinkToken } from './personal-link-token.js';
 import {
   maskEmail,
@@ -35,9 +36,13 @@ export function createParticipantAccess(
    * full withdrawal must never be undone by a mailed resend. Expired tokens
    * may resend; that is the whole point of the one-click flow.
    */
-  const resendTarget = async (ctx: RequestContext, token: string) => {
+  const resendTarget = async (
+    ctx: RequestContext,
+    token: string,
+    reader = db,
+  ) => {
     if (!participantAccessTokenSchema.test(token)) return null;
-    const [row] = await db
+    const [row] = await reader
       .select({
         eventId: participantMailTokens.eventId,
         groupId: participantMailTokens.registrationGroupId,
@@ -166,6 +171,24 @@ export function createParticipantAccess(
         .limit(1);
       if (recent) return { maskedEmail: maskEmail(row.contactEmail) };
       const mailed = await db.transaction(async (tx) => {
+        if (
+          (await lockEventShared(tx, ctx.organizationId, row.eventId)) !==
+          'writable'
+        )
+          return false;
+        await tx
+          .select({ id: registrationGroups.id })
+          .from(registrationGroups)
+          .where(
+            and(
+              eq(registrationGroups.organizationId, ctx.organizationId),
+              eq(registrationGroups.id, row.groupId),
+            ),
+          )
+          .for('no key update');
+        // Re-authorize the presented token under event → group locks.
+        if (!(await resendTarget(ctx, token, tx as unknown as Database)))
+          return false;
         const minted = await mintParticipantMailLink(tx, {
           organizationId: ctx.organizationId,
           eventId: row.eventId,
