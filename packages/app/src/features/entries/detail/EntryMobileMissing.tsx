@@ -1,4 +1,4 @@
-import { MobileGlyph } from '@nennbox/ui';
+import { AppButton, MobileGlyph } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { completionStates } from '../completionStates.js';
 import { requestableUploads } from '../documents/documentLines.js';
@@ -62,13 +62,13 @@ export function EntryMobileMissing({
       <ul className="nb-mgroup">
         {rows.map((row) => (
           <li key={row.key}>
-            <button type="button" onClick={row.open}>
+            <AppButton tone="ghost" onClick={row.open}>
               <span>
                 <strong>{row.title}</strong>
                 <small>{row.detail}</small>
               </span>
               <MobileGlyph name="chevron" />
-            </button>
+            </AppButton>
           </li>
         ))}
       </ul>
