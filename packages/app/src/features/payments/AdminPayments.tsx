@@ -21,6 +21,7 @@ import { CashReports } from './CashReports.js';
 import { CashStation } from './CashStation.js';
 import { BankStatements } from './BankStatements.js';
 import './payments.css';
+import './payments-mobile.css';
 
 export type PaymentsSection =
   | 'overview'

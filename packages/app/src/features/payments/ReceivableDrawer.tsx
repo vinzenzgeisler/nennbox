@@ -25,6 +25,8 @@ import {
   statusLabel,
 } from './paymentsModel.js';
 
+import { MobileInvoiceSummary } from './MobileInvoiceSummary.js';
+
 type Dialog = 'book' | 'cancel' | null;
 
 /** One invoice with its ledger and the actions that make sense for it. */
@@ -110,24 +112,34 @@ export function ReceivableDrawer({
       )}
       {detail && receivable && (
         <div className="nb-app-stack">
-          <AppValueRow label="Zahler">
-            {payerLabel(receivable)}
-            {receivable.payer.email && receivable.payer.name
-              ? ` (${receivable.payer.email})`
-              : ''}
-          </AppValueRow>
-          <AppValueRow label="Nennungen">{entryLabel(receivable)}</AppValueRow>
-          <AppValueRow label="Status">
-            {statusLabel[receivable.status]}
-          </AppValueRow>
-          <AppValueRow label="Betrag">
-            {money(receivable.totalCents)}
-          </AppValueRow>
-          <AppValueRow label="Bezahlt">
-            {money(receivable.paidCents)}
-          </AppValueRow>
-          <AppValueRow label="Offen">{money(receivable.openCents)}</AppValueRow>
-          <AppValueRow label="Fällig">{dueText(receivable)}</AppValueRow>
+          {compact ? (
+            <MobileInvoiceSummary invoice={receivable} />
+          ) : (
+            <>
+              <AppValueRow label="Zahler">
+                {payerLabel(receivable)}
+                {receivable.payer.email && receivable.payer.name
+                  ? ` (${receivable.payer.email})`
+                  : ''}
+              </AppValueRow>
+              <AppValueRow label="Nennungen">
+                {entryLabel(receivable)}
+              </AppValueRow>
+              <AppValueRow label="Status">
+                {statusLabel[receivable.status]}
+              </AppValueRow>
+              <AppValueRow label="Betrag">
+                {money(receivable.totalCents)}
+              </AppValueRow>
+              <AppValueRow label="Bezahlt">
+                {money(receivable.paidCents)}
+              </AppValueRow>
+              <AppValueRow label="Offen">
+                {money(receivable.openCents)}
+              </AppValueRow>
+              <AppValueRow label="Fällig">{dueText(receivable)}</AppValueRow>
+            </>
+          )}
           {receivable.checkoutPending && (
             <AppNotice tone="info">Eine Online-Zahlung läuft gerade.</AppNotice>
           )}
@@ -138,22 +150,26 @@ export function ReceivableDrawer({
           )}
           {message && <AppNotice tone="error">{message}</AppNotice>}
           {!compact && actions && <AppActions>{actions}</AppActions>}
-          <h3>Buchungen dieser Rechnung</h3>
-          {detail.ledger.length === 0 ? (
-            <p>Noch keine Buchungen.</p>
-          ) : (
-            <ul
-              className="nb-pay-ledger"
-              aria-label="Buchungen dieser Rechnung"
-            >
-              {detail.ledger.map((row) => (
-                <LedgerItem
-                  key={row.id}
-                  row={row}
-                  currency={receivable.currency}
-                />
-              ))}
-            </ul>
+          {(!compact || detail.ledger.length > 0) && (
+            <>
+              <h3>Buchungen dieser Rechnung</h3>
+              {detail.ledger.length === 0 ? (
+                <p>Noch keine Buchungen.</p>
+              ) : (
+                <ul
+                  className="nb-pay-ledger"
+                  aria-label="Buchungen dieser Rechnung"
+                >
+                  {detail.ledger.map((row) => (
+                    <LedgerItem
+                      key={row.id}
+                      row={row}
+                      currency={receivable.currency}
+                    />
+                  ))}
+                </ul>
+              )}
+            </>
           )}
           {detail.reminders.length > 0 && (
             <>
@@ -226,10 +242,16 @@ export function ReceivableDrawer({
     <>
       <BottomSheet
         open
-        title={title}
+        title="Rechnung"
         closeLabel="Schließen"
         onClose={onClose}
-        footer={actions && <div className="nb-sheet-actions">{actions}</div>}
+        footer={
+          actions && (
+            <div className="nb-sheet-actions nb-pay-invoice-actions">
+              {actions}
+            </div>
+          )
+        }
       >
         {content}
       </BottomSheet>

@@ -86,12 +86,15 @@ export function BankLineList({ items, canWrite, busy, onAction }: Props) {
   if (compact)
     return (
       <>
-        <ul className="nb-mrows" aria-label="Zahlungseingänge">
+        <ul
+          className="nb-mrows nb-mgroup nb-pay-group"
+          aria-label="Zahlungseingänge"
+        >
           {items.map((item) => (
             <MobileRow
               key={item.id}
               title={payerText(item)}
-              detail={`${formatDay(item.bookingDate)} · ${item.remittance || 'ohne Verwendungszweck'}`}
+              detail={`${formatDay(item.bookingDate)} · ${item.status === 'ignored' ? 'Ignoriert' : item.status === 'booked' ? (item.bookingReversed ? 'Storniert' : 'Gebucht') : item.proposal ? { certain: 'Sicher', check: 'Prüfen', none: 'Offen' }[item.proposal.confidence] : 'Offen'} · ${item.remittance || 'ohne Verwendungszweck'}`}
               tone={item.proposal ? tone[item.proposal.confidence] : 'zu'}
               value={formatMoney(item.amountCents, item.currency)}
               onOpen={() => setOpenId(item.id)}

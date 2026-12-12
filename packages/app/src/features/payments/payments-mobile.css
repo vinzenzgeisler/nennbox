@@ -1,0 +1,153 @@
+/* All changes are gated by the workspace's compact-touch decision. */
+.nb-admin-workspace[data-compact] .nb-pay-group {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--m-radius-group);
+  background: var(--nb-bg);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow {
+  border: 0;
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow + .nb-mrow {
+  border-top: 0.5px solid var(--m-hair);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow-main {
+  min-height: 76px;
+  padding: var(--nb-space-3) var(--nb-space-4);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow-main::after {
+  content: '›';
+  flex: none;
+  color: var(--m-chevron);
+  font-size: var(--nb-text-xl);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow-value {
+  max-width: 52%;
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow-value small {
+  overflow: visible;
+  white-space: normal;
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-summary {
+  margin: 0;
+  color: var(--nb-fg-secondary);
+  font: var(--m-meta);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-hero {
+  padding: var(--nb-space-4);
+  border-radius: var(--m-radius-group);
+  background: var(--nb-bg);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-hero > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--nb-space-2);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-hero > strong {
+  display: block;
+  margin-top: var(--nb-space-3);
+  font: var(--m-title-lg);
+  overflow-wrap: anywhere;
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group-title {
+  margin: var(--nb-space-2) var(--nb-space-4) 0;
+  color: var(--nb-fg-secondary);
+  font: var(--m-meta);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-invoice-summary h3 {
+  margin: 0 0 var(--nb-space-2);
+  font: var(--m-title-lg);
+  overflow-wrap: anywhere;
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-invoice-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nb-space-2);
+  color: var(--nb-fg-secondary);
+  font: var(--m-meta);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-invoice-facts {
+  margin-top: var(--nb-space-4);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-invoice-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-invoice-actions .nb-app-btn {
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--nb-radius-full);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-form .nb-app-section {
+  padding: var(--nb-space-4);
+  border: 0;
+  border-radius: var(--m-radius-group);
+  background: var(--nb-bg);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-mobile-overview .nb-metric-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nb-space-3);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-mobile-overview .nb-metric {
+  min-width: 0;
+  padding: var(--nb-space-3);
+  border-radius: var(--m-radius-group);
+  background: var(--nb-bg);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-mobile-overview .nb-metric strong {
+  overflow-wrap: anywhere;
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group [role='checkbox']::after {
+  content: none;
+}
+
+.nb-admin-workspace[data-compact]
+  :is(.nb-pay-receivables, .nb-pay-invoice-summary, .nb-pay-hero)
+  .nb-app-pill {
+  border-radius: var(--nb-radius-full);
+}
+
+.nb-admin-workspace[data-compact]
+  :is(.nb-pay-receivables, .nb-pay-invoice-summary, .nb-pay-hero)
+  .nb-app-pill
+  i {
+  display: none;
+}
+
+.nb-admin-workspace[data-compact] .nb-app-pill[data-overdue] {
+  background: var(--nb-warn-bg);
+  color: var(--nb-warn-fg);
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow-dot {
+  display: none;
+}
+
+.nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow-text strong {
+  overflow: visible;
+  white-space: normal;
+}

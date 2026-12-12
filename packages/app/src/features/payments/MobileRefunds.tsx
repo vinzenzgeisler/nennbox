@@ -72,7 +72,7 @@ export function MobileRefundList({
   );
   return (
     <>
-      <ul className="nb-mrows" aria-label="Erstattungen">
+      <ul className="nb-mrows nb-mgroup nb-pay-group" aria-label="Erstattungen">
         {items.map((entry) => (
           <MobileRow
             key={entry.id}

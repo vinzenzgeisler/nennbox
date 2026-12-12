@@ -22,6 +22,7 @@ import { BankLineList, type LineAction } from './BankLines.js';
 import { bankApi, type BankBucket, type BankLine } from './bankApi.js';
 import { bucketHelp, bucketLabel } from './bankModel.js';
 import './payments.css';
+import './payments-mobile.css';
 
 const buckets: BankBucket[] = ['certain', 'check', 'none', 'booked', 'ignored'];
 /** Booked lines whose payment was reversed only get their own view while there are some. */

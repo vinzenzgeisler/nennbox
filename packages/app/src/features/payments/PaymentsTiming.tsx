@@ -8,12 +8,14 @@ import {
   AppSelect,
   AppTextInput,
   AppView,
+  useCompactTouch,
 } from '@nennbox/ui';
 import type { PaymentTimingSettings } from '@nennbox/contracts';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
 import { paymentsApi } from './paymentsApi.js';
 import './payments.css';
+import './payments-mobile.css';
 
 /** Due date and reminder rule of one event (admin only). */
 export function PaymentsTiming({ eventId }: { eventId: string }) {
@@ -46,6 +48,7 @@ function TimingForm({
   eventId: string;
   initial: PaymentTimingSettings;
 }) {
+  const compact = useCompactTouch();
   const [basis, setBasis] = useState(initial.invoiceBasis);
   const [dueDays, setDueDays] = useState(String(initial.dueDays));
   const [cap, setCap] = useState(initial.dueCap);
@@ -87,10 +90,14 @@ function TimingForm({
     );
   };
   return (
-    <AppView>
+    <AppView className={compact ? 'nb-pay-form' : undefined}>
       <AppSection
         title="Fälligkeit"
-        description="Wann eine Zahlung erwartet wird. Die Frist gilt für unbezahlte Rechnungen, die noch nicht erinnert wurden."
+        description={
+          compact
+            ? ''
+            : 'Wann eine Zahlung erwartet wird. Die Frist gilt für unbezahlte Rechnungen, die noch nicht erinnert wurden.'
+        }
       >
         <AppSelect
           label="Forderung ab"
@@ -119,7 +126,11 @@ function TimingForm({
       </AppSection>
       <AppSection
         title="Erinnerungen"
-        description="Freundliche Erinnerungen ohne Mahngebühren. Wer vor Ort zahlen kann, wird in der Mail darauf hingewiesen."
+        description={
+          compact
+            ? ''
+            : 'Freundliche Erinnerungen ohne Mahngebühren. Wer vor Ort zahlen kann, wird in der Mail darauf hingewiesen.'
+        }
       >
         <AppCheckbox
           label="Erinnerungen automatisch senden"

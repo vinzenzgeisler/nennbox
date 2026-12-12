@@ -23,6 +23,7 @@ import {
   triggerLabel,
 } from './paymentsModel.js';
 import './payments.css';
+import './payments-mobile.css';
 
 type Action = { kind: 'adjust' | 'manual'; item: RefundQueueItem } | null;
 const tone = {

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { AppButton, AppSection, AppView } from '@nennbox/ui';
+import { AppButton, AppSection, AppView, useCompactTouch } from '@nennbox/ui';
+import { MobileCashSessions } from './MobileCashSessions.js';
 import { formatDay } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
@@ -8,6 +9,7 @@ import { paymentsApi } from './paymentsApi.js';
 import { CashReport } from './CashReport.js';
 
 export function CashReports({ eventId }: { eventId: string }) {
+  const compact = useCompactTouch();
   const load = useCallback(
     async (signal: AbortSignal) => {
       const [reports, overview] = await Promise.all([
@@ -33,13 +35,19 @@ export function CashReports({ eventId }: { eventId: string }) {
     );
   const sessions = state.data.sessions.filter((session) => session.closedAt);
   return (
-    <AppView>
+    <AppView className={compact ? 'nb-pay-form' : undefined}>
       <AppSection
         title="Kassenabschlüsse der Veranstaltung"
         description="Alle Kassen, einschließlich anonymisierter Abschlüsse"
       >
         {sessions.length === 0 ? (
           <p>Noch keine Kassenabschlüsse.</p>
+        ) : compact ? (
+          <MobileCashSessions
+            sessions={sessions}
+            currency={state.data.currency}
+            onOpen={setSelected}
+          />
         ) : (
           <ul className="nb-cash-results" aria-label="Kassenabschlüsse">
             {sessions.map((session) => (

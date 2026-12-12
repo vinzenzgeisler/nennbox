@@ -4,6 +4,7 @@ import {
   AppEmptyState,
   AppNotice,
   AppView,
+  DetailActionBar,
   Pagination,
   SelectModeBar,
   useCompactTouch,
@@ -25,6 +26,7 @@ import {
 } from './MobileReceivables.js';
 import { ReceivableTable } from './ReceivableTable.js';
 import './payments.css';
+import './payments-mobile.css';
 
 const PAGE = 25;
 
@@ -75,9 +77,9 @@ export function PaymentsReceivables({
       if (!next.delete(id)) next.add(id);
       return next;
     });
-  const startSelecting = (id: string) => {
+  const startSelecting = (id?: string) => {
     setSelecting(true);
-    setSelected(new Set([id]));
+    setSelected(new Set(id ? [id] : []));
   };
   const finishSelecting = () => {
     setSelecting(false);
@@ -138,6 +140,11 @@ export function PaymentsReceivables({
   };
   return (
     <AppView className={compact ? 'nb-mobile-area' : undefined}>
+      {compact && data && (
+        <p className="nb-pay-summary">
+          {data.total} Rechnungen · {formatMoney(data.summary.openCents)} offen
+        </p>
+      )}
       {compact ? (
         selecting ? (
           <SelectModeBar
@@ -188,12 +195,14 @@ export function PaymentsReceivables({
       )}
       {data && data.items.length > 0 && (
         <>
-          <p>
-            {data.total} Rechnung(en), offen{' '}
-            {formatMoney(data.summary.openCents)}
-            {data.summary.overdueCount > 0 &&
-              `, davon ${data.summary.overdueCount} überfällig`}
-          </p>
+          {!compact && (
+            <p>
+              {data.total} Rechnung(en), offen{' '}
+              {formatMoney(data.summary.openCents)}
+              {data.summary.overdueCount > 0 &&
+                `, davon ${data.summary.overdueCount} überfällig`}
+            </p>
+          )}
           {!compact && canWrite && selected.size > 0 && (
             <div
               className="nb-pay-bulk"
@@ -236,6 +245,24 @@ export function PaymentsReceivables({
           />
         </>
       )}
+      {compact &&
+        canWrite &&
+        !selecting &&
+        filters.filter === 'overdue' &&
+        filters.scope === 'open' &&
+        selectable.length > 0 && (
+          <DetailActionBar label="Überfällige Posten">
+            <AppButton
+              tone="primary"
+              disabled={busy}
+              onClick={() =>
+                void runBulk({ action: 'remind', invoiceIds: selectable })
+              }
+            >
+              Überfällige erinnern
+            </AppButton>
+          </DetailActionBar>
+        )}
       {data && (
         <BookPaymentDialog
           open={bulkBook}

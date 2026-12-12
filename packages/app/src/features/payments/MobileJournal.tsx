@@ -106,7 +106,7 @@ export function MobileJournalList({ items }: { items: JournalRow[] }) {
   const [open, setOpen] = useState<JournalRow | null>(null);
   return (
     <>
-      <ul className="nb-mrows" aria-label="Buchungen">
+      <ul className="nb-mrows nb-mgroup nb-pay-group" aria-label="Buchungen">
         {items.map((row) => (
           <MobileRow
             key={row.id}

@@ -1,5 +1,11 @@
 import { useCallback, useState } from 'react';
-import { AppButton, AppSelect, NumberPadSearch } from '@nennbox/ui';
+import {
+  AppButton,
+  AppSelect,
+  MobileRow,
+  NumberPadSearch,
+  useCompactTouch,
+} from '@nennbox/ui';
 import type { Receivable } from '@nennbox/contracts';
 import { formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
@@ -26,6 +32,7 @@ export function CashSearch({
     done: () => void,
   ) => void;
 }) {
+  const compact = useCompactTouch();
   const [search, setSearch] = useState('');
   const [numeric, setNumeric] = useState(false);
   const [selected, setSelected] = useState<Receivable | null>(null);
@@ -92,33 +99,60 @@ export function CashSearch({
           {state.data.items.length === 0 && (
             <p>Keine offenen Rechnungen gefunden.</p>
           )}
-          <ul className="nb-cash-results" aria-label="Offene Rechnungen">
-            {state.data.items.map((row) => (
-              <li key={row.invoiceId}>
-                <AppButton
-                  disabled={
-                    busy ||
-                    !onsite ||
-                    row.openCents <= 0 ||
-                    row.status === 'cancelled'
-                  }
-                  onClick={() => {
+          <ul
+            className={
+              compact ? 'nb-mrows nb-mgroup nb-pay-group' : 'nb-cash-results'
+            }
+            aria-label="Offene Rechnungen"
+          >
+            {state.data.items.map((row) =>
+              compact ? (
+                <MobileRow
+                  key={row.invoiceId}
+                  title={payerLabel(row)}
+                  detail={row.paymentReference}
+                  value={formatMoney(row.openCents, row.currency)}
+                  onOpen={() => {
+                    if (
+                      busy ||
+                      !onsite ||
+                      row.openCents <= 0 ||
+                      row.status === 'cancelled'
+                    )
+                      return;
                     onClearError();
                     setSelected(row);
                     setMethod('cash');
                     setNumeric(false);
                   }}
-                >
-                  <span>
-                    {payerLabel(row)}
-                    <small className="nb-pay-sub">
-                      {entryLabel(row)} · {row.paymentReference}
-                    </small>
-                  </span>
-                  <strong>{formatMoney(row.openCents, row.currency)}</strong>
-                </AppButton>
-              </li>
-            ))}
+                />
+              ) : (
+                <li key={row.invoiceId}>
+                  <AppButton
+                    disabled={
+                      busy ||
+                      !onsite ||
+                      row.openCents <= 0 ||
+                      row.status === 'cancelled'
+                    }
+                    onClick={() => {
+                      onClearError();
+                      setSelected(row);
+                      setMethod('cash');
+                      setNumeric(false);
+                    }}
+                  >
+                    <span>
+                      {payerLabel(row)}
+                      <small className="nb-pay-sub">
+                        {entryLabel(row)} · {row.paymentReference}
+                      </small>
+                    </span>
+                    <strong>{formatMoney(row.openCents, row.currency)}</strong>
+                  </AppButton>
+                </li>
+              ),
+            )}
           </ul>
         </>
       )}
