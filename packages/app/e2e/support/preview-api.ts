@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
 
@@ -11,6 +12,17 @@ export async function startPreviewApi() {
   if (!address || typeof address === 'string') throw new Error('No test port');
   const port = address.port;
   await new Promise<void>((done) => socket.close(() => done()));
+  // Restore-smoke starts API/worker in a child shell, so their shared auth key
+  // is persisted locally rather than exported to Playwright's parent shell.
+  const staffKey =
+    globalThis.process.env.STAFF_EMAIL_CODE_KEY ??
+    (
+      JSON.parse(
+        readFileSync(resolve('.community-local/config.json'), 'utf8'),
+      ) as {
+        staffEmailCodeKey: string;
+      }
+    ).staffEmailCodeKey;
   const process = spawn(
     globalThis.process.execPath,
     [resolve('packages/api/dist/server.js')],
@@ -19,6 +31,8 @@ export async function startPreviewApi() {
         ...globalThis.process.env,
         PORT: String(port),
         HOST: '127.0.0.1',
+        STAFF_EMAIL_CODE_ENABLED: 'true',
+        STAFF_EMAIL_CODE_KEY: staffKey,
         NENNBOX_STAGE: 'preview',
         NENNBOX_PREVIEW_MAILBOX_URL:
           globalThis.process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025',
@@ -31,7 +45,14 @@ export async function startPreviewApi() {
     for (let attempt = 0; attempt < 120; attempt++) {
       if (process.exitCode !== null) throw new Error('Preview test API exited');
       const response = await fetch(origin + '/health').catch(() => null);
-      if (response?.ok) return { process, origin };
+      if (response?.ok) {
+        const config = await (await fetch(origin + '/auth/config')).json();
+        if (!config.session || !config.previewMailbox)
+          throw new Error(
+            'Preview test API requires session authentication and mailbox',
+          );
+        return { process, origin };
+      }
       await new Promise((done) => setTimeout(done, 500));
     }
     throw new Error('Preview test API startup timed out');
