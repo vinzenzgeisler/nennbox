@@ -263,3 +263,25 @@ it('does not turn a completed long press into a swipe', () => {
   expect(onLongPress).toHaveBeenCalledTimes(1);
   expect(host.querySelector('.nb-mrow-swipe-action')).toBeNull();
 });
+
+it('accepts a fresh tap on the revealed action before the compatibility-click timeout', () => {
+  const onAction = vi.fn();
+  mount(
+    <MobileRow
+      title="Eintrag"
+      onOpen={vi.fn()}
+      swipeRight={{ label: 'Zahlung buchen', onAction }}
+    />,
+  );
+  swipe(90);
+  const action = host.querySelector<HTMLButtonElement>(
+    '.nb-mrow-swipe-action',
+  )!;
+  act(() => {
+    action.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    action.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+    );
+  });
+  expect(onAction).toHaveBeenCalledOnce();
+});

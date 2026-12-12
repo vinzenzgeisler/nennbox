@@ -39,10 +39,12 @@ export function useRowGesture({
     const timer = window.setTimeout(() => cleanup(), 400);
     const cleanup = () => {
       document.removeEventListener('click', swallow, true);
+      document.removeEventListener('pointerdown', cleanup, true);
       window.clearTimeout(timer);
       shield.current = null;
     };
     document.addEventListener('click', swallow, true);
+    document.addEventListener('pointerdown', cleanup, true);
     shield.current = cleanup;
   };
   const press = useLongPress(() => {
