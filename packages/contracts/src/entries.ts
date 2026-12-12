@@ -57,6 +57,8 @@ export const EntryResponse = z
             actor: z.string(),
             occurredAt: z.string().datetime({ offset: true }),
             detail: z.string(),
+            count: z.number().int().positive().optional(),
+            endedAt: z.string().datetime({ offset: true }).optional(),
           })
           .strict(),
       )
@@ -162,6 +164,11 @@ export const EntryResponse = z
           .nullable()
           .optional(),
         invoice: AdminEntryInvoiceSchema.nullable().optional(),
+        challengeLock: z
+          .object({ lockedAt: z.string().datetime({ offset: true }) })
+          .strict()
+          .nullable()
+          .optional(),
         eventClass: z
           .object({
             code: z.string(),
