@@ -26,6 +26,18 @@ An hourly production worker claims each tenant/event using a transactional row l
 
 The shared health eraser redacts group health, pending/decided requests, history and stored mail values. Drafts are expired and passenger emergency contacts cleared. Health collection in submissions/drafts continues to require the existing versioned consent. Participant-requested health erasure remains possible in archives.
 
+## Participant access credentials
+
+The existing hourly tenant-bound retention task also removes expired personal
+mail tokens, step-up codes, pending address confirmations and portal sessions.
+This cleanup does not depend on an event reaching its participant-retention
+deadline; live credentials and other tenants remain untouched. Challenge state
+lives on its session, while value-free security audit records follow the existing
+participant deadline. Office revocation actor references are anonymized there.
+No additional scheduler or job framework is introduced (ADR 0004).
+
+Deleting a session cascades its codes and pending address confirmations; audit references remain. Unexpired credentials are untouched by this cleanup (even when revoked), but the participant-erasure phase removes every credential for its event. Participant erasure replaces office actor references with `retention`, matching other operational audits.
+
 ## Data categories
 
 After the personal deadline, contacts, addresses, licences, custom answers, drafts, passenger data, portal credentials, documents, messages and data-change values are removed. Expired entries are detached onto anonymous people/vehicles. Original records still needed by another event remain unchanged; orphan originals are redacted. Audits retain pseudonymous references without participant values. Physical files and email attachments are queued for resumable deletion.

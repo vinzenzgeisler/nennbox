@@ -30,7 +30,12 @@ export const newParticipantAccessNonce = () =>
 
 const mac = (
   key: string | undefined,
-  purpose: 'access' | 'step-up' | 'step-up-hash',
+  purpose:
+    | 'access'
+    | 'step-up'
+    | 'step-up-hash'
+    | 'email-change'
+    | 'email-change-hash',
   input: string,
 ) => {
   if (!key || !/^[a-f0-9]{64}$/i.test(key))
@@ -72,3 +77,17 @@ export const hashParticipantStepUpCode = (
   sessionId: string,
   code: string,
 ) => mac(key, 'step-up-hash', `${sessionId}:${code}`).toString('hex');
+
+/** Purpose-separated email verification code, derived only in API/worker memory. */
+export const deriveParticipantEmailChangeCode = (
+  key: string | undefined,
+  nonce: string,
+) =>
+  String(
+    mac(key, 'email-change', checkedNonce(nonce)).readUInt32BE(0) % 1_000_000,
+  ).padStart(6, '0');
+export const hashParticipantEmailChangeCode = (
+  key: string | undefined,
+  sessionId: string,
+  code: string,
+) => mac(key, 'email-change-hash', `${sessionId}:${code}`).toString('hex');

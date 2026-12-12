@@ -15,10 +15,13 @@ import type { Database } from './database.js';
 import { requestDriverPortalLink } from './driver-portal-request.js';
 import {
   PARTICIPANT_SESSION_TTL,
-  PARTICIPANT_STEP_UP_WINDOW,
   participantAccessTokenSchema,
 } from './participant-access-token.js';
-import { redeemMailToken } from './participant-redeem.js';
+import {
+  hasActiveEntry,
+  redeemMailToken,
+  stepUpFromLink,
+} from './participant-redeem.js';
 import {
   isArchiveReadOnlyError,
   lockEventShared,
@@ -133,22 +136,6 @@ export function createDriverPortalAccess(
           healthErasureOnly: access.healthErasureOnly,
         }
       : null;
-  };
-  /** The fresh-link step-up: a link no older than 15 minutes vouches for the mailbox. */
-  const stepUpFromLink = (linkCreatedAt: Date) => {
-    const until = linkCreatedAt.getTime() + PARTICIPANT_STEP_UP_WINDOW;
-    return until > Date.now() ? new Date(until) : null;
-  };
-  const hasActiveEntry = async (
-    tx: Parameters<Parameters<Database['transaction']>[0]>[0],
-    organizationId: string,
-    eventId: string,
-    groupId: string,
-  ) => {
-    const active = await tx.execute(
-      sql`select 1 from entry e join entry_workflow_revision r on r.organization_id=e.organization_id and r.id=e.workflow_revision_id where e.organization_id=${organizationId} and e.event_id=${eventId} and e.registration_group_id=${groupId} and e.deleted_at is null and ${entryStatusCategory(sql`e.organization_id`, sql`e.workflow_revision_id`, sql`e.acceptance_status`)} <> 'withdrawn' limit 1`,
-    );
-    return (active as unknown as { rows: unknown[] }).rows.length > 0;
   };
   return {
     session,

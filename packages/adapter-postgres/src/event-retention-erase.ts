@@ -47,6 +47,8 @@ export async function eraseEventParticipants(
     'registration_form_upload',
     'registration_form_draft',
     'artifact_job',
+    'participant_email_change',
+    'participant_mail_token',
     'driver_portal_link',
     'driver_portal_session',
     'registration_group_email_verification',
@@ -57,6 +59,8 @@ export async function eraseEventParticipants(
   ]) {
     await tx.execute(sql`delete from ${sql.identifier(table)} where ${scope}`);
   }
+  await tx.execute(sql`update driver_portal_audit_event set actor = 'retention'
+    where ${scope} and actor is not null`);
   const entryScope = sql`organization_id = ${org} and entry_id in
     (select id from entry where ${scope})`;
   await tx.execute(sql`delete from entry_note where ${entryScope}`);

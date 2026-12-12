@@ -56,7 +56,7 @@ export const driverPortalSessions = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
-    /** Sensitive actions need a confirmation no older than 15 minutes. */
+    /** Mail/link confirmation lasts 15 minutes; a security-answer confirmation lasts 24 hours. */
     stepUpExpiresAt: timestamp('step_up_expires_at', { withTimezone: true }),
     /**
      * Wrong answers to the security question (postal code or birth date) in
@@ -82,13 +82,17 @@ export const driverPortalSessions = pgTable(
       t.organizationId,
       t.id,
     ),
+    index('driver_portal_session_org_expiry_idx').on(
+      t.organizationId,
+      t.expiresAt,
+    ),
     index('driver_portal_session_group_idx').on(
       t.organizationId,
       t.registrationGroupId,
     ),
   ],
 );
-/** Security trail for portal sessions; holds no personal data. Office revocations have no session. */
+/** Security trail for group-scoped portal sessions. Office actions record their actor until retention. */
 export const driverPortalAuditEvents = pgTable(
   'driver_portal_audit_event',
   {
@@ -98,6 +102,7 @@ export const driverPortalAuditEvents = pgTable(
     registrationGroupId: uuid('registration_group_id').notNull(),
     sessionId: uuid('session_id'),
     action: text('action').notNull(),
+    actor: text('actor'),
     occurredAt: timestamp('occurred_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -113,8 +118,12 @@ export const driverPortalAuditEvents = pgTable(
       name: 'driver_portal_audit_group_fk',
     }).onDelete('cascade'),
     check(
+      'driver_portal_audit_actor_check',
+      sql`${t.actor} is null or length(trim(${t.actor})) > 0`,
+    ),
+    check(
       'driver_portal_audit_action_check',
-      sql`${t.action} in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm','challenge-confirm','challenge-fail','challenge-lock')`,
+      sql`${t.action} in ('logout','logout-all','redeem','revoke','step-up-request','step-up-confirm','step-up-fail','challenge-confirm','challenge-fail','challenge-lock')`,
     ),
     index('driver_portal_audit_group_idx').on(
       t.organizationId,

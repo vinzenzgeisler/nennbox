@@ -95,6 +95,27 @@ const post = (
   );
 
 describe('driver portal personal link routes (#291)', () => {
+  it('keeps private headers on invalid-token paths across the shared route helpers', async () => {
+    const f = fixture();
+    for (const [path, body] of [
+      ['redeem', { token: 'bad' }],
+      ['logout-all', {}],
+      ['mail-link/resend', { token: 'bad' }],
+      ['mail-link/resend-info', { token: 'bad' }],
+      ['step-up/request', {}],
+      ['step-up/confirm', { code: 'bad' }],
+      ['step-up/challenge', { answer: '' }],
+    ] as const) {
+      const response = await post(
+        f,
+        `/public/driver-portal/${path}`,
+        body,
+        false,
+      );
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+    }
+  });
+
   it('redeem sets the cookie lifetime the repository reports (30-day mail link)', async () => {
     const f = fixture();
     const ok = await post(f, '/public/driver-portal/redeem', { token }, false);

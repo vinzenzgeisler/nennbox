@@ -128,6 +128,7 @@ export {
   participantAccessKey,
   deriveParticipantAccessToken,
   deriveParticipantStepUpCode,
+  deriveParticipantEmailChangeCode,
 } from './participant-access-key.js';
 
 export { createPrintDocumentRepository } from './print-documents.js';
@@ -172,3 +173,5 @@ export { createTicketMailboxRepository } from './ticket-mailbox.js';
 
 export { createTicketInboundRepository } from './ticket-inbound.js';
 export { enqueueTicketReplyMail } from './ticket-outbound.js';
+
+export * from './schema/participant-email-change.js';

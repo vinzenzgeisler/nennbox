@@ -1,4 +1,7 @@
+import { noStore } from './no-store.js';
+import { participantAccessTokenPattern } from '@nennbox/contracts';
 import { z } from 'zod';
+import { registerDriverPortalEmailChangeRoutes } from './driver-portal-email-change.js';
 import { assertEventMutationWritable } from '@nennbox/core';
 import { EntryChangeSubmitRequest } from '@nennbox/contracts';
 import { settleRefundAfterCancellation } from './refund-settlement.js';
@@ -18,7 +21,7 @@ import type {
   PublicRegistrationRouteDeps,
 } from './context.js';
 
-const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{40,64}$/);
+const tokenSchema = z.string().regex(participantAccessTokenPattern);
 const requestSchema = z
   .object({
     eventSlug: z.string().min(1).max(120),
@@ -36,8 +39,6 @@ const cookieToken = (request: Request) => {
   const token = raw?.slice(cookieName.length + 1);
   return token && tokenSchema.safeParse(token).success ? token : null;
 };
-const noStore = (c: { header(name: string, value: string): void }) =>
-  c.header('Cache-Control', 'private, no-store');
 
 /** Accountless access, always resolved against the verified request tenant. */
 export function registerDriverPortalRoutes(
@@ -147,6 +148,7 @@ export function registerDriverPortalRoutes(
   registerDriverPortalPaymentRoute(routes, portal, access);
   registerDriverPortalSessionRoutes(routes, portal, cookieToken, budget);
   registerDriverPortalMailLinkRoutes(routes, portal, cookieToken, budget);
+  registerDriverPortalEmailChangeRoutes(routes, portal, cookieToken, budget);
   app.patch('/public/driver-portal/entries/:entryId', async (c) => {
     noStore(c);
     if (!(await sameOrigin(c))) return c.json({ error: 'Not found' }, 404);

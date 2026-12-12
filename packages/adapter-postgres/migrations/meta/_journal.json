@@ -610,6 +610,13 @@
       "when": 1797075600000,
       "tag": "0086_bank_statements",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797075600001,
+      "tag": "0087_participant_access_retention",
+      "breakpoints": true
     }
   ]
 }

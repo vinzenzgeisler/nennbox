@@ -183,6 +183,7 @@ export function createEntryDetailRepository(
             eventId: group.eventId,
             registrationGroupId: group.id,
             action: 'revoke',
+            actor,
           });
         const mates = await tx
           .select({ id: entries.id })
@@ -278,8 +279,10 @@ export function createEntryDetailRepository(
         return 'updated';
       });
     },
-    revokePortalAccess: (ctx, entryId) =>
+    revokePortalAccess: (ctx, entryId, actor) =>
       db.transaction(async (tx) => {
+        requireWrite(ctx);
+        if (!actor.trim()) throw new Error('Actor is required');
         const entry = await loadEntry(tx, ctx, entryId);
         if (!entry) return false;
         const [group] = await tx
@@ -297,6 +300,7 @@ export function createEntryDetailRepository(
           eventId: group.eventId,
           registrationGroupId: entry.registrationGroupId,
           action: 'revoke',
+          actor,
         });
         return true;
       }),

@@ -13,7 +13,7 @@ import { lockEventShared } from './event-write-guard.js';
 import type { Database } from './database.js';
 
 /** The fresh-link step-up: a link no older than 15 minutes vouches for the mailbox. */
-const stepUpFromLink = (linkCreatedAt: Date) => {
+export const stepUpFromLink = (linkCreatedAt: Date) => {
   const until = linkCreatedAt.getTime() + PARTICIPANT_STEP_UP_WINDOW;
   return until > Date.now() ? new Date(until) : null;
 };
@@ -66,6 +66,21 @@ export async function redeemMailToken(
     !(await hasActiveEntry(tx, ctx.organizationId, mail.eventId, mail.groupId))
   )
     return null;
+  // The initial lookup is only a hint: email confirmation may revoke the link
+  // while redemption waits for its event lock. Reauthorize under that lock.
+  const [valid] = await tx
+    .select({ id: participantMailTokens.id })
+    .from(participantMailTokens)
+    .where(
+      and(
+        eq(participantMailTokens.organizationId, ctx.organizationId),
+        eq(participantMailTokens.tokenHash, tokenHash),
+        isNull(participantMailTokens.revokedAt),
+        sql`${participantMailTokens.expiresAt} > clock_timestamp()`,
+      ),
+    )
+    .limit(1);
+  if (!valid) return null;
   const sessionToken = createPersonalLinkToken(PARTICIPANT_SESSION_TTL);
   const [created] = await tx
     .insert(driverPortalSessions)

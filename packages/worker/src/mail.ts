@@ -68,6 +68,8 @@ export const mailTemplateContracts = {
   'passenger-link': ['recipientName', 'driverName', 'eventName', 'linkUrl'],
   'driver-portal-link': ['recipientName', 'eventName', 'linkUrl'],
   'driver-portal-stepup': ['recipientName', 'eventName', 'code'],
+  'driver-portal-email-change': ['recipientName', 'eventName', 'code'],
+  'driver-portal-email-changed': ['recipientName', 'eventName'],
   'driver-portal-challenge-lock': ['recipientName', 'eventName', 'portalUrl'],
   'change-request-decided': [
     'recipientName',
@@ -212,6 +214,30 @@ const defaultCopy = {
       subject: 'Your entry: {{eventName}}',
       text: 'Hello {{recipientName}}, your personal entry link: {{linkUrl}} The link is valid for 30 days and works on all your devices. If you did not request it, you can simply ignore this message.',
       html: '<p>Hello {{recipientName}},</p><p><a href="{{linkUrl}}">Open my entry</a></p><p>The link is valid for 30 days and works on all your devices. If you did not request it, you can simply ignore this message.</p>',
+    },
+  },
+  'driver-portal-email-change': {
+    de: {
+      subject: 'Neue E-Mail-Adresse bestätigen: {{eventName}}',
+      text: 'Hallo {{recipientName}}, bestätige deine neue E-Mail-Adresse für {{eventName}} mit diesem Code: {{code}}. Der Code gilt 10 Minuten. Wenn du das nicht angefordert hast, ignoriere diese Nachricht.',
+      html: '<p>Hallo {{recipientName}},</p><p>bestätige deine neue E-Mail-Adresse für {{eventName}}:</p><p><strong>{{code}}</strong></p><p>Der Code gilt 10 Minuten. Wenn du das nicht angefordert hast, ignoriere diese Nachricht.</p>',
+    },
+    en: {
+      subject: 'Confirm your new email address: {{eventName}}',
+      text: 'Hello {{recipientName}}, confirm your new email address for {{eventName}} with this code: {{code}}. It expires in 10 minutes. Ignore this message if you did not request it.',
+      html: '<p>Hello {{recipientName}},</p><p>confirm your new email address for {{eventName}}:</p><p><strong>{{code}}</strong></p><p>It expires in 10 minutes. Ignore this message if you did not request it.</p>',
+    },
+  },
+  'driver-portal-email-changed': {
+    de: {
+      subject: 'E-Mail-Adresse geändert: {{eventName}}',
+      text: 'Hallo {{recipientName}}, die Kontaktadresse deiner Nennung für {{eventName}} wurde geändert. Alle bisherigen Links und Sitzungen sind ungültig. Wenn du das nicht warst, kontaktiere bitte den Veranstalter.',
+      html: '<p>Hallo {{recipientName}},</p><p>die Kontaktadresse deiner Nennung für {{eventName}} wurde geändert. Alle bisherigen Links und Sitzungen sind ungültig.</p><p>Wenn du das nicht warst, kontaktiere bitte den Veranstalter.</p>',
+    },
+    en: {
+      subject: 'Email address changed: {{eventName}}',
+      text: 'Hello {{recipientName}}, the contact address for your entry for {{eventName}} was changed. All previous links and sessions are now invalid. If this was not you, please contact the organizer.',
+      html: '<p>Hello {{recipientName}},</p><p>The contact address for your entry for {{eventName}} was changed. All previous links and sessions are now invalid.</p><p>If this was not you, please contact the organizer.</p>',
     },
   },
   'driver-portal-stepup': {

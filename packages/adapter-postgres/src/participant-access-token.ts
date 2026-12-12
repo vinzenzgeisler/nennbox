@@ -1,3 +1,4 @@
+import { participantAccessTokenPattern } from '@nennbox/core';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { hashPersonalLinkToken } from './personal-link-token.js';
 import {
@@ -34,6 +35,9 @@ export const PARTICIPANT_STEP_UP_MAX_ATTEMPTS = 5;
 /** At most three codes per session in 15 minutes: a code is a mail to the owner and a fresh set of guesses. */
 export const PARTICIPANT_STEP_UP_MAX_REQUESTS = 3;
 export const PARTICIPANT_STEP_UP_REQUEST_WINDOW = 15 * 60_000;
+/** Mail flooding protection across every session of a registration group. */
+export const PARTICIPANT_STEP_UP_GROUP_MAX_REQUESTS = 6;
+export const PARTICIPANT_STEP_UP_GROUP_REQUEST_WINDOW = 60 * 60_000;
 /** A correct security answer (postal code, else birth date) unlocks protected data for 24 hours. */
 export const PARTICIPANT_CHALLENGE_STEP_UP_WINDOW = 24 * 60 * 60_000;
 /** Wrong security answers per session, counted atomically; then only the mailed code is left. */
@@ -48,7 +52,7 @@ export const PARTICIPANT_CHALLENGE_MAX_ATTEMPTS = 5;
  */
 export const PARTICIPANT_CHALLENGE_GROUP_MAX_FAILURES = 15;
 
-export const participantAccessTokenSchema = /^[A-Za-z0-9_-]{40,64}$/;
+export const participantAccessTokenSchema = participantAccessTokenPattern;
 
 /** `t***@beispiel.de`: enough for the owner to recognize the mailbox, useless for anyone else. */
 export const maskEmail = (email: string) => {
@@ -70,6 +74,7 @@ export type AuditAction =
   | 'revoke'
   | 'step-up-request'
   | 'step-up-confirm'
+  | 'step-up-fail'
   | 'challenge-confirm'
   | 'challenge-fail'
   | 'challenge-lock';
@@ -82,6 +87,7 @@ export const auditParticipantAccess = async (
     registrationGroupId: string;
     sessionId?: string | null;
     action: AuditAction;
+    actor?: string;
   },
 ) => {
   const [row] = await tx
@@ -92,6 +98,7 @@ export const auditParticipantAccess = async (
       registrationGroupId: args.registrationGroupId,
       sessionId: args.sessionId ?? null,
       action: args.action,
+      actor: args.actor ?? null,
     })
     .returning({ id: driverPortalAuditEvents.id });
   return row!.id;
@@ -198,11 +205,26 @@ export async function mintParticipantMailLink(
         eq(events.id, args.eventId),
       ),
     )
-    .limit(1);
+    .limit(1)
+    .for('share');
   if (!event) return null;
   const portalPath = `/events/${encodeURIComponent(event.slug)}/my-entry`;
   if (event.status === 'archived')
     return { path: portalPath, tokenId: null, accessNonce: null };
+  // Event → group, including callers already holding these locks. NO KEY
+  // UPDATE is compatible with FK KEY SHARE locks and avoids an upgrade to
+  // UPDATE in challenge-lock notification callers.
+  await tx
+    .select({ id: registrationGroups.id })
+    .from(registrationGroups)
+    .where(
+      and(
+        eq(registrationGroups.organizationId, args.organizationId),
+        eq(registrationGroups.eventId, args.eventId),
+        eq(registrationGroups.id, args.registrationGroupId),
+      ),
+    )
+    .for('no key update');
   const recipient = normalizeAddress(args.recipient);
   const current = normalizeAddress(
     await currentGroupContactEmail(
@@ -247,6 +269,7 @@ export async function revokeParticipantGroupAccess(
     registrationGroupId: string;
     sessionId?: string | null;
     action: 'revoke' | 'logout-all';
+    actor?: string;
   },
 ) {
   const now = new Date();
@@ -287,5 +310,6 @@ export async function revokeParticipantGroupAccess(
     registrationGroupId: args.registrationGroupId,
     sessionId: args.sessionId ?? null,
     action: args.action,
+    ...(args.actor === undefined ? {} : { actor: args.actor }),
   });
 }

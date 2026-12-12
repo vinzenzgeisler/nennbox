@@ -47,6 +47,10 @@ function appWith(
         },
       },
       entryDetails: {
+        revokePortalAccess: async (ctx, id, actor) => {
+          calls.push(['revoke', ctx.organizationId, id, actor]);
+          return id === entryId;
+        },
         updateDriver: async (ctx, id, patch, actor) => {
           calls.push(['driver', ctx.organizationId, id, patch, actor]);
           if (patch.firstName === 'Shared') return 'person_shared';
@@ -277,4 +281,19 @@ describe('entry detail routes', () => {
         .status,
     ).toBe(422);
   });
+});
+
+it('attributes office access revocation to the authenticated actor, never the request body', async () => {
+  const calls: unknown[] = [];
+  const app = appWith(['entry:write'], calls);
+  const response = await app.request(
+    `/admin/entries/${entryId}/portal-access/revoke`,
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ actor: 'spoofed' }),
+    },
+  );
+  expect(response.status).toBe(200);
+  expect(calls).toEqual([['revoke', org, entryId, 'https://id.example#admin']]);
 });

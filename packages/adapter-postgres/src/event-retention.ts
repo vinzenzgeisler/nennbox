@@ -1,3 +1,4 @@
+import { cleanupParticipantSessions } from './participant-session-retention.js';
 import { enableArchiveSystemOp } from './archive-system-op.js';
 import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { sql } from 'drizzle-orm';
@@ -140,6 +141,41 @@ export function createEventRetentionRepository(
           or (s.erased_at is null and (e.ends_on + make_interval(months => o.participant_retention_months))::date <= (${now()}::timestamptz at time zone o.timezone)::date))
         order by e.ends_on,e.id limit ${limit}`);
       return result.rows.map((row) => row.id);
+    },
+    /** Expired credentials are independent of event retention phases.
+     * Each bounded batch commits separately; busy rows are left for a later run.
+     */
+    async cleanupParticipantAccess(ctx: Scope) {
+      const org = ctx.organizationId;
+      const cutoff = now();
+      const batchSize = 250;
+      for (const table of [
+        'participant_email_change',
+        'participant_step_up_code',
+        'driver_portal_session',
+        'participant_mail_token',
+      ]) {
+        if (table === 'driver_portal_session') {
+          await cleanupParticipantSessions(db, org, cutoff, batchSize);
+          continue;
+        }
+        let deleted: number;
+        do {
+          deleted = await db.transaction(async (tx) => {
+            await enableArchiveSystemOp(tx);
+            const candidates = sql`with candidates as materialized (
+                select id from ${sql.identifier(table)}
+                where organization_id = ${org} and expires_at <= ${cutoff}
+                order by expires_at, id limit ${batchSize} for update skip locked
+              )`;
+            const result = await tx.execute(sql`${candidates}
+              delete from ${sql.identifier(table)} where organization_id = ${org}
+                and id in (select id from candidates)`);
+            return result.rowCount ?? 0;
+          });
+          // A short batch may have skipped locked rows; drain all available work.
+        } while (deleted > 0);
+      }
     },
     async claimObjects(ctx: Scope, limit = 100, leaseMs = 300_000) {
       const rows = await db.execute<{

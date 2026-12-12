@@ -54,7 +54,7 @@ export const emailTemplateVersions = pgTable(
     }).onDelete('cascade'),
     check(
       'email_template_version_key_check',
-      sql`${t.templateKey} in ('verification','registration-resume','entry-received','accepted','rejected','status-change','message-campaign','passenger-link','driver-portal-link','payment-received','team-invitation','participant-memory-link','participant-memory-delete','refund','document-rejected','waitlist-promoted','change-request-decided','ticket-message','payment-reminder-1','payment-reminder-2','payment-methods-changed','driver-portal-stepup','driver-portal-challenge-lock')`,
+      sql`${t.templateKey} in ('verification','registration-resume','entry-received','accepted','rejected','status-change','message-campaign','passenger-link','driver-portal-link','payment-received','team-invitation','participant-memory-link','participant-memory-delete','refund','document-rejected','waitlist-promoted','change-request-decided','ticket-message','payment-reminder-1','payment-reminder-2','payment-methods-changed','driver-portal-stepup','driver-portal-challenge-lock','driver-portal-email-change','driver-portal-email-changed')`,
     ),
     check('email_template_version_version_check', sql`${t.version} > 0`),
     check(
@@ -143,7 +143,7 @@ export const emailOutbox = pgTable(
     check('email_outbox_attempts_check', sql`${t.attempts} >= 0`),
     check(
       'email_outbox_template_key_check',
-      sql`${t.templateKey} in ('verification','registration-resume','entry-received','accepted','rejected','status-change','message-campaign','passenger-link','driver-portal-link','payment-received','team-invitation','participant-memory-link','participant-memory-delete','refund','document-rejected','waitlist-promoted','change-request-decided','ticket-message','payment-reminder-1','payment-reminder-2','payment-methods-changed','driver-portal-stepup','driver-portal-challenge-lock')`,
+      sql`${t.templateKey} in ('verification','registration-resume','entry-received','accepted','rejected','status-change','message-campaign','passenger-link','driver-portal-link','payment-received','team-invitation','participant-memory-link','participant-memory-delete','refund','document-rejected','waitlist-promoted','change-request-decided','ticket-message','payment-reminder-1','payment-reminder-2','payment-methods-changed','driver-portal-stepup','driver-portal-challenge-lock','driver-portal-email-change','driver-portal-email-changed')`,
     ),
     check('email_outbox_locale_check', sql`${t.locale} in ('de','en')`),
     check(

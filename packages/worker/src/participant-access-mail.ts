@@ -1,6 +1,7 @@
 import {
   deriveParticipantAccessToken,
   deriveParticipantStepUpCode,
+  deriveParticipantEmailChangeCode,
 } from '@nennbox/adapter-postgres';
 
 /**
@@ -18,6 +19,10 @@ export function withParticipantAccess(
 ): void {
   const nonce = variables.accessNonce;
   if (!nonce || templateKey.startsWith('participant-memory')) return;
+  if (templateKey === 'driver-portal-email-change') {
+    variables.code = deriveParticipantEmailChangeCode(key, nonce);
+    return;
+  }
   if (templateKey === 'driver-portal-stepup') {
     variables.code = deriveParticipantStepUpCode(key, nonce);
     return;

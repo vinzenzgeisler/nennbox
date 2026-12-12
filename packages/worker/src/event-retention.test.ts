@@ -3,6 +3,7 @@ import type { Database } from '@nennbox/adapter-postgres';
 import type { ObjectStorageProvider } from '@nennbox/core';
 import { createEventRetentionTask } from './event-retention.js';
 const mocks = vi.hoisted(() => ({
+  cleanupParticipantAccess: vi.fn(),
   erase: vi.fn(),
   dueEvents: vi.fn(),
   claimObjects: vi.fn(),
@@ -36,6 +37,9 @@ it('continues later events and object cleanup when the oldest event fails, then 
     'broken',
     'healthy',
   ]);
+  expect(mocks.cleanupParticipantAccess).toHaveBeenCalledWith({
+    organizationId: 'tenant',
+  });
   expect(remove).toHaveBeenCalledWith('tenant', 'object');
   expect(mocks.completeObject).toHaveBeenCalledWith(
     { organizationId: 'tenant' },

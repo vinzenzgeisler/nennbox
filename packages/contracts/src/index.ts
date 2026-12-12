@@ -219,3 +219,5 @@ export * from './participant-notifications.js';
 
 export * from './payments-area.js';
 export * from './payments-area-actions.js';
+
+export { participantAccessTokenPattern } from './participant-access.js';
