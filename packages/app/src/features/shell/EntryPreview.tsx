@@ -1,7 +1,7 @@
 import { useSessionPermission } from './SessionPermissions.js';
 import { assignedNumber } from '../entries/entryStartNumber.js';
 import { EntryDataHints } from '../entries/EntryDataHints.js';
-import { formatEntryHistoryLabel } from '../entries/EntryHistoryLabel.js';
+import { recentHistory } from '../entries/EntryHistoryLabel.js';
 import { completionStates } from '../entries/completionStates.js';
 import { useState, type ReactNode } from 'react';
 import { dimensionStatus } from '../entries/dimensionStatus.js';
@@ -218,26 +218,21 @@ export function EntryPreview({
       recent={
         <section className="nb-preview-recent">
           <h3>Zuletzt</h3>
-          {(entry.adminHistory ?? [])
-            .slice(-3)
-            .reverse()
-            .map((item) => (
-              <p key={item.id}>
-                <span>
-                  {formatEntryHistoryLabel(item.kind, item.label, workflow)}
-                </span>
-                <time dateTime={item.occurredAt}>
-                  {new Intl.RelativeTimeFormat('de', {
-                    numeric: 'auto',
-                  }).format(
-                    Math.round(
-                      (new Date(item.occurredAt).getTime() - now) / 3600000,
-                    ),
-                    'hour',
-                  )}
-                </time>
-              </p>
-            ))}
+          {recentHistory(entry.adminHistory ?? [], workflow).map((item) => (
+            <p key={item.id}>
+              <span>{item.text}</span>
+              <time dateTime={item.occurredAt}>
+                {new Intl.RelativeTimeFormat('de', {
+                  numeric: 'auto',
+                }).format(
+                  Math.round(
+                    (new Date(item.occurredAt).getTime() - now) / 3600000,
+                  ),
+                  'hour',
+                )}
+              </time>
+            </p>
+          ))}
           {!(entry.adminHistory ?? []).length && (
             <p>
               <span>Nennung eingereicht</span>
