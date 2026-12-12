@@ -160,3 +160,25 @@ Für anschließendes Filtern der Nennungsliste muss deshalb ausdrücklich „Nen
 Leiste gewählt werden. Der Browser-Test `workbasket.smoke.spec.ts` belegt den kompletten
 Ablauf einschließlich Vorschau und Detail; `mobile-design.spec.ts` prüft zusätzlich die
 Erreichbarkeit des Arbeitskorbs sowie aller bisherigen Navigationsziele.
+
+### Visueller Abgleich und Restumfang
+
+Die sechs Gegenüberstellungen `vergleich-{nennungen,nennungen-gescrollt,nennung,uebersicht,offene-posten,rechnung}.png`
+liegen unter `.openclaw/evidence/` (lokale, nicht eingecheckte Belege). Sie werden mit
+`NENNBOX_DESIGN_EVIDENCE` aus `mobile-design.spec.ts` und dem lokalen Vergleichsskript erzeugt.
+
+Beim Bildvergleich verbleiben folgende Unterschiede:
+- Die Nennungsliste zeigt reale zusätzliche Fehlgründe und Doppelnennungen, mehr Zeilen pro Seite
+  und die vorhandene Seitennavigation. Sortierung und Demo-Feldwerte unterscheiden sich vom Entwurf.
+  Die dauerhafte Nachrichten-Pille entfällt bewusst nach Owner-Entscheidung; Listenmenü und Profil
+  kommen hinzu. Der Browser liefert keine gezeichnete iOS-Statusleiste oder Home-Indikator.
+- Das Nennungsdetail zeigt die vollständigen vorhandenen Fahrerfelder mit Bearbeiten und
+  E-Mail-Bestätigung statt der drei exemplarischen Entwurfsfelder. Die Doppelnennung steht genau
+  einmal als eigene antippbare Zeile oben; Reiter haben keine Zähler oder Ellipsen.
+- Teil 2 gestaltet den Inhalt der Übersicht (kompakte Arbeitskorb-Gruppen statt ausführlicher
+  Vorschau, kein Fülltext), Offene Posten (Inset-Gruppen, Filter und kontextabhängige Hauptaktion)
+  und Rechnung (kompakte Zusammenfassung, Zeilen und gestapelte Aktionen) um.
+- Zu Teil 2 gehören außerdem Kontoauszug, Kasse, Nachrichten/Tickets und Einstellungen sowie
+  Empfänger-Vorbelegung für Nachrichten an die angezeigten bzw. ausgewählten Nennungen.
+  Die Nachrichten-Einstiege navigieren derzeit nur in die Nachrichtenansicht; die Vorbelegung
+  ist nicht Bestandteil von Teil 1. Weitere funktionslose neue Steuerelemente wurden nicht gefunden.

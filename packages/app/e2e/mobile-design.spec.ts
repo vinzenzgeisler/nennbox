@@ -225,6 +225,21 @@ test('phone entry detail: header, Was fehlt, action bar instead of the floating 
   await expect(
     page.getByText('Dieselbe Person ist mehrfach genannt', { exact: false }),
   ).toHaveCount(0);
+  const tabs = page.locator('.nb-entry-page-tabs');
+  await expect(tabs.getByRole('tab')).toHaveText([
+    'Übersicht',
+    'Unterlagen',
+    'Nachrichten',
+    'Verlauf',
+  ]);
+  expect(
+    await tabs.evaluate((element) => element.scrollWidth),
+  ).toBeLessThanOrEqual(await tabs.evaluate((element) => element.clientWidth));
+  for (const tab of await tabs.getByRole('tab').all()) {
+    expect(
+      await tab.evaluate((element) => element.scrollWidth),
+    ).toBeLessThanOrEqual(await tab.evaluate((element) => element.clientWidth));
+  }
   await shot(page, 'nennung');
   await duplicate.click();
   await expect(page.locator('.nb-mdetail-kicker')).toContainText('69');
