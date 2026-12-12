@@ -46,6 +46,10 @@ export function CashReports({ eventId }: { eventId: string }) {
           <MobileCashSessions
             sessions={sessions}
             currency={state.data.currency}
+            listLabel="Kassenabschlüsse"
+            openLabel={(session) =>
+              `${session.label} · ${formatDay(session.closedAt!)}`
+            }
             onOpen={setSelected}
           />
         ) : (

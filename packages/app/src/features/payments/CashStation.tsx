@@ -207,6 +207,10 @@ export function CashStation({
           <MobileCashSessions
             sessions={sessions}
             currency={currency}
+            listLabel="Kassensitzungen"
+            openLabel={(session) =>
+              `${session.label} · ${session.closedAt ? 'Abgeschlossen' : 'Offen'}`
+            }
             onOpen={(session) => {
               setError(undefined);
               setReport({ id: session.id, closing: false });
