@@ -69,10 +69,11 @@ describe('security question in the office history (#321)', () => {
       null,
       new Map(),
     );
+    // The hint stands once, in the banner, not repeated in the entry.
     expect(lock).toMatchObject({
       title: 'Sicherheitsabfrage gesperrt nach 15 falschen Antworten',
-      detail: expect.stringContaining('Code per Mail'),
     });
+    expect(lock?.detail).toBeUndefined();
     const html = renderToStaticMarkup(
       <EntryChallengeLock lockedAt="2026-12-12T13:05:00.000Z" />,
     );
