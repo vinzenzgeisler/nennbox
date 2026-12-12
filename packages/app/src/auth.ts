@@ -8,7 +8,7 @@ export type EmailCodeResult = 'authenticated' | 'invalid';
 
 /** Email-code proof offered by the built-in session client (ADR 0006). */
 export interface EmailCodeAuth {
-  requestEmailCode(email: string, locale: AuthLocale): Promise<void>;
+  requestEmailCode(email: string, locale: AuthLocale): Promise<string | void>;
   /** With `setupToken` the proof claims the first administrator instead of signing in. */
   verifyEmailCode(
     email: string,

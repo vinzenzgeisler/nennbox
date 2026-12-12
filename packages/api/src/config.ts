@@ -1,3 +1,4 @@
+import { previewMailboxUrl } from './preview-mailbox.js';
 import { z } from 'zod';
 import { resolveStripeSecretFiles } from '@nennbox/adapter-stripe';
 import { mailConfigSchema, validateMailConfig } from '@nennbox/contracts';
@@ -18,6 +19,8 @@ export function deploymentModeFromConfig(configured: string) {
 }
 
 const configSchema = z.object({
+  NENNBOX_STAGE: z.string().optional(),
+  NENNBOX_PREVIEW_MAILBOX_URL: z.string().optional(),
   DEPLOYMENT_MODE: z.literal('community'),
   DATABASE_URL: z.string().url(),
   STAFF_EMAIL_CODE_ENABLED: z.enum(['true', 'false']).default('false'),
@@ -137,6 +140,7 @@ const configSchema = z.object({
 });
 
 export function loadConfig(rawEnv: NodeJS.ProcessEnv) {
+  previewMailboxUrl(rawEnv, rawEnv.DEPLOYMENT_MODE ?? '');
   const env = resolveStripeSecretFiles(rawEnv);
   const parsed = configSchema.safeParse(env);
   if (!parsed.success) {

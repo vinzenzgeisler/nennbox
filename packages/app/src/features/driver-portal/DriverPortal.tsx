@@ -1,3 +1,4 @@
+import { PreviewMailHint } from '../signin/PreviewMail.js';
 import { DriverPortalHeader } from './DriverPortalHeader.js';
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
@@ -31,6 +32,7 @@ export function DriverPortalContent({
   setLocale: (locale: 'de' | 'en') => void;
 }) {
   const t = portalTranslations[locale];
+  const [previewTicket, setPreviewTicket] = useState<string>();
   const [email, setEmail] = useState('');
   const {
     phase,
@@ -96,11 +98,17 @@ export function DriverPortalContent({
     event?.preventDefault();
     setWorking(true);
     try {
-      await json(`${portalUrl}/request`, 'POST', {
-        eventSlug,
-        email,
-        locale,
+      setPreviewTicket(undefined);
+      const response = await fetch(`${portalUrl}/request`, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventSlug, email, locale }),
       });
+      if (!response.ok) throw new Error('Request failed');
+      setPreviewTicket(
+        response.headers.get('X-Nennbox-Preview-Request') ?? undefined,
+      );
       setPhase('sent');
     } catch {
       setNotice(t.requestError, 'error');
@@ -195,6 +203,7 @@ export function DriverPortalContent({
             onNotice={setNotice}
           />
         )}
+        {phase === 'sent' && <PreviewMailHint ticket={previewTicket} />}
         {phase === 'sent' && (
           <DriverPortalRequestSent
             locale={locale}

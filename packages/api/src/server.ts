@@ -73,6 +73,7 @@ const smtp =
       })
     : undefined;
 const app = createProductApi({
+  previewMailbox: config,
   legalTextContext: {
     smtpProvider: config.SMTP_HOST ?? 'Nicht konfiguriert',
     hostingOperator: organization.name,

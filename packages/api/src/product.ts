@@ -94,6 +94,7 @@ export interface CloudEdition {
 export type ProductEdition = CommunityEdition | CloudEdition;
 
 export interface ProductApiOptions {
+  readonly previewMailbox?: import('./preview-mailbox.js').PreviewMailboxConfig;
   readonly db: Database;
   readonly staffEmailCode?: {
     key: string;
@@ -209,7 +210,11 @@ export function createProductApi(options: ProductApiOptions): Hono {
           })(),
         }
       : {}),
-    config: { ...edit.config, ...options.rateLimits },
+    config: {
+      ...edit.config,
+      ...options.rateLimits,
+      ...options.previewMailbox,
+    },
     logger: options.logger ?? consoleLogger,
     tickets: createPostgresTicketRepository(db),
     ticketMailbox: createTicketMailboxRepository(db),

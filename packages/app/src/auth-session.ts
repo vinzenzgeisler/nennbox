@@ -101,6 +101,7 @@ export const sessionAuthClient: AuthClient = {
       });
       // The server answers 202 for every address; anything else is a failure to deliver the request.
       if (response.status !== 202) throw new Error('code-request-failed');
+      return response.headers.get('X-Nennbox-Preview-Request') ?? undefined;
     },
     async verifyEmailCode(
       email: string,

@@ -61,7 +61,7 @@ export interface ContextResolvers {
  * missing one is a wiring error that fails at startup, never an HTTP 404.
  */
 export interface CoreApiDeps {
-  config: {
+  config: import('./preview-mailbox.js').PreviewMailboxConfig & {
     deploymentMode: DeploymentMode;
     organizationId?: string;
     TRUSTED_PROXIES?: readonly string[];
