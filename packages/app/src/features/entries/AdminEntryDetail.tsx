@@ -4,6 +4,7 @@ import { useEntryQuickAction } from './useEntryQuickAction.js';
 import type { EntryQuickActionRequest } from './entryQuickActions.js';
 import { EntryDetailDialogs } from './detail/EntryDetailDialogs.js';
 import { entryStatusDialog } from './detail/entryStatusDialog.js';
+import { useEntryDetailConfirm } from './detail/useEntryDetailConfirm.js';
 import { EntryDetailContent } from './detail/EntryDetailContent.js';
 import { useMemo, useState, type ComponentProps } from 'react';
 import { AppButton, EntryDetailPage, useCompactTouch } from '@nennbox/ui';
@@ -12,9 +13,16 @@ import { EntrySidebarActions } from './detail/EntrySidebarActions.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { Outcome, WorkflowView } from './AdminEntriesModel.js';
 import type { Pending } from './detail/EntryDetailPending.js';
-import { EntryActionRail, type StatusStep } from './detail/EntryActionRail.js';
-import { uploadLines, type UploadLine } from './documents/documentLines.js';
-import { requestMessageSeed } from './documents/requestMessage.js';
+import { EntryActionRail } from './detail/EntryActionRail.js';
+import {
+  requestableUploads,
+  uploadLines,
+  type UploadLine,
+} from './documents/documentLines.js';
+import {
+  requestAllMessageSeed,
+  requestMessageSeed,
+} from './documents/requestMessage.js';
 import { useEntryDocumentActions } from './documents/useEntryDocumentActions.js';
 import type { MessageSeed } from '../messages/messageSeed.js';
 import { entryCan, timelineFor } from './detail/entryDetailModel.js';
@@ -23,6 +31,9 @@ import { EntryProperties } from './detail/EntryProperties.js';
 import { EntryStatusToast } from './EntryStatusToast.js';
 import { EntryDetailActions } from './detail/EntryDetailActions.js';
 import { EntryDetailHeader } from './detail/EntryDetailHeader.js';
+import { ActionsSheetProvider } from './detail/EntryActionsSheetState.js';
+import { EntryMobileMissing } from './detail/EntryMobileMissing.js';
+import { MobileEntryHeader } from './detail/MobileEntryHeader.js';
 import { useEntryDetailApi } from './detail/useEntryDetailApi.js';
 import {
   useDimensionLabels,
@@ -88,11 +99,34 @@ export function AdminEntryDetail({
   const requestDocument =
     message &&
     ((line: UploadLine) => message(requestMessageSeed(selected.id, line)));
+  const missingUploads = requestableUploads(selected);
+  const requestDocuments =
+    message && missingUploads.length
+      ? () => message(requestAllMessageSeed(selected.id, missingUploads))
+      : undefined;
   const messages = useEntryMessages(selected);
   const dimensionLabels = useDimensionLabels(selected.eventId);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [dialogError, setDialogError] = useState('');
   const details = selected.adminDetails;
+  const {
+    close,
+    dialogError,
+    setDialogError,
+    confirm,
+    confirmAdminAction,
+    changeDetailStatus,
+  } = useEntryDetailConfirm({
+    selected,
+    workflow,
+    api,
+    pending,
+    setPending,
+    transition,
+    notify,
+    onUpdated,
+    onBack,
+    onChangeStatus,
+  });
   const timeline = useMemo(
     () => timelineFor(selected, workflow, dimensionLabels),
     [selected, workflow, dimensionLabels],
@@ -109,78 +143,7 @@ export function AdminEntryDetail({
   });
   if (!details)
     return <p role="alert">Die Details dieser Nennung sind nicht verfügbar.</p>;
-  const close = () => {
-    setPending(null);
-    setDialogError('');
-  };
-  async function confirm(reason: string, amountCents?: number) {
-    if (!pending) return;
-    setDialogError('');
-    if (
-      pending.kind === 'payment' &&
-      amountCents !== undefined &&
-      details?.invoice
-    ) {
-      const result = await api.recordPayment(
-        details.invoice.id,
-        amountCents,
-        reason,
-      );
-      return result.ok ? close() : setDialogError(result.message);
-    }
-    const direct =
-      pending.kind === 'reconcile_refund' && details?.invoice
-        ? await api.reconcileRefund(details.invoice.id, pending.key, reason)
-        : pending.kind === 'abandon_refund' && details?.invoice
-          ? await api.abandonRefund(details.invoice.id, pending.key, reason)
-          : pending.kind === 'dimension'
-            ? await api.transitionDimension(
-                pending.action.dimension,
-                pending.action.status,
-                reason,
-              )
-            : null;
-    if (direct) return direct.ok ? close() : setDialogError(direct.message);
-    const result =
-      pending.kind === 'verify'
-        ? await transition('verification', 'verified', reason)
-        : pending.kind === 'status'
-          ? await transition('acceptance', pending.step.to, reason)
-          : null;
-    if (result?.ok) {
-      notify('Änderung gespeichert');
-      close();
-    } else if (result) setDialogError(result.message);
-  }
-  async function confirmAdminAction(
-    action: Parameters<typeof api.performAdminAction>[0],
-  ) {
-    const result = await api.performAdminAction(action);
-    if (!result.ok) setDialogError(result.message);
-    else if (action.kind === 'delete') {
-      notify('Nennung gelöscht');
-      onUpdated(null);
-      onBack();
-    } else close();
-  }
   const dialog = entryStatusDialog(pending, workflow);
-  const changeDetailStatus = (step: StatusStep) => {
-    const edge = workflow?.transitions.find(
-      (item) => item.from === selected.acceptanceStatus && item.to === step.to,
-    );
-    const reversible =
-      edge &&
-      !edge.notify &&
-      workflow?.transitions.some(
-        (item) =>
-          item.from === step.to &&
-          item.to === selected.acceptanceStatus &&
-          !item.notify,
-      );
-    if (reversible && onChangeStatus) void onChangeStatus(selected, step.to);
-    else setPending({ kind: 'status', step });
-  };
-
   const railProps: ComponentProps<typeof EntryActionRail> = {
     entry: selected,
     workflow,
@@ -195,105 +158,127 @@ export function AdminEntryDetail({
     onRequestDocument: requestDocument,
   };
   return (
-    <section aria-label="Nennung im Detail" className="admin-detail-view">
-      <EntryDetailPage
-        navigation={
-          <>
-            <AppButton tone="ghost" onClick={onBack}>
-              ‹ Nennungen
-            </AppButton>
-            {navigation}
-          </>
-        }
-        tabs={[
-          { key: 'overview', label: 'Übersicht' },
-          {
-            key: 'documents',
-            label: 'Unterlagen',
-            count: uploadLines(selected).length,
-          },
-          {
-            key: 'messages',
-            label: 'Nachrichten',
-            ...(messages.items ? { count: messages.items.length } : {}),
-          },
-          { key: 'history', label: 'Verlauf' },
-        ]}
-        activeTab={tab}
-        onTab={setTab}
-        progress={<EntryAdmissionProgress entry={selected} />}
-        sidebar={
-          <>
-            {!compact && <EntrySidebarActions {...railProps} />}
-            <EntryProperties
-              warnings={warnings.warnings}
-              recent={timeline}
-              entry={selected}
-              onOpenRelated={onOpenRelated}
-              busy={api.busy}
-              onNumber={() => setNumberOpen((value) => !value)}
-              saveNote={(text) =>
-                api.performAdminAction({
-                  kind: 'note',
-                  visibility: 'internal',
-                  text,
-                })
-              }
-            />
-          </>
-        }
-        header={
-          <EntryDetailHeader
-            entry={selected}
-            compact={compact}
-            actions={
-              <EntryDetailActions
-                compact={compact}
-                selected={selected}
-                workflow={workflow}
-                busy={busy || api.busy}
-                onStatus={changeDetailStatus}
+    <ActionsSheetProvider>
+      <section aria-label="Nennung im Detail" className="admin-detail-view">
+        <EntryDetailPage
+          navigation={
+            compact ? undefined : (
+              <>
+                <AppButton tone="ghost" onClick={onBack}>
+                  ‹ Nennungen
+                </AppButton>
+                {navigation}
+              </>
+            )
+          }
+          tabs={[
+            { key: 'overview', label: 'Übersicht' },
+            {
+              key: 'documents',
+              label: 'Unterlagen',
+              count: uploadLines(selected).length,
+            },
+            {
+              key: 'messages',
+              label: 'Nachrichten',
+              ...(messages.items ? { count: messages.items.length } : {}),
+            },
+            { key: 'history', label: 'Verlauf' },
+          ]}
+          activeTab={tab}
+          onTab={setTab}
+          progress={
+            compact ? null : <EntryAdmissionProgress entry={selected} />
+          }
+          sidebar={
+            <>
+              {!compact && <EntrySidebarActions {...railProps} />}
+              <EntryProperties
+                warnings={warnings.warnings}
+                recent={timeline}
+                entry={selected}
+                onOpenRelated={onOpenRelated}
+                busy={api.busy}
+                onNumber={() => setNumberOpen((value) => !value)}
+                saveNote={(text) =>
+                  api.performAdminAction({
+                    kind: 'note',
+                    visibility: 'internal',
+                    text,
+                  })
+                }
               />
-            }
+            </>
+          }
+          header={
+            compact ? (
+              <MobileEntryHeader
+                entry={selected}
+                workflow={workflow}
+                onBack={onBack}
+              />
+            ) : (
+              <EntryDetailHeader
+                entry={selected}
+                compact={compact}
+                actions={
+                  <EntryDetailActions
+                    compact={compact}
+                    selected={selected}
+                    workflow={workflow}
+                    busy={busy || api.busy}
+                    onStatus={changeDetailStatus}
+                  />
+                }
+              />
+            )
+          }
+        >
+          {compact && tab === 'overview' && (
+            <EntryMobileMissing entry={selected} onTab={setTab} />
+          )}
+          <EntryWarningsStatus {...warnings} />
+          <EntryDetailContent
+            entry={selected}
+            warnings={warnings.warnings}
+            tab={tab}
+            numberOpen={numberOpen}
+            error={error}
+            pending={pending}
+            busy={busy}
+            api={api}
+            documents={documents}
+            messages={messages}
+            timeline={timeline}
+            requestDocument={requestDocument}
+            writeMessage={writeMessage}
+            onUpdated={onUpdated}
+            setNotice={(notice) => notify(notice.message)}
+            setPending={setPending}
           />
-        }
-      >
-        <EntryWarningsStatus {...warnings} />
-        <EntryDetailContent
+        </EntryDetailPage>
+        {compact && (
+          <EntryMobileActions
+            {...railProps}
+            requestDocuments={requestDocuments}
+          />
+        )}
+        <EntryStatusToast notice={notice} clear={() => setNotice(null)} />
+        <EntryDetailDialogs
           entry={selected}
-          warnings={warnings.warnings}
-          tab={tab}
-          numberOpen={numberOpen}
-          error={error}
+          classes={classes}
           pending={pending}
+          dialog={dialog}
           busy={busy}
           api={api}
           documents={documents}
-          messages={messages}
-          timeline={timeline}
-          requestDocument={requestDocument}
-          writeMessage={writeMessage}
-          onUpdated={onUpdated}
-          setNotice={(notice) => notify(notice.message)}
-          setPending={setPending}
+          dialogError={dialogError}
+          confirm={confirm}
+          close={close}
+          confirmAdminAction={confirmAdminAction}
+          setDialogError={setDialogError}
         />
-      </EntryDetailPage>
-      {compact && <EntryMobileActions {...railProps} />}
-      <EntryStatusToast notice={notice} clear={() => setNotice(null)} />
-      <EntryDetailDialogs
-        entry={selected}
-        classes={classes}
-        pending={pending}
-        dialog={dialog}
-        busy={busy}
-        api={api}
-        documents={documents}
-        dialogError={dialogError}
-        confirm={confirm}
-        close={close}
-        confirmAdminAction={confirmAdminAction}
-        setDialogError={setDialogError}
-      />
-    </section>
+      </section>
+    </ActionsSheetProvider>
   );
 }

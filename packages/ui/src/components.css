@@ -46,6 +46,7 @@
 @import url('./mobile-shell/mobile-page-header.css');
 @import url('./mobile-shell/mobile-workspace.css');
 @import url('./mobile-shell/mobile-sheet.css');
+@import url('./mobile-shell/mobile-detail.css');
 @import url('./workspace/command-palette.css');
 @import url('./workspace/entry-list-row.css');
 @import url('./workspace/preview-panel.css');

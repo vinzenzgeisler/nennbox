@@ -55,7 +55,10 @@ const workflow = {
 };
 function mount(
   handlers: Partial<
-    Record<'onStatus' | 'onMessage' | 'onAdminAction', () => void>
+    Record<
+      'onStatus' | 'onMessage' | 'onAdminAction' | 'requestDocuments',
+      () => void
+    >
   > = {},
 ) {
   host = document.createElement('div');
@@ -75,6 +78,7 @@ function mount(
           onAdminAction={handlers.onAdminAction ?? vi.fn()}
           onPassenger={vi.fn()}
           onMessage={handlers.onMessage ?? vi.fn()}
+          requestDocuments={handlers.requestDocuments}
         />
       </SessionPermissions.Provider>,
     ),
@@ -85,7 +89,7 @@ const button = (scope: ParentNode, name: string) =>
     (item) => item.textContent?.trim() === name,
   )!;
 
-it('keeps the next step and the way to all actions in a bottom bar', () => {
+it('keeps the next step and the way to all actions in a bar that replaces the navigation', () => {
   const onStatus = vi.fn();
   mount({ onStatus });
   const bar = host.querySelector(
@@ -93,19 +97,33 @@ it('keeps the next step and the way to all actions in a bottom bar', () => {
   )!;
   expect(
     [...bar.querySelectorAll('button')].map((item) => item.textContent),
-  ).toEqual(['Zulassen', 'Weitere Aktionen']);
+  ).toEqual(['Zulassen', 'Aktionen']);
   act(() => button(bar, 'Zulassen').click());
   expect(onStatus).toHaveBeenCalledWith(
     expect.objectContaining({ to: 'accepted' }),
   );
   expect(document.querySelector('dialog')).toBeNull();
+  expect(bar.hasAttribute('data-edge')).toBe(true);
+});
+
+it('offers "Unterlagen anfordern" as the main action while documents are missing, and the status step moves into the sheet', () => {
+  const requestDocuments = vi.fn();
+  mount({ requestDocuments });
+  const bar = host.querySelector('.nb-detail-action-bar')!;
+  expect(
+    [...bar.querySelectorAll('button')].map((item) => item.textContent),
+  ).toEqual(['Unterlagen anfordern', 'Aktionen']);
+  act(() => button(bar, 'Unterlagen anfordern').click());
+  expect(requestDocuments).toHaveBeenCalledTimes(1);
+  act(() => button(host, 'Aktionen').click());
+  expect(document.querySelector('dialog')!.textContent).toContain('Zulassen');
 });
 
 it('lists the remaining actions in a sheet and closes it before the action runs', () => {
   const onMessage = vi.fn();
   const onAdminAction = vi.fn();
   mount({ onMessage, onAdminAction });
-  act(() => button(host, 'Weitere Aktionen').click());
+  act(() => button(host, 'Aktionen').click());
   const sheet = document.querySelector('dialog')!;
   const labels = [
     ...sheet.querySelectorAll(
@@ -125,7 +143,7 @@ it('lists the remaining actions in a sheet and closes it before the action runs'
   expect(onMessage).toHaveBeenCalledTimes(1);
   expect(document.querySelector('dialog')).toBeNull();
 
-  act(() => button(host, 'Weitere Aktionen').click());
+  act(() => button(host, 'Aktionen').click());
   act(() =>
     button(document.querySelector('dialog')!, 'Nennung löschen …').click(),
   );

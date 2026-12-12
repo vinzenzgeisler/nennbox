@@ -13,11 +13,11 @@
   --m-glass-blur: blur(24px) saturate(180%);
   --m-shadow-float:
     0 10px 30px -6px rgba(16, 24, 40, 0.28), 0 0 0 0.5px rgba(16, 24, 40, 0.1);
-  --m-radius-group: 16px;
+  --m-radius-group: 18px;
   --m-tab-h: 56px;
   --m-action-h: 52px;
   --m-bar-h: calc(env(safe-area-inset-top, 0px) + 48px);
-  --m-float-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+  --m-float-bottom: max(env(safe-area-inset-bottom, 0px), 30px);
   /* Platz unter dem Inhalt: Leiste, ihr Abstand zum Rand und etwas Luft. */
   --m-nav-space: calc(var(--m-float-bottom) + var(--m-tab-h) + 16px);
   --mobile-nav-clearance: var(--m-nav-space);

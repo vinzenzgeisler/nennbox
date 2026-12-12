@@ -109,10 +109,10 @@
   border-top: 0.5px solid var(--m-ctl-border);
 }
 
-/* Detail pages: the action bar replaces the floating navigation. */
+/* Action bar: on a detail page (data-edge) it replaces the floating navigation, elsewhere it floats above it. */
 .nb-admin-workspace[data-compact] .nb-detail-action-bar {
   right: 0;
-  bottom: var(--m-float-bottom);
+  bottom: calc(var(--m-float-bottom) + var(--m-tab-h) + 12px);
   left: 0;
   height: var(--m-action-h);
   padding: 0 16px;
@@ -121,7 +121,10 @@
   background: transparent;
   box-shadow: none;
 }
-.nb-admin-workspace[data-compact] .nb-detail-action-bar::before {
+.nb-admin-workspace[data-compact] .nb-detail-action-bar[data-edge] {
+  bottom: var(--m-float-bottom);
+}
+.nb-admin-workspace[data-compact] .nb-detail-action-bar[data-edge]::before {
   content: '';
   position: absolute;
   z-index: -1;
@@ -163,4 +166,9 @@
 }
 .nb-admin-workspace[data-compact] .nb-app-btn-secondary:hover {
   background: var(--nb-bg-hover);
+}
+
+/* The sidebar hint about "possible actions" is filler on the phone. */
+.nb-admin-workspace[data-compact] .nb-rail-note {
+  display: none;
 }

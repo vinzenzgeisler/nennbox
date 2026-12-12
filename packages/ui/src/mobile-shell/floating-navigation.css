@@ -9,6 +9,19 @@
   gap: 10px;
   height: var(--m-tab-h);
 }
+/* Content fades out under the bar instead of running into it. */
+.nb-admin-workspace[data-compact] .nb-float-nav::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -76px -16px calc(-1 * var(--m-float-bottom));
+  background: linear-gradient(
+    to top,
+    rgba(242, 244, 247, 0.96) 36%,
+    rgba(242, 244, 247, 0)
+  );
+  pointer-events: none;
+}
 .nb-float-tabs,
 .nb-float-search {
   height: var(--m-tab-h);
@@ -82,7 +95,7 @@
 }
 /* A detail page, the selection bar and the search mode bring their own bottom bar. */
 .nb-admin-workspace[data-compact]:has(
-    .nb-detail-action-bar,
+    .nb-detail-action-bar[data-edge],
     .nb-select-actions,
     .nb-number-search.is-searching
   )
