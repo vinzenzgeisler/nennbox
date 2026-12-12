@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import {
@@ -119,6 +120,25 @@ it('lists documents with status and action and keeps the title optional', () => 
   expect(html).not.toContain('<h3');
   expect(html).toContain('is-emphasis');
   expect(html).toContain('Nachfordern');
+});
+
+it('draws a warning dot for the warn tone, not the success colour', () => {
+  const html = renderToStaticMarkup(
+    <HistoryTimeline
+      items={[
+        { id: '1', title: 'Gesperrt', time: '12.12. 14:05', tone: 'warn' },
+      ]}
+    />,
+  );
+  expect(html).toContain('class="is-warn"');
+  expect(html).not.toContain('is-accent');
+  const css = readFileSync(
+    new URL('../workspace/history-timeline.css', import.meta.url),
+    'utf8',
+  );
+  expect(css).toMatch(
+    /li\.is-warn::before\s*\{\s*background:\s*var\(--nb-warn\);/,
+  );
 });
 
 it('renders history items newest-first as given, with tone, actor and time', () => {

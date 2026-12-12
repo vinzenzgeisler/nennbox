@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import {
   auditParticipantAccess,
   currentGroupContactEmail,
@@ -104,7 +104,7 @@ export async function notifyChallengeLocked(
 /** Wrong answers since the owner last proved the mailbox or answered right. */
 export const failuresSinceReset = (
   organizationId: string,
-  groupId: string,
+  groupId: string | SQL,
 ) => sql<number>`(
   select count(*)::int from driver_portal_audit_event f
   where f.organization_id = ${organizationId} and f.registration_group_id = ${groupId}

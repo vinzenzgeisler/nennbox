@@ -22,6 +22,10 @@ export interface AdminEntryHistoryItem {
   actor: string;
   occurredAt: string;
   detail: string;
+  /** Number of summarised events (security question: wrong answers in the window). */
+  count?: number;
+  /** Last event of a summarised window; `occurredAt` is its first. */
+  endedAt?: string;
 }
 
 export interface AdminEntryDriver {
@@ -103,6 +107,8 @@ export interface AdminEntryDetails {
   passengerMode?: PassengerMode;
   passenger?: AdminEntryPassenger | null;
   spareVehicle?: AdminEntrySpareVehicle | null;
+  /** Set while the participant's security question is hard locked until the mail code is redeemed (#321). */
+  challengeLock?: { lockedAt: string } | null;
   eventClass: {
     code: string;
     name: string;
