@@ -1,0 +1,91 @@
+.nb-admin-workspace[data-compact] .nb-float-nav {
+  position: fixed;
+  z-index: var(--layer-bottom-nav);
+  right: 16px;
+  bottom: var(--m-float-bottom);
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--m-tab-h);
+}
+.nb-float-tabs,
+.nb-float-search {
+  height: var(--m-tab-h);
+  border-radius: var(--nb-radius-full);
+  background: var(--m-glass);
+  -webkit-backdrop-filter: var(--m-glass-blur);
+  backdrop-filter: var(--m-glass-blur);
+  box-shadow: var(--m-shadow-float);
+}
+.nb-float-tabs {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px;
+  box-sizing: border-box;
+}
+.nb-float-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nb-radius-full);
+  background: transparent;
+  color: var(--m-icon);
+  font: 600 14px/1 var(--nb-font);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.nb-float-tab.is-current {
+  padding: 0 14px 0 12px;
+  background: var(--m-brand-tint);
+  color: var(--nb-brand);
+}
+.nb-float-search {
+  display: grid;
+  flex: none;
+  width: var(--m-tab-h);
+  padding: 0;
+  place-items: center;
+  border: 0;
+  color: var(--nb-fg);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.nb-float-nav .nb-glyph {
+  width: 22px;
+  height: 22px;
+}
+.nb-float-tab:focus-visible,
+.nb-float-search:focus-visible {
+  outline: none;
+  box-shadow: var(--nb-focus-ring);
+}
+/* Without blur support the glass turns solid so labels stay readable. */
+@supports not (
+  (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+) {
+  .nb-float-tabs,
+  .nb-float-search {
+    background: var(--nb-bg);
+  }
+}
+/* A detail page, the selection bar and the search mode bring their own bottom bar. */
+.nb-admin-workspace[data-compact]:has(
+    .nb-detail-action-bar,
+    .nb-select-actions,
+    .nb-number-search.is-searching
+  )
+  .nb-float-nav {
+  display: none;
+}

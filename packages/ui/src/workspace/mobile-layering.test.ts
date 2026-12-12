@@ -63,6 +63,7 @@ it('keeps every in-content layer below the fixed bottom bar', () => {
   // Only the bar itself, floating feedback, popovers and dialogs may reach the bar's layer or above.
   expect(above).toEqual([
     '.nb-admin-mobile-nav',
+    '.nb-admin-workspace[data-compact] .nb-float-nav',
     '.nb-command-overlay',
     '.nb-entry-status-options',
     '.nb-menu-disclosure',

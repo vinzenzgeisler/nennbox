@@ -5,17 +5,19 @@ import { ShellEventPicker, type EventOption } from './ShellEventPicker.js';
 import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
-import { usePaletteEntries } from './usePaletteEntries.js';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AdminNavigation,
   AppButton,
   AdminWorkspace,
-  CommandPalette,
   PageHeader,
-  Signet,
+  useCompactTouch,
 } from '@nennbox/ui';
-import { entrySearchCommand, shellCommands } from './shellCommands.js';
+import { ShellPalette } from './ShellPalette.js';
+import { ShellBrand, ShellUser, nennungsschluss } from './ShellParts.js';
+import { MobileShellContext } from './MobileShellContext.js';
+import { MobileShellHeader } from './MobileShellHeader.js';
+import { currentMobileTab, mobileTabs } from './mobileTabs.js';
 import {
   APP_NAVIGATION_REGISTRY,
   APP_SETTINGS_TARGETS,
@@ -23,7 +25,6 @@ import {
   type View,
 } from './navigationRegistry.js';
 import { useCommandShortcut } from './useCommandShortcut.js';
-import { useHeadingFocusAfterPalette } from './useHeadingFocusAfterPalette.js';
 
 export { APP_NAVIGATION_REGISTRY } from './navigationRegistry.js';
 
@@ -77,6 +78,18 @@ export function AppShell({
   onEntrySelect?: (entry: Entry) => void;
 }) {
   const [commandOpen, setCommandOpen] = useState(false);
+  const compact = useCompactTouch();
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
+  const listSearch = useRef<(() => void) | null>(null);
+  const mobileShell = useMemo(
+    () => ({
+      headerSlot,
+      setSearch: (open: (() => void) | null) => {
+        listSearch.current = open;
+      },
+    }),
+    [headerSlot],
+  );
   useCommandShortcut(() => setCommandOpen((open) => !open));
   const [selection, setSelection] = useState<{ view: View; revision: number }>({
     view: initialShellView(initialView),
@@ -172,133 +185,111 @@ export function AppShell({
         revision: entriesNavigationRevision ?? 0,
       });
   };
-  const focusHeadingAfterJump = useHeadingFocusAfterPalette(
-    commandOpen,
-    currentView,
-  );
-  const entryCommands = usePaletteEntries(
-    commandOpen,
-    activeEvent,
-    onEntrySelect,
-  );
   const palette = (
-    <CommandPalette
+    <ShellPalette
       open={commandOpen}
       onClose={() => setCommandOpen(false)}
-      items={[
-        ...shellCommands({
-          navigation: navigationItems,
-          events,
-          activeEvent,
-          navigate: (id) => {
-            focusHeadingAfterJump();
-            navigate(id);
-          },
-          changeEvent: (id) => onEventChange?.(id),
-        }),
-        ...entryCommands,
-      ]}
-      {...(onEntrySearch
-        ? {
-            queryItems: entrySearchCommand((search) => {
-              focusHeadingAfterJump();
-              onClearMessageSelection?.();
-              onEntrySearch(search);
-            }),
-          }
-        : {})}
+      view={currentView}
+      navigationItems={navigationItems}
+      events={events}
+      activeEvent={activeEvent}
+      navigate={navigate}
+      onEventChange={onEventChange}
+      onEntrySelect={onEntrySelect}
+      onEntrySearch={onEntrySearch}
+      onClearMessageSelection={onClearMessageSelection}
     />
   );
+  const phoneTabs = mobileTabs(allowed);
   return (
-    <EntrySelectionProvider>
-      <AdminWorkspace
-        navigation={
-          <AdminNavigation
-            brand={
-              <span className="nb-app-brand">
-                <span className="nb-app-brand-icon">
-                  <Signet />
-                </span>
-                <strong>NENNBOX</strong>
-              </span>
-            }
-            ariaLabel="Hauptnavigation"
-            eventInHeader
-            onSearch={() => setCommandOpen(true)}
-            eventLabel="Veranstaltung"
-            eventPlaceholder="Veranstaltung wählen"
-            events={events.map((event) => ({
-              id: event.id,
-              label: event.name,
-            }))}
-            selectedEvent={activeEvent}
-            onEventChange={(id) => onEventChange?.(id)}
-            groups={navigationGroups.map((group) => ({
-              label: group.label,
-              items: group.items.map((item) => ({
-                ...item,
-                ...(item.id === 'entries' ? { count: entryCount } : {}),
-                ...(item.id === 'tickets' && unreadTickets !== null
-                  ? { count: unreadTickets }
-                  : {}),
-              })),
-            }))}
-            current={settingsView ? 'account' : currentView}
-            onNavigate={navigate}
-            user={
-              identity ? (
-                <span className="nb-user-identity">
-                  <b aria-hidden="true">
-                    {identity.name
-                      .split(/\s+/)
-                      .map((part) => part[0])
-                      .slice(0, 2)
-                      .join('')
-                      .toUpperCase()}
-                  </b>
-                  <span>
-                    <strong>{identity.name}</strong>
-                    <small>{identity.organization ?? identity.role}</small>
-                  </span>
-                </span>
-              ) : undefined
-            }
-          />
-        }
-        header={
-          detailOpen && currentView === 'entries' ? (
-            <div className="nb-app-detail-breadcrumb">{eventBreadcrumb}</div>
-          ) : (
-            <PageHeader
-              title={settingsView ? 'Einstellungen' : VIEW_TITLES[currentView]}
-              actions={
-                currentView === 'entries' && canWrite ? (
-                  <AppButton
-                    tone="primary"
-                    onClick={() => navigate('messages')}
-                  >
-                    Nachricht schreiben
-                  </AppButton>
-                ) : undefined
+    <MobileShellContext.Provider value={mobileShell}>
+      <EntrySelectionProvider>
+        <AdminWorkspace
+          navigation={
+            <AdminNavigation
+              brand={<ShellBrand />}
+              ariaLabel="Hauptnavigation"
+              eventInHeader
+              onSearch={() =>
+                listSearch.current ? listSearch.current() : setCommandOpen(true)
               }
-              eyebrow={eventBreadcrumb}
-              description={
-                currentView === 'entries' && deadlineDays !== null
-                  ? deadlineDays >= 0
-                    ? `Nennungsschluss in ${deadlineDays} Tagen`
-                    : 'Nennungsschluss vorbei'
-                  : undefined
+              mobileTabs={phoneTabs}
+              mobileCurrent={
+                settingsView || ['exports'].includes(currentView)
+                  ? null
+                  : currentMobileTab(phoneTabs, currentView)
               }
+              eventLabel="Veranstaltung"
+              eventPlaceholder="Veranstaltung wählen"
+              events={events.map((event) => ({
+                id: event.id,
+                label: event.name,
+              }))}
+              selectedEvent={activeEvent}
+              onEventChange={(id) => onEventChange?.(id)}
+              groups={navigationGroups.map((group) => ({
+                label: group.label,
+                items: group.items.map((item) => ({
+                  ...item,
+                  ...(item.id === 'entries' ? { count: entryCount } : {}),
+                  ...(item.id === 'tickets' && unreadTickets !== null
+                    ? { count: unreadTickets }
+                    : {}),
+                })),
+              }))}
+              current={settingsView ? 'account' : currentView}
+              onNavigate={navigate}
+              user={<ShellUser identity={identity} />}
             />
-          )
-        }
-        inset={currentView !== 'entries'}
-        overlay={palette}
-      >
-        {typeof children === 'function'
-          ? children(currentView, navigate)
-          : children}
-      </AdminWorkspace>
-    </EntrySelectionProvider>
+          }
+          header={
+            compact ? (
+              <MobileShellHeader
+                view={currentView}
+                settingsView={settingsView}
+                hidden={detailOpen && currentView === 'entries'}
+                identity={identity}
+                events={events}
+                activeEvent={activeEvent}
+                canAdmin={canAdmin}
+                canMessages={allowed('messages')}
+                canTickets={allowed('tickets')}
+                unreadTickets={unreadTickets}
+                onNewEvent={onNewEvent}
+                onEventChange={onEventChange}
+                onNavigate={navigate}
+                slotRef={setHeaderSlot}
+              />
+            ) : detailOpen && currentView === 'entries' ? (
+              <div className="nb-app-detail-breadcrumb">{eventBreadcrumb}</div>
+            ) : (
+              <PageHeader
+                title={
+                  settingsView ? 'Einstellungen' : VIEW_TITLES[currentView]
+                }
+                actions={
+                  currentView === 'entries' && canWrite ? (
+                    <AppButton
+                      tone="primary"
+                      onClick={() => navigate('messages')}
+                    >
+                      Nachricht schreiben
+                    </AppButton>
+                  ) : undefined
+                }
+                eyebrow={eventBreadcrumb}
+                description={nennungsschluss(currentView, deadlineDays)}
+              />
+            )
+          }
+          inset={currentView !== 'entries'}
+          overlay={palette}
+        >
+          {typeof children === 'function'
+            ? children(currentView, navigate)
+            : children}
+        </AdminWorkspace>
+      </EntrySelectionProvider>
+    </MobileShellContext.Provider>
   );
 }

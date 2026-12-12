@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useCompactTouch } from '../compact-touch/useCompactTouch.js';
 export function AdminWorkspace({
   navigation,
   header,
@@ -14,8 +15,12 @@ export function AdminWorkspace({
   /** Fixed layers above the workspace, e.g. „Suchen und springen“. */
   overlay?: ReactNode;
 }) {
+  const compact = useCompactTouch();
   return (
-    <div className="nb-admin-workspace">
+    <div
+      className="nb-admin-workspace"
+      {...(compact ? { 'data-compact': '' } : {})}
+    >
       {navigation}
       <div className="nb-admin-workspace-body">
         {header}
