@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Self-Hosting:** Abgeschlossene Setup-Tokens werden entfernt; Diagnose- und Datenbankzugriffe haben Zeitlimits. Mailtests sind vor der Tokenprüfung limitiert, Datenbankpasswörter URL-kodiert und das App-Image hat einen HEALTHCHECK (#268).
+
 - **Backup/Restore:** Bei defekter Datenbank erlaubt ein projektspezifischer Override eine Offline-Sicherung beider Volumes; Rollback, Unterbrechungen und Konfigurationsprüfung sind abgesichert. Image-Versionen sind verpflichtend, CI-Actions unveränderlich gepinnt (#268).
 
 - **Handy-Polish:** Formularenden bleiben über Aktionsleiste und Navigation erreichbar; Labels im Teilnehmerzugang verwenden die normale Anmeldeschrift. Desktop unverändert (#330, Part of #316).
