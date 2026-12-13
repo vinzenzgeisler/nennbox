@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { shot, noSideScroll, inThumbZone } from './support/mobile-evidence.js';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
-import { chooseEvent, openTab } from './support/phone.js';
+import { chooseEvent, openTab, sheetHistorySettled } from './support/phone.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 async function gotoArea(page: Page, name: string) {
@@ -216,6 +216,7 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
     await shot(page, 'messages-more');
     await page.keyboard.press('Escape');
     await expect(more).toHaveCount(0);
+    await sheetHistorySettled(page);
 
     await page.getByRole('textbox', { name: 'Betreff' }).fill('Nur ein Test');
     await page
