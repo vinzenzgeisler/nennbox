@@ -7,7 +7,7 @@ import {
 import {
   AppActions,
   AppButton,
-  Banner,
+  AppNotice,
   DetailSection,
   FieldGrid,
   FieldItem,
@@ -131,7 +131,7 @@ function RequestsForEntry({ entry, busy, onUpdated }: Props) {
       }
     >
       {notice && <p role="status">{notice}</p>}
-      {error && !rejecting && <Banner tone="error">{error}</Banner>}
+      {error && !rejecting && <AppNotice tone="error">{error}</AppNotice>}
       {!canWrite && (
         <p>Du kannst die Anfragen lesen, aber nicht entscheiden.</p>
       )}
@@ -153,10 +153,10 @@ function RequestsForEntry({ entry, busy, onUpdated }: Props) {
             </FieldItem>
           </FieldGrid>
           {change.effect === 'class' && (
-            <Banner tone="warning">
+            <AppNotice tone="warning">
               Diese Änderung kann die Klassenzuordnung beeinflussen. Bitte prüfe
               die Klasse nach der Übernahme.
-            </Banner>
+            </AppNotice>
           )}
           {canWrite && (
             <AppActions>

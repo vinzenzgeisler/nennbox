@@ -4,7 +4,7 @@ import type { EntryWarning } from '../warnings/entryWarnings.js';
 import { useState } from 'react';
 import {
   AppStatusPill,
-  Banner,
+  AppNotice,
   AppButton,
   Button,
   DateInput,
@@ -197,7 +197,7 @@ export function EntryDriverSection({
               </DetailNote>
             </FormWide>
           </FormGrid>
-          {error && <Banner tone="error">{error}</Banner>}
+          {error && <AppNotice tone="error">{error}</AppNotice>}
           <FormActions>
             <Button
               type="submit"
