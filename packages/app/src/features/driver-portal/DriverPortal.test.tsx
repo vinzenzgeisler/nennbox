@@ -38,14 +38,16 @@ const response = (body: unknown, status = 200) =>
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  // Ticket requests must not consume portal-session fixtures.
+  // Independent ticket/config requests must not consume portal-session fixtures.
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: RequestInfo | URL, init?: RequestInit) =>
-      String(url).startsWith('/public/driver-portal/tickets')
-        ? Promise.resolve(response({ tickets: [] }))
-        : fetchMock(url, init),
-    ),
+    vi.fn((url: RequestInfo | URL, init?: RequestInit) => {
+      if (String(url) === '/auth/config')
+        return Promise.resolve(response({ previewMailbox: false }));
+      if (String(url).startsWith('/public/driver-portal/tickets'))
+        return Promise.resolve(response({ tickets: [] }));
+      return fetchMock(url, init);
+    }),
   );
   fetchMock.mockReset();
   history.replaceState(null, '', '/fahrer#token=original-link');
