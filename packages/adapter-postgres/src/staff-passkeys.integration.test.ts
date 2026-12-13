@@ -367,4 +367,22 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     expect(result.status).toBe('registered');
     expect((await store.list(owner.id))[0]?.counter).toBe(4_294_967_294);
   });
+  it('limits attempts across distinct credentials of the same account', async () => {
+    const owner = await account();
+    const keys = [await registered(owner.id), await registered(owner.id)];
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const input = await authentication(keys[attempt % 2]!.credentialId);
+      input.verify.mockResolvedValueOnce({ verified: false, newCounter: 1 });
+      expect(await store.completeAuthentication(input)).toEqual({
+        status: 'invalid',
+      });
+      expect(input.verify).toHaveBeenCalledOnce();
+    }
+    const next = await authentication(keys[0]!.credentialId);
+    expect(await store.completeAuthentication(next)).toEqual({
+      status: 'invalid',
+    });
+    expect(next.verify).not.toHaveBeenCalled();
+    expect(await sessions().listActive(owner.id, now)).toEqual([]);
+  });
 });
