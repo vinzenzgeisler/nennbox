@@ -48,6 +48,10 @@ for (const role of ['admin', 'office']) {
         .getByRole('button', { name: 'Link an meine E-Mail senden' })
         .click();
       await expect(page.getByRole('status')).toContainText('Der Link wurde');
+      await expect(page.getByRole('status')).toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 255)',
+      );
       await expect(
         page.getByRole('button', { name: 'Erneut senden' }),
       ).toBeEnabled();
