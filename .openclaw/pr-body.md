@@ -16,3 +16,8 @@ Adressweite Übersicht verschiedener Gruppen/Veranstaltungen: Das bestehende Por
 Gezielte Portal-, Beleg-, Security- und Freigabe-Tests bestanden. Vollständige Integration, regulärer pre-push-Hook, isolierte Browser-Suite und responsive Bildabnahme laufen noch. Frühere Pushversuche wurden regulär vom Hook abgebrochen (Dateilängengrenze inzwischen korrigiert; anschließend Lint vom Host beendet). Keine Hooks umgangen und keine Erwartungen zum Grünmachen abgeschwächt.
 
 Geänderte bestehende Erwartung: Die Freigabe-Verknüpfung aus „Heute zu tun“ enthält nun `pendingChanges=true`, damit sie die tatsächliche serverseitige Warteschlange statt der ungefilterten Liste öffnet.
+
+### Begründete Testkorrekturen aus dem vollständigen Lauf
+- Portalstatus: `seedPaths` öffnet das persistierte Event per SQL, behält aber das ursprüngliche Draft-Objekt. Der neue Vergleich erwartet deshalb ausdrücklich `open` statt der veralteten Fixture-Eigenschaft; Produktverhalten unverändert.
+- Shared-Rate-Limit: sechs zusammenhängende Requests von einem eigenen Peer statt Zählen über den gesamten langen Integrationsfall. Der siebte Request muss unverändert 429 liefern; PostgreSQL-Limiter bleibt im Test.
+- CSV-Browserprüfung: vorhandenen Zahlungsempfänger-Setup-Baustein ergänzen, wie im Kontoabgleich. Keine Sicherheits- oder UI-Erwartung entfernt/geändert.
