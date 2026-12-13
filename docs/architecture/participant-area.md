@@ -369,3 +369,31 @@ aussperren. Die vorhandenen autorisierten Widerrufswege bleiben unverändert.
 reinen Sammelfehlers. Der DELETE-Routentest sichert, dass wechselnde gefälschte
 XFF-Werte von einem nicht vertrauenswürdigen Peer das gemeinsame Budget nicht
 umgehen.
+
+### Review-Korrekturen: Sammelfreigabe und Archivlöschung
+
+Die Nennbüro-Liste liefert bei `pendingChanges=true` für die aktuelle Seite
+`pendingChangeSummary` (Feldschlüssel und Antragszeitpunkt) im selben HTTP-Request.
+Eine zusätzliche gebündelte Datenbankabfrage ist nach Organisation, Veranstaltung,
+Nennung und Pending-Status begrenzt; Alt-/Neuwerte bleiben in der Detailansicht.
+Desktop und Handy verwenden dieselben Listenzeilen wie die normale Nennungsliste.
+Antippen öffnet die Übersicht mit den Einzelentscheidungen.
+
+Gesundheitsdaten lassen sich unabhängig vom gesperrten Änderungsformular auch
+im Archiv löschen. Bei abgelaufener Verifikation kann eine bestehende Sitzung
+einen Mailcode bestätigen. Dessen frischer sitzungs-/gruppen-/mandantengebundener
+Nachweis gilt im Archiv nur für die Gesundheitslöschung: Die normale
+Step-up-Frist und Challenge-Zähler bleiben unverändert. Normale
+Archivmutationen und Sicherheitsfragen bleiben gesperrt.
+
+Lookup-/Outboxfehler der syntaktisch gültigen Linkanforderung werden intern ohne
+Adresse, Token oder Rohfehler protokolliert und extern mit demselben HTTP 200
+und `{"accepted":true}` beantwortet. Die Zeituntergrenze gilt auch hier.
+Dokument-Uploads sind nach Absage (`rejected`, einschließlich eigener Status-IDs)
+wie nach Rückzug serverseitig gesperrt.
+
+Bekannte Grenze: Für den 500-ms-Floor liegt kein repräsentativer Lastnachweis mit
+realen bekannten/unbekannten/deduplizierten Requests und zehn Gruppen vor.
+Die vorhandenen Timer-Tests belegen nur den Algorithmus. Der isolierte lokale
+Teststack ist kein repräsentatives Produktionslastprofil; jenseits der Untergrenze
+bleiben Laufzeitunterschiede möglich. Dies ist keine Zusicherung konstanter Laufzeit.
