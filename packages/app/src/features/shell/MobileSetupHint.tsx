@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, TextInput } from '@nennbox/ui';
+import { AppNotice, Button, TextInput } from '@nennbox/ui';
 import { adminFetch, signOut } from '../../auth.js';
 import './mobile-setup-hint.css';
 
@@ -11,6 +11,8 @@ export function MobileSetupHint({
   onCancel?: (() => void) | undefined;
 }) {
   const [notice, setNotice] = useState('');
+  const [sent, setSent] = useState(false);
+  const [success, setSuccess] = useState(false);
   const [busy, setBusy] = useState(false);
   const appUrl = new URL('/app', window.location.origin).href;
   async function send() {
@@ -19,6 +21,8 @@ export function MobileSetupHint({
       const response = await adminFetch('/admin/setup-link', {
         method: 'POST',
       });
+      setSuccess(response.ok);
+      if (response.ok) setSent(true);
       setNotice(
         response.ok
           ? 'Der Link wurde an deine E-Mail-Adresse gesendet.'
@@ -27,6 +31,7 @@ export function MobileSetupHint({
             : 'Der Link konnte nicht gesendet werden. Bitte kopiere die Adresse.',
       );
     } catch {
+      setSuccess(false);
       setNotice(
         'Der Link konnte nicht gesendet werden. Bitte kopiere die Adresse.',
       );
@@ -55,24 +60,37 @@ export function MobileSetupHint({
             onFocus={(event) => event.target.select()}
           />
           <Button
-            variant="text"
+            variant="secondary"
             onClick={() => {
               void navigator.clipboard
                 .writeText(appUrl)
-                .then(() => setNotice('Adresse kopiert.'))
-                .catch(() =>
-                  setNotice('Bitte markiere und kopiere die Adresse.'),
-                );
+                .then(() => {
+                  setSuccess(true);
+                  setNotice('Adresse kopiert.');
+                })
+                .catch(() => {
+                  setSuccess(false);
+                  setNotice('Bitte markiere und kopiere die Adresse.');
+                });
             }}
           >
             Adresse kopieren
           </Button>
-          <Button disabled={busy} onClick={() => void send()}>
-            Link an meine E-Mail senden
+          {notice && (
+            <AppNotice tone={success ? 'success' : 'warning'}>
+              {notice}
+            </AppNotice>
+          )}
+          <Button
+            size={48}
+            variant={sent ? 'secondary' : 'primary'}
+            disabled={busy}
+            onClick={() => void send()}
+          >
+            {sent ? 'Erneut senden' : 'Link an meine E-Mail senden'}
           </Button>
         </>
       )}
-      <p role="status">{notice}</p>
       {onCancel && (
         <Button variant="secondary" onClick={onCancel}>
           Zurück zur Veranstaltung

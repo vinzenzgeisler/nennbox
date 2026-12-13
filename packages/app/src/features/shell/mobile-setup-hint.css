@@ -1,7 +1,7 @@
 .nb-admin-workspace.nb-mobile-setup-hint {
   box-sizing: border-box;
   min-height: 100dvh;
-  padding: max(var(--space-8), env(safe-area-inset-top)) var(--space-6)
+  padding: max(var(--space-8), env(safe-area-inset-top)) 16px
     max(var(--space-8), env(safe-area-inset-bottom));
   background: var(--m-bg-grouped);
   color: var(--nb-fg);
@@ -33,4 +33,32 @@
   padding: var(--space-3);
   color: inherit;
   font: inherit;
+}
+
+.nb-mobile-setup-hint label {
+  font: 600 13px/18px var(--nb-font);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.nb-mobile-setup-hint .nb-button {
+  border-radius: var(--nb-radius-full);
+}
+
+.nb-mobile-setup-hint .nb-primary {
+  background: var(--nb-brand);
+  color: var(--nb-bg);
+}
+
+.nb-mobile-setup-hint .nb-button-signal,
+.nb-mobile-setup-hint .nb-primary::before {
+  display: none;
+}
+
+.nb-mobile-setup-hint .nb-secondary {
+  border-color: var(--m-ctl-border);
+}
+
+.nb-mobile-setup-hint .nb-text:last-child {
+  margin-top: auto;
 }
