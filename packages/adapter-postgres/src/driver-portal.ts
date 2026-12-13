@@ -1,6 +1,7 @@
 import type { CanonicalOrigin } from '@nennbox/core';
 import { createParticipantEmailChange } from './participant-email-change.js';
 import type { Database } from './database.js';
+import { createDriverPortalPayment } from './driver-portal-payment.js';
 import { createDriverPortalAccess } from './driver-portal-access.js';
 import { createDriverPortalView } from './driver-portal-view.js';
 import { createDriverPortalMutations } from './driver-portal-mutations.js';
@@ -17,6 +18,7 @@ export function createDriverPortalRepository(
     ...createParticipantEmailChange(db),
     ...createParticipantAccess(db, canonicalOrigin),
     ...createDriverPortalView(db, access.session),
+    ...createDriverPortalPayment(db, access.session),
     ...createDriverPortalMutations(db, access.ownsEntry),
     ...createDriverPortalChanges(db, access.ownsEntry),
     ...createDriverPortalHealth(

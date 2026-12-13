@@ -79,11 +79,11 @@ export async function requestParticipantStepUp(
   const nonce = newParticipantAccessNonce();
   const code = deriveParticipantStepUpCode(key, nonce);
   return db.transaction(async (tx) => {
-    // Archived events are read-only: no code row, no mail that could never be
-    // redeemed. Checked before any write; the event lock comes first (review #306).
+    // Existing sessions may verify the mailbox for archive health erasure.
+    // This does not create a session or reopen archived business mutations.
     if (
-      (await lockEventShared(tx, ctx.organizationId, session.eventId)) !==
-      'writable'
+      (await lockEventShared(tx, ctx.organizationId, session.eventId)) ===
+      'missing'
     )
       return false;
     // Lock order: event → group → session, matching challenge/revocation.
@@ -179,11 +179,12 @@ export async function confirmParticipantStepUp(
   const key = participantAccessKey();
   if (!session || session.healthErasureOnly || !key) return false;
   return db.transaction(async (tx) => {
-    if (
-      (await lockEventShared(tx, ctx.organizationId, session.eventId)) !==
-      'writable'
-    )
-      return false;
+    const eventState = await lockEventShared(
+      tx,
+      ctx.organizationId,
+      session.eventId,
+    );
+    if (eventState === 'missing') return false;
     const [row] = await tx
       .select()
       .from(participantStepUpCodes)
@@ -239,20 +240,24 @@ export async function confirmParticipantStepUp(
       )
       .returning({ id: participantStepUpCodes.id });
     if (!consumed) return false;
-    await tx
-      .update(driverPortalSessions)
-      .set({
-        // Never shortens a longer window a correct security answer opened.
-        stepUpExpiresAt: sql`greatest(coalesce(${driverPortalSessions.stepUpExpiresAt}, ${now.toISOString()}::timestamptz), ${new Date(now.getTime() + PARTICIPANT_STEP_UP_WINDOW).toISOString()}::timestamptz)`,
-        // The mailbox proves the owner; a locked question opens again.
-        challengeAttempts: 0,
-      })
-      .where(
-        and(
-          eq(driverPortalSessions.organizationId, ctx.organizationId),
-          eq(driverPortalSessions.id, session.id),
-        ),
-      );
+    // On archives the confirmation audit is a deletion-only proof. Do not
+    // update the session's general step-up window or its challenge counters.
+    if (eventState === 'writable') {
+      await tx
+        .update(driverPortalSessions)
+        .set({
+          // Never shortens a longer window a correct security answer opened.
+          stepUpExpiresAt: sql`greatest(coalesce(${driverPortalSessions.stepUpExpiresAt}, ${now.toISOString()}::timestamptz), ${new Date(now.getTime() + PARTICIPANT_STEP_UP_WINDOW).toISOString()}::timestamptz)`,
+          // The mailbox proves the owner; a locked question opens again.
+          challengeAttempts: 0,
+        })
+        .where(
+          and(
+            eq(driverPortalSessions.organizationId, ctx.organizationId),
+            eq(driverPortalSessions.id, session.id),
+          ),
+        );
+    }
     await auditParticipantAccess(tx, {
       organizationId: ctx.organizationId,
       eventId: session.eventId,

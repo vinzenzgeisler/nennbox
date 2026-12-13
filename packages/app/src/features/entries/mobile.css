@@ -22,3 +22,7 @@
   height: 44px;
   place-items: center;
 }
+
+.nb-mobile-entries .nb-entry-approvals > .nb-app-notice {
+  margin: var(--nb-space-4);
+}

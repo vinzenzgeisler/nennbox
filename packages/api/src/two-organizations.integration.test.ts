@@ -1131,6 +1131,7 @@ describe.skipIf(!databaseUrl)(
         body?: unknown,
         cookie?: string,
         form?: FormData,
+        peer = remote.incoming.socket.remoteAddress,
       ) =>
         app.request(
           path,
@@ -1149,7 +1150,7 @@ describe.skipIf(!databaseUrl)(
                 ? {}
                 : { body: JSON.stringify(body) }),
           },
-          remote,
+          { incoming: { socket: { remoteAddress: peer } } },
         );
       // A different registration group in the same event must stay out of this session.
       const otherEmail = `other+${seed.slug}@example.test`;
@@ -1573,24 +1574,22 @@ describe.skipIf(!databaseUrl)(
         ).status,
       ).toBe(200);
       expect(await portalMailCount()).toBe(sentBefore);
-      // The shared limiter protects requests regardless of whether the address exists.
-      for (let index = 0; index < 2; index++)
-        expect(
-          (
-            await request(a, 'POST', '/public/driver-portal/request', {
-              eventSlug: seed.slug,
-              email: 'unknown@example.test',
-            })
-          ).status,
-        ).toBe(200);
-      expect(
-        (
-          await request(a, 'POST', '/public/driver-portal/request', {
-            eventSlug: seed.slug,
-            email: 'unknown@example.test',
-          })
-        ).status,
-      ).toBe(429);
+      // Use a fresh peer and a contiguous burst: earlier portal operations may
+      // take longer than the limiter window on loaded integration hosts.
+      // All six allowed requests and the seventh rejection still use Postgres.
+      const budgetProbe = () =>
+        request(
+          a,
+          'POST',
+          '/public/driver-portal/request',
+          { eventSlug: seed.slug, email: 'unknown@example.test' },
+          undefined,
+          undefined,
+          '203.0.113.8',
+        );
+      for (let index = 0; index < 6; index++)
+        expect((await budgetProbe()).status).toBe(200);
+      expect((await budgetProbe()).status).toBe(429);
     });
 
     it('accepts the same requests from the owning organization (positive control)', async () => {

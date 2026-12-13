@@ -145,6 +145,8 @@ describe.skipIf(!url)('driver portal participant information', () => {
         async () => 'https://example.test',
       );
       const view = await portal.view(a.ctx, token);
+      // seedPaths opens the persisted event after creating its draft fixture.
+      expect(view?.eventStatus).toBe('open');
       expect(view?.entries).toHaveLength(2);
       expect(view?.entries.find((e) => e.id === waiter)?.documents).toEqual([
         expect.objectContaining({

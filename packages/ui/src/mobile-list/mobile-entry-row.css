@@ -151,3 +151,11 @@
   .nb-mrow-main:has(.nb-mrow-value .nb-glyph)::after {
   display: none;
 }
+
+.nb-mrow-requested {
+  overflow: hidden;
+  color: var(--nb-fg);
+  font: var(--m-meta, 400 13px/18px var(--nb-font));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

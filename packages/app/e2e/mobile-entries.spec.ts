@@ -74,6 +74,28 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   );
   expect(Math.min(...heights)).toBeGreaterThanOrEqual(64);
   await expect(page.locator('.nb-mrow .nb-menu')).toHaveCount(0);
+  // Keyboard and screenreader counterpart to swipe and long press (#316, #329):
+  // visually hidden without focus, >= 44 px on :focus-visible, opens the row sheet.
+  const rowMore = page.getByRole('button', { name: /Weitere Aktionen für/ });
+  expect(await rowMore.count()).toBe(await rows.count());
+  const hiddenBox = (await rowMore.first().boundingBox())!;
+  expect(hiddenBox.width).toBeLessThanOrEqual(1);
+  expect(hiddenBox.height).toBeLessThanOrEqual(1);
+  await rows
+    .first()
+    .locator('.nb-mrow-main')
+    .evaluate((el: HTMLElement) => el.focus());
+  await page.keyboard.press('Tab');
+  await expect(rowMore.first()).toBeFocused();
+  const focusedMoreBox = (await rowMore.first().boundingBox())!;
+  expect(focusedMoreBox.width).toBeGreaterThanOrEqual(44);
+  expect(focusedMoreBox.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Enter');
+  const rowSheet = page.getByRole('dialog', { name: /Aktionen für/ });
+  await expect(rowSheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(rowSheet).toHaveCount(0);
+  await expect(rowMore.first()).toBeFocused();
   await expect(page.locator('.nb-mrow .nb-mrow-chevron').first()).toBeVisible();
   await expect(page.locator('.nb-mrow-pill').first()).toBeVisible();
   expect(

@@ -115,6 +115,16 @@ async function submit() {
 }
 
 describe('participant change rights', () => {
+  it('renders exactly one independent health erasure action in the active portal', async () => {
+    await render();
+    expect(container.querySelector('.driver-portal-edit')).not.toBeNull();
+    expect(
+      [...container.querySelectorAll('button')].filter(
+        (button) => button.textContent === 'Gesundheitsdaten löschen',
+      ),
+    ).toHaveLength(1);
+  });
+
   it('labels rights before editing and sends only changed values, with numeric approval values typed correctly', async () => {
     await render();
     expect(container.textContent).toContain('Frei änderbar');
@@ -204,6 +214,96 @@ describe('participant change rights', () => {
     );
   });
 
+  it('keeps archive erasure outside the hidden corrections form and requires confirmation', async () => {
+    current.eventStatus = 'archived';
+    current.stepUpLocked = false;
+    await render();
+    expect(container.querySelector('.driver-portal-edit')).toBeNull();
+    expect(container.textContent).not.toContain('Änderungen speichern');
+    expect(container.textContent).not.toContain('Nennung zurückziehen');
+    await click('Gesundheitsdaten löschen');
+    expect(
+      fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE'),
+    ).toBe(false);
+    await click('Behalten');
+    expect(
+      fetchMock.mock.calls.some(([, options]) => options?.method === 'DELETE'),
+    ).toBe(false);
+    await click('Gesundheitsdaten löschen');
+    await click('Ja, Gesundheitsdaten löschen');
+    expect(
+      fetchMock.mock.calls.find(([url]) =>
+        String(url).endsWith('/health-data'),
+      )?.[1]?.method,
+    ).toBe('DELETE');
+    expect(container.textContent).toContain(
+      'Deine Gesundheitsdaten wurden gelöscht',
+    );
+  });
+
+  it('renews expired archived deletion verification and allows retry without opening edits', async () => {
+    current.eventStatus = 'archived';
+    current.stepUpLocked = true;
+    current.stepUpChallenge = { kind: 'code', attemptsLeft: 0 };
+    let verified = false;
+    fetchMock.mockImplementation(async (url, options) => {
+      if (String(url).endsWith('/step-up/confirm')) {
+        verified = true;
+        return response({ confirmed: true });
+      }
+      if (options?.method === 'DELETE')
+        return response({}, verified ? 200 : 403);
+      if (options?.method === 'POST') return response({ sent: true });
+      return response(current);
+    });
+    await render();
+    await click('Gesundheitsdaten löschen');
+    await click('Ja, Gesundheitsdaten löschen');
+    expect(
+      document.body.querySelector('input[autocomplete="one-time-code"]'),
+    ).not.toBeNull();
+    expect(container.textContent).not.toContain(
+      'Deine Gesundheitsdaten wurden gelöscht',
+    );
+    const code = document.body.querySelector<HTMLInputElement>(
+      'input[autocomplete="one-time-code"]',
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )!.set!.call(code, '123456');
+      code.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await click('Anzeigen');
+    await click('Ja, Gesundheitsdaten löschen');
+    expect(container.textContent).toContain(
+      'Deine Gesundheitsdaten wurden gelöscht',
+    );
+    expect(container.querySelector('.driver-portal-edit')).toBeNull();
+    expect(current.stepUpLocked).toBe(true);
+  });
+
+  it('clears unsaved health drafts after erasure while preserving unrelated changes', async () => {
+    await render();
+    await change('Telefon', '789');
+    await change('Name Notfallkontakt', 'Unsaved health value');
+    await click('Gesundheitsdaten löschen');
+    current.entries = [
+      {
+        ...entry,
+        values: {
+          ...entry.values,
+          bloodGroup: null,
+          emergencyContact: { name: null, phone: null },
+        },
+      },
+    ];
+    await click('Ja, Gesundheitsdaten löschen');
+    expect(input('Telefon').value).toBe('789');
+    expect(input('Name Notfallkontakt').value).toBe('');
+  });
+
   it.each([true, false])(
     'allows confirmed health deletion even when withdrawn and consent is %s',
     async (healthConsent) => {
@@ -226,6 +326,30 @@ describe('participant change rights', () => {
       expect(container.textContent).toContain(
         'Deine Gesundheitsdaten wurden gelöscht',
       );
+    },
+  );
+
+  it.each([
+    [429, 'Zu viele Löschversuche'],
+    [503, 'Die Löschung ist vorübergehend nicht verfügbar'],
+  ])(
+    'explains health deletion failure %s and permits retry',
+    async (status, message) => {
+      fetchMock.mockImplementation(async (_url, options) =>
+        options?.method === 'DELETE' ? response({}, status) : response(current),
+      );
+      await render();
+      await click('Gesundheitsdaten löschen');
+      await click('Ja, Gesundheitsdaten löschen');
+      expect(container.textContent).toContain(message);
+      expect(container.textContent).not.toContain(
+        'Deine Gesundheitsdaten wurden gelöscht',
+      );
+      const retry = [...document.body.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Ja, Gesundheitsdaten löschen',
+      );
+      expect(retry).toBeDefined();
+      expect(retry!.disabled).toBe(false);
     },
   );
 

@@ -49,6 +49,7 @@ it('shows pending changes in Today, opens the entry, and refreshes after a decis
   const host = document.createElement('div');
   const root = createRoot(host);
   const open = vi.fn();
+  const openList = vi.fn();
   try {
     await act(async () =>
       root.render(
@@ -56,6 +57,7 @@ it('shows pending changes in Today, opens the entry, and refreshes after a decis
           <WorkbasketOverview
             eventId="event"
             onOpenEntry={open}
+            onOpenList={openList}
             onOpenClass={vi.fn()}
           />
         </SessionPermissions.Provider>,
@@ -68,6 +70,11 @@ it('shows pending changes in Today, opens the entry, and refreshes after a decis
     expect(host.textContent).not.toContain('Alles erledigt');
     expect(host.textContent).toContain('Änderungsanfragen (1)');
     expect(host.textContent).toContain('1 Änderungsanfrage prüfen');
+    const listButton = [...host.querySelectorAll('button')].find(
+      (item) => item.textContent === 'In der Nennungsliste öffnen',
+    )!;
+    await act(async () => listButton.click());
+    expect(openList).toHaveBeenCalledWith({ pendingChanges: 'true' });
     const entryButton = host.querySelector<HTMLButtonElement>(
       '[aria-label="Nennung Anna Beispiel öffnen"]',
     )!;

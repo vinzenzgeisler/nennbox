@@ -1,7 +1,7 @@
 import { usePortalLocale } from './PortalLocale.js';
 import { useState } from 'react';
 import { Banner, Button } from '@nennbox/ui';
-import { json, portalUrl } from './useDriverPortalAccess.js';
+import { HttpError, json, portalUrl } from './useDriverPortalAccess.js';
 
 /** The closed portal retains only an expiring, group-scoped erasure credential. */
 export function WithdrawnHealthErasure({ entryId }: { entryId: string }) {
@@ -15,8 +15,14 @@ export function WithdrawnHealthErasure({ entryId }: { entryId: string }) {
       await json(`${portalUrl}/entries/${entryId}/health-data`, 'DELETE');
       setDeleted(true);
       setNotice(t.healthDeleted);
-    } catch {
-      setNotice(t.healthDeleteError);
+    } catch (error) {
+      setNotice(
+        error instanceof HttpError && error.status === 429
+          ? t.healthDeleteRateLimited
+          : error instanceof HttpError && error.status === 503
+            ? t.healthDeleteUnavailable
+            : t.healthDeleteError,
+      );
     } finally {
       setWorking(false);
     }

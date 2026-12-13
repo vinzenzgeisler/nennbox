@@ -28,6 +28,7 @@ export function MobileEntryRow({
   numberLabel,
   name,
   detail,
+  requested,
   status,
   tone,
   missing,
@@ -50,6 +51,7 @@ export function MobileEntryRow({
   numberLabel?: string | null;
   name: string;
   detail: string;
+  requested?: string | null;
   status: string;
   tone: MobileEntryTone;
   missing: readonly MobileEntryMissing[];
@@ -121,6 +123,7 @@ export function MobileEntryRow({
             </span>
           </span>
           <span className="nb-mrow-detail">{detail}</span>
+          {requested && <span className="nb-mrow-requested">{requested}</span>}
           {gaps.length > 0 && (
             <span className="nb-mrow-missing" aria-hidden="true">
               Fehlt:{' '}

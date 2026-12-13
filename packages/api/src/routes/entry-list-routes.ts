@@ -21,6 +21,7 @@ export function registerEntryListRoutes({
       verificationStatus,
       paymentStatus,
       missingDocuments,
+      pendingChanges,
       waiverReceived,
       search,
     } = parsed.data;
@@ -35,6 +36,7 @@ export function registerEntryListRoutes({
       ...(verificationStatus ? { verificationStatus } : {}),
       ...(paymentStatus ? { paymentStatus } : {}),
       ...(missingDocuments ? { missingDocuments: true as const } : {}),
+      ...(pendingChanges ? { pendingChanges: true as const } : {}),
       ...(search ? { search } : {}),
       ...(waiverReceived !== undefined
         ? { waiverReceived: waiverReceived === 'true' }

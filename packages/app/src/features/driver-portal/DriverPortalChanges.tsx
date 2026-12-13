@@ -1,4 +1,5 @@
 import { usePortalLocale } from './PortalLocale.js';
+import { DriverPortalHealthDelete } from './DriverPortalHealthDelete.js';
 import { DriverPortalProtectedFields } from './DriverPortalProtectedFields.js';
 import { DriverPortalChangeRequests } from './DriverPortalChangeRequests.js';
 import { useState } from 'react';
@@ -12,7 +13,6 @@ import {
 import {
   Banner,
   Button,
-  Dialog,
   Field,
   FormSection,
   SelectField,
@@ -32,17 +32,32 @@ export function DriverPortalChanges({
   working,
   actions,
   onUnlock,
+  healthRevision = 0,
+  showHealthDelete = true,
 }: {
   entry: Entry;
   view: View;
   working: boolean;
   actions: PortalChangeActions;
   onUnlock?: () => void;
+  healthRevision?: number;
+  showHealthDelete?: boolean;
 }) {
   const { t } = usePortalLocale();
   const [draft, setDraft] = useState<PortalChanges>({});
   const [error, setError] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [previousHealthRevision, setPreviousHealthRevision] =
+    useState(healthRevision);
+  if (previousHealthRevision !== healthRevision) {
+    setPreviousHealthRevision(healthRevision);
+    setDraft((previous) =>
+      Object.fromEntries(
+        Object.entries(previous).filter(
+          ([key]) => !isHealthField(key as ChangeRightKey),
+        ),
+      ),
+    );
+  }
   const fields = changeRightKeys.filter(
     (key) =>
       view.changeRights?.[key] &&
@@ -228,6 +243,23 @@ export function DriverPortalChanges({
           </form>
         </FormSection>
       )}
+      {showHealthDelete && (
+        <DriverPortalHealthDelete
+          entry={entry}
+          view={view}
+          working={working}
+          actions={actions}
+          onDeleted={() =>
+            setDraft((previous) =>
+              Object.fromEntries(
+                Object.entries(previous).filter(
+                  ([key]) => !isHealthField(key as ChangeRightKey),
+                ),
+              ),
+            )
+          }
+        />
+      )}
       <DriverPortalProtectedFields
         fields={view.lockedFields ?? []}
         working={working}
@@ -238,57 +270,6 @@ export function DriverPortalChanges({
         working={working}
         withdraw={(id) => actions.withdraw(entry.id, id)}
       />
-      <section aria-label={t.healthData}>
-        <h3>{t.healthData}</h3>
-        <p>
-          {view.healthConsent === true ? t.healthConsent : t.healthNoConsent}
-        </p>
-        <Button
-          variant="text"
-          disabled={working}
-          onClick={() => setConfirmDelete(true)}
-        >
-          {t.deleteHealth}
-        </Button>
-      </section>
-      <Dialog
-        open={confirmDelete}
-        title={t.deleteHealthTitle}
-        closeLabel={t.close}
-        onClose={() => setConfirmDelete(false)}
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              disabled={working}
-              onClick={() => setConfirmDelete(false)}
-            >
-              {t.keep}
-            </Button>
-            <Button
-              disabled={working}
-              onClick={() => {
-                void actions.deleteHealth(entry.id).then((deleted) => {
-                  if (deleted) {
-                    setDraft((previous) =>
-                      Object.fromEntries(
-                        Object.entries(previous).filter(
-                          ([key]) => !isHealthField(key as ChangeRightKey),
-                        ),
-                      ),
-                    );
-                    setConfirmDelete(false);
-                  }
-                });
-              }}
-            >
-              {t.confirmDeleteHealth}
-            </Button>
-          </>
-        }
-      >
-        <p>{t.deleteHealthDescription}</p>
-      </Dialog>
     </>
   );
 }

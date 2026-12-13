@@ -1,3 +1,4 @@
+import { pendingChangeText } from './pendingChangeText.js';
 import { useState } from 'react';
 import { EntryQuickMenu } from './EntryQuickMenu.js';
 import {
@@ -32,7 +33,9 @@ export function AdminMobileEntryRow({
   onQuickAction,
   canMessage,
   canWrite = false,
+  approvals = false,
 }: {
+  approvals?: boolean;
   canWrite?: boolean;
   canMessage?: boolean | undefined;
   onQuickAction?: OnEntryQuickAction | undefined;
@@ -80,9 +83,10 @@ export function AdminMobileEntryRow({
         classes.find((item) => item.id === entry.classId)?.name ??
         '—'
       }
+      requested={approvals ? pendingChangeText(entry) : null}
       status={status?.labels.de ?? entry.acceptanceStatus}
       tone={statusTone(status?.category)}
-      missing={mobileEntryMissing(entry, warnings)}
+      missing={approvals ? [] : mobileEntryMissing(entry, warnings)}
       dimmed={['rejected', 'withdrawn'].includes(status?.category ?? '')}
       opened={opened}
       selecting={selecting}

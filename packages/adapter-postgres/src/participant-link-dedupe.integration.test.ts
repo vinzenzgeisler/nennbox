@@ -50,6 +50,44 @@ const setup = async (label: string) => {
 
 /** Review P2-1/P2-2 (PR #306): the one-minute dedupe only guards the request side and ignores revoked links. */
 describe.skipIf(!url)('personal link dedupe (#291)', () => {
+  it('serializes concurrent requests and resends without invalidating earlier links', async () => {
+    const { pool, s, portal, tokens, mails } = await setup('p-dd-race');
+    try {
+      await portal.request(s.ctx, s.slug, 'nobody@example.test', 'de');
+      expect(await tokens()).toBe(0);
+      await portal.request(s.ctx, s.slug, 'erika@example.test', 'de');
+      const original = await mailTokenOf(pool, s.org.id);
+      await pool.query(
+        "UPDATE participant_mail_token SET created_at=now()-interval '2 minutes' WHERE organization_id=$1",
+        [s.org.id],
+      );
+      // Request and one-click resend share the same group budget, including
+      // callers on separate connections (a per-process mutex is insufficient).
+      await Promise.all(
+        Array.from({ length: 8 }, (_, i) =>
+          i % 2
+            ? portal.request(s.ctx, s.slug, 'erika@example.test', 'de')
+            : portal.resendLink(s.ctx, original, 'de'),
+        ),
+      );
+      expect(await tokens()).toBe(2);
+      expect(await mails('driver-portal-link')).toBe(2);
+      const newest = await mailTokenOf(pool, s.org.id);
+      expect(newest).not.toBe(original);
+      expect(await portal.redeem(s.ctx, original)).toMatchObject({
+        source: 'mail-link',
+      });
+      expect(await portal.redeem(s.ctx, newest)).toMatchObject({
+        source: 'mail-link',
+      });
+      await portal.request(s.ctx, s.slug, 'erika@example.test', 'de');
+      expect(await mails('driver-portal-link')).toBe(2);
+    } finally {
+      await s.cleanup();
+      await pool.end();
+    }
+  });
+
   it('two participant mails within a minute each get their own link', async () => {
     const { db, pool, s, entryId, tokens } = await setup('p-dd-notify');
     try {

@@ -1,14 +1,14 @@
+import { requestDriverPortalAccess } from './driver-portal-request.js';
 import { noStore } from './no-store.js';
 import { participantAccessTokenPattern } from '@nennbox/contracts';
 import { z } from 'zod';
 import { registerDriverPortalEmailChangeRoutes } from './driver-portal-email-change.js';
 import { assertEventMutationWritable } from '@nennbox/core';
+import type { RequestContext } from '@nennbox/core';
 import { EntryChangeSubmitRequest } from '@nennbox/contracts';
 import { settleRefundAfterCancellation } from './refund-settlement.js';
 import { uploadEntryDocument, ENTRY_DOCUMENT_MAX_BYTES } from '@nennbox/core';
-import type { RequestContext } from '@nennbox/core';
 import { registerDriverPortalPaymentRoute } from './driver-portal-payment.js';
-import { logMissingParticipantAccessKey } from '../participant-access-key-check.js';
 import { registerDriverPortalViewRoute } from './driver-portal-view.js';
 import { registerDriverPortalMailLinkRoutes } from './driver-portal-mail-link.js';
 import {
@@ -20,7 +20,6 @@ import type {
   ApiRoutesContext,
   PublicRegistrationRouteDeps,
 } from './context.js';
-
 const tokenSchema = z.string().regex(participantAccessTokenPattern);
 const requestSchema = z
   .object({
@@ -39,7 +38,6 @@ const cookieToken = (request: Request) => {
   const token = raw?.slice(cookieName.length + 1);
   return token && tokenSchema.safeParse(token).success ? token : null;
 };
-
 /** Accountless access, always resolved against the verified request tenant. */
 export function registerDriverPortalRoutes(
   routes: ApiRoutesContext,
@@ -98,16 +96,8 @@ export function registerDriverPortalRoutes(
       await c.req.json().catch(() => null),
     );
     if (!parsed.success) return c.json({ error: 'Invalid request' }, 400);
-    const capabilities = await deps.organizationCapabilities?.(context);
-    if (!capabilities || capabilities.includes('mail.delivery')) {
-      logMissingParticipantAccessKey(deps.logger, 'driver-portal/request');
-      await portal.request(
-        context,
-        parsed.data.eventSlug,
-        parsed.data.email,
-        parsed.data.locale,
-      );
-    }
+    const { eventSlug, email, locale } = parsed.data;
+    await requestDriverPortalAccess(deps, context, eventSlug, email, locale);
     return c.json({ accepted: true });
   });
   app.post('/public/driver-portal/redeem', async (c) => {
@@ -268,7 +258,11 @@ export function registerDriverPortalRoutes(
         current.token,
         entryId.data,
       );
-      if (!owned || owned.statusCategory === 'withdrawn')
+      if (
+        !owned ||
+        owned.statusCategory === 'withdrawn' ||
+        owned.statusCategory === 'rejected'
+      )
         return c.json({ error: 'Not found' }, 404);
       const blocked = await budget(
         c,

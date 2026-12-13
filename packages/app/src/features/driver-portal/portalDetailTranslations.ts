@@ -58,6 +58,10 @@ export const portalDetailTranslations = {
     copy: 'Kopieren',
     copied: 'Kopiert',
     healthDeleted: 'Deine Gesundheitsdaten wurden gelöscht.',
+    healthDeleteRateLimited:
+      'Zu viele Löschversuche. Bitte warte eine Minute und versuche es erneut.',
+    healthDeleteUnavailable:
+      'Die Löschung ist vorübergehend nicht verfügbar. Bitte versuche es später erneut oder wende dich an das Nennbüro.',
     healthDeleteError:
       'Die Gesundheitsdaten konnten nicht gelöscht werden. Bitte versuche es erneut oder wende dich an das Nennbüro.',
     entryWithdrawn: 'Nennung zurückgezogen',
@@ -164,6 +168,10 @@ export const portalDetailTranslations = {
     copy: 'Copy',
     copied: 'Copied',
     healthDeleted: 'Your health data has been deleted.',
+    healthDeleteRateLimited:
+      'Too many deletion attempts. Please wait a minute and try again.',
+    healthDeleteUnavailable:
+      'Deletion is temporarily unavailable. Please try again later or contact the entry office.',
     healthDeleteError:
       'Your health data could not be deleted. Please try again or contact the entry office.',
     entryWithdrawn: 'Entry withdrawn',
