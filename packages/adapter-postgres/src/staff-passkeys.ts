@@ -1,4 +1,8 @@
 import {
+  freshRegistrationSession,
+  registrationTokenHash,
+} from './staff-passkey-registration-session.js';
+import {
   asPasskey,
   passkeyAccountLimited,
   passkeyAccountFull,
@@ -50,6 +54,16 @@ export function createStaffPasskeyRepository(
       return db.transaction(
         async (tx) => {
           if (!(await lockAccount(tx, input.accountId))) return false;
+          if (
+            !(await freshRegistrationSession(
+              tx,
+              input.accountId,
+              input.sessionTokenHash,
+              input.now,
+            ))
+          )
+            return 'reauthentication_required' as const;
+          if (await passkeyAccountFull(tx, input.accountId)) return false;
           await pruneChallenges(tx, input.now);
           const pending = await tx
             .select({ id: staffPasskeyChallenges.id })
@@ -65,7 +79,10 @@ export function createStaffPasskeyRepository(
             .for('update');
           if (pending.length >= 10) return false;
           await tx.insert(staffPasskeyChallenges).values({
-            tokenHash: input.tokenHash,
+            tokenHash: registrationTokenHash(
+              input.tokenHash,
+              input.sessionTokenHash,
+            ),
             accountId: input.accountId,
             purpose: 'register',
             challenge: input.challenge,
@@ -104,8 +121,20 @@ export function createStaffPasskeyRepository(
             return { status: 'invalid' };
           const now = input.now();
           if (!validStaffTime(now)) return { status: 'invalid' };
+          if (
+            !(await freshRegistrationSession(
+              tx,
+              input.accountId,
+              input.sessionTokenHash,
+              now,
+            ))
+          )
+            return { status: 'reauthentication_required' };
           const expectedChallenge = await consumeChallenge(tx, {
-            tokenHash: input.tokenHash,
+            tokenHash: registrationTokenHash(
+              input.tokenHash,
+              input.sessionTokenHash,
+            ),
             purpose: 'register',
             accountId: input.accountId,
             now,
@@ -125,6 +154,15 @@ export function createStaffPasskeyRepository(
             });
             return { status: 'invalid' };
           }
+          if (
+            !(await freshRegistrationSession(
+              tx,
+              input.accountId,
+              input.sessionTokenHash,
+              input.now(),
+            ))
+          )
+            return { status: 'reauthentication_required' };
           if (await passkeyAccountFull(tx, input.accountId))
             return { status: 'invalid' };
           const credential = verified.credential;

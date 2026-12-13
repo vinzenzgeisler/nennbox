@@ -4,8 +4,8 @@ import { mkdirSync } from 'node:fs';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 import { ensurePaymentRecipient } from './support/payment-recipient.js';
 
-const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
-const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
+const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
+const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
 async function mailTo(
   request: APIRequestContext,
   address: string,

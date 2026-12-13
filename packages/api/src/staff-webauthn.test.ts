@@ -170,11 +170,20 @@ function setup() {
   return { service, memory };
 }
 
+async function registrationOptions(
+  service: ReturnType<typeof createStaffPasskeyService>,
+) {
+  const result = await service.registrationOptions(account, 'b'.repeat(64));
+  if (result && 'status' in result)
+    throw new Error('Fresh fixture session rejected');
+  return result;
+}
+
 describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
   it('issues unpredictable distinct server-side challenges', async () => {
     const { service } = setup();
-    const first = await service.registrationOptions(account);
-    const second = await service.registrationOptions(account);
+    const first = await registrationOptions(service);
+    const second = await registrationOptions(service);
     expect(first!.options.challenge.length).toBeGreaterThanOrEqual(32);
     expect(first!.options.challenge).not.toBe(second!.options.challenge);
     const auth = await service.authenticationOptions();
@@ -185,9 +194,10 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
   it('registers and authenticates a real ES256 passkey', async () => {
     const { service } = setup();
     const authenticator = createVirtualPasskey(origin, rpID);
-    const reg = await service.registrationOptions(account);
+    const reg = await registrationOptions(service);
     expect(reg?.options.rp.id).toBe(rpID);
     const registered = await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg!.challengeToken,
       response: authenticator.register(reg!.options.challenge),
@@ -214,8 +224,9 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
   it('rejects wrong origin on registration and authentication', async () => {
     const { service } = setup();
     const authenticator = createVirtualPasskey(origin, rpID);
-    const reg = await service.registrationOptions(account);
+    const reg = await registrationOptions(service);
     const badReg = await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg!.challengeToken,
       response: authenticator.register(reg!.options.challenge, {
@@ -225,8 +236,9 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
     });
     expect(badReg.status).toBe('invalid');
 
-    const goodReg = await service.registrationOptions(account);
+    const goodReg = await registrationOptions(service);
     await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: goodReg!.challengeToken,
       response: authenticator.register(goodReg!.options.challenge),
@@ -246,8 +258,9 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
   it('rejects a wrong challenge and burns a challenge after one attempt', async () => {
     const { service } = setup();
     const authenticator = createVirtualPasskey(origin, rpID);
-    const reg = await service.registrationOptions(account);
+    const reg = await registrationOptions(service);
     const wrong = await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg!.challengeToken,
       response: authenticator.register('A'.repeat(43)),
@@ -256,6 +269,7 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
     expect(wrong.status).toBe('invalid');
     // Even the genuine response can no longer use the consumed challenge.
     const replayed = await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg!.challengeToken,
       response: authenticator.register(reg!.options.challenge),
@@ -263,8 +277,9 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
     });
     expect(replayed.status).toBe('invalid');
 
-    const reg2 = await service.registrationOptions(account);
+    const reg2 = await registrationOptions(service);
     await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg2!.challengeToken,
       response: authenticator.register(reg2!.options.challenge),
@@ -293,8 +308,9 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
       'https://tenant-b.example.test',
       'tenant-b.example.test',
     );
-    const reg = await service.registrationOptions(account);
+    const reg = await registrationOptions(service);
     const crossTenant = await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg!.challengeToken,
       response: foreign.register(reg!.options.challenge),
@@ -303,8 +319,9 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
     expect(crossTenant.status).toBe('invalid');
 
     const local = createVirtualPasskey(origin, rpID);
-    const reg2 = await service.registrationOptions(account);
+    const reg2 = await registrationOptions(service);
     await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg2!.challengeToken,
       response: local.register(reg2!.options.challenge),
@@ -331,8 +348,9 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
   it('rejects counter rollback, expired challenges and missing user verification', async () => {
     const { service, memory } = setup();
     const authenticator = createVirtualPasskey(origin, rpID);
-    const reg = await service.registrationOptions(account);
+    const reg = await registrationOptions(service);
     await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg!.challengeToken,
       response: authenticator.register(reg!.options.challenge),
@@ -382,8 +400,9 @@ describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
   it('scopes passkey rename and removal to the owning account (tenant isolation)', async () => {
     const { service, memory } = setup();
     const authenticator = createVirtualPasskey(origin, rpID);
-    const reg = await service.registrationOptions(account);
+    const reg = await registrationOptions(service);
     const created = await service.verifyRegistration({
+      sessionTokenHash: 'b'.repeat(64),
       account,
       challengeToken: reg!.challengeToken,
       response: authenticator.register(reg!.options.challenge),

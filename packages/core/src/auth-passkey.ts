@@ -2,6 +2,7 @@ import type { StaffAccount } from './auth.js';
 
 export const staffPasskeyPolicy = Object.freeze({
   challengeTimeoutMs: 5 * 60 * 1000,
+  registrationFreshnessMs: 5 * 60 * 1000,
   maxNameLength: 100,
   maxPerAccount: 20,
 });
@@ -127,10 +128,11 @@ export interface StaffPasskeyStore {
   ): Promise<Array<{ id: string; transports: string[] }>>;
   createRegistrationChallenge(input: {
     accountId: string;
+    sessionTokenHash: string;
     tokenHash: string;
     challenge: string;
     now: Date;
-  }): Promise<boolean>;
+  }): Promise<boolean | 'reauthentication_required'>;
   createAuthenticationChallenge(input: {
     tokenHash: string;
     challenge: string;
@@ -138,12 +140,14 @@ export interface StaffPasskeyStore {
   }): Promise<void>;
   completeRegistration(input: {
     accountId: string;
+    sessionTokenHash: string;
     tokenHash: string;
     name: string;
     now: () => Date;
     verify: (expectedChallenge: string) => Promise<StaffVerifiedRegistration>;
   }): Promise<
-    { status: 'registered'; passkey: StaffPasskey } | { status: 'invalid' }
+    | { status: 'registered'; passkey: StaffPasskey }
+    | { status: 'invalid' | 'reauthentication_required' }
   >;
   completeAuthentication(input: {
     tokenHash: string;
@@ -198,9 +202,9 @@ export function createStaffPasskeyService(input: {
   return {
     async registrationOptions(
       account: Pick<StaffAccount, 'id' | 'email' | 'displayName'>,
+      sessionTokenHash: string,
     ) {
       const existing = await input.store.listDescriptors(account.id);
-      if (existing.length >= staffPasskeyPolicy.maxPerAccount) return null;
       const secret = challenge();
       const options = await input.crypto.registrationOptions({
         rpID: input.rpID,
@@ -212,15 +216,18 @@ export function createStaffPasskeyService(input: {
       });
       const stored = await input.store.createRegistrationChallenge({
         accountId: account.id,
+        sessionTokenHash,
         tokenHash: secret.tokenHash,
         challenge: options.challenge,
         now: input.now(),
       });
+      if (stored === 'reauthentication_required') return { status: stored };
       if (!stored) return null;
       return { options, challengeToken: secret.token };
     },
     async verifyRegistration(request: {
       account: Pick<StaffAccount, 'id' | 'email' | 'displayName'>;
+      sessionTokenHash: string;
       challengeToken: unknown;
       response: StaffRegistrationResponse;
       name: unknown;
@@ -230,6 +237,7 @@ export function createStaffPasskeyService(input: {
         return { status: 'invalid' as const };
       return input.store.completeRegistration({
         accountId: request.account.id,
+        sessionTokenHash: request.sessionTokenHash,
         tokenHash: input.digestToken(request.challengeToken),
         name,
         now: input.now,

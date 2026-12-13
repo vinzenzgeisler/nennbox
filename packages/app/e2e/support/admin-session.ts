@@ -11,7 +11,7 @@ export const adminEmail = () =>
 const mailpit = () =>
   process.env.NENNBOX_MAILPIT_URL ??
   process.env.COMMUNITY_MAILPIT_BASE_URL ??
-  'http://127.0.0.1:8025';
+  'http://localhost:8025';
 export const sessionCookieName = '__Host-nennbox-session';
 
 /** The newest six-digit sign-in code mailed to `email` after `since` (ms epoch). */
@@ -90,7 +90,7 @@ export function adminStorageState(): string {
 }
 
 const appOrigin = () =>
-  new URL(process.env.NENNBOX_APP_URL ?? 'http://127.0.0.1:5173').origin;
+  new URL(process.env.NENNBOX_APP_URL ?? 'http://localhost:5173').origin;
 
 /** The cookies exactly as the browser stored them during the one real sign-in. */
 function adminCookies(): Parameters<BrowserContext['addCookies']>[0] {

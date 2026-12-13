@@ -59,10 +59,17 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
   }
   async function registration(accountId: string, credentialId = challenge()) {
     const tokenHash = hash();
+    const sessionTokenHash = hash();
+    await createStaffSessionRepository(drizzle(pool)).create({
+      accountId,
+      tokenHash: sessionTokenHash,
+      now,
+    });
     const expected = challenge();
     expect(
       await store.createRegistrationChallenge({
         accountId,
+        sessionTokenHash,
         tokenHash,
         challenge: expected,
         now,
@@ -81,6 +88,7 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     }));
     return {
       accountId,
+      sessionTokenHash,
       tokenHash,
       name: 'Laptop',
       now: () => now,
@@ -193,7 +201,11 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
       foreign = await account();
     const input = await registration(owner.id);
     expect(
-      await store.completeRegistration({ ...input, accountId: foreign.id }),
+      await store.completeRegistration({
+        ...input,
+        accountId: foreign.id,
+        sessionTokenHash: (await registration(foreign.id)).sessionTokenHash,
+      }),
     ).toEqual({ status: 'invalid' });
     expect(input.verify).not.toHaveBeenCalled();
     const result = await store.completeRegistration(input);
@@ -343,6 +355,7 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     expect(
       await store.createRegistrationChallenge({
         accountId: owner.id,
+        sessionTokenHash: reg.sessionTokenHash,
         tokenHash: hash(),
         challenge: challenge(),
         now,
@@ -384,5 +397,130 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     });
     expect(next.verify).not.toHaveBeenCalled();
     expect(await sessions().listActive(owner.id, () => now)).toEqual([]);
+  });
+  it('requires recent sign-in for options and completion despite recent activity', async () => {
+    const owner = await account();
+    const reg = await registration(owner.id);
+    await pool.query(
+      'update staff_session set created_at=$1, last_seen_at=$2 where token_hash=$3',
+      [
+        new Date(
+          now.getTime() - staffPasskeyPolicy.registrationFreshnessMs - 1,
+        ),
+        now,
+        reg.sessionTokenHash,
+      ],
+    );
+    expect(
+      await store.createRegistrationChallenge({
+        accountId: owner.id,
+        sessionTokenHash: reg.sessionTokenHash,
+        tokenHash: hash(),
+        challenge: challenge(),
+        now,
+      }),
+    ).toBe('reauthentication_required');
+    expect(await store.completeRegistration(reg)).toEqual({
+      status: 'reauthentication_required',
+    });
+    expect(reg.verify).not.toHaveBeenCalled();
+    expect(await store.list(owner.id)).toEqual([]);
+  });
+
+  it('rejects foreign, missing, and future sessions at both enrollment boundaries', async () => {
+    const owner = await account(),
+      foreign = await account();
+    const reg = await registration(owner.id);
+    const foreignReg = await registration(foreign.id);
+    const future = hash();
+    await createStaffSessionRepository(drizzle(pool)).create({
+      accountId: owner.id,
+      tokenHash: future,
+      now: new Date(now.getTime() + 1),
+    });
+    for (const sessionTokenHash of [
+      foreignReg.sessionTokenHash,
+      hash(),
+      '',
+      future,
+    ]) {
+      expect(
+        await store.createRegistrationChallenge({
+          accountId: owner.id,
+          sessionTokenHash,
+          tokenHash: hash(),
+          challenge: challenge(),
+          now,
+        }),
+      ).toBe('reauthentication_required');
+      expect(
+        await store.completeRegistration({ ...reg, sessionTokenHash }),
+      ).toEqual({ status: 'reauthentication_required' });
+    }
+    expect(reg.verify).not.toHaveBeenCalled();
+  });
+
+  it('binds a registration challenge to the concrete fresh session', async () => {
+    const owner = await account();
+    const reg = await registration(owner.id);
+    const other = await registration(owner.id);
+    expect(
+      await store.completeRegistration({
+        ...reg,
+        sessionTokenHash: other.sessionTokenHash,
+      }),
+    ).toEqual({ status: 'invalid' });
+    expect(reg.verify).not.toHaveBeenCalled();
+    expect((await store.completeRegistration(reg)).status).toBe('registered');
+  });
+
+  it('rejects step-up expiring while the challenge remains live', async () => {
+    const owner = await account();
+    const reg = await registration(owner.id);
+    await pool.query(
+      'update staff_session set created_at=$1 where token_hash=$2',
+      [new Date(now.getTime() - 60_000), reg.sessionTokenHash],
+    );
+    expect(
+      await store.completeRegistration({
+        ...reg,
+        now: () =>
+          new Date(
+            now.getTime() +
+              staffPasskeyPolicy.registrationFreshnessMs -
+              60_000 +
+              1,
+          ),
+      }),
+    ).toEqual({ status: 'reauthentication_required' });
+    expect(reg.verify).not.toHaveBeenCalled();
+  });
+
+  it('rejects revocation between options and completion', async () => {
+    const owner = await account();
+    const reg = await registration(owner.id);
+    await createStaffSessionRepository(drizzle(pool)).revokeToken(
+      reg.sessionTokenHash,
+      now,
+    );
+    expect(await store.completeRegistration(reg)).toEqual({
+      status: 'reauthentication_required',
+    });
+    expect(reg.verify).not.toHaveBeenCalled();
+    expect(await store.list(owner.id)).toEqual([]);
+  });
+
+  it('accepts a genuine recent session including the exact freshness boundary', async () => {
+    const owner = await account();
+    const reg = await registration(owner.id);
+    await pool.query(
+      'update staff_session set created_at=$1 where token_hash=$2',
+      [
+        new Date(now.getTime() - staffPasskeyPolicy.registrationFreshnessMs),
+        reg.sessionTokenHash,
+      ],
+    );
+    expect((await store.completeRegistration(reg)).status).toBe('registered');
+    expect(reg.verify).toHaveBeenCalledOnce();
   });
 });

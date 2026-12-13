@@ -11,7 +11,7 @@ export default defineConfig({
     baseURL:
       process.env.NENNBOX_APP_URL ??
       process.env.PLAYWRIGHT_BASE_URL ??
-      'http://127.0.0.1:5173',
+      'http://localhost:5173',
     browserName: 'chromium',
     // The sign-in screen follows the browser language; the suites assert German copy.
     locale: 'de-DE',

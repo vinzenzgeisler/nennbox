@@ -4,7 +4,7 @@ import pg from 'pg';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 
 const evidence = process.env.PORTAL_SCREENSHOT_DIR;
-const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
 
 test('office queue shows batched requested fields, opens decisions and refreshes to empty on desktop/mobile', async ({
   page,

@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { signOut } from '../../auth.js';
 import { SecuritySettings } from './SecuritySettings.js';
 import {
   listPasskeys,
@@ -109,9 +110,16 @@ describe('SecuritySettings', () => {
   it('registers, renames and removes a passkey in English', async () => {
     await act(async () => root.render(<SecuritySettings locale="en" />));
     await flush();
-    await act(async () => setInput('MacBook'));
+    expect(host.querySelector('input')).toBeNull();
+    expect(button('Add passkey').classList.contains('nb-app-btn-primary')).toBe(
+      true,
+    );
+    expect(button('Add passkey').querySelector('i')).toBeNull();
     await act(async () => button('Add passkey').click());
-    expect(registerPasskey).toHaveBeenCalledWith('MacBook');
+    expect(registerPasskey).toHaveBeenCalledWith('Chrome · Windows');
+    expect(host.querySelector('.nb-app-notice-success')?.textContent).toContain(
+      'Passkey added.',
+    );
 
     const row = [...host.querySelectorAll('li')].find((li) =>
       li.textContent?.includes('iPhone'),
@@ -144,5 +152,72 @@ describe('SecuritySettings', () => {
         .click(),
     );
     expect(removePasskey).toHaveBeenCalledWith('pk-1');
+  });
+  it('hides sign-out controls when only the current session exists', async () => {
+    vi.mocked(listStaffSessions).mockResolvedValue([
+      {
+        id: 's-1',
+        device: 'Chrome · Linux',
+        createdAt: '',
+        lastSeenAt: '',
+        current: true,
+      },
+    ]);
+    await act(async () => root.render(<SecuritySettings />));
+    await flush();
+    expect(button('Abmelden')).toBeUndefined();
+    expect(button('Alle anderen abmelden')).toBeUndefined();
+  });
+
+  it('opens mobile actions and requires confirmation before removal', async () => {
+    await act(async () => root.render(<SecuritySettings />));
+    await flush();
+    const opener = host.querySelector<HTMLButtonElement>(
+      '.nb-security-mobile-actions button',
+    )!;
+    expect(opener.getAttribute('aria-haspopup')).toBe('dialog');
+    await act(async () => opener.click());
+    const sheet =
+      document.querySelector('dialog.nb-bottom-sheet') ??
+      document.querySelector('dialog');
+    expect(sheet).toBeTruthy();
+    const remove = [...sheet!.querySelectorAll('button')].find(
+      (item) => item.textContent === 'Entfernen',
+    )!;
+    expect(remove.classList.contains('is-danger')).toBe(true);
+    await act(async () => remove.click());
+    expect(removePasskey).not.toHaveBeenCalled();
+    expect(sheet!.textContent).toContain('Passkey wirklich entfernen?');
+    await act(async () =>
+      [...sheet!.querySelectorAll('button')]
+        .find((item) => item.textContent === 'Entfernen')!
+        .click(),
+    );
+    expect(removePasskey).toHaveBeenCalledWith('pk-1');
+  });
+
+  it('offers email-code reauthentication when registration requires it', async () => {
+    vi.mocked(registerPasskey).mockRejectedValueOnce(
+      new Error('reauthentication_required'),
+    );
+    await act(async () => root.render(<SecuritySettings />));
+    await flush();
+    await act(async () => button('Passkey hinzufügen').click());
+    expect(host.textContent).not.toContain('Das hat nicht geklappt');
+    await act(async () =>
+      button('Bestätige mit einem Code aus deiner E-Mail').click(),
+    );
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows ordinary registration failures without a success notice', async () => {
+    vi.mocked(registerPasskey).mockRejectedValueOnce(new Error('cancelled'));
+    await act(async () => root.render(<SecuritySettings />));
+    await flush();
+    await act(async () => button('Passkey hinzufügen').click());
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain(
+      'Das hat nicht geklappt',
+    );
+    expect(host.querySelector('.nb-app-notice-success')).toBeNull();
   });
 });

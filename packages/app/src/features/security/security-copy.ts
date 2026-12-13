@@ -9,7 +9,9 @@ export const securityCopy = {
     unsupported:
       'Dieser Browser unterstützt keine Passkeys. Du kannst dich weiterhin mit dem E-Mail-Code anmelden.',
     nameLabel: 'Name des Passkeys',
-    namePlaceholder: 'z. B. iPhone, MacBook, Sicherheitsschlüssel',
+    defaultName: 'Dieses Gerät',
+    actions: 'Passkey verwalten',
+    reauthenticate: 'Bestätige mit einem Code aus deiner E-Mail',
     add: 'Passkey hinzufügen',
     adding: 'Passkey wird erstellt…',
     added: 'Passkey hinzugefügt.',
@@ -42,7 +44,9 @@ export const securityCopy = {
     unsupported:
       'This browser does not support passkeys. You can still sign in with an email code.',
     nameLabel: 'Passkey name',
-    namePlaceholder: 'e.g. iPhone, MacBook, security key',
+    defaultName: 'This device',
+    actions: 'Manage passkey',
+    reauthenticate: 'Confirm with a code from your email',
     add: 'Add passkey',
     adding: 'Creating passkey…',
     added: 'Passkey added.',

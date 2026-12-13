@@ -12,7 +12,7 @@ async function waitForFreshMailWindow(
   request: APIRequestContext,
   email: string,
 ) {
-  const origin = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
+  const origin = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
   const response = await request.get(
     origin + '/api/v1/search?query=' + encodeURIComponent('to:' + email),
   );

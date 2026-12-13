@@ -98,6 +98,28 @@
   background: var(--nb-bg);
 }
 
-.nb-admin-workspace[data-compact] .nb-security-add .nb-button {
+.nb-admin-workspace[data-compact] .nb-security-add .nb-app-btn {
   width: 100%;
+}
+
+.nb-security-mobile-actions {
+  display: none;
+}
+
+@media (width <= 760px) {
+  .nb-security-desktop-actions {
+    display: none;
+  }
+
+  .nb-security-mobile-actions {
+    display: block;
+  }
+}
+
+.nb-admin-workspace[data-compact] .nb-security-desktop-actions {
+  display: none;
+}
+
+.nb-admin-workspace[data-compact] .nb-security-mobile-actions {
+  display: block;
 }

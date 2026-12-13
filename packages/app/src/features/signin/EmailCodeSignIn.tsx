@@ -1,3 +1,4 @@
+import { usePasskeyCapability } from '../../usePasskeyCapability.js';
 import { PreviewBadge, PreviewMailHint } from './PreviewMail.js';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Disclosure, TextInput } from '@nennbox/ui';
@@ -34,7 +35,8 @@ export function EmailCodeSignIn({
   onAuthenticated: (email: string) => void;
   onPasskeyAuthenticated?: () => void;
 }) {
-  const supported = allowPasskey && passkeysSupported();
+  const hostSupported = usePasskeyCapability();
+  const supported = allowPasskey && hostSupported && passkeysSupported();
   const [previewTicket, setPreviewTicket] = useState<string>();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');

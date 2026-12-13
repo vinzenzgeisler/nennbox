@@ -4,7 +4,7 @@ import { shot, noSideScroll, inThumbZone } from './support/mobile-evidence.js';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 import { chooseEvent, openTab, sheetHistorySettled } from './support/phone.js';
 
-const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
 async function gotoArea(page: Page, name: string) {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),

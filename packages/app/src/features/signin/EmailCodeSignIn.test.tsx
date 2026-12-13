@@ -5,6 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmailCodeSignIn } from './EmailCodeSignIn.js';
 import { signInCopy } from './signin-copy.js';
 
+vi.mock('../../usePasskeyCapability.js', () => ({
+  usePasskeyCapability: () => true,
+}));
+
 const passkeys = vi.hoisted(() => ({
   passkeysSupported: vi.fn(() => true),
   passkeysAutofillSupported: vi.fn<() => Promise<boolean>>(),

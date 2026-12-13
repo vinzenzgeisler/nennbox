@@ -5,7 +5,7 @@ import { ensurePaymentRecipient } from './payment-recipient.js';
 
 /** A fresh event and entry per deletion run: never remove somebody else's demo row. */
 export async function deletionFixture(page: Page) {
-  const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+  const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
   const headers = await adminApiHeaders(page.context());
   const call = async (
     path: string,

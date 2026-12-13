@@ -1,3 +1,5 @@
+import { createPasskeyRejectionAudit } from '../staff-passkey-rejections.js';
+import { staffPasskeyHostSupported } from '../staff-passkey-capability.js';
 import { randomBytes } from 'node:crypto';
 import { bodyLimit } from 'hono/body-limit';
 import { setCookie } from 'hono/cookie';
@@ -75,8 +77,23 @@ export function registerStaffPasskeyRoutes(
   staff: StaffEmailCodeHttp,
   trusted: Parameters<typeof resolveClientIdentity>[2],
 ): void {
+  const auditRejection = createPasskeyRejectionAudit();
   const passkeys = staff.passkeys;
+  context.app.get('/auth/passkeys/capabilities', (c) =>
+    c.json({
+      enabled:
+        Boolean(passkeys) && staffPasskeyHostSupported(staff.canonicalOrigin),
+    }),
+  );
   if (!passkeys) return;
+  context.app.use('/auth/passkeys/*', async (c, next) => {
+    if (
+      c.req.path !== '/auth/passkeys/capabilities' &&
+      !staffPasskeyHostSupported(staff.canonicalOrigin)
+    )
+      return c.json({ error: 'passkeys_require_domain' }, 503);
+    await next();
+  });
   const { app } = context;
   app.use(
     '/auth/passkeys/*',
@@ -96,7 +113,10 @@ export function registerStaffPasskeyRoutes(
     const budget = await staff.admission.consume(staff.clientKey(address), [
       { key: 'staff-passkey-options-http', limit: 30, windowMs: 60_000 },
     ]);
-    if (!budget.allowed) return c.json({ error: 'Too many requests' }, 429);
+    if (!budget.allowed) {
+      auditRejection('limited');
+      return c.json({ error: 'Too many requests' }, 429);
+    }
     try {
       return c.json(await passkeys.service.authenticationOptions());
     } catch {
@@ -114,19 +134,28 @@ export function registerStaffPasskeyRoutes(
     const budget = await staff.admission.consume(staff.clientKey(address), [
       { key: 'staff-passkey-verify-http', limit: 30, windowMs: 60_000 },
     ]);
-    if (!budget.allowed) return c.json({ status: 'invalid_passkey' }, 401);
+    if (!budget.allowed) {
+      auditRejection('limited');
+      return c.json({ status: 'invalid_passkey' }, 401);
+    }
+    const rejected = () => {
+      auditRejection('rejected');
+      return c.json({ status: 'invalid_passkey' }, 401);
+    };
     try {
       const body = jsonObject(await c.req.json().catch(() => null));
-      if (!body) return c.json({ status: 'invalid_passkey' }, 401);
+      if (!body) return rejected();
       const credentialId = (body.response as { id?: unknown } | undefined)?.id;
       if (typeof credentialId !== 'string' || credentialId.length > 1024)
-        return c.json({ status: 'invalid_passkey' }, 401);
+        return rejected();
       const credentialBudget = await staff.admission.consume(
         digestStaffToken('staff-passkey:' + credentialId),
         [{ key: 'staff-passkey-account', limit: 10, windowMs: 60_000 }],
       );
-      if (!credentialBudget.allowed)
+      if (!credentialBudget.allowed) {
+        auditRejection('limited');
         return c.json({ status: 'invalid_passkey' }, 401);
+      }
       const token = randomBytes(32).toString('base64url');
       const result = await passkeys.service.verifyAuthentication({
         challengeToken: body.challengeToken,
@@ -138,8 +167,7 @@ export function registerStaffPasskeyRoutes(
           ? { userAgent: c.req.header('user-agent')! }
           : {}),
       });
-      if (result.status !== 'authenticated')
-        return c.json({ status: 'invalid_passkey' }, 401);
+      if (result.status !== 'authenticated') return rejected();
       const previous = staffCookieToken(c.req.raw);
       if (previous)
         await staff.sessions.revokeToken(
@@ -182,13 +210,21 @@ export function registerStaffPasskeyRoutes(
       'passkey-register:' + identity.subject,
       [{ key: 'staff-passkey-register-options', limit: 10, windowMs: 60_000 }],
     );
-    if (!budget.allowed) return c.json({ error: 'Too many requests' }, 429);
+    if (!budget.allowed) {
+      auditRejection('limited');
+      return c.json({ error: 'Too many requests' }, 429);
+    }
     try {
-      const result = await passkeys.service.registrationOptions({
-        id: identity.subject,
-        email: identity.email ?? '',
-        displayName: identity.displayName ?? '',
-      });
+      const result = await passkeys.service.registrationOptions(
+        {
+          id: identity.subject,
+          email: identity.email ?? '',
+          displayName: identity.displayName ?? '',
+        },
+        digestStaffToken(staffCookieToken(c.req.raw)!),
+      );
+      if (result && 'status' in result)
+        return c.json({ status: 'reauthentication_required' }, 403);
       return result
         ? c.json(result)
         : c.json({ error: 'Passkey limit reached' }, 409);
@@ -204,11 +240,15 @@ export function registerStaffPasskeyRoutes(
       'passkey-register:' + identity.subject,
       [{ key: 'staff-passkey-register-verify', limit: 20, windowMs: 60_000 }],
     );
-    if (!budget.allowed) return c.json({ error: 'Too many requests' }, 429);
+    if (!budget.allowed) {
+      auditRejection('limited');
+      return c.json({ error: 'Too many requests' }, 429);
+    }
     const body = jsonObject(await c.req.json().catch(() => null));
     if (!body) return c.json({ status: 'invalid_passkey' }, 400);
     try {
       const result = await passkeys.service.verifyRegistration({
+        sessionTokenHash: digestStaffToken(staffCookieToken(c.req.raw)!),
         account: {
           id: identity.subject,
           email: identity.email ?? '',
@@ -220,6 +260,8 @@ export function registerStaffPasskeyRoutes(
         >[0]['response'],
         name: body.name,
       });
+      if (result.status === 'reauthentication_required')
+        return c.json({ status: 'reauthentication_required' }, 403);
       return result.status === 'registered'
         ? c.json({ passkey: publicPasskey(result.passkey) }, 201)
         : c.json({ status: 'invalid_passkey' }, 400);

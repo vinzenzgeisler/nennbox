@@ -6,7 +6,7 @@ import {
   registerAndMailLink,
 } from './support/participant-mail-link.js';
 
-const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
 
 test('email change verifies new inbox and revokes existing links and devices', async ({
   page,

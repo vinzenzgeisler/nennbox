@@ -12,11 +12,11 @@ import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 const api =
   process.env.NENNBOX_API_URL ??
   process.env.COMMUNITY_API_BASE_URL ??
-  'http://127.0.0.1:3000';
+  'http://localhost:3000';
 const mailpit =
   process.env.NENNBOX_MAILPIT_URL ??
   process.env.COMMUNITY_MAILPIT_BASE_URL ??
-  'http://127.0.0.1:8025';
+  'http://localhost:8025';
 const screenshots =
   process.env.PARTICIPANT_NOTIFICATION_SCREENSHOT_DIR ??
   resolve('test-results/participant-notifications');

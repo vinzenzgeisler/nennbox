@@ -3,8 +3,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { adminApiHeaders, signInAsAdmin } from './admin-session.js';
 import { ensurePaymentRecipient } from './payment-recipient.js';
 
-const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
-const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
+const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
+const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
 
 export async function mailTo(
   request: APIRequestContext,

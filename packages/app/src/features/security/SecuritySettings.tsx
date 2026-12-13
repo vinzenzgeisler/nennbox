@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, TextInput } from '@nennbox/ui';
+import { AppButton, AppTextInput, AppNotice } from '@nennbox/ui';
+import { signOut } from '../../auth.js';
+import { PasskeyActions } from './PasskeyActions.js';
 import type { AuthLocale } from '../../auth.js';
 import {
   listPasskeys,
@@ -30,11 +32,10 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
   const supported = passkeysSupported();
   const [passkeys, setPasskeys] = useState<PasskeySummary[]>([]);
   const [sessions, setSessions] = useState<StaffSessionSummary[]>([]);
-  const [name, setName] = useState('');
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(
     null,
   );
-  const [removing, setRemoving] = useState<string | null>(null);
+  const [reauthenticate, setReauthenticate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,12 +82,21 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
     setBusy(true);
     setError(null);
     setNotice(null);
+    setReauthenticate(false);
     try {
       await task();
       if (message) setNotice(message);
       await load();
-    } catch {
-      setError(copy.actionError);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        (error.message === 'reauthentication_required' ||
+          (error as Error & { code?: string }).code ===
+            'reauthentication_required' ||
+          error.cause === 'reauthentication_required')
+      ) {
+        setReauthenticate(true);
+      } else setError(copy.actionError);
     } finally {
       setBusy(false);
     }
@@ -97,12 +107,23 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
       {error && (
         <p role="alert">
           {error}{' '}
-          <Button variant="text" size={32} onClick={() => void load()}>
+          <AppButton tone="ghost" onClick={() => void load()}>
             {copy.retry}
-          </Button>
+          </AppButton>
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && <AppNotice tone="success">{notice}</AppNotice>}
+      {reauthenticate && (
+        <AppNotice tone="warning">
+          <AppButton
+            tone="ghost"
+            disabled={busy}
+            onClick={() => void run(signOut)}
+          >
+            {copy.reauthenticate}
+          </AppButton>
+        </AppNotice>
+      )}
       <section className="nb-security-section" aria-label={copy.passkeys}>
         <h3 className="nb-security-label">{copy.passkeys}</h3>
         <p className="nb-security-hint">
@@ -131,7 +152,7 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
                           });
                       }}
                     >
-                      <TextInput
+                      <AppTextInput
                         label={copy.nameLabel}
                         value={editing.name}
                         onChange={(event) =>
@@ -142,21 +163,19 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
                         }
                       />
                       <div className="nb-security-actions">
-                        <Button
-                          variant="text"
-                          size={40}
+                        <AppButton
+                          tone="ghost"
                           onClick={() => setEditing(null)}
                         >
                           {copy.cancel}
-                        </Button>
-                        <Button
+                        </AppButton>
+                        <AppButton
                           type="submit"
-                          variant="secondary"
-                          size={40}
+                          tone="secondary"
                           disabled={busy || !editing.name.trim()}
                         >
                           {copy.save}
-                        </Button>
+                        </AppButton>
                       </div>
                     </form>
                   ) : (
@@ -175,78 +194,38 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
                           </small>
                         </span>
                       </div>
-                      {removing === passkey.id ? (
-                        <div className="nb-security-confirm" role="alert">
-                          <span>{copy.removeConfirm}</span>
-                          <span className="nb-security-actions">
-                            <Button
-                              variant="text"
-                              size={32}
-                              onClick={() => setRemoving(null)}
-                            >
-                              {copy.cancel}
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size={32}
-                              disabled={busy}
-                              onClick={() =>
-                                void run(async () => {
-                                  await removePasskey(passkey.id);
-                                  setRemoving(null);
-                                })
-                              }
-                            >
-                              {copy.remove}
-                            </Button>
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="nb-security-actions">
-                          <Button
-                            variant="text"
-                            size={32}
-                            onClick={() =>
-                              setEditing({ id: passkey.id, name: passkey.name })
-                            }
-                          >
-                            {copy.rename}
-                          </Button>
-                          <Button
-                            variant="text"
-                            size={32}
-                            onClick={() => setRemoving(passkey.id)}
-                          >
-                            {copy.remove}
-                          </Button>
-                        </div>
-                      )}
+                      <PasskeyActions
+                        passkey={passkey}
+                        copy={copy}
+                        busy={busy}
+                        onRename={() =>
+                          setEditing({ id: passkey.id, name: passkey.name })
+                        }
+                        onRemove={() =>
+                          void run(() => removePasskey(passkey.id))
+                        }
+                      />
                     </>
                   )}
                 </li>
               ))}
             </ul>
-            <form
-              className="nb-security-add"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (name.trim())
-                  void run(async () => {
-                    await registerPasskey(name.trim());
-                    setName('');
-                  }, copy.added);
-              }}
+            <AppButton
+              tone="primary"
+              disabled={busy || loading}
+              onClick={() =>
+                void run(
+                  () =>
+                    registerPasskey(
+                      sessions.find((session) => session.current)?.device ??
+                        copy.defaultName,
+                    ),
+                  copy.added,
+                )
+              }
             >
-              <TextInput
-                label={copy.nameLabel}
-                placeholder={copy.namePlaceholder}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-              <Button type="submit" size={48} disabled={busy || !name.trim()}>
-                {busy ? copy.adding : copy.add}
-              </Button>
-            </form>
+              {busy ? copy.adding : copy.add}
+            </AppButton>
           </>
         )}
       </section>
@@ -270,9 +249,8 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
               </div>
               {!session.current && (
                 <div className="nb-security-actions">
-                  <Button
-                    variant="text"
-                    size={32}
+                  <AppButton
+                    tone="ghost"
                     disabled={busy}
                     onClick={() =>
                       void run(async () => {
@@ -281,16 +259,15 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
                     }
                   >
                     {copy.revoke}
-                  </Button>
+                  </AppButton>
                 </div>
               )}
             </li>
           ))}
         </ul>
         {sessions.length > 1 && (
-          <Button
-            variant="secondary"
-            size={40}
+          <AppButton
+            tone="secondary"
             disabled={busy}
             onClick={() =>
               void run(async () => {
@@ -299,7 +276,7 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
             }
           >
             {copy.revokeOthers}
-          </Button>
+          </AppButton>
         )}
       </section>
     </div>
