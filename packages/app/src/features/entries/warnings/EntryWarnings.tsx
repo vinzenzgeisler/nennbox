@@ -1,4 +1,4 @@
-import { AppButton, Banner, HintLabel, Icon } from '@nennbox/ui';
+import { AppButton, AppNotice, HintLabel, Icon } from '@nennbox/ui';
 import { warningEvidence, type EntryWarning } from './entryWarnings.js';
 
 export function EntryWarnings({
@@ -35,13 +35,13 @@ export function EntryWarnings({
   return (
     <div aria-label="Warnungen">
       {visible.map((warning) => (
-        <Banner
+        <AppNotice
           tone="warning"
           key={`${warning.ruleId}:${warning.entryId}:${warning.classId}`}
         >
           {warning.reason}
           <small> Betroffene Felder: {warningEvidence(warning)}</small>
-        </Banner>
+        </AppNotice>
       ))}
     </div>
   );
@@ -62,11 +62,11 @@ export function EntryWarningsStatus({
     );
   if (status !== 'error') return null;
   return (
-    <Banner tone="warning">
+    <AppNotice tone="warning">
       Warnungen konnten nicht geladen werden.
       <AppButton tone="ghost" onClick={retry}>
         Erneut versuchen
       </AppButton>
-    </Banner>
+    </AppNotice>
   );
 }
