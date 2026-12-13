@@ -151,7 +151,19 @@ export function registerStaffPasskeyRoutes(
         maxAge: staffSessionPolicy.absoluteTimeoutMs / 1000,
       });
       return c.body(null, 204);
-    } catch {
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause : undefined;
+      console.error('Passkey authentication unavailable', {
+        errorType: error instanceof Error ? error.name : 'Unknown',
+        databaseCode:
+          cause && typeof cause === 'object' && 'code' in cause
+            ? cause.code
+            : undefined,
+        constraint:
+          cause && typeof cause === 'object' && 'constraint' in cause
+            ? cause.constraint
+            : undefined,
+      });
       return c.json({ error: 'Authentication unavailable' }, 503);
     }
   });
