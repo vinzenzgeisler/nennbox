@@ -222,3 +222,16 @@ Touch-Emulation erforderlich und wird nicht als durch Chromium ersetzt dargestel
 Die kompakte Zahlungsbuchung verwendet den vorhandenen FormDialog mit optionaler
 BottomSheet-Hülle. Browser-Zurück schließt zunächst die Buchung, danach die
 Rechnung und erst danach die Zahlungsunterseite; Desktop-Dialoge bleiben gleich.
+
+## Einrichtung am Computer (#331)
+
+Unter `useCompactTouch()` ersetzt ein navigationsfreier Hinweis die erste Einrichtung
+bei leerer Veranstaltungsliste sowie den Assistenten für weitere Veranstaltungen.
+Nur Administratoren sehen die kopierbare App-Adresse und den Mail-Knopf; andere
+Rollen sehen „Dein Verein richtet NENNBOX gerade ein.“. Bestehende Veranstaltungen
+bleiben erreichbar; beim Anlegen einer weiteren Veranstaltung führt Zurück dorthin.
+Desktop bleibt unverändert. Der vorhandene Mailtyp `message-campaign` versendet
+einen festen Betreff und den kanonischen App-Link im bestehenden Mail-Layout,
+ohne Token, nur an die verifizierte Adresse des angemeldeten Administrators.
+Ein persistenter, installationsübergreifender Budgetzähler erlaubt eine Mail pro
+Minute und Identität/Organisation. Rollenprüfung erfolgt zusätzlich in der Datenbank.

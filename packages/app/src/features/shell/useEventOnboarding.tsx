@@ -1,3 +1,5 @@
+import { useCompactTouch } from '@nennbox/ui';
+import { MobileSetupHint } from './MobileSetupHint.js';
 import { useState } from 'react';
 import { LiveOnboarding } from '../onboarding/LiveOnboarding.js';
 import type { SetupEvent } from '../event-setup/eventSetupApi.js';
@@ -18,6 +20,7 @@ export function useEventOnboarding({
   upsertEvent: (event: SetupEvent) => void;
   changeEvent: (id: string) => void;
 }) {
+  const compact = useCompactTouch();
   const [active, setActive] = useState<{ templateId: string } | null>(null);
   const [created, setCreated] = useState(false);
   const eventCreated = (event: SetupEvent) => {
@@ -34,7 +37,12 @@ export function useEventOnboarding({
         templateId: templateId || selectedEvent || events[0]?.id || '',
       }),
     wizard:
-      admin && (active || (eventsLoaded && events.length === 0)) ? (
+      compact && (active || (eventsLoaded && events.length === 0)) ? (
+        <MobileSetupHint
+          admin={admin}
+          onCancel={events.length ? () => setActive(null) : undefined}
+        />
+      ) : admin && (active || (eventsLoaded && events.length === 0)) ? (
         <LiveOnboarding
           templateId={active?.templateId ?? ''}
           onCreated={eventCreated}
