@@ -32,7 +32,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Konto-Sicherheit:** Benannte Passkeys mit Autofill-Anmeldung und E-Mail-Code als Rückfallweg; aktive Geräte einzeln oder alle anderen abmelden. Rollen- und Mitgliedschaftsänderungen widerrufen bestehende Sitzungen (Part of #248).
+- **Konto-Sicherheit:** Benannte Passkeys mit Autofill-Anmeldung und E-Mail-Code als Rückfallweg; aktive Geräte einzeln oder alle anderen abmelden. Rollen- und Mitgliedschaftsänderungen widerrufen bestehende Sitzungen (#339, Part of #248).
 
 - In ausdrücklich geschützten Entwickler-Vorschauen können Anmeldecode und Teilnehmer-Link direkt aus der lokalen Testmail übernommen werden (Refs #327).
 
