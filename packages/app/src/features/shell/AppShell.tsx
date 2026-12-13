@@ -13,6 +13,9 @@ import {
   PageHeader,
   useCompactTouch,
 } from '@nennbox/ui';
+import { getEmailCodeAuth } from '../../auth.js';
+import { detectAuthLocale } from '../signin/signin-copy.js';
+import { SecurityDialog } from '../security/SecurityDialog.js';
 import { ShellPalette } from './ShellPalette.js';
 import { ShellBrand, ShellUser, nennungsschluss } from './ShellParts.js';
 import {
@@ -200,9 +203,18 @@ export function AppShell({
     navigateTo.current = navigate;
   });
   const phoneTabs = mobileTabs(allowed);
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const builtInAuth = getEmailCodeAuth() !== null;
   return (
     <MobileShellContext.Provider value={mobileShell}>
       <EntrySelectionProvider>
+        {builtInAuth && (
+          <SecurityDialog
+            open={securityOpen}
+            locale={detectAuthLocale()}
+            onClose={() => setSecurityOpen(false)}
+          />
+        )}
         <AdminWorkspace
           navigation={
             <AdminNavigation
@@ -238,7 +250,14 @@ export function AppShell({
               }))}
               current={settingsView ? 'account' : currentView}
               onNavigate={navigate}
-              user={<ShellUser identity={identity} />}
+              user={
+                <ShellUser
+                  identity={identity}
+                  onOpenSecurity={
+                    builtInAuth ? () => setSecurityOpen(true) : undefined
+                  }
+                />
+              }
             />
           }
           header={

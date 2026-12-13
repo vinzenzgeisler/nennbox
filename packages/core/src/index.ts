@@ -70,6 +70,8 @@ export * from './participant-notifications.js';
 
 export { participantStatusEvent } from './participant-notification-event.js';
 export * from './auth-storage.js';
+export * from './auth-passkey.js';
+export * from './auth-device.js';
 
 export * from './auth-email-code-storage.js';
 export * from './auth-email-code-policy.js';

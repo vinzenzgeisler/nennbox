@@ -45,6 +45,7 @@ export const staffSessions = pgTable(
       .notNull()
       .references(() => staffAccounts.id, { onDelete: 'cascade' }),
     tokenHash: text('token_hash').notNull().unique(),
+    userAgent: text('user_agent'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
@@ -52,6 +53,10 @@ export const staffSessions = pgTable(
   (t) => [
     index('staff_session_account_idx').on(t.accountId),
     check('staff_session_hash_check', sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'staff_session_user_agent_check',
+      sql`${t.userAgent} is null or length(${t.userAgent}) between 1 and 300`,
+    ),
     check(
       'staff_session_time_check',
       sql`isfinite(${t.createdAt}) and isfinite(${t.lastSeenAt}) and ${t.createdAt} <= ${t.lastSeenAt}`,

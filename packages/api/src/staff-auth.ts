@@ -3,6 +3,8 @@ import {
   createStaffSessionIdentityProvider,
   staffSessionCookie,
   type StaffSessionStore,
+  type StaffPasskeyService,
+  type StaffPasskeyStore,
   type createStaffEmailCodeService,
 } from '@nennbox/core';
 import type { RegistrationRateLimiter } from './rate-limit.js';
@@ -12,6 +14,10 @@ export interface StaffEmailCodeHttp {
   canonicalOrigin: string;
   service: ReturnType<typeof createStaffEmailCodeService>;
   sessions: StaffSessionStore;
+  passkeys?: {
+    store: StaffPasskeyStore;
+    service: StaffPasskeyService;
+  };
   clientKey(address: string): string;
   admission: RegistrationRateLimiter;
   /** First-administrator proof held in memory; absent once the deployment is set up. */
@@ -62,12 +68,14 @@ export function createStaffCookieAuthenticator(
 export async function issueStaffSession(
   staff: StaffEmailCodeHttp,
   accountId: string,
+  userAgent?: string | null,
 ) {
   const token = randomBytes(32).toString('base64url');
   const session = await staff.sessions.create({
     accountId,
     tokenHash: digestStaffToken(token),
     now: staff.now(),
+    ...(userAgent ? { userAgent } : {}),
   });
   return session ? token : null;
 }

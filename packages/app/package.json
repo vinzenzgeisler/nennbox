@@ -17,6 +17,7 @@
   "dependencies": {
     "@nennbox/contracts": "*",
     "@nennbox/ui": "*",
+    "@simplewebauthn/browser": "^14.2.0",
     "@stripe/stripe-js": "^10.4.0",
     "oidc-client-ts": "^3.5.0",
     "qrcode": "^1.5.4",

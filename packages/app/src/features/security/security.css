@@ -1,0 +1,103 @@
+.nb-security {
+  display: grid;
+  gap: var(--nb-space-5);
+}
+
+.nb-security-section {
+  display: grid;
+  gap: var(--nb-space-3);
+}
+
+.nb-security-label {
+  margin: 0;
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-security-hint {
+  margin: 0;
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+}
+
+.nb-security-list {
+  display: grid;
+  gap: var(--nb-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nb-security-item {
+  display: grid;
+  gap: var(--nb-space-2);
+  padding: var(--nb-space-3) var(--nb-space-4);
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius-md);
+  background: var(--nb-bg);
+}
+
+.nb-security-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--nb-space-3);
+}
+
+.nb-security-item-title {
+  display: grid;
+  gap: var(--nb-space-1);
+  min-width: 0;
+}
+
+.nb-security-item-title strong {
+  overflow-wrap: anywhere;
+}
+
+.nb-security-item-title small {
+  color: var(--nb-fg-muted);
+}
+
+.nb-security-badge {
+  flex-shrink: 0;
+  padding: var(--nb-space-1) var(--nb-space-2);
+  border-radius: var(--nb-radius-full);
+  background: var(--nb-bg-subtle);
+  color: var(--nb-fg-secondary);
+  font-size: var(--nb-text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-security-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--nb-space-2);
+}
+
+.nb-security-add {
+  display: grid;
+  gap: var(--nb-space-3);
+}
+
+.nb-security-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nb-space-2);
+  padding-top: var(--nb-space-2);
+  border-top: 1px solid var(--nb-border);
+  font-size: var(--nb-text-sm);
+}
+
+.nb-admin-workspace[data-compact] .nb-security-item {
+  border: 0;
+  border-radius: var(--nb-radius-lg);
+  background: var(--nb-bg);
+}
+
+.nb-admin-workspace[data-compact] .nb-security-add .nb-button {
+  width: 100%;
+}

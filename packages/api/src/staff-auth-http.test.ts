@@ -43,6 +43,8 @@ function fixture() {
       revoke: vi.fn(async () => {}),
       revokeAll: vi.fn(async () => {}),
       revokeToken: vi.fn(async () => {}),
+      listActive: vi.fn(async () => []),
+      revokeOthers: vi.fn(async () => {}),
     },
   };
   const memberships = {

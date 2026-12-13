@@ -1,8 +1,9 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, ne } from 'drizzle-orm';
 import type { StaffAccount } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
 import { auditStaffAuth } from './staff-session-audit.js';
 import { staffAccounts, staffSessions } from './staff-auth-schema.js';
+import { userIdentities } from './schema/organization.js';
 
 /**
  * Global order for ALL staff session writes: account FOR UPDATE, then session.
@@ -42,6 +43,7 @@ export async function revokeStaffSessions(
   accountId: string,
   now: Date,
   sessionId?: string,
+  exceptSessionId?: string,
 ) {
   const revoked = await tx
     .update(staffSessions)
@@ -51,6 +53,9 @@ export async function revokeStaffSessions(
         eq(staffSessions.accountId, accountId),
         isNull(staffSessions.revokedAt),
         sessionId === undefined ? undefined : eq(staffSessions.id, sessionId),
+        exceptSessionId === undefined
+          ? undefined
+          : ne(staffSessions.id, exceptSessionId),
       ),
     )
     .returning({ id: staffSessions.id });
@@ -61,6 +66,23 @@ export async function revokeStaffSessions(
       sessionId: session.id,
       now,
     });
+}
+
+export async function revokeBuiltinStaffSessionsForIdentity(
+  tx: TransactionDatabase,
+  userIdentityId: string,
+  now: Date,
+): Promise<void> {
+  const [identity] = await tx
+    .select({
+      issuer: userIdentities.issuer,
+      subject: userIdentities.subject,
+    })
+    .from(userIdentities)
+    .where(eq(userIdentities.id, userIdentityId));
+  if (identity?.issuer !== 'nennbox') return;
+  const account = await lockStaffAccount(tx, identity.subject);
+  if (account) await revokeStaffSessions(tx, account.id, now);
 }
 
 export function asStaffAccount(

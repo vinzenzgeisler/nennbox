@@ -17,6 +17,8 @@ import {
 } from '../staff-auth.js';
 import type { ApiRoutesContext } from './context.js';
 import { registerStaffSetupRoute } from './staff-setup.js';
+import { registerStaffPasskeyRoutes } from './staff-passkeys.js';
+import { registerStaffSessionRoutes } from './staff-sessions.js';
 
 /** Opt-in Community routes; no account, challenge or limit details leave this boundary. */
 export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
@@ -25,18 +27,21 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
   if (!staff) return;
   const trusted = compileTrustedProxyList(deps.config.TRUSTED_PROXIES ?? []);
   app.use('*', async (c, next) => {
-    const isAuth =
+    const isAuthPath =
       c.req.path.startsWith('/auth/email-code/') ||
       c.req.path === '/auth/setup' ||
       c.req.path.startsWith('/auth/setup/') ||
-      c.req.path === '/auth/logout';
-    if (isAuth) c.header('Cache-Control', 'no-store');
+      c.req.path === '/auth/logout' ||
+      c.req.path.startsWith('/auth/passkeys') ||
+      c.req.path.startsWith('/auth/sessions');
+    if (isAuthPath) c.header('Cache-Control', 'no-store');
+    const mutating = !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
     const cookieWrite =
       hasStaffCookie(c.req.raw) &&
       !c.req.raw.headers.has('authorization') &&
-      !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
+      mutating;
     if (
-      (isAuth || cookieWrite) &&
+      ((isAuthPath && mutating) || cookieWrite) &&
       !isStaffRequestSameOrigin(c.req.header('origin'), staff.canonicalOrigin)
     )
       return c.json({ error: 'Forbidden' }, 403);
@@ -60,6 +65,8 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
     return c.body(null, 204);
   });
   registerStaffSetupRoute({ app, deps, ...rest }, staff, trusted);
+  registerStaffPasskeyRoutes({ app, deps, ...rest }, staff, trusted);
+  registerStaffSessionRoutes({ app, deps, ...rest }, staff);
   app.use(
     '/auth/email-code/*',
     bodyLimit({
@@ -119,7 +126,11 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
           code: typeof data.code === 'string' ? data.code : '',
         });
         if (result.status !== 'authenticated') return rejected();
-        const token = await issueStaffSession(staff, result.account.id);
+        const token = await issueStaffSession(
+          staff,
+          result.account.id,
+          c.req.header('user-agent'),
+        );
         if (!token) return rejected();
         const previous = staffCookieToken(c.req.raw);
         if (previous)

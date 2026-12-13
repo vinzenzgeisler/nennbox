@@ -5,6 +5,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { MobileAccountSheet } from './MobileAccountSheet.js';
 import { MobileShellHeader } from './MobileShellHeader.js';
 
+vi.mock('../../passkeys.js', () => ({
+  passkeysSupported: () => false,
+  listStaffSessions: vi.fn(async () => []),
+  signOut: vi.fn(),
+}));
+vi.mock('../../auth.js', () => ({ signOut: vi.fn() }));
+
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,6 +74,7 @@ it('shows name and e-mail-like identity as the head, then event, documents, sett
     'Veranstaltung wechseln',
     'Dokumente',
     'Einstellungen',
+    'Sicherheit',
     'Abmelden',
   ]);
   expect(dialog.querySelector('.nb-account-danger .is-danger')).not.toBeNull();
@@ -77,6 +85,8 @@ it('shows name and e-mail-like identity as the head, then event, documents, sett
   expect(onNavigate).toHaveBeenCalledWith('account');
   press(dialog, 'Veranstaltung wechseln');
   expect(setSheet).toHaveBeenCalledWith('events');
+  press(dialog, 'Sicherheit');
+  expect(setSheet).toHaveBeenCalledWith('security');
 });
 
 it('leaves out Einstellungen without the admin role', () => {

@@ -81,3 +81,10 @@
   font-size: var(--nb-text-sm);
   color: var(--nb-fg-faint);
 }
+
+.nb-signin-divider {
+  margin: 0;
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+  text-align: center;
+}

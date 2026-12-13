@@ -7,6 +7,10 @@ export type SignInCopy = {
   emailHint: string;
   next: string;
   sending: string;
+  passkeySignIn: string;
+  passkeySigningIn: string;
+  passkeyOr: string;
+  passkeyFailed: string;
   back: string;
   codeTitle: string;
   codeSent: (email: string) => string;
@@ -58,6 +62,11 @@ export const signInCopy: Record<AuthLocale, SignInCopy> = {
     emailHint: 'Die Adresse, mit der dich dein Verein eingeladen hat.',
     next: 'Weiter',
     sending: 'Code wird gesendet…',
+    passkeySignIn: 'Mit Passkey anmelden',
+    passkeySigningIn: 'Passkey wird geprüft…',
+    passkeyOr: 'oder mit E-Mail-Code',
+    passkeyFailed:
+      'Der Passkey wurde nicht erkannt oder abgebrochen. Versuche es erneut oder nutze den E-Mail-Code.',
     back: 'Zurück',
     codeTitle: 'Code eingeben',
     codeSent: (email) =>
@@ -125,6 +134,11 @@ export const signInCopy: Record<AuthLocale, SignInCopy> = {
     emailHint: 'The address your club invited you with.',
     next: 'Continue',
     sending: 'Sending code…',
+    passkeySignIn: 'Sign in with a passkey',
+    passkeySigningIn: 'Checking passkey…',
+    passkeyOr: 'or with an email code',
+    passkeyFailed:
+      'The passkey was not recognized or was cancelled. Try again or use an email code.',
     back: 'Back',
     codeTitle: 'Enter code',
     codeSent: (email) =>

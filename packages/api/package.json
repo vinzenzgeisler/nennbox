@@ -16,15 +16,16 @@
     "@nennbox/adapter-postgres": "*",
     "@nennbox/adapter-s3": "*",
     "@nennbox/adapter-smtp": "*",
+    "@nennbox/adapter-stripe": "*",
     "@nennbox/artifacts": "*",
     "@nennbox/contracts": "*",
     "@nennbox/core": "*",
+    "@simplewebauthn/server": "^14.2.0",
     "hono": "^4.13.19",
     "pdf-lib": "^1.17.1",
     "proxy-addr": "^2.0.8",
     "saxes": "^6.0.0",
-    "zod": "^4.6.7",
-    "@nennbox/adapter-stripe": "*"
+    "zod": "^4.6.7"
   },
   "files": [
     "dist"

@@ -23,6 +23,10 @@ import {
 } from './schema/organization.js';
 import { teamInvitations } from './team-schema.js';
 import { enqueueMailOutbox } from './mail-outbox.js';
+import {
+  lockStaffAccount,
+  revokeBuiltinStaffSessionsForIdentity,
+} from './staff-auth-locks.js';
 
 const digest = (token: string) =>
   createHash('sha256').update(token).digest('hex');
@@ -209,9 +213,12 @@ export function createTeamRepository(
               'Mindestens ein aktiver Administrator muss im Team bleiben.',
             );
         }
+        const now = new Date();
+        if (member.role !== next.role || member.status !== next.status)
+          await revokeBuiltinStaffSessionsForIdentity(tx, id, now);
         await tx
           .update(organizationMemberships)
-          .set({ role: next.role, status: next.status, updatedAt: new Date() })
+          .set({ role: next.role, status: next.status, updatedAt: now })
           .where(where);
         await audit(tx, ctx, 'membership_changed', id, {
           before: { role: member.role, status: member.status },

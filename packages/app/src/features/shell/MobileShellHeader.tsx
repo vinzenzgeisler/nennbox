@@ -50,7 +50,9 @@ export function MobileShellHeader({
   slotRef: (element: HTMLElement | null) => void;
 }) {
   const { page } = useContext(MobileShellContext);
-  const [sheet, setSheet] = useState<'account' | 'events' | null>(null);
+  const [sheet, setSheet] = useState<'account' | 'events' | 'security' | null>(
+    null,
+  );
   // Settings and documents own their header so subpages have a local way back.
   if (hidden || settingsView || view === 'exports') return null;
   const main = !page && MAIN_VIEWS.includes(view);

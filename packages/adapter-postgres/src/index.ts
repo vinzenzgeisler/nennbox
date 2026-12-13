@@ -141,6 +141,8 @@ export {
 export * from './staff-auth-schema.js';
 export { createStaffAccountRepository } from './staff-accounts.js';
 export { createStaffSessionRepository } from './staff-sessions.js';
+export * from './staff-passkey-schema.js';
+export { createStaffPasskeyRepository } from './staff-passkeys.js';
 
 export { createStaffEmailCodeCrypto } from './staff-email-code-crypto.js';
 export * from './staff-email-code-schema.js';

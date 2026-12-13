@@ -166,6 +166,7 @@ export function SetupPage() {
                 title={copy.setupTitle}
                 subtitle={copy.setupLead}
                 emailHint={copy.setupEmailHint}
+                allowPasskey={false}
                 onAuthenticated={(email) => {
                   setAddress(email);
                   goTo('club');

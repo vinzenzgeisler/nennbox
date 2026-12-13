@@ -67,6 +67,7 @@ import {
   type PaymentProvider,
 } from '@nennbox/core';
 import { createApiLegalTextRepository, createApp } from './app.js';
+import { createStaffPasskeys } from './staff-webauthn.js';
 import type { RegistrationRateLimiter } from './rate-limit.js';
 import { timingModule } from './timing-module.js';
 import { installTimingRoutes } from './timing.js';
@@ -204,6 +205,11 @@ export function createProductApi(options: ProductApiOptions): Hono {
                 now,
               }),
               sessions: createStaffSessionRepository(db),
+              passkeys: createStaffPasskeys(
+                db,
+                options.staffEmailCode.canonicalOrigin,
+                now,
+              ),
               admission: createPostgresRegistrationRateLimiter(db),
               ...(options.staffEmailCode.setupToken
                 ? { setupToken: options.staffEmailCode.setupToken }
