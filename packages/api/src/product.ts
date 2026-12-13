@@ -1,6 +1,5 @@
 import type { Hono } from 'hono';
 import {
-  createSetupLinkSender,
   createPostgresTicketRepository,
   createTicketMailboxRepository,
   createStaffEmailCodeCrypto,
@@ -50,7 +49,10 @@ import {
   createTimingRepository,
   type Database,
 } from '@nennbox/adapter-postgres';
-import { mailDeliveryAvailable } from './mail-delivery-available.js';
+import {
+  mailDeliveryAvailable,
+  setupLinkSender,
+} from './mail-delivery-available.js';
 import { setUpParticipantAccessKey } from './participant-access-key-check.js';
 import {
   createStaffEmailCodeService,
@@ -188,10 +190,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
     ...edit,
     ...(mail && canonicalOrigin
       ? {
-          sendSetupLink: async (context) =>
-            (await mailDeliveryAvailable(context, mail, canonicalOrigin))
-              ? createSetupLinkSender(db, canonicalOrigin)(context)
-              : 503,
+          sendSetupLink: setupLinkSender(db, mail, canonicalOrigin),
         }
       : {}),
     ...(options.staffEmailCode

@@ -29,15 +29,13 @@ describe.skipIf(!url)('own-address setup mail', () => {
   };
   beforeAll(async () => {
     connection = await createDatabase(url!);
-    await connection.db
-      .insert(organizations)
-      .values({
-        id: org,
-        slug: org,
-        name: 'Setup test',
-        timezone: 'Europe/Berlin',
-        locale: 'de',
-      });
+    await connection.db.insert(organizations).values({
+      id: org,
+      slug: org,
+      name: 'Setup test',
+      timezone: 'Europe/Berlin',
+      locale: 'de',
+    });
     await connection.db.insert(userIdentities).values({
       id: person,
       issuer: 'test',
