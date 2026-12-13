@@ -1,3 +1,4 @@
+import { DriverPortalReceipts } from './DriverPortalReceipts.js';
 import { useState } from 'react';
 import { usePortalLocale } from './PortalLocale.js';
 import { Button } from '@nennbox/ui';
@@ -86,6 +87,7 @@ export function DriverPortalPayment({
         <p className="driver-portal-eyebrow">{t.payment}</p>
         <h2>{t.noPaymentDue}</h2>
         {waitlisted && <p>{t.waitlistedPayment}</p>}
+        <DriverPortalReceipts />
       </section>
     );
   return (
@@ -142,6 +144,7 @@ export function DriverPortalPayment({
         {payment.iban && <CopyableValue label={t.iban} value={payment.iban} />}
         {payment.bic && <CopyableValue label={t.bic} value={payment.bic} />}
       </dl>
+      <DriverPortalReceipts />
     </section>
   );
 }

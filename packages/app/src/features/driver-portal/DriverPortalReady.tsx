@@ -1,3 +1,4 @@
+import { DriverPortalLifecycle } from './DriverPortalLifecycle.js';
 import { PortalTickets } from '../tickets/PortalTickets.js';
 import { Banner, Button } from '@nennbox/ui';
 import type { View } from './driverPortalTypes.js';
@@ -44,7 +45,11 @@ export function DriverPortalReady({
   );
   const missing = view.entries.flatMap((entry) =>
     entry.documents
-      .filter(() => entry.statusCategory !== 'withdrawn')
+      .filter(
+        () =>
+          !['withdrawn', 'rejected'].includes(entry.statusCategory) &&
+          view.eventStatus !== 'archived',
+      )
       .filter(
         (doc) =>
           doc.required &&
@@ -54,27 +59,29 @@ export function DriverPortalReady({
   );
   return (
     <>
+      <DriverPortalLifecycle view={view} />
       <DriverPortalOverview view={view} missing={missing.length} />
-      {missing.length > 0 ? (
-        <Banner
-          tone="warning"
-          title={`${t.missingPrefix} ${missing[0]!.doc.name}`}
-        >
-          <span>{t.missingHint}</span>
-          <a href={`#entry-${missing[0]!.entry.id}`}>{t.uploadLink}</a>
-        </Banner>
-      ) : (
-        <Banner tone="success" title={t.documentsCurrent}>
-          {t.changesHint}
-        </Banner>
-      )}
+      {view.eventStatus !== 'archived' &&
+        (missing.length > 0 ? (
+          <Banner
+            tone="warning"
+            title={`${t.missingPrefix} ${missing[0]!.doc.name}`}
+          >
+            <span>{t.missingHint}</span>
+            <a href={`#entry-${missing[0]!.entry.id}`}>{t.uploadLink}</a>
+          </Banner>
+        ) : (
+          <Banner tone="success" title={t.documentsCurrent}>
+            {t.changesHint}
+          </Banner>
+        ))}
       {pending.length > 0 && (
         <Banner tone="warning" title={`${pending.length} ${t.pending}`}>
           {t.approvalHint}
           <a href={`#entry-${pending[0]!.entryId}`}>{t.requestsLink}</a>
         </Banner>
       )}
-      {view.stepUpLocked === true && (
+      {view.stepUpLocked === true && view.eventStatus !== 'archived' && (
         <Banner tone="warning" title={t.stepUpTitle}>
           {t.challengeHint}{' '}
           <Button variant="text" onClick={onUnlock}>
@@ -114,7 +121,10 @@ export function DriverPortalReady({
             />
           )}
           <section className="driver-portal-panel">
-            <PortalTickets entries={view.entries} />
+            <PortalTickets
+              entries={view.entries}
+              writable={view.eventStatus !== 'archived'}
+            />
           </section>
           <section className="driver-portal-panel" id="portal-messages">
             <p className="driver-portal-eyebrow">{t.messages}</p>
@@ -134,7 +144,7 @@ export function DriverPortalReady({
           </section>
         </aside>
       </div>
-      {onEmailChange && (
+      {onEmailChange && view.eventStatus !== 'archived' && (
         <Button variant="text" onClick={onEmailChange}>
           {locale === 'de' ? 'E-Mail-Adresse ändern' : 'Change email address'}
         </Button>

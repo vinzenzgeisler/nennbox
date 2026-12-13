@@ -63,6 +63,7 @@ export function registerDriverPortalViewRoute(
       payment: view.payment && {
         ...view.payment,
         onlinePayable:
+          view.eventStatus !== 'archived' &&
           Boolean(checkout?.onlineEnabled) &&
           view.payment.status !== 'paid' &&
           view.payment.status !== 'cancelled' &&

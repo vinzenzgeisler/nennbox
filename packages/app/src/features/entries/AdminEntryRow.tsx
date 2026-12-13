@@ -1,3 +1,4 @@
+import { pendingChangeText } from './pendingChangeText.js';
 import { EntryWarnings } from './warnings/EntryWarnings.js';
 import type { EntryWarning } from './warnings/entryWarnings.js';
 import { useEffect, useRef, useState } from 'react';
@@ -89,6 +90,9 @@ export function AdminEntryRow({
       imageAlt="Fahrzeugbild"
       hints={
         <>
+          {pendingChangeText(entry) && (
+            <small>{pendingChangeText(entry)}</small>
+          )}
           <EntryDataHints entry={entry} compact />
           <EntryWarnings warnings={warnings} compact />
         </>

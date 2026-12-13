@@ -544,9 +544,16 @@ describe('api entry', () => {
     expect(
       (await app.request('/admin/entries?missingDocuments=true')).status,
     ).toBe(200);
+    expect(
+      (await app.request('/admin/entries?pendingChanges=true')).status,
+    ).toBe(200);
+    expect(
+      (await app.request('/admin/entries?pendingChanges=false')).status,
+    ).toBe(400);
     expect(queries).toEqual([
       expect.objectContaining({ paymentStatus: 'outstanding' }),
       expect.objectContaining({ missingDocuments: true }),
+      expect.objectContaining({ pendingChanges: true }),
     ]);
     expect(queries[0]).not.toHaveProperty('missingDocuments');
     expect(

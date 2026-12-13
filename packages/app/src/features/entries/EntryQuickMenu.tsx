@@ -157,8 +157,10 @@ export function EntryQuickMenu({
   if (compact)
     return (
       <>
+        {/* Keyboard and screenreader counterpart to swipe and long press (#316, #329):
+            visually hidden until it receives focus. */}
         <AppButton
-          className="nb-mrow-more"
+          className="nb-mrow-more nb-visually-hidden"
           tone="secondary"
           onClick={() => {
             onOpenChange?.(true);

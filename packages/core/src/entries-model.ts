@@ -70,6 +70,10 @@ export interface Entry {
   deletionReason: string | null;
   /** Read-model fields computed from the pinned workflow, event configuration and source records. */
   adminHistory?: AdminEntryHistoryItem[];
+  pendingChangeSummary?: Array<{
+    fieldKey: import('./entry-change.js').ChangeRightKey;
+    requestedAt: string;
+  }>;
   adminDetails?: AdminEntryDetails;
   statusProjection?: EntryStatusProjection;
   orgaCode: string;
@@ -213,6 +217,8 @@ export interface EntryListQuery {
     | 'outstanding';
   /** Only entries lacking a document the event requires. */
   readonly missingDocuments?: true;
+  /** Only entries with at least one pending participant change request. */
+  readonly pendingChanges?: true;
   readonly waiverReceived?: boolean;
   readonly entryId?: string;
   readonly search?: string;

@@ -340,12 +340,15 @@ describe.skipIf(!url)('step-up security question (#291)', () => {
     }
   });
 
-  it('refuses the question and the code on an archived event before any write: defined answer, no mail, no count', async () => {
-    const { s, pool, session, portal, audit } = await setup('p-ch-archived');
+  it('keeps archived questions blocked but permits mailbox proof only for health erasure', async () => {
+    const { s, pool, entryId, session, portal, audit, stepUpUntil } =
+      await setup('p-ch-archived');
     let restore: (() => Promise<void>) | undefined;
     try {
       const token = '8'.repeat(43);
       await session(token);
+      const other = '9'.repeat(43);
+      await session(other);
       const status = (
         await pool.query('SELECT status FROM event WHERE id=$1', [s.event.id])
       ).rows[0]!.status as string;
@@ -380,20 +383,69 @@ describe.skipIf(!url)('step-up security question (#291)', () => {
         confirmed: false,
         attemptsLeft: 0,
       });
-      expect(await portal.requestStepUp(s.ctx, token, 'de')).toBe(false);
-      expect(await portal.confirmStepUp(s.ctx, token, '123456')).toBe(false);
+      expect(await portal.deleteHealthData(s.ctx, token, entryId)).toBe(
+        'step_up_required',
+      );
+      expect(await portal.requestStepUp(s.ctx, token, 'de')).toBe(true);
+      expect(await portal.confirmStepUp(s.ctx, token, 'wrong')).toBe(false);
+      expect(await portal.deleteHealthData(s.ctx, token, entryId)).toBe(
+        'step_up_required',
+      );
+      expect(
+        await portal.confirmStepUp(
+          s.ctx,
+          token,
+          await stepUpCodeOf(pool, s.org.id),
+        ),
+      ).toBe(true);
+      // Archive confirmation is not a general session unlock.
+      expect(await stepUpUntil(token)).toBeNull();
+      expect((await portal.view(s.ctx, token))!.stepUpLocked).toBe(true);
+      await expect(
+        portal.submitChanges(s.ctx, token, entryId, { phone: '789' }),
+      ).rejects.toThrow();
+      // Another live session of the same group cannot borrow the proof.
+      expect(await portal.deleteHealthData(s.ctx, other, entryId)).toBe(
+        'step_up_required',
+      );
+      expect(await portal.deleteHealthData(s.ctx, token, entryId)).toBe(true);
+      expect(
+        (
+          await pool.query(
+            'SELECT blood_group FROM registration_group WHERE id=$1',
+            [s.group.id],
+          )
+        ).rows[0]!.blood_group,
+      ).toBeNull();
+      const maintenance = await pool.connect();
+      try {
+        await maintenance.query('BEGIN');
+        await maintenance.query(
+          "SELECT set_config('app.event_maintenance','on',true)",
+        );
+        await maintenance.query(
+          "UPDATE driver_portal_audit_event SET occurred_at=now()-interval '16 minutes' WHERE organization_id=$1 AND action='step-up-confirm'",
+          [s.org.id],
+        );
+        await maintenance.query('COMMIT');
+      } finally {
+        maintenance.release();
+      }
+      expect(await portal.deleteHealthData(s.ctx, token, entryId)).toBe(
+        'step_up_required',
+      );
       const count = async (sql: string) =>
         Number((await pool.query(sql, [s.org.id])).rows[0]!.n);
       expect(
         await count(
           "SELECT count(*)::int AS n FROM email_outbox WHERE organization_id=$1 AND template_key='driver-portal-stepup'",
         ),
-      ).toBe(0);
+      ).toBe(1);
       expect(
         await count(
           'SELECT count(*)::int AS n FROM participant_step_up_code WHERE organization_id=$1',
         ),
-      ).toBe(0);
+      ).toBe(1);
       expect(
         await count(
           'SELECT coalesce(sum(challenge_attempts),0)::int AS n FROM driver_portal_session WHERE organization_id=$1',

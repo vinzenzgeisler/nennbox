@@ -95,9 +95,12 @@ it('keeps filter and sorting controls accessible behind compact buttons and reta
       .click(),
   );
   expect(panels[1]!.hidden).toBe(false);
+  const sort = [...host.querySelectorAll('label')]
+    .find((label) => label.textContent?.includes('Sortierung'))!
+    .querySelector('select')!;
   act(() => {
-    selects[3]!.value = 'requestedStartNumber';
-    selects[3]!.dispatchEvent(new Event('change', { bubbles: true }));
+    sort.value = 'requestedStartNumber';
+    sort.dispatchEvent(new Event('change', { bubbles: true }));
   });
   expect(changeSort).toHaveBeenCalledWith('requestedStartNumber');
 });

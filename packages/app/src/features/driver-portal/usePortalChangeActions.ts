@@ -37,7 +37,16 @@ export function usePortalChangeActions({
       return true;
     } catch (error) {
       if (isStepUpRequired(error)) return needStepUp();
-      setNotice(t.actionError, 'error');
+      setNotice(
+        path === 'health-data'
+          ? error instanceof HttpError && error.status === 429
+            ? t.healthDeleteRateLimited
+            : error instanceof HttpError && error.status === 503
+              ? t.healthDeleteUnavailable
+              : t.healthDeleteError
+          : t.actionError,
+        'error',
+      );
       return false;
     } finally {
       setWorking(false);

@@ -75,6 +75,7 @@ export function useEntryDetailNavigation({
           'verificationStatus',
           'paymentStatus',
           'missingDocuments',
+          'pendingChanges',
           'waiverReceived',
           'search',
         ] as const) {

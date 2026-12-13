@@ -1,3 +1,4 @@
+import { attachPendingChangeSummary } from './entry-pending-change-summary.js';
 import { waiverReceivedPredicate } from './waiver-receipt.js';
 import { people, vehicles, entries } from './schema/entries.js';
 import { eq, and, desc, asc, ilike, count } from 'drizzle-orm';
@@ -68,6 +69,13 @@ export function createEntryReadMethods(
           sql`exists (select 1 from invoice i where i.organization_id = ${entries.organizationId} and i.registration_group_id = ${entries.registrationGroupId} and i.status = ${query.paymentStatus})`,
         );
       if (query.missingDocuments) predicates.push(missingRequiredDocuments());
+      if (query.pendingChanges)
+        predicates.push(sql`exists (
+          select 1 from entry_change_request cr
+          where cr.organization_id = ${entries.organizationId}
+            and cr.event_id = ${entries.eventId}
+            and cr.entry_id = ${entries.id} and cr.status = 'pending'
+        )`);
       const search = query.search?.trim();
       if (search) {
         for (const token of search.split(/\s+/)) {
@@ -160,13 +168,18 @@ export function createEntryReadMethods(
           .where(where),
       ]);
       return {
-        items: await attachAdminEntryDetails(
+        items: await attachPendingChangeSummary(
           db,
           ctx,
-          await projectEntryRows(
+          query.pendingChanges === true,
+          await attachAdminEntryDetails(
             db,
             ctx,
-            rows.map((row) => row.entry),
+            await projectEntryRows(
+              db,
+              ctx,
+              rows.map((row) => row.entry),
+            ),
           ),
         ),
         total: totals[0]?.total ?? 0,

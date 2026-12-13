@@ -29,6 +29,7 @@ export function createDriverPortalView(
       const [event] = await db
         .select({
           name: events.name,
+          status: events.status,
           startsOn: events.startsOn,
           endsOn: events.endsOn,
         })
@@ -208,6 +209,7 @@ export function createDriverPortalView(
       );
       return {
         eventName: event.name,
+        eventStatus: event.status,
         startsOn: event.startsOn,
         endsOn: event.endsOn,
         entries: rows.map((row) => ({

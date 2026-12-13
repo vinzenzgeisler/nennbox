@@ -1,3 +1,4 @@
+import { EntryChangeApprovals } from './EntryChangeApprovals.js';
 import { useCallback, useContext, useState } from 'react';
 import './mobile.css';
 import {
@@ -25,7 +26,6 @@ import {
 } from './warnings/entryWarnings.js';
 import type { EntryWarningFilterState } from './warnings/EntryWarningFilter.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
-
 const searchLabels = {
   search: 'Suche',
   placeholder: 'Name oder Startnummer',
@@ -35,11 +35,9 @@ const searchLabels = {
   backspace: 'Letzte Ziffer löschen',
   done: 'Fertig',
 };
-
 /**
- * Phone list (#316): search opens from the round button of the floating bar
- * (with the number pad), chips open the status and filter sheets, the list
- * menu beside the title holds select, message, print. No permanent main action.
+ * Phone list (#316): bar search has a number pad; chips open filter sheets.
+ * menu holds select, message, print; no permanent main or per-row action.
  */
 export function MobileEntryList(
   props: AdminEntryListProps & {
@@ -53,6 +51,7 @@ export function MobileEntryList(
 ) {
   const { draft, setDraft, selectedIds, setSelection, eventId, apiState } =
     props;
+  const approvals = draft.pendingChanges === 'true';
   const [numeric, setNumeric] = useState(false);
   const [searching, setSearching] = useState(false);
   const [selecting, setSelecting] = useState(false);
@@ -67,7 +66,6 @@ export function MobileEntryList(
       }
       return { eventId, ids: next };
     });
-  const toggle = (id: string) => select([id], !selectedIds.has(id));
   const startSelecting = (id: string) => {
     setSelecting(true);
     select([id], true);
@@ -76,8 +74,7 @@ export function MobileEntryList(
     setSelecting(false);
     props.clearSelection();
   };
-  const openSearch = useCallback(() => setSearching(true), []);
-  useMobileSearch(openSearch);
+  useMobileSearch(useCallback(() => setSearching(true), []));
   const { headerSlot, navigate } = useContext(MobileShellContext);
   const filters = activeEntryFilters(draft, props.classes, props.warningFilter);
   const status = props.workflow?.statuses.find(
@@ -90,11 +87,37 @@ export function MobileEntryList(
       paymentStatus: '',
       waiverReceived: '',
       missingDocuments: '',
+      pendingChanges: '',
     }));
     props.warningFilter.onChange('all');
   };
-  if (!eventId) return null;
-  const allVisible = props.visibleItems.map((entry) => entry.id);
+  const allVisible = props.visibleItems.map(({ id }) => id);
+  const allSelected = allVisible.every((id) => selectedIds.has(id));
+  const rows = (
+    <ul className="nb-mrows nb-mgroup" aria-label="Nennungen">
+      {props.visibleItems.map((entry) => (
+        <AdminMobileEntryRow
+          key={entry.id}
+          approvals={approvals}
+          entry={entry}
+          canWrite={props.canWrite}
+          canMessage={props.canMessage}
+          onChangeStatus={props.onChangeStatus}
+          onQuickAction={props.onQuickAction}
+          warnings={warningsForEntry(props.warnings, entry.id)}
+          opened={props.selected?.id === entry.id}
+          classes={props.classes}
+          workflow={props.workflow}
+          selecting={selecting}
+          checked={selectedIds.has(entry.id)}
+          onToggle={(id) => select([id], !selectedIds.has(id))}
+          onStartSelecting={startSelecting}
+          openEntry={props.openEntry}
+          openDetail={props.openDetail}
+        />
+      ))}
+    </ul>
+  );
   return (
     <div className="nb-mobile-entries">
       {selecting ? (
@@ -104,13 +127,8 @@ export function MobileEntryList(
           doneLabel="Fertig"
           onDone={finishSelecting}
           selectAllLabel="Alle"
-          allSelected={
-            allVisible.length > 0 &&
-            allVisible.every((id) => selectedIds.has(id))
-          }
-          onSelectAll={() =>
-            select(allVisible, !allVisible.every((id) => selectedIds.has(id)))
-          }
+          allSelected={allVisible.length > 0 && allSelected}
+          onSelectAll={() => select(allVisible, !allSelected)}
         >
           {props.canWrite && props.eligibleSelectedItems.length > 0 && (
             <AppButton
@@ -167,7 +185,7 @@ export function MobileEntryList(
           />
         )
       )}
-      {headerSlot && !selecting && (
+      {headerSlot && !selecting && !approvals && (
         <MobileEntryListMenu
           slot={headerSlot}
           eventId={eventId}
@@ -233,31 +251,16 @@ export function MobileEntryList(
         status={props.warningsStatus}
         retry={props.warningsRetry}
       />
-      {apiState === 'ready' && (
-        <ul className="nb-mrows nb-mgroup" aria-label="Nennungen">
-          {props.visibleItems.map((entry) => (
-            <AdminMobileEntryRow
-              key={entry.id}
-              entry={entry}
-              canWrite={props.canWrite}
-              canMessage={props.canMessage}
-              onChangeStatus={props.onChangeStatus}
-              onQuickAction={props.onQuickAction}
-              warnings={warningsForEntry(props.warnings, entry.id)}
-              opened={props.selected?.id === entry.id}
-              classes={props.classes}
-              workflow={props.workflow}
-              selecting={selecting}
-              checked={selectedIds.has(entry.id)}
-              onToggle={toggle}
-              onStartSelecting={startSelecting}
-              openEntry={props.openEntry}
-              openDetail={props.openDetail}
-            />
-          ))}
-        </ul>
-      )}
-      {apiState === 'ready' && !props.visibleItems.length && (
+      {apiState === 'ready' &&
+        (approvals ? (
+          <EntryChangeApprovals empty={!props.visibleItems.length}>
+            {rows}
+          </EntryChangeApprovals>
+        ) : (
+          rows
+        ))}
+
+      {apiState === 'ready' && !approvals && !props.visibleItems.length && (
         <p className="nb-mobile-empty">Keine Nennungen für diese Filter.</p>
       )}
       <Pagination

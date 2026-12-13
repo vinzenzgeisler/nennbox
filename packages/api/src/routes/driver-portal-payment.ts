@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { createPaymentReceiptPdf } from '@nennbox/artifacts/pdf';
 import type { ApiRoutesContext } from './context.js';
 import {
   cancelInvoiceCheckout,
@@ -16,6 +18,60 @@ export function registerDriverPortalPaymentRoute(
   access: (request: Request) => Promise<PortalAccess>,
 ): void {
   const { app, deps, originGuard } = routes;
+  app.get('/public/driver-portal/payment/receipts', async (c) => {
+    c.header('Cache-Control', 'private, no-store');
+    const current = await access(c.req.raw);
+    if (!current) return c.json({ error: 'Not found' }, 404);
+    const receipts = await portal.paymentReceipts(
+      current.context,
+      current.token,
+    );
+    return receipts
+      ? c.json({ receipts })
+      : c.json({ error: 'Not found' }, 404);
+  });
+  app.get(
+    '/public/driver-portal/payment/receipts/:paymentId/pdf',
+    async (c) => {
+      c.header('Cache-Control', 'private, no-store');
+      const current = await access(c.req.raw);
+      const paymentId = c.req.param('paymentId');
+      if (!current || !z.string().uuid().safeParse(paymentId).success)
+        return c.json({ error: 'Not found' }, 404);
+      const receipts = await portal.paymentReceipts(
+        current.context,
+        current.token,
+      );
+      // Same-tenant is insufficient: the ledger row must belong to this session's group AND event.
+      if (!receipts?.some((receipt) => receipt.id === paymentId))
+        return c.json({ error: 'Not found' }, 404);
+      const data = await deps.paymentsArea.receipt(current.context, paymentId);
+      if (!data) return c.json({ error: 'Not found' }, 404);
+      const methodLabel =
+        {
+          manual: 'Überweisung',
+          transfer: 'Überweisung',
+          online: 'Online',
+          cash: 'Bar',
+          card: 'Karte',
+        }[data.method] ?? data.method;
+      const bytes = await createPaymentReceiptPdf({ ...data, methodLabel });
+      c.header('Content-Type', 'application/pdf');
+      c.header(
+        'Content-Disposition',
+        `inline; filename="beleg-${data.receiptNumber}.pdf"`,
+      );
+      return c.body(bytes as unknown as ArrayBuffer);
+    },
+  );
+  app.get('/public/driver-portal/waitlist-offers', async (c) => {
+    c.header('Cache-Control', 'private, no-store');
+    const current = await access(c.req.raw);
+    if (!current) return c.json({ error: 'Not found' }, 404);
+    const offers = await portal.waitlistOffers(current.context, current.token);
+    return offers ? c.json({ offers }) : c.json({ error: 'Not found' }, 404);
+  });
+
   app.post('/public/driver-portal/payment/checkout', async (c) => {
     c.header('Cache-Control', 'private, no-store');
     if (!(await originGuard.sameOrigin(c)))

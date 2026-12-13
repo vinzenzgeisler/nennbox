@@ -82,6 +82,19 @@ export function EntryFilterFields({
         <option value="true">Eingegangen</option>
         <option value="false">Ausstehend</option>
       </SelectField>
+      <SelectField
+        label="Änderungswünsche"
+        value={draft.pendingChanges ?? ''}
+        onChange={(event) =>
+          setDraft((value) => ({
+            ...value,
+            pendingChanges: event.target.value,
+          }))
+        }
+      >
+        <option value="">Alle</option>
+        <option value="true">Freigabe ausstehend</option>
+      </SelectField>
       {warningFilter && <EntryWarningFilter {...warningFilter} />}
     </>
   );
@@ -147,6 +160,15 @@ export function activeEntryFilters(
             id: 'missingDocuments',
             label: 'Unterlagen fehlen',
             removeLabel: 'Filter fehlende Unterlagen entfernen',
+          },
+        ]
+      : []),
+    ...(draft.pendingChanges === 'true'
+      ? [
+          {
+            id: 'pendingChanges',
+            label: 'Änderungswünsche: Freigabe ausstehend',
+            removeLabel: 'Änderungswunschfilter entfernen',
           },
         ]
       : []),

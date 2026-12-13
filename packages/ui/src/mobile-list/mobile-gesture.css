@@ -39,11 +39,33 @@
 }
 
 .nb-mrow-compact-menu button,
-.nb-mrow-more,
 .nb-mrow-tools .nb-menu summary,
 .nb-mrow-tools .nb-menu-disclosure button {
   min-width: 44px;
   min-height: 44px;
+}
+
+/* Keyboard and screenreader counterpart to swipe and long press (#316, #329):
+   visually hidden until focused, then docked at the right edge of the row. */
+.nb-mrow-more.nb-visually-hidden {
+  width: 1px;
+  height: 1px;
+  min-width: 1px;
+  min-height: 1px;
+  padding: 0;
+}
+
+.nb-mrow-more.nb-visually-hidden:focus-visible {
+  position: static;
+  flex: none;
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: var(--nb-space-2);
+  padding: 0 var(--nb-button-px);
+  overflow: visible;
+  clip-path: none;
 }
 
 @keyframes nb-row-reveal {

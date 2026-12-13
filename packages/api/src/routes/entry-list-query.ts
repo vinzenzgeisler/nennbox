@@ -23,6 +23,7 @@ export function parseEntryListQuery(url: string) {
         ])
         .optional(),
       missingDocuments: z.literal('true').optional(),
+      pendingChanges: z.literal('true').optional(),
       waiverReceived: z.enum(['true', 'false']).optional(),
       search: z.string().trim().max(120).optional(),
       sort: z

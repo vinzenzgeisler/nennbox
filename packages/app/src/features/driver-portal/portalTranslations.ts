@@ -61,7 +61,7 @@ export const portalTranslations = {
     logoutAll: 'Überall abmelden',
     sent: 'Bitte prüfe dein Postfach',
     sentTo:
-      'Wir haben, falls zu dieser Adresse eine verifizierte Nennung vorliegt, einen Link an {email} geschickt. Er gilt 30 Minuten und kann einmal verwendet werden.',
+      'Wir haben, falls zu dieser Adresse eine verifizierte Nennung vorliegt, einen Link an {email} geschickt. Er gilt mindestens 30 Tage und kann mehrfach verwendet werden.',
     sentSpam: 'Nichts angekommen? Sieh im Spam-Ordner nach oder',
     otherAddress: 'versuche es mit einer anderen Adresse',
     resend: 'Link erneut schicken',
@@ -191,7 +191,7 @@ export const portalTranslations = {
     logoutAll: 'Sign out everywhere',
     sent: 'Please check your inbox',
     sentTo:
-      'If a verified entry exists for this address, we sent a link to {email}. It is valid for 30 minutes and can be used once.',
+      'If a verified entry exists for this address, we sent a link to {email}. It is valid for at least 30 days and can be used more than once.',
     sentSpam: 'Nothing arrived? Check your spam folder or',
     otherAddress: 'try a different address',
     resend: 'Send link again',

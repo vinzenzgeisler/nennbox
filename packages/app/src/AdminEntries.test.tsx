@@ -1341,3 +1341,20 @@ it('wires workflow failures and both retry actions through the actual list conta
   expect(container.querySelector('[role="alert"]')).toBeNull();
   expect(container.textContent).toContain('Alex Driver');
 });
+
+it('sends the pending-change filter in the real list request when the approval tab opens', async () => {
+  await mount(async (url) => {
+    if (url === '/admin/events') return eventList();
+    if (url.endsWith('/classes')) return classesFor(classA);
+    if (url.startsWith('/admin/entries?')) return listResponse(itemsA);
+    return new Response('{}', { status: 404 });
+  });
+  await chooseEvent(eventA);
+  await click('Änderungswünsche');
+  await submitFilters();
+  expect(
+    new URL(listCalls().at(-1)!, 'http://localhost').searchParams.get(
+      'pendingChanges',
+    ),
+  ).toBe('true');
+});
