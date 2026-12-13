@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { MessageCampaignRecord } from '@nennbox/contracts';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
@@ -119,18 +120,37 @@ test('Admin filters recipients, sends a message, and sees Mailpit delivery and s
   await expect
     .poll(
       async () => {
+        // Refresh clears the rows while useMessagesData loads the new revision.
+        // Observe the completed request, not the transient empty/loading DOM.
+        const refreshed = page.waitForResponse(
+          (response) =>
+            response.request().method() === 'GET' &&
+            /\/admin\/events\/[^/]+\/messages\/campaigns$/.test(
+              new URL(response.url()).pathname,
+            ),
+        );
         await page
           .getByRole('button', { name: 'Postausgang aktualisieren' })
           .click();
-        const row = page.getByRole('row').filter({ hasText: subject });
-        return (
-          (await row.count()) > 0 &&
-          (await row.textContent())?.includes('Gesendet') === true
-        );
+        const response = await refreshed;
+        expect(response.ok()).toBe(true);
+        const payload = (await response.json()) as {
+          items: MessageCampaignRecord[];
+        };
+        return payload.items.find((campaign) => campaign.subject === subject)
+          ?.status;
       },
       { timeout: 60_000 },
     )
-    .toBe(true);
+    .toBe('sent');
+  const sentRow = page.getByRole('row').filter({ hasText: subject });
+  await expect(sentRow).toHaveCount(1);
+  await expect(
+    sentRow.getByRole('cell', { name: 'Gesendet', exact: true }),
+  ).toBeVisible();
+  await expect(
+    sentRow.getByRole('cell', { name: `${count}/${count}`, exact: true }),
+  ).toBeVisible();
   if (screenshotDir)
     await page.screenshot({
       path: `${screenshotDir}/messages-outbox-sent-1440x900.png`,
