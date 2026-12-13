@@ -197,6 +197,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
               options.staffEmailCode.key,
             );
             const now = () => new Date();
+            const { setupToken, onSetupComplete } = options.staffEmailCode;
             return {
               canonicalOrigin: options.staffEmailCode.canonicalOrigin,
               service: createStaffEmailCodeService({
@@ -206,12 +207,8 @@ export function createProductApi(options: ProductApiOptions): Hono {
               }),
               sessions: createStaffSessionRepository(db),
               admission: createPostgresRegistrationRateLimiter(db),
-              ...(options.staffEmailCode.setupToken
-                ? { setupToken: options.staffEmailCode.setupToken }
-                : {}),
-              ...(options.staffEmailCode.onSetupComplete
-                ? { onSetupComplete: options.staffEmailCode.onSetupComplete }
-                : {}),
+              ...(setupToken ? { setupToken } : {}),
+              ...(onSetupComplete ? { onSetupComplete } : {}),
               clientKey: crypto.clientKey,
               now,
             };
