@@ -87,10 +87,20 @@ async function passkeySignIn(
       response.request().method() === 'POST',
   );
   // Keep conditional autofill from signing in before the explicit button is used.
+  // Enable the virtual touch before native get() can reach CTAP2: enabling
+  // presence after click() can leave an already-pending assertion suspended.
+  await page.route(
+    '**/auth/passkeys/authenticate/options',
+    async (route) => {
+      const response = await route.fetch();
+      await presence(authenticator, true);
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
   await page
     .getByRole('button', { name: 'Mit Passkey anmelden', exact: true })
     .click();
-  await presence(authenticator, true);
   expect((await verified).status()).toBe(204);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
