@@ -187,7 +187,12 @@ export function createProductApi(options: ProductApiOptions): Hono {
   return createApp({
     ...edit,
     ...(mail && canonicalOrigin
-      ? { sendSetupLink: createSetupLinkSender(db, canonicalOrigin) }
+      ? {
+          sendSetupLink: async (context) =>
+            (await mailDeliveryAvailable(context, mail, canonicalOrigin))
+              ? createSetupLinkSender(db, canonicalOrigin)(context)
+              : 503,
+        }
       : {}),
     ...(options.staffEmailCode
       ? {

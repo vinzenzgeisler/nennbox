@@ -21,8 +21,6 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 - Auf dem Handy führt die Ersteinrichtung zum Computer-Hinweis mit kopierbarer App-Adresse und E-Mail an die eigene Adresse (#331).
 
-### Changed
-
 - **Handy-Polish:** Formularenden bleiben über Aktionsleiste und Navigation erreichbar; Labels im Teilnehmerzugang verwenden die normale Anmeldeschrift. Desktop unverändert (#330, Part of #316).
 
 - **Handy-Abschlussrunde:** Zahlungsbereiche mit Zurück-Navigation, erreichbare Auswertungen, Wischaktionen mit Menüalternative, klarere Tickets/Nachrichten und Rechnungen. Anmeldung und Zugangslink-Anforderung verwenden ein kühles Handy-Layout und Code-Autovervollständigung; Desktop bleibt unverändert (#316, #310).

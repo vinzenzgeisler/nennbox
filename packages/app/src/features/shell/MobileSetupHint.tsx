@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@nennbox/ui';
+import { Button, TextInput } from '@nennbox/ui';
 import { adminFetch, signOut } from '../../auth.js';
 import './mobile-setup-hint.css';
 
@@ -47,15 +47,15 @@ export function MobileSetupHint({
             Die Einrichtung deines Vereins und der ersten Veranstaltung machst
             du am Computer. Danach kannst du hier alles verwalten.
           </p>
-          <label htmlFor="setup-app-url">Adresse der App</label>
-          <input
+          <TextInput
+            label="Adresse der App"
             id="setup-app-url"
             readOnly
             value={appUrl}
             onFocus={(event) => event.target.select()}
           />
           <Button
-            variant="secondary"
+            variant="text"
             onClick={() => {
               void navigator.clipboard
                 .writeText(appUrl)
@@ -78,7 +78,7 @@ export function MobileSetupHint({
           Zurück zur Veranstaltung
         </Button>
       )}
-      <Button variant="secondary" onClick={() => void signOut()}>
+      <Button variant="text" onClick={() => void signOut()}>
         Abmelden
       </Button>
     </main>
