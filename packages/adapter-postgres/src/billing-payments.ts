@@ -4,8 +4,10 @@ import type { Database, TransactionDatabase } from './database.js';
 
 import type {
   InvoicePaymentRepository,
+  ManualPaymentOptions,
   PaymentRecipientRepository,
   PaymentRecipient,
+  RequestContext,
 } from '@nennbox/core';
 
 import {
@@ -199,12 +201,12 @@ export function createPaymentRecipientRepository(
 /** Shared ledger booking used by the cash station inside its locking transaction. */
 export async function recordPaymentInTransaction(
   tx: TransactionDatabase,
-  ctx: import('@nennbox/core').RequestContext,
+  ctx: RequestContext,
   invoiceId: string,
   amountCents: number,
   actor: string,
   reason: string,
-  options?: import('@nennbox/core').ManualPaymentOptions,
+  options?: ManualPaymentOptions,
 ) {
   const [invoice] = await tx
     .select()
