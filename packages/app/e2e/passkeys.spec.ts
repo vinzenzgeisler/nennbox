@@ -96,7 +96,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
   browser,
   baseURL,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   if (!baseURL) throw new Error('The real-stack test requires a baseURL');
   const origin = new URL(baseURL).origin;
   // Never reuse adminStorageState: logging out/revoking that session would break
@@ -119,6 +119,9 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
   const renamed = `${name} renamed`;
   let passkeyId: string | undefined;
   try {
+    // Global setup just consumed this account's first mail code. Its challenge
+    // retains the production 60-second resend cooldown even after consumption.
+    await new Promise((resolve) => setTimeout(resolve, 61_000));
     await signInThroughUi(page);
     await expect(
       page.getByRole('heading', { name: 'Nennungen', exact: true }),
