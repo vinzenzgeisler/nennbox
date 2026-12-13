@@ -13,7 +13,7 @@ import { ensurePaymentRecipient } from './support/payment-recipient.js';
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
 const shots = process.env.PORTAL_SCREENSHOT_DIR;
-async function shoot(page: Page, name: string) {
+async function shoot(page: Page, name: string, now?: Date) {
   if (!shots) return;
   mkdirSync(shots, { recursive: true });
   for (const width of [1440, 1024, 390]) {
@@ -28,6 +28,7 @@ async function shoot(page: Page, name: string) {
         locale: 'de-DE',
       });
     const screen = await context.newPage();
+    if (now) await screen.clock.setFixedTime(now);
     await screen.goto(page.url());
     await screen.getByRole('heading', { level: 1 }).waitFor();
     await expect(screen.getByText('Deine Nennung wird geladen …')).toBeHidden();
@@ -269,6 +270,18 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   await expect(guest.getByText('Unterlage hochgeladen.')).toBeVisible();
   await expect(guest.getByText('Hochgeladen – wird geprüft')).toBeVisible();
   await shoot(guest, 'portal-uploaded');
+  await guest.clock.setFixedTime(new Date('2028-01-01T12:00:00Z'));
+  await guest.reload();
+  await expect(
+    guest.getByText('Die Veranstaltung ist beendet', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    guest.getByText('Dein Status und Zahlungsstand bleiben hier sichtbar.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await shoot(guest, 'portal-after-event', new Date('2028-01-01T12:00:00Z'));
+  await guest.clock.setFixedTime(new Date());
   await page.goto('/app');
   await page
     .getByRole('combobox', { name: 'Veranstaltung' })

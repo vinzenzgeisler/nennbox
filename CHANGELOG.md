@@ -17,6 +17,15 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ## [Unreleased]
 
+### Added
+
+- **Teilnehmerbereich:** Eigene Zahlungs- und Erstattungsbelege als PDF aus der bestehenden Buchhaltung; Nachrück-Angebote mit Frist und ehrlichem Hinweis zur Bestätigung beim Nennbüro. Absage, Rückzug, Veranstaltungsende und Archiv erklären Status und verbleibende Möglichkeiten, ohne Teilnehmerkonto oder Zusammenführung fremder Nenngruppen (Refs #278).
+- **Nennbüro-Freigaben:** Änderungswünsche als Filter/Reiter der Nennungsliste und gemeinsame Freigabesicht, auch im mobilen Listen-/Sheet-Modell; Entscheidungen nutzen weiterhin die bestehende Einzelprüfung mit Begründung bei Ablehnung (Refs #278).
+
+### Security
+
+- **Teilnehmer-Link und Löschung:** Link-Anforderungen gleichen normale Antwortlaufzeiten an; parallele Anforderungen und Neuversand erzeugen höchstens eine Mail je Nenngruppe und Minute. Autorisierte Widerrufe bleiben wirksam, unauthentifizierte Anfragen entwerten keine bestehenden Links. Gesundheitslöschung nennt bei Ratenlimit oder vorübergehender Störung eine Wiederholungsmöglichkeit; ein Routentest schützt vor Umgehung durch gefälschte XFF-Header (Refs #278).
+
 ### Changed
 
 - **Handy-Polish:** Formularenden bleiben über Aktionsleiste und Navigation erreichbar; Labels im Teilnehmerzugang verwenden die normale Anmeldeschrift. Desktop unverändert (#330, Part of #316).

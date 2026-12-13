@@ -56,11 +56,6 @@ sofort wertlos. Hash-Anker (`#abschnitt`) laden das Portal nicht neu; nur ein
 neuer `#token=…` löst Einlösen und Neuladen aus. Dateinamen werden ohne
 Steuer- und Bidi-Zeichen angezeigt.
 
-Offen (Nachfolger): Die Link-Anforderung (`POST /request`) antwortet einheitlich,
-verarbeitet aber nur bei passender Adresse DB und Outbox – ein theoretisches
-Laufzeitunterschied-Orakel. Eine Angleichung (Dummy-Arbeit oder Entkopplung
-über die Outbox) ist bewusst nicht Teil dieses PR.
-
 ## Persönliche Mail-Links und Step-up (#291)
 
 Seit #291 trägt jede Teilnehmer-Mail einen persönlichen Anmeldelink: Eingang,
@@ -292,8 +287,11 @@ R6: Link-Anforderung mit Bestätigung der Adresse, Spam-Hinweis, erneutem
 Senden nach 60 Sekunden (clientseitige Wartezeit; serverseitig gilt weiter das
 Anfragebudget) und Adresswechsel; Fehler- und Ladezustände, Abmelden, DE/EN,
 Touch-Ziele und responsive Darstellung. Der Antwortinhalt bestätigt weiterhin
-nicht, ob die Adresse eine Nennung hat. Mehrere Veranstaltungen pro Adresse,
-Absage- und Nachher-Ansicht bleiben ohne Teilnehmerkonto bewusst offen.
+nicht, ob die Adresse eine Nennung hat. Mehrere Gruppen/Veranstaltungen pro Adresse bleiben Community 1.1: Die
+Adresse ist kein Berechtigungssubjekt; eine adressweite Zusammenführung würde
+die heutigen Gruppenrechte erweitern. Mehrere Starts derselben Nenngruppe
+werden bereits gemeinsam angezeigt. Absage-/Nachher-Hinweise verwenden den
+bestehenden Status und das Veranstaltungsende, ohne ein Teilnehmerkonto.
 R3 (Zahlung): Verwendungszweck, Empfänger, IBAN und BIC einzeln kopierbar.
 R7: vorhandene Nennbüro-Freigaben aus #264 werden wiederverwendet; kein zweites
 Nennbüro-Redesign in dieser Portal-Lane.
@@ -319,3 +317,55 @@ der Teilnehmer-Retention wie die übrigen Audit-Akteure anonymisiert.
 
 Der gesonderte Gedächtnis-Login (#195/#246) bleibt ausdrücklich außerhalb dieses
 Schritts; es entsteht keine veranstaltungsübergreifende Sitzung.
+
+## Abschluss von #278 (Community 1.0)
+
+Nach Veranstaltungsende zeigt das Portal den Abschluss und erklärt die weiterhin
+verfügbaren Funktionen (Status, Zahlungsbelege, Kontakt). Archivierte
+Veranstaltungen bleiben lesbar für bereits bestehende Sitzungen; Upload,
+Änderungen, Rückzug, Adresswechsel, Onlinezahlung und neue Tickets werden nicht
+als nutzbare Aktionen angeboten. Neue archivierte Links sind wie bisher nicht
+einlösbar. Nach Teilrückzug bleiben andere Starts derselben Anmeldung sichtbar;
+der Hinweis verspricht keine automatische Erstattung. Nach letztem Rückzug bleibt
+ausschließlich der bestehende Gesundheits-Löschzugang, niemals eine erweiterte
+Nennungs-/Zahlungssicht.
+
+R3 nutzt den vorhandenen Beleggenerator und die vorhandene
+Wartelisten-Angebotsdomäne, R7 die vorhandenen Änderungsanträge und Entscheidungen.
+Keine neuen Identitäten oder Migrationen sind für diese Oberflächen erforderlich.
+
+Bewusst Community 1.1: adressweite Übersicht verschiedener Nenngruppen oder
+Veranstaltungen; eine bloß identische Kontaktadresse ist keine Freigabe zur
+Zusammenführung ihrer Sitzungen. Datenvorrat/Gedächtnis bleibt #195/#246/#247,
+CS/PL #109. Der Haftverzicht wird weiterhin vor Ort unterschrieben.
+
+### Belege und Nachrück-Angebote
+
+`GET /public/driver-portal/payment/receipts` leitet Veranstaltung und Nenngruppe
+ausschließlich aus der gültigen normalen Sitzung ab. PDF-Downloads unter
+`/payment/receipts/:paymentId/pdf` prüfen die Buchung gegen diese Liste, bevor
+der vorhandene Zahlungsbereich den Beleg lädt. Fremde Gruppen/Mandanten,
+abgelaufene, widerrufene und reine Löschsitzungen erhalten keinen Beleg. PDFs
+verwenden denselben Generator wie das Nennbüro und `private, no-store`.
+
+`GET /public/driver-portal/waitlist-offers` zeigt nur Angebote für Wartelistenstarts
+der eigenen Nenngruppe einschließlich Frist. Die Seite erklärt aktive, abgelaufene
+und fehlende Angebote. Der Bestand erzeugt und verfällt Angebote bereits, besitzt
+aber keinen öffentlichen Annahme-Endpunkt. Deshalb verweist die Ansicht ehrlich
+auf die Bestätigung beim Nennbüro; sie erfindet keine Online-Annahme.
+
+### Security P3
+
+Die Link-Anforderung wartet einschließlich Lookup und Outbox-Arbeit mindestens
+500 ms (monotone Uhr), auch bei unbekannter Adresse oder dedupliziertem Versand.
+Langsamere DB-Arbeit wird vollständig abgewartet: Die Angleichung maskiert normale
+Laufzeitunterschiede, nicht beliebige Datenbank-Stalls über 500 ms. Das bestehende
+Client-Budget greift vorher. Request und Resend prüfen ihre Minutensperre nun
+unter der gemeinsamen Nenngruppen-Zeilensperre, auch gegen parallele Anforderungen.
+Ein unauthentifizierter Neuversand widerruft bestehende persönliche Links bewusst
+nicht: Sonst könnte ein Dritter den Inhaber allein durch Kenntnis seiner Adresse
+aussperren. Die vorhandenen autorisierten Widerrufswege bleiben unverändert.
+429 und 503 bei Gesundheitslöschung nennen Wartezeit/erneuten Versuch statt eines
+reinen Sammelfehlers. Der DELETE-Routentest sichert, dass wechselnde gefälschte
+XFF-Werte von einem nicht vertrauenswürdigen Peer das gemeinsame Budget nicht
+umgehen.
