@@ -66,8 +66,7 @@ export type BankActionResult =
         | 'invoice_closed'
         | 'exceeds_open'
         | 'currency_mismatch'
-        | 'already_booked_elsewhere'
-        | 'forbidden';
+        | 'already_booked_elsewhere';
     };
 
 export interface BankLineQuery {
