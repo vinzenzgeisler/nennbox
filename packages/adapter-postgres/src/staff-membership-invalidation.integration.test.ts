@@ -148,9 +148,9 @@ describe.skipIf(!url)(
         await team().change(f.ctx, f.userId, { kind: 'role', role: after });
         for (const tokenHash of f.tokens)
           expect(await authenticate(tokenHash)).toBeNull();
-        expect(await sessions().listActive(f.account.id, new Date())).toEqual(
-          [],
-        );
+        expect(
+          await sessions().listActive(f.account.id, () => new Date()),
+        ).toEqual([]);
         for (const tokenHash of unaffected.tokens)
           expect((await authenticate(tokenHash))?.id).toBe(
             unaffected.account.id,

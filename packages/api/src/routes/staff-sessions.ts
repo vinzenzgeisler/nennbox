@@ -28,7 +28,7 @@ export function registerStaffSessionRoutes(
     const locale = c.req.query('locale') === 'en' ? 'en' : 'de';
     const sessions = await staff.sessions.listActive(
       identity.subject,
-      staff.now(),
+      staff.now,
     );
     return c.json({
       sessions: sessions.map((session) => ({
@@ -58,7 +58,7 @@ export function registerStaffSessionRoutes(
     const tokenHash = digestStaffToken(token);
     const sessions = await staff.sessions.listActive(
       identity.subject,
-      staff.now(),
+      staff.now,
     );
     const target = sessions.find((session) => session.id === id);
     if (!target) return c.body(null, 204);
@@ -82,7 +82,7 @@ export function registerStaffSessionRoutes(
     const tokenHash = digestStaffToken(token);
     const sessions = await staff.sessions.listActive(
       identity.subject,
-      staff.now(),
+      staff.now,
     );
     const current = sessions.find((session) => session.tokenHash === tokenHash);
     if (current)

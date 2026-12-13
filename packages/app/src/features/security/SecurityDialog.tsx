@@ -21,7 +21,7 @@ export function SecurityDialog({
       closeLabel={copy.cancel}
       onClose={onClose}
     >
-      <SecuritySettings locale={locale} />
+      {open && <SecuritySettings locale={locale} />}
     </Dialog>
   );
 }

@@ -150,7 +150,9 @@ export function MobileAccountSheet({
         closeLabel={english ? 'Close' : 'Schließen'}
         onClose={close}
       >
-        <SecuritySettings locale={detectAuthLocale()} />
+        {sheet === 'security' && (
+          <SecuritySettings locale={detectAuthLocale()} />
+        )}
       </BottomSheet>
     </>
   );

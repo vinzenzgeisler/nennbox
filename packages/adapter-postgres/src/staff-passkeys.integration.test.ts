@@ -246,7 +246,7 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     expect(
       results.find((result) => result.status === 'authenticated'),
     ).toMatchObject({ accountId: owner.id });
-    expect(await sessions().listActive(owner.id, now)).toHaveLength(1);
+    expect(await sessions().listActive(owner.id, () => now)).toHaveLength(1);
     expect(await store.list(owner.id)).toMatchObject([
       { counter: 1, lastUsedAt: now },
     ]);
@@ -383,6 +383,6 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
       status: 'invalid',
     });
     expect(next.verify).not.toHaveBeenCalled();
-    expect(await sessions().listActive(owner.id, now)).toEqual([]);
+    expect(await sessions().listActive(owner.id, () => now)).toEqual([]);
   });
 });

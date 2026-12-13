@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, lte } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import {
   boundedStaffUserAgent,
   isStaffSessionActive,
@@ -7,6 +7,7 @@ import {
   type StaffSessionStore,
 } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
+import { listActiveStaffSessions } from './staff-session-list.js';
 import { auditStaffAuth } from './staff-session-audit.js';
 import { staffSessions } from './staff-auth-schema.js';
 import {
@@ -169,29 +170,8 @@ export function createStaffSessionRepository(
         { isolationLevel: 'read committed' },
       );
     },
-    async listActive(accountId, now) {
-      if (!validStaffTime(now)) return [];
-      const rows = await db
-        .select()
-        .from(staffSessions)
-        .where(
-          and(
-            eq(staffSessions.accountId, accountId),
-            isNull(staffSessions.revokedAt),
-            lte(staffSessions.createdAt, now),
-            lte(staffSessions.lastSeenAt, now),
-            gt(
-              staffSessions.lastSeenAt,
-              new Date(now.getTime() - staffSessionPolicy.idleTimeoutMs),
-            ),
-            gt(
-              staffSessions.createdAt,
-              new Date(now.getTime() - staffSessionPolicy.absoluteTimeoutMs),
-            ),
-          ),
-        )
-        .orderBy(desc(staffSessions.lastSeenAt));
-      return rows;
+    listActive(accountId, now) {
+      return listActiveStaffSessions(db, accountId, now);
     },
     async revokeOthers(accountId, currentSessionId, now) {
       if (!validStaffTime(now))

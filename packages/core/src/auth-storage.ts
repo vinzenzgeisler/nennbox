@@ -36,7 +36,7 @@ export interface StaffSessionStore extends StaffSessionRepository {
   revoke(accountId: string, sessionId: string, now: Date): Promise<void>;
   revokeAll(accountId: string, now: Date): Promise<void>;
   /** Active sessions of one account, most recently used first. */
-  listActive(accountId: string, now: Date): Promise<StaffSession[]>;
+  listActive(accountId: string, now: () => Date): Promise<StaffSession[]>;
   /** Revoke every active session of the account except the presented one. */
   revokeOthers(
     accountId: string,
