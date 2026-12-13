@@ -1,18 +1,17 @@
-.nb-mobile-setup-hint {
+.nb-admin-workspace.nb-mobile-setup-hint {
   box-sizing: border-box;
   min-height: 100dvh;
-  padding: max(32px, env(safe-area-inset-top)) 24px
-    max(32px, env(safe-area-inset-bottom));
-  background: #f2f4f7;
-  color: #17212f;
+  padding: max(var(--space-8), env(safe-area-inset-top)) var(--space-6)
+    max(var(--space-8), env(safe-area-inset-bottom));
+  background: var(--m-bg-grouped);
+  color: var(--nb-fg);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .nb-mobile-setup-hint h1 {
-  font-size: 32px;
-  line-height: 38px;
+  font: var(--m-title-lg);
   margin: 0;
 }
 
@@ -28,10 +27,10 @@
 
 .nb-mobile-setup-hint input {
   box-sizing: border-box;
-  background: white;
-  border: 1px solid #718096;
-  border-radius: 12px;
-  padding: 12px;
+  background: var(--nb-bg);
+  border: 1px solid var(--m-ctl-border);
+  border-radius: var(--nb-radius-lg);
+  padding: var(--space-3);
   color: inherit;
   font: inherit;
 }

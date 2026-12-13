@@ -35,7 +35,7 @@ export function MobileSetupHint({
     }
   }
   return (
-    <main className="nb-mobile-setup-hint">
+    <main className="nb-admin-workspace nb-mobile-setup-hint" data-compact>
       <h1>
         {admin
           ? 'Am Computer einrichten'
