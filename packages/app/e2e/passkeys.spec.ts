@@ -104,6 +104,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
   const context = await browser.newContext({
     baseURL,
     locale: 'de-DE',
+    hasTouch: true,
     viewport: { width: 1440, height: 1000 },
   });
   const otherContext = await browser.newContext({
