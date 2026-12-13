@@ -1,7 +1,7 @@
 import type { TransactionDatabase } from './database.js';
 import { staffEmailAudit } from './staff-email-code-schema.js';
 
-/** Record only successful state transitions, inside their mutation transaction. */
+/** Record state transitions and rejected passkey attempts, inside their mutation transaction. */
 export async function auditStaffAuth(
   tx: TransactionDatabase,
   input: {

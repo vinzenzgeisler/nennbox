@@ -32,6 +32,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Konto-Sicherheit:** Benannte Passkeys mit Autofill-Anmeldung und E-Mail-Code als Rückfallweg; aktive Geräte einzeln oder alle anderen abmelden. Rollen- und Mitgliedschaftsänderungen widerrufen bestehende Sitzungen (Part of #248).
+
 - In ausdrücklich geschützten Entwickler-Vorschauen können Anmeldecode und Teilnehmer-Link direkt aus der lokalen Testmail übernommen werden (Refs #327).
 
 - Kontoauszug-Abgleich im Zahlungsbereich: CAMT.053-Kontoauszüge und CSV-Exporte gängiger deutscher Banken hochladen (Spalten werden erkannt, mit Vorschau und eigener Spaltenwahl), Zahlungseingänge als „sicher“, „prüfen“ oder „nicht zuordenbar“ vorgeschlagen und erst nach Bestätigung als Zahlung gebucht. Doppelter Import derselben Umsatzzeile wird erkannt, Teilzahlungen werden gebucht, Überzahlungen nicht. Nur sichtbar, wenn Überweisung aktiv ist; Hinweis im Überblick bei nicht gebuchten Eingängen (#287, #314).

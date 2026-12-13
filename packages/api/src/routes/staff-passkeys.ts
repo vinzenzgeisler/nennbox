@@ -45,7 +45,6 @@ function jsonObject(value: unknown): Record<string, unknown> | null {
 async function requireStaffAccount(
   c: Context,
   context: ApiRoutesContext,
-  staff: StaffEmailCodeHttp,
 ): Promise<ExternalIdentity | null> {
   if (!staffCookieToken(c.req.raw) || c.req.raw.headers.has('authorization'))
     return null;
@@ -80,7 +79,7 @@ export function registerStaffPasskeyRoutes(
   if (!passkeys) return;
   const { app } = context;
   app.use(
-    ['/auth/passkeys', '/auth/passkeys/*'],
+    '/auth/passkeys/*',
     bodyLimit({
       maxSize: 16 * 1024,
       onError: (c) => c.json({ error: 'Request body too large' }, 413),
@@ -119,6 +118,15 @@ export function registerStaffPasskeyRoutes(
     try {
       const body = jsonObject(await c.req.json().catch(() => null));
       if (!body) return c.json({ status: 'invalid_passkey' }, 401);
+      const credentialId = (body.response as { id?: unknown } | undefined)?.id;
+      if (typeof credentialId !== 'string' || credentialId.length > 1024)
+        return c.json({ status: 'invalid_passkey' }, 401);
+      const credentialBudget = await staff.admission.consume(
+        staff.clientKey('passkey:' + credentialId),
+        [{ key: 'staff-passkey-account', limit: 10, windowMs: 60_000 }],
+      );
+      if (!credentialBudget.allowed)
+        return c.json({ status: 'invalid_passkey' }, 401);
       const token = randomBytes(32).toString('base64url');
       const result = await passkeys.service.verifyAuthentication({
         challengeToken: body.challengeToken,
@@ -149,14 +157,14 @@ export function registerStaffPasskeyRoutes(
   });
 
   app.get('/auth/passkeys', async (c) => {
-    const identity = await requireStaffAccount(c, context, staff);
+    const identity = await requireStaffAccount(c, context);
     if (!identity) return c.json({ error: 'Unauthorized' }, 401);
     const rows = await passkeys.store.list(identity.subject);
     return c.json({ passkeys: rows.map(publicPasskey) });
   });
 
   app.post('/auth/passkeys/register/options', async (c) => {
-    const identity = await requireStaffAccount(c, context, staff);
+    const identity = await requireStaffAccount(c, context);
     if (!identity) return c.json({ error: 'Unauthorized' }, 401);
     const budget = await staff.admission.consume(
       'passkey-register:' + identity.subject,
@@ -178,7 +186,7 @@ export function registerStaffPasskeyRoutes(
   });
 
   app.post('/auth/passkeys/register/verify', async (c) => {
-    const identity = await requireStaffAccount(c, context, staff);
+    const identity = await requireStaffAccount(c, context);
     if (!identity) return c.json({ error: 'Unauthorized' }, 401);
     const budget = await staff.admission.consume(
       'passkey-register:' + identity.subject,
@@ -209,7 +217,7 @@ export function registerStaffPasskeyRoutes(
   });
 
   app.patch('/auth/passkeys/:id', async (c) => {
-    const identity = await requireStaffAccount(c, context, staff);
+    const identity = await requireStaffAccount(c, context);
     if (!identity) return c.json({ error: 'Unauthorized' }, 401);
     const body = jsonObject(await c.req.json().catch(() => null));
     const name = normalizePasskeyName(body?.name);
@@ -224,7 +232,7 @@ export function registerStaffPasskeyRoutes(
   });
 
   app.delete('/auth/passkeys/:id', async (c) => {
-    const identity = await requireStaffAccount(c, context, staff);
+    const identity = await requireStaffAccount(c, context);
     if (!identity) return c.json({ error: 'Unauthorized' }, 401);
     const removed = await passkeys.store.remove(
       identity.subject,

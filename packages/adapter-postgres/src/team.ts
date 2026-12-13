@@ -23,10 +23,7 @@ import {
 } from './schema/organization.js';
 import { teamInvitations } from './team-schema.js';
 import { enqueueMailOutbox } from './mail-outbox.js';
-import {
-  lockStaffAccount,
-  revokeBuiltinStaffSessionsForIdentity,
-} from './staff-auth-locks.js';
+import { revokeBuiltinStaffSessionsForIdentity } from './staff-auth-locks.js';
 
 const digest = (token: string) =>
   createHash('sha256').update(token).digest('hex');

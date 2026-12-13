@@ -1,13 +1,18 @@
-import { and, desc, eq, gt, isNull, lt } from 'drizzle-orm';
+import {
+  asPasskey,
+  passkeyAccountLimited,
+  lockAccount,
+  consumeChallenge,
+  pruneChallenges,
+} from './staff-passkey-support.js';
+import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 import {
   ProviderError,
   staffPasskeyPolicy,
-  type StaffPasskey,
   type StaffPasskeyStore,
 } from '@nennbox/core';
-import type { Database, TransactionDatabase } from './database.js';
+import type { Database } from './database.js';
 import {
-  lockStaffAccount,
   lockStaffSession,
   validStaffHash,
   validStaffTime,
@@ -18,65 +23,6 @@ import {
   staffPasskeyChallenges,
   staffPasskeys,
 } from './staff-passkey-schema.js';
-
-function asPasskey(row: typeof staffPasskeys.$inferSelect): StaffPasskey {
-  return {
-    id: row.id,
-    accountId: row.accountId,
-    credentialId: row.credentialId,
-    publicKey: row.publicKey,
-    counter: row.counter,
-    transports: row.transports,
-    name: row.name,
-    deviceType: row.deviceType,
-    backedUp: row.backedUp,
-    createdAt: row.createdAt,
-    lastUsedAt: row.lastUsedAt,
-  };
-}
-
-async function lockAccount(tx: TransactionDatabase, accountId: string) {
-  const account = await lockStaffAccount(tx, accountId);
-  return account?.status === 'active' ? account : null;
-}
-
-async function consumeChallenge(
-  tx: TransactionDatabase,
-  input: {
-    tokenHash: string;
-    purpose: 'register' | 'authenticate';
-    accountId?: string;
-    now: Date;
-  },
-): Promise<string | null> {
-  const [row] = await tx
-    .update(staffPasskeyChallenges)
-    .set({ consumedAt: input.now })
-    .where(
-      and(
-        eq(staffPasskeyChallenges.tokenHash, input.tokenHash),
-        eq(staffPasskeyChallenges.purpose, input.purpose),
-        input.accountId
-          ? eq(staffPasskeyChallenges.accountId, input.accountId)
-          : undefined,
-        isNull(staffPasskeyChallenges.consumedAt),
-        gt(staffPasskeyChallenges.expiresAt, input.now),
-      ),
-    )
-    .returning({ challenge: staffPasskeyChallenges.challenge });
-  return row?.challenge ?? null;
-}
-
-async function pruneChallenges(tx: TransactionDatabase, now: Date) {
-  await tx
-    .delete(staffPasskeyChallenges)
-    .where(
-      lt(
-        staffPasskeyChallenges.expiresAt,
-        new Date(now.getTime() - 86_400_000),
-      ),
-    );
-}
 
 /** Account row lock precedes challenge, passkey and session locks in every path. */
 export function createStaffPasskeyRepository(
@@ -176,11 +122,18 @@ export function createStaffPasskeyRepository(
           ) {
             await auditStaffAuth(tx, {
               action: 'passkey-rejected',
+              outcome: 'rejected',
               accountId: input.accountId,
               now,
             });
             return { status: 'invalid' };
           }
+          const existing = await tx
+            .select({ id: staffPasskeys.id })
+            .from(staffPasskeys)
+            .where(eq(staffPasskeys.accountId, input.accountId));
+          if (existing.length >= staffPasskeyPolicy.maxPerAccount)
+            return { status: 'invalid' };
           const credential = verified.credential;
           const inserted = await tx
             .insert(staffPasskeys)
@@ -238,6 +191,8 @@ export function createStaffPasskeyRepository(
             now,
           });
           if (!expectedChallenge || !owner) return { status: 'invalid' };
+          if (await passkeyAccountLimited(tx, owner.accountId, now))
+            return { status: 'invalid' };
           const [row] = await tx
             .select()
             .from(staffPasskeys)
@@ -261,6 +216,7 @@ export function createStaffPasskeyRepository(
           if (!verified.verified || cloned) {
             await auditStaffAuth(tx, {
               action: 'passkey-rejected',
+              outcome: 'rejected',
               accountId: owner.accountId,
               now,
             });

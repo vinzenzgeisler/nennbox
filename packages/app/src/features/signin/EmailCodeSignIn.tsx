@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Disclosure, TextInput } from '@nennbox/ui';
 import type { AuthLocale, EmailCodeAuth } from '../../auth.js';
 import {
+  cancelPasskeyCeremony,
   passkeysAutofillSupported,
   passkeysSupported,
   requestPasskeySignIn,
@@ -42,24 +43,28 @@ export function EmailCodeSignIn({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const submitting = useRef(false);
-  const autofillStarted = useRef(false);
+  const authenticated = useRef(() => {});
+  useEffect(() => {
+    authenticated.current =
+      onPasskeyAuthenticated ?? (() => onAuthenticated(''));
+  }, [onAuthenticated, onPasskeyAuthenticated]);
 
   useEffect(() => {
-    if (!supported || step !== 'email' || autofillStarted.current) return;
-    autofillStarted.current = true;
+    if (!supported || step !== 'email') return;
     let active = true;
     void passkeysAutofillSupported()
       .then(async (available) => {
         if (!available || !active) return;
         if (await requestPasskeySignIn(true)) {
-          if (active) (onPasskeyAuthenticated ?? (() => onAuthenticated('')))();
+          if (active) authenticated.current();
         }
       })
       .catch(() => undefined);
     return () => {
       active = false;
+      cancelPasskeyCeremony();
     };
-  }, [supported, step, onAuthenticated, onPasskeyAuthenticated]);
+  }, [supported, step]);
 
   async function signInWithPasskey() {
     if (submitting.current) return;

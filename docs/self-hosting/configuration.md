@@ -216,3 +216,28 @@ Installation wieder zugänglich wird. Details:
 [Architektur und Datenkategorien](../architecture/event-archive-retention.md).
 
 Init und Migration erhalten keine pauschale `.env`: Init bekommt nur die vier optionalen Secret-Overrides, Migration nur Datenbank-Passwort und -URL. API und Worker benötigen die Anwendungseinstellungen; die PostgreSQL- und Caddy-Dienste erhalten bereits explizite Variablen.
+
+## Passkeys und angemeldete Geräte (Community)
+
+Nach der Anmeldung per E-Mail-Code lassen sich unter **Konto → Sicherheit**
+mehrere benannte Passkeys hinzufügen, umbenennen und entfernen. Die Anmeldung
+verwendet WebAuthn über `@simplewebauthn`; unterstützte Browser bieten zusätzlich
+Autofill an. Der E-Mail-Code bleibt als Rückfallweg erhalten.
+
+`CANONICAL_BASE_URL` bestimmt den erlaubten Origin und dessen Hostname die RP-ID.
+Für produktive Passkeys ist HTTPS erforderlich (lokales Loopback ist die
+Browser-Ausnahme). Hostwechsel machen bestehende Passkeys auf dem neuen Host
+unbrauchbar: vorher einen funktionierenden Mail-Zugang sicherstellen und danach
+Passkeys neu registrieren. Challenges sind serverseitig, einmalig und fünf Minuten
+gültig; private Schlüssel verlassen das Gerät nicht.
+
+Unter **Angemeldete Geräte** lassen sich einzelne oder alle anderen Sitzungen
+abmelden. Rollenwechsel und deaktivierte Mitgliedschaften widerrufen alle
+Sitzungen des betroffenen eingebauten Kontos atomar; eine neue Anmeldung ist
+erforderlich und Berechtigungen werden erneut aus der Mitgliedschaft ermittelt.
+Bei mehreren Organisationen betrifft dieser vorsichtige Widerruf das ganze Konto.
+Sitzungen laufen weiterhin nach zwölf Stunden Inaktivität bzw. spätestens nach
+30 Tagen ab. Passkey- und Widerrufsereignisse werden ohne Schlüsselmaterial auditiert.
+
+Optionale Passwörter, externer serverseitiger OIDC und vollständige Cloud-Parität
+sind nicht Bestandteil dieses Schnitts und bleiben in #248 offen.

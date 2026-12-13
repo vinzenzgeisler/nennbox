@@ -1,0 +1,39 @@
+import {
+  createStaffEmailCodeCrypto,
+  createStaffEmailCodeStore,
+  createStaffSessionRepository,
+  createPostgresRegistrationRateLimiter,
+} from '@nennbox/adapter-postgres';
+import { createStaffEmailCodeService } from '@nennbox/core';
+import { createStaffPasskeys } from './staff-webauthn.js';
+import type { ProductApiOptions } from './product.js';
+
+export function productStaffAuth(
+  options: ProductApiOptions & {
+    staffEmailCode: NonNullable<ProductApiOptions['staffEmailCode']>;
+  },
+) {
+  const { db } = options;
+  const crypto = createStaffEmailCodeCrypto(options.staffEmailCode.key);
+  const now = () => new Date();
+  const { setupToken, onSetupComplete } = options.staffEmailCode;
+  return {
+    canonicalOrigin: options.staffEmailCode.canonicalOrigin,
+    service: createStaffEmailCodeService({
+      store: createStaffEmailCodeStore(db),
+      crypto,
+      now,
+    }),
+    sessions: createStaffSessionRepository(db),
+    passkeys: createStaffPasskeys(
+      db,
+      options.staffEmailCode.canonicalOrigin,
+      now,
+    ),
+    admission: createPostgresRegistrationRateLimiter(db),
+    ...(setupToken ? { setupToken } : {}),
+    ...(onSetupComplete ? { onSetupComplete } : {}),
+    clientKey: crypto.clientKey,
+    now,
+  };
+}

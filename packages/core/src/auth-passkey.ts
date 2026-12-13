@@ -170,29 +170,14 @@ export interface StaffPasskeyStore {
 
 export type StaffPasskeyService = ReturnType<typeof createStaffPasskeyService>;
 
-function hasControlCharacters(value: string): boolean {
-  return [...value].some((char) => {
-    const code = char.charCodeAt(0);
-    return code < 32 || code === 127;
-  });
-}
-
-/** Trims a user-supplied device name; empty or oversized labels are rejected. */
-export function normalizePasskeyName(value: unknown): string | null {
-  if (typeof value !== 'string') return null;
-  const name = value.trim().replace(/\s+/g, ' ');
-  if (
-    !name ||
-    name.length > staffPasskeyPolicy.maxNameLength ||
-    hasControlCharacters(name)
-  )
-    return null;
-  return name;
-}
-
-export function isValidPasskeyChallengeToken(value: unknown): value is string {
-  return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
-}
+export {
+  normalizePasskeyName,
+  isValidPasskeyChallengeToken,
+} from './auth-passkey-validation.js';
+import {
+  normalizePasskeyName,
+  isValidPasskeyChallengeToken,
+} from './auth-passkey-validation.js';
 
 /** Domain orchestration; HTTP cookies, rate limits and WebAuthn primitives stay outside. */
 export function createStaffPasskeyService(input: {
@@ -222,7 +207,7 @@ export function createStaffPasskeyService(input: {
         userID: new TextEncoder().encode(account.id),
         userName: account.email,
         userDisplayName: account.displayName || account.email,
-        challenge: '',
+        challenge: input.issueToken(),
         excludeCredentials: existing,
       });
       const stored = await input.store.createRegistrationChallenge({
@@ -272,7 +257,7 @@ export function createStaffPasskeyService(input: {
       const secret = challenge();
       const options = await input.crypto.authenticationOptions({
         rpID: input.rpID,
-        challenge: '',
+        challenge: input.issueToken(),
       });
       await input.store.createAuthenticationChallenge({
         tokenHash: secret.tokenHash,

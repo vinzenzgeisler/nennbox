@@ -14,9 +14,7 @@ import {
 import {
   createStaffPasskeyService,
   type StaffPasskeyCrypto,
-  type StaffAuthenticationResponse,
   type StaffCreationOptions,
-  type StaffRegistrationResponse,
   type StaffRequestOptions,
 } from '@nennbox/core';
 import { digestStaffToken } from './staff-auth.js';
