@@ -148,11 +148,24 @@ echo "Rehearsal succeeded: the dump loads and the archive unpacks."
 # --- 4. Save the current state ---------------------------------------------------------
 # Physical safety copies are only made with the entire stack stopped. They are
 # forensic/recovery copies, not a claim that a corrupt database becomes healthy.
+# An inspect failure is not proof of absence: fail closed on daemon/permission errors.
+volume_state() {
+  local detail
+  if detail="$("${docker_cmd[@]}" volume inspect "$1" 2>&1)"; then
+    volume_present=1
+  elif grep -qi 'no such volume' <<< "$detail"; then
+    volume_present=0
+  else
+    echo "restore: cannot determine whether volume $1 exists: $detail" >&2
+    return 1
+  fi
+}
 raw_copy() {
   mkdir -m 700 "$pre" || return 1
   for pair in "postgres:$postgres_volume" "data:$data_volume"; do
     key="${pair%%:*}"; volume="${pair#*:}"
-    if "${docker_cmd[@]}" volume inspect "$volume" >/dev/null 2>&1; then
+    volume_state "$volume" || return 1
+    if [[ $volume_present == 1 ]]; then
       "${docker_cmd[@]}" run --rm --user 0 --entrypoint tar -v "$volume:/source:ro" "$app_image" -czf - -C /source . > "$pre/$key.tar.gz" || return 1
       tar -tzf "$pre/$key.tar.gz" >/dev/null || return 1
     else
@@ -169,7 +182,8 @@ raw_rollback() {
   (cd "$pre" && sha256sum --check --strict --quiet SHA256SUMS) || return 1
   for pair in "postgres:$postgres_volume" "data:$data_volume"; do
     key="${pair%%:*}"; volume="${pair#*:}"
-    if "${docker_cmd[@]}" volume inspect "$volume" >/dev/null 2>&1; then
+    volume_state "$volume" || return 1
+    if [[ $volume_present == 1 ]]; then
       "${docker_cmd[@]}" volume rm "$volume" >/dev/null || return 1
     fi
     if [[ -f "$pre/$key.tar.gz" ]]; then
@@ -179,7 +193,10 @@ raw_rollback() {
   done
   echo "restore: physical copies restored; the original database may still be corrupt. Services remain stopped." >&2
 }
-if "${docker_cmd[@]}" volume inspect "$data_volume" >/dev/null 2>&1 || "${docker_cmd[@]}" volume inspect "$postgres_volume" >/dev/null 2>&1; then
+volume_state "$data_volume" || fail "volume inspection failed; nothing was replaced."
+data_present=$volume_present
+volume_state "$postgres_volume" || fail "volume inspection failed; nothing was replaced."
+if [[ $data_present == 1 || $volume_present == 1 ]]; then
   services_stopped=1
   "${compose[@]}" stop caddy api worker
   pre="backups/pre-restore-$stamp"
@@ -200,9 +217,10 @@ fi
 
 # --- 5. Replace the installation ---------------------------------------------------------
 apply() { # <backup dir> <stage volume>
+  volume_state "$postgres_volume" || return 1
   "${compose[@]}" down || return 1
   # An empty database volume: the restored secrets carry the matching password.
-  if "${docker_cmd[@]}" volume inspect "$postgres_volume" >/dev/null 2>&1; then
+  if [[ $volume_present == 1 ]]; then
     "${docker_cmd[@]}" volume rm "$postgres_volume" >/dev/null || return 1
   fi
   # As the app user (the stack drops all capabilities, so even root could not delete its files).

@@ -29,15 +29,7 @@ beforeEach(() => {
     join(dir, 'bin/docker'),
   );
   chmodSync(join(dir, 'bin/docker'), 0o755);
-  mkdirSync(join(dir, 'payload/secrets'), { recursive: true });
-  writeFileSync(join(dir, 'payload/secrets/POSTGRES_PASSWORD'), 'old-secret');
-  execFileSync('tar', [
-    '-czf',
-    join(dir, 'data.tar.gz'),
-    '-C',
-    join(dir, 'payload'),
-    '.',
-  ]);
+  seed('new');
   writeFileSync(join(dir, 'log'), '');
   writeFileSync(join(dir, 'compose.env'), 'NENNBOX_VERSION=1.0.0\n');
   writeFileSync(
@@ -70,6 +62,7 @@ volumes:
     { env, encoding: 'utf8' },
   );
   expect(result.status, result.stderr).toBe(0);
+  seed('old');
   for (const file of readdirSync(dir).filter((f) => f.startsWith('cnt_')))
     rmSync(join(dir, file));
   writeFileSync(join(dir, 'log'), '');
@@ -85,13 +78,59 @@ const log = () => readFileSync(join(dir, 'log'), 'utf8');
 const safety = () =>
   readdirSync(join(dir, 'backups')).map((p) => join(dir, 'backups', p));
 
+const dataVolume = 'volumes/nb-bk268-test_nennbox-data';
+const pgVolume = 'volumes/nb-bk268-test_nennbox-postgres';
+function seed(state: string) {
+  mkdirSync(join(dir, dataVolume, 'secrets'), { recursive: true });
+  mkdirSync(join(dir, dataVolume, 'uploads'), { recursive: true });
+  mkdirSync(join(dir, pgVolume), { recursive: true });
+  writeFileSync(
+    join(dir, dataVolume, 'secrets/POSTGRES_PASSWORD'),
+    state + '-secret',
+  );
+  writeFileSync(join(dir, dataVolume, 'uploads/file'), state + '-upload');
+  writeFileSync(join(dir, pgVolume, 'database'), state + '-database');
+}
+function expectState(state: string) {
+  expect(readFileSync(join(dir, pgVolume, 'database'), 'utf8')).toBe(
+    state + '-database',
+  );
+  expect(readFileSync(join(dir, dataVolume, 'uploads/file'), 'utf8')).toBe(
+    state + '-upload',
+  );
+  expect(
+    readFileSync(join(dir, dataVolume, 'secrets/POSTGRES_PASSWORD'), 'utf8'),
+  ).toBe(state + '-secret');
+}
+function archived(archive: string, file: string) {
+  return execFileSync('tar', ['-xOzf', archive, './' + file], {
+    encoding: 'utf8',
+  });
+}
+
 describe('restore rollback and disaster recovery', () => {
+  it.each(['inspect:1', 'inspect:2', 'uppg:1,inspect:3', 'uppg:1,inspect:4'])(
+    'aborts on ambiguous volume inspection (%s) before deletion',
+    (failure) => {
+      const result = restore({
+        FAIL_SPEC: failure,
+        NENNBOX_RESTORE_SKIP_SAFETY: 'nb-bk268-test',
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('cannot determine whether volume');
+      expect(result.stderr).toContain('Docker daemon');
+      expect(log()).not.toMatch(/ down\n/);
+      expect(log()).not.toContain('volume rm nb-bk268-test_nennbox-');
+      expectState('old');
+    },
+  );
   it.each(['down:1', 'volrm:1', 'sh:1', 'pgrestore:1', 'upall:1'])(
     'rolls back after %s',
     (failure) => {
       const result = restore({ FAIL_SPEC: failure });
       expect(result.status).toBe(1);
       expect(result.stderr).toContain('rolled back;');
+      expectState('old');
       expect(safety()).toHaveLength(1);
       expect(statSync(safety()[0]).mode & 0o777).toBe(0o700);
       expect(existsSync(join(safety()[0], 'database.dump'))).toBe(true);
@@ -100,6 +139,15 @@ describe('restore rollback and disaster recovery', () => {
   it('retains the backup and gives a usable override after a double failure', () => {
     const result = restore({ FAIL_SPEC: 'pgrestore:1,pgrestore:2' });
     expect(result.stderr).toContain('ROLLBACK FAILED');
+    expect(readFileSync(join(safety()[0], 'database.dump'), 'utf8')).toBe(
+      'old-database',
+    );
+    expect(archived(join(safety()[0], 'data.tar.gz'), 'uploads/file')).toBe(
+      'old-upload',
+    );
+    expect(
+      archived(join(safety()[0], 'data.tar.gz'), 'secrets/POSTGRES_PASSWORD'),
+    ).toBe('old-secret');
     expect(result.stderr).toContain(
       'NENNBOX_RESTORE_SKIP_SAFETY=nb-bk268-test',
     );
@@ -120,6 +168,7 @@ describe('restore rollback and disaster recovery', () => {
         NENNBOX_RESTORE_SKIP_SAFETY: 'nb-bk268-test',
       });
       expect(result.status, result.stderr).toBe(0);
+      expectState('new');
       expect(result.stderr).toContain('no logical safety backup');
       const pre = safety()[0];
       for (const file of [
@@ -152,18 +201,42 @@ describe('restore rollback and disaster recovery', () => {
   });
   it('restores physical copies on apply failure without claiming a healthy database', () => {
     const result = restore({
-      FAIL_SPEC: 'uppg:1,sh:1',
+      FAIL_SPEC: 'uppg:1,upall:1',
       NENNBOX_RESTORE_SKIP_SAFETY: 'nb-bk268-test',
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('physical copies restored');
     expect(result.stderr).toContain('Services remain stopped');
+    expectState('old');
+    expect(readFileSync(join(dir, 'services'), 'utf8').trim()).toBe('stopped');
+    for (const [volume, archive] of [
+      [pgVolume, 'postgres'],
+      [dataVolume, 'data'],
+    ]) {
+      const files = execFileSync(
+        'tar',
+        ['-tzf', join(safety()[0], archive + '.tar.gz')],
+        { encoding: 'utf8' },
+      );
+      for (const file of files
+        .split('\n')
+        .filter((name) => name && !name.endsWith('/'))) {
+        expect(readFileSync(join(dir, volume, file))).toEqual(
+          execFileSync('tar', [
+            '-xOzf',
+            join(safety()[0], archive + '.tar.gz'),
+            file,
+          ]),
+        );
+      }
+    }
   });
   it('keeps the logical backup when override is set but database is healthy', () => {
     const result = restore({ NENNBOX_RESTORE_SKIP_SAFETY: 'nb-bk268-test' });
     expect(result.status, result.stderr).toBe(0);
     expect(existsSync(join(safety()[0], 'database.dump'))).toBe(true);
     expect(log()).not.toContain('/source:ro');
+    expectState('new');
   });
   it('backs up a postgres-only installation', () => {
     const result = restore({ ABSENT_VOLUME: 'nb-bk268-test_nennbox-data' });
