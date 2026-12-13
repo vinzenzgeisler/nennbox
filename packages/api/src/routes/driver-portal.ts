@@ -1,4 +1,4 @@
-import { withParticipantRequestTiming } from './participant-request-timing.js';
+import { requestDriverPortalAccess } from './driver-portal-request.js';
 import { noStore } from './no-store.js';
 import { participantAccessTokenPattern } from '@nennbox/contracts';
 import { z } from 'zod';
@@ -9,7 +9,6 @@ import { EntryChangeSubmitRequest } from '@nennbox/contracts';
 import { settleRefundAfterCancellation } from './refund-settlement.js';
 import { uploadEntryDocument, ENTRY_DOCUMENT_MAX_BYTES } from '@nennbox/core';
 import { registerDriverPortalPaymentRoute } from './driver-portal-payment.js';
-import { logMissingParticipantAccessKey } from '../participant-access-key-check.js';
 import { registerDriverPortalViewRoute } from './driver-portal-view.js';
 import { registerDriverPortalMailLinkRoutes } from './driver-portal-mail-link.js';
 import {
@@ -98,13 +97,7 @@ export function registerDriverPortalRoutes(
     );
     if (!parsed.success) return c.json({ error: 'Invalid request' }, 400);
     const { eventSlug, email, locale } = parsed.data;
-    await withParticipantRequestTiming(async () => {
-      const capabilities = await deps.organizationCapabilities?.(context);
-      if (!capabilities || capabilities.includes('mail.delivery')) {
-        logMissingParticipantAccessKey(deps.logger, 'driver-portal/request');
-        await portal.request(context, eventSlug, email, locale);
-      }
-    });
+    await requestDriverPortalAccess(deps, context, eventSlug, email, locale);
     return c.json({ accepted: true });
   });
   app.post('/public/driver-portal/redeem', async (c) => {
@@ -265,7 +258,11 @@ export function registerDriverPortalRoutes(
         current.token,
         entryId.data,
       );
-      if (!owned || owned.statusCategory === 'withdrawn')
+      if (
+        !owned ||
+        owned.statusCategory === 'withdrawn' ||
+        owned.statusCategory === 'rejected'
+      )
         return c.json({ error: 'Not found' }, 404);
       const blocked = await budget(
         c,
