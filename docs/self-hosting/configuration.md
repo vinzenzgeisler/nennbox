@@ -226,7 +226,7 @@ Autofill an. Der E-Mail-Code bleibt als Rückfallweg erhalten.
 
 `CANONICAL_BASE_URL` bestimmt den erlaubten Origin und dessen Hostname die RP-ID.
 Für produktive Passkeys ist HTTPS erforderlich (lokales Loopback ist die
-Browser-Ausnahme). Hostwechsel machen bestehende Passkeys auf dem neuen Host
+Browser-Ausnahme: `localhost`, nicht die IP `127.0.0.1` als RP-ID). Hostwechsel machen bestehende Passkeys auf dem neuen Host
 unbrauchbar: vorher einen funktionierenden Mail-Zugang sicherstellen und danach
 Passkeys neu registrieren. Challenges sind serverseitig, einmalig und fünf Minuten
 gültig; private Schlüssel verlassen das Gerät nicht.
