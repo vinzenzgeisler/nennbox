@@ -100,6 +100,7 @@ export interface ProductApiOptions {
     key: string;
     canonicalOrigin: string;
     setupToken?: string;
+    onSetupComplete?(): Promise<void>;
   };
   readonly invitationTokenKey?: string;
   readonly invitationLifetime?: import('@nennbox/core').InvitationLifetime;
@@ -203,6 +204,9 @@ export function createProductApi(options: ProductApiOptions): Hono {
               admission: createPostgresRegistrationRateLimiter(db),
               ...(options.staffEmailCode.setupToken
                 ? { setupToken: options.staffEmailCode.setupToken }
+                : {}),
+              ...(options.staffEmailCode.onSetupComplete
+                ? { onSetupComplete: options.staffEmailCode.onSetupComplete }
                 : {}),
               clientKey: crypto.clientKey,
               now,
