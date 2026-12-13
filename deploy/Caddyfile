@@ -35,7 +35,7 @@ http://127.0.0.1:8081 {
 	}
 
 	# Everything the API answers; any other path belongs to the web app.
-	@api path /admin /admin/* /public /public/* /runtime /runtime/* /health /health/* /webhooks /webhooks/* /auth/config /auth/email-code/* /auth/identity /auth/logout /auth/setup /auth/setup/* /auth/session /auth/invitations/redeem
+	@api path /admin /admin/* /public /public/* /runtime /runtime/* /health /health/* /webhooks /webhooks/* /auth/config /auth/email-code/* /auth/identity /auth/logout /auth/setup /auth/setup/* /auth/session /auth/sessions /auth/sessions/* /auth/passkeys /auth/passkeys/* /auth/invitations/redeem
 	handle @api {
 		# The API allows up to 7 MB for uploads; larger bodies never reach it.
 		request_body {
