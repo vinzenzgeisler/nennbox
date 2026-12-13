@@ -42,12 +42,8 @@ export function MobileInvoiceSummary({ invoice }: { invoice: Receivable }) {
                 className="nb-invoice-entry"
                 href={`/app?eventId=${encodeURIComponent(invoice.eventId)}&entryId=${encodeURIComponent(entry.id)}`}
               >
-                <span>
-                  <span>Nennung</span>
-                  <strong>
-                    {entryLabel({ ...invoice, entries: [entry] })}
-                  </strong>
-                </span>
+                <span>Nennung</span>
+                <strong>{entryLabel({ ...invoice, entries: [entry] })}</strong>
                 <MobileGlyph name="chevron" />
               </a>
             ))}

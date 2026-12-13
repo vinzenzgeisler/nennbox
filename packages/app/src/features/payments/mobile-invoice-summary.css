@@ -9,9 +9,10 @@
 }
 
 .nb-invoice-entry {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(78px, 1fr) minmax(0, 3fr);
+  align-items: baseline;
   gap: var(--nb-space-3);
   min-height: 56px;
   padding-block: var(--nb-space-3);
@@ -20,15 +21,24 @@
   text-decoration: none;
 }
 
-.nb-invoice-entry > span {
-  display: grid;
+.nb-invoice-entry > strong {
   min-width: 0;
+  padding-right: 24px;
   overflow-wrap: anywhere;
 }
 
-.nb-invoice-entry > span > span {
+.nb-invoice-entry > span {
   color: var(--nb-fg-muted);
   font: var(--m-meta);
+}
+
+.nb-invoice-entry > .nb-glyph {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
 }
 
 .nb-pay-invoice-summary .nb-app-value-row > span {

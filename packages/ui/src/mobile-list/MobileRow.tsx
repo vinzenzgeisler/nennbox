@@ -28,6 +28,7 @@ export function MobileRow({
   onToggle,
   onLongPress,
   menu,
+  swipeMenu = true,
   children,
   swipeRight,
   swipeLeft,
@@ -53,6 +54,8 @@ export function MobileRow({
   onToggle?: () => void;
   onLongPress?: () => void;
   menu?: React.ReactNode;
+  /** Disable only when the opened sheet exposes the same keyboard-accessible actions. */
+  swipeMenu?: boolean;
   children?: React.ReactNode;
 }) {
   const gesture = useRowGesture({
@@ -117,7 +120,7 @@ export function MobileRow({
           swipeLeft={swipeLeft}
           revealed={gesture.revealed}
           close={gesture.close}
-          menu={!menu}
+          menu={swipeMenu && !menu}
         />
       )}
       {!selecting && menu}

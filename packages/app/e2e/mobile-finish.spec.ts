@@ -39,6 +39,15 @@ test('phone payment subpages, search, safe swipe and browser Back', async ({
     ).toBeVisible();
     await page.getByRole('button', { name: 'Fertig', exact: true }).click();
     const row = page.locator('.nb-pay-receivables .nb-mrow').first();
+    await expect(page.locator('.nb-pay-receivables summary')).toHaveCount(0);
+    await expect(row.locator('.nb-mrow-text strong')).toHaveCSS(
+      'white-space',
+      'nowrap',
+    );
+    await expect(row.locator('.nb-mrow-text strong')).toHaveCSS(
+      'text-overflow',
+      'ellipsis',
+    );
     const box = (await row.locator('.nb-mrow-main').boundingBox())!;
     const x = box.x + 30,
       y = box.y + box.height / 2;
@@ -72,6 +81,16 @@ test('phone payment subpages, search, safe swipe and browser Back', async ({
     await expect(booking).toHaveCount(0);
     await expect(
       page.getByRole('dialog', { name: 'Rechnung', exact: true }),
+    ).toBeVisible();
+    const invoice = page.getByRole('dialog', { name: 'Rechnung', exact: true });
+    const chevron = invoice.locator('.nb-invoice-entry .nb-glyph').first();
+    await expect(chevron).toBeVisible();
+    const icon = (await chevron.boundingBox())!;
+    expect(icon.width).toBeLessThanOrEqual(24);
+    expect(icon.height).toBeLessThanOrEqual(24);
+    // Opening the row with the keyboard exposes the same booking action in the sheet.
+    await expect(
+      invoice.getByRole('button', { name: 'Zahlung buchen', exact: true }),
     ).toBeVisible();
     await page.goBack();
     await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -164,6 +164,7 @@ export function MobileReceivableList({
             <MobileRow
               key={row.invoiceId}
               title={payer}
+              swipeMenu={false}
               detail={row.paymentReference}
               tone={receivableTone(row)}
               value={formatMoney(
