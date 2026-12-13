@@ -160,11 +160,7 @@ function editionDeps(
   };
 }
 
-/**
- * Builds the complete product API from the database and the edition's ports.
- * Community and Cloud assemblies share this composition; they differ only in the
- * options they pass (tenant resolution, storage, entitlements, rate limiting).
- */
+/** Shared Community/Cloud composition from the database and edition ports. */
 export function createProductApi(options: ProductApiOptions): Hono {
   const { db, edition, objectStorage, canonicalOrigin, mail } = options;
   setUpParticipantAccessKey(options);
