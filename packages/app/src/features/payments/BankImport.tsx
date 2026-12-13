@@ -161,6 +161,8 @@ export function BankImport({
     if (!result.ok) return setError(result.message);
     setFile(null);
     setPreview(null);
+    setMapping(null);
+    setDetected({ indicator: false, status: false });
     setFileKey((key) => key + 1);
     onImported(
       `${result.body.added} Zahlungseingänge importiert, ${result.body.duplicates} waren bereits bekannt.`,

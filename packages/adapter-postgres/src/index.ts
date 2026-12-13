@@ -1,3 +1,4 @@
+export { createSetupLinkSender } from './setup-link.js';
 export { createEntryRepository } from './entry-repository.js';
 export {
   migrate,

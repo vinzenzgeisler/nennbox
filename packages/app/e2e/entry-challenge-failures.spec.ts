@@ -19,15 +19,29 @@ test('office sees failed security questions in the history, summarised and witho
   browser,
 }) => {
   test.setTimeout(300_000);
-  const { link, address } = await registerAndMailLink(page, request, true);
+  const { link, address, name } = await registerAndMailLink(
+    page,
+    request,
+    true,
+  );
   const wrongAnswers = ['10115', '20095', '80331'];
 
   const portalContext = await browser.newContext({ locale: 'de-DE' });
   const portal = await portalContext.newPage();
   await portal.goto(link);
-  await expect(portal.getByRole('heading', { level: 1 })).toBeVisible({
+  await expect(
+    portal.getByRole('heading', { level: 1, name, exact: true }),
+  ).toBeVisible({
     timeout: 60_000,
   });
+  // The loading shell already has a heading; wait for redeem and session loading
+  // to finish before expiring that session and reloading (which aborts requests).
+  await expect(portal).toHaveURL(/\/my-entry$/);
+  await expect(
+    portal
+      .locator('details > summary', { hasText: 'Angaben und Änderungsanträge' })
+      .first(),
+  ).toBeVisible();
   // A link younger than 15 minutes unlocks on its own: let that window run out.
   await expireStepUp(address);
   await portal.reload();

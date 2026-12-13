@@ -49,6 +49,8 @@ export async function openAccountEntry(
       .getByRole('dialog', { name: 'Konto' })
       .getByRole('button', { name, exact: true })
       .click();
+    await expect(page.getByRole('dialog', { name: 'Konto' })).toHaveCount(0);
+    await sheetHistorySettled(page);
   } else await page.getByRole('button', { name, exact: true }).click();
 }
 

@@ -1,3 +1,5 @@
+import { MobileSetupHint } from '../shell/MobileSetupHint.js';
+import { useCompactTouch } from '@nennbox/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Disclosure, Steps, TextInput } from '@nennbox/ui';
 import {
@@ -55,6 +57,7 @@ function rememberStage(stage: 'club' | 'mail' | null): void {
  * administrator who just created the account, then hands over to the onboarding.
  */
 export function SetupPage() {
+  const compact = useCompactTouch();
   const [locale, copy, toggleLocale] = useAuthLocale();
   const text = setupCopy[locale];
   const [token, setToken] = useState(readFragmentToken);
@@ -105,6 +108,8 @@ export function SetupPage() {
     rememberStage(null);
     window.location.assign('/app');
   };
+
+  if (compact && signedIn) return <MobileSetupHint admin />;
 
   return (
     <SignInFrame

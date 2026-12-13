@@ -6,7 +6,7 @@ import { EntryRecentNote } from './EntryRecentNote.js';
 import { numberWish, assignedNumber } from '../entryStartNumber.js';
 import { EntryDataHints } from '../EntryDataHints.js';
 import { useState } from 'react';
-import { AppButton, Banner, Textarea } from '@nennbox/ui';
+import { AppButton, AppNotice, Textarea } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { Outcome } from '../AdminEntriesModel.js';
 import { formatMoney } from './entryDetailModel.js';
@@ -130,7 +130,7 @@ export function EntryProperties({
             value={note}
             onChange={(event) => setNote(event.target.value)}
           />
-          {error && <Banner tone="error">{error}</Banner>}
+          {error && <AppNotice tone="error">{error}</AppNotice>}
           <AppButton disabled={busy || !note.trim()} type="submit">
             Speichern
           </AppButton>

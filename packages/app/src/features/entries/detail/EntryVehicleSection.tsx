@@ -3,7 +3,7 @@ import { EntryWarnings } from '../warnings/EntryWarnings.js';
 import type { EntryWarning } from '../warnings/entryWarnings.js';
 import { useState } from 'react';
 import {
-  Banner,
+  AppNotice,
   AppButton,
   Button,
   DetailSection,
@@ -166,7 +166,7 @@ export function EntryVehicleSection({
                   />
                 </FormWide>
               </FormGrid>
-              {error && <Banner tone="error">{error}</Banner>}
+              {error && <AppNotice tone="error">{error}</AppNotice>}
               <FormActions>
                 <Button
                   type="submit"

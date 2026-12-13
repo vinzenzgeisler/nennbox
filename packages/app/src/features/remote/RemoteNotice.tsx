@@ -1,5 +1,4 @@
 import {
-  Banner,
   Button,
   EmptyState,
   AppNotice,
@@ -38,14 +37,14 @@ export function RemoteError({
       </AppNotice>
     );
   return (
-    <Banner tone="error" title={`${subject} konnte nicht geladen werden.`}>
+    <AppNotice tone="error" title={`${subject} konnte nicht geladen werden.`}>
       <p>{EXPLANATION[kind]}</p>
       {kind === 'unavailable' && (
         <Button variant="secondary" onClick={onRetry}>
           Erneut versuchen
         </Button>
       )}
-    </Banner>
+    </AppNotice>
   );
 }
 
