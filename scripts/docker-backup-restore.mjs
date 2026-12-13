@@ -177,7 +177,10 @@ export async function exerciseBackupRestore({
     writeFileSync(extracted + '/secrets/SETUP_TOKEN', setupToken, {
       mode: 0o600,
     });
+    // Host extraction uses the runner UID; restore the image's node ownership.
     execFileSync('tar', [
+      '--owner=1000',
+      '--group=1000',
       '-czf',
       legacy + '/data.tar.gz',
       '-C',
