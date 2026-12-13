@@ -4,7 +4,10 @@ import { usePaymentPage } from './usePaymentPage.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { NoEventSelected } from '../remote/RemoteNotice.js';
 import { PaymentsJournal } from './PaymentsJournal.js';
-import { PaymentsOverview } from './PaymentsOverview.js';
+import {
+  PaymentsOverview,
+  type PaymentsOverviewResource,
+} from './PaymentsOverview.js';
 import { PaymentsTiming } from './PaymentsTiming.js';
 import { PaymentsReceivables } from './PaymentsReceivables.js';
 import { PaymentsRefunds } from './PaymentsRefunds.js';
@@ -50,7 +53,8 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
     (signal: AbortSignal) => paymentsApi.overview(eventId, signal),
     [eventId],
   );
-  const { state } = useRemoteResource(load);
+  const overview = useRemoteResource(load);
+  const { state } = overview;
   const loadSessions = useCallback(
     (signal: AbortSignal) => cashApi.sessions(eventId, signal),
     [eventId],
@@ -58,9 +62,11 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
   const { state: ownSessions } = useRemoteResource(loadSessions);
   const [eventMode, setEventMode] = useState(false);
   const compact = useCompactTouch();
-  usePaymentPage(compact, eventMode ? 'Kasse' : null, () =>
-    setEventMode(false),
-  );
+  const leaveEventMode = () => {
+    setEventMode(false);
+    overview.reload();
+  };
+  usePaymentPage(compact, eventMode ? 'Kasse' : null, leaveEventMode);
   const enabled = state.status === 'ready' && state.data.activeMethods.onsite;
   // Reconciliation needs bank transfer as an active payment method, but statement lines that are
   // already imported stay reachable after transfer was switched off: assigning and ignoring go on.
@@ -79,7 +85,7 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
       {reachable && !(compact && eventMode) && (
         <AppButton
           aria-pressed={eventMode}
-          onClick={() => setEventMode(!eventMode)}
+          onClick={() => (eventMode ? leaveEventMode() : setEventMode(true))}
         >
           {eventMode ? 'Zur Zahlungsverwaltung' : 'Veranstaltungsmodus: Kasse'}
         </AppButton>
@@ -95,6 +101,7 @@ function CashEnabledPayments({ eventId }: { eventId: string }) {
           eventId={eventId}
           bankEnabled={bankEnabled}
           importEnabled={transferActive}
+          overview={overview}
         />
       )}
     </div>
@@ -105,10 +112,12 @@ function PaymentsNavigation({
   eventId,
   bankEnabled = false,
   importEnabled = false,
+  overview,
 }: {
   eventId: string;
   bankEnabled?: boolean;
   importEnabled?: boolean;
+  overview?: PaymentsOverviewResource;
 }) {
   const [section, setSection] = useState<PaymentsSection>('overview');
   const compact = useCompactTouch();
@@ -129,6 +138,7 @@ function PaymentsNavigation({
   const choose = (id: string) => {
     setFilter(undefined);
     setSection(id as PaymentsSection);
+    if (id === 'overview' && section !== 'overview') overview?.reload();
   };
   usePaymentPage(
     compact,
@@ -180,6 +190,7 @@ function PaymentsNavigation({
         {section === 'overview' && (
           <PaymentsOverview
             eventId={eventId}
+            resource={overview}
             onOpen={(next, nextFilter) => {
               setFilter(nextFilter);
               setSection(next);

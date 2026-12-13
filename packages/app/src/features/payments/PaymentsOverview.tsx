@@ -12,7 +12,10 @@ import {
 import type { PaymentOverview } from '@nennbox/contracts';
 import { formatDay, formatMoney } from '../../format.js';
 import { LoadingNotice, RemoteError } from '../remote/RemoteNotice.js';
-import { useRemoteResource } from '../remote/useRemoteResource.js';
+import {
+  useRemoteResource,
+  type RemoteState,
+} from '../remote/useRemoteResource.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { paymentsApi } from './paymentsApi.js';
 import { groupMethodLabel } from './paymentsModel.js';
@@ -23,18 +26,46 @@ import {
   type OverviewTarget,
 } from './MobilePaymentsOverview.js';
 
+export type PaymentsOverviewResource = {
+  state: RemoteState<PaymentOverview>;
+  reload: () => void;
+};
+
 type Props = {
   eventId: string;
   onOpen: (section: OverviewTarget, filter?: 'overdue') => void;
+  resource?: PaymentsOverviewResource | undefined;
 };
 
 /** Soll, Ist, Offen and what needs attention in one event's payments. */
-export function PaymentsOverview({ eventId, onOpen }: Props) {
+export function PaymentsOverview(props: Props) {
+  if (props.resource)
+    return (
+      <OverviewResourceContent
+        resource={props.resource}
+        onOpen={props.onOpen}
+      />
+    );
+  return <PaymentsOverviewLoader {...props} />;
+}
+
+function PaymentsOverviewLoader({ eventId, onOpen }: Props) {
   const load = useCallback(
     (signal: AbortSignal) => paymentsApi.overview(eventId, signal),
     [eventId],
   );
-  const { state, reload } = useRemoteResource(load);
+  const resource = useRemoteResource(load);
+  return <OverviewResourceContent resource={resource} onOpen={onOpen} />;
+}
+
+function OverviewResourceContent({
+  resource,
+  onOpen,
+}: {
+  resource: PaymentsOverviewResource;
+  onOpen: Props['onOpen'];
+}) {
+  const { state, reload } = resource;
   if (state.status === 'loading')
     return <LoadingNotice subject="Der Zahlungsüberblick" />;
   if (state.status === 'error')
