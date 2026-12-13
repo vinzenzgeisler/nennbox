@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Banner, Button, TextInput, Textarea } from '@nennbox/ui';
+import { AppNotice, Button, TextInput, Textarea } from '@nennbox/ui';
 import type { SetupCopy } from './setup-copy.js';
 import { clubAddressMaxLength, validClubUrl } from './clubValidation.js';
 import { loadClub, saveClub, type ClubDetails } from './setupApi.js';
@@ -104,7 +104,7 @@ export function ClubStep({
         value={details.privacyUrl}
         onChange={(event) => set('privacyUrl')(event.target.value)}
       />
-      {failed && <Banner tone="error">{copy.clubSaveFailed}</Banner>}
+      {failed && <AppNotice tone="error">{copy.clubSaveFailed}</AppNotice>}
       <Button type="submit" size={48} disabled={busy}>
         {busy ? copy.clubSaving : copy.clubSave}
       </Button>

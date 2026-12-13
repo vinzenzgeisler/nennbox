@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banner, Button, DetailNote, FormActions } from '@nennbox/ui';
+import { AppNotice, Button, DetailNote, FormActions } from '@nennbox/ui';
 import type { Outcome } from '../AdminEntriesModel.js';
 
 /**
@@ -45,7 +45,7 @@ export function EntryRevokeAccess({
           >
             Abbrechen
           </Button>
-          {error && <Banner tone="error">{error}</Banner>}
+          {error && <AppNotice tone="error">{error}</AppNotice>}
         </>
       ) : (
         <Button

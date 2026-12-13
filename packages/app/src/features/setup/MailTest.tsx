@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banner, Button, TextInput } from '@nennbox/ui';
+import { AppNotice, Button, TextInput } from '@nennbox/ui';
 import type { AuthLocale } from '../../auth.js';
 import type { SetupCopy } from './setup-copy.js';
 import { sendTestMail, type MailTestOutcome } from './setupApi.js';
@@ -59,17 +59,19 @@ export function MailTest({
         onChange={(event) => setTo(event.target.value)}
       />
       {outcome?.ok && (
-        <Banner tone="success">{copy.mailSuccess(to.trim())}</Banner>
+        <AppNotice tone="success">{copy.mailSuccess(to.trim())}</AppNotice>
       )}
       {message && (
-        <Banner tone="error">
-          <p>{message}</p>
-          {detail && (
-            <p className="nb-setup-detail">
-              {copy.mailDetail}: <code>{detail}</code>
-            </p>
-          )}
-        </Banner>
+        <AppNotice tone="error">
+          <div>
+            <p>{message}</p>
+            {detail && (
+              <p className="nb-setup-detail">
+                {copy.mailDetail}: <code>{detail}</code>
+              </p>
+            )}
+          </div>
+        </AppNotice>
       )}
       <Button type="submit" size={48} disabled={busy || !to.trim()}>
         {busy ? copy.mailSending : outcome ? copy.mailResend : copy.mailSend}

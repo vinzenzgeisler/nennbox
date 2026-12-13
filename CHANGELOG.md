@@ -34,6 +34,10 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 - Nennbüro sieht fehlgeschlagene Sicherheitsabfragen (Postleitzahl bzw. Geburtsdatum) im Verlauf der Nennung: ein zusammengefasster Eintrag je Sitzung und Zeitfenster, zum Beispiel „Sicherheitsabfrage: 3 falsche Antworten (12.12., 14:02–14:05)“. Ist die Abfrage nach 15 Fehlversuchen gesperrt, zeigt die Nennung das deutlich an, mit dem Hinweis, dass der Teilnehmer die Sperre über den Mail-Code selbst aufhebt. Die eingegebene Antwort, IP-Adresse und Gerät werden nie gespeichert oder angezeigt; sichtbar nur mit Lesezugriff auf die Nennung (#321).
 
+### Fixed
+
+- Hinweise und Fehlermeldungen im Nennbüro – etwa bei Nennungsdetails, Änderungsanfragen, Warnungen und im Einrichtungsassistenten – erscheinen einheitlich im Büro-Hinweisstil statt mit grünem Hintergrund und rotem Rand (#324).
+
 ### Security
 
 - **Teilnehmer-Zugang:** Die Kontaktadresse lässt sich nach Sicherheitsabfrage und Code an das neue Postfach ändern; bisherige Links und Geräte werden danach abgemeldet, die alte Adresse wird informiert. Code-Mails sind zusätzlich je Nennung begrenzt. Abgelaufene Zugänge werden im vorhandenen Aufräumlauf entfernt; gesperrte Sitzungen blockieren dabei nicht die Bereinigung anderer Nenngruppen (#320); Nennbüro-Widerrufe protokollieren den Akteur und anonymisieren ihn nach Ablauf der Aufbewahrung. Fehlversuche bleiben ohne Inhalt; das Nennbüro sieht sie seit #321 zusammengefasst im Verlauf. (Refs #307)
