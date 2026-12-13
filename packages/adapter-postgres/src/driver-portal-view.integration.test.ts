@@ -145,6 +145,7 @@ describe.skipIf(!url)('driver portal participant information', () => {
         async () => 'https://example.test',
       );
       const view = await portal.view(a.ctx, token);
+      expect(view?.eventStatus).toBe(a.event.status);
       expect(view?.entries).toHaveLength(2);
       expect(view?.entries.find((e) => e.id === waiter)?.documents).toEqual([
         expect.objectContaining({

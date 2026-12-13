@@ -1,3 +1,4 @@
+import { DriverPortalWaitlistOffer } from './DriverPortalWaitlistOffer.js';
 import { Button, FileUpload } from '@nennbox/ui';
 import type { Entry, View, PortalChangeActions } from './driverPortalTypes.js';
 import { DriverPortalChanges } from './DriverPortalChanges.js';
@@ -54,6 +55,9 @@ export function DriverPortalEntry({
             : t.positionUnknown}
         </p>
       )}
+      {entry.statusCategory === 'waitlisted' && (
+        <DriverPortalWaitlistOffer entryId={entry.id} />
+      )}
       {entry.notes.length > 0 && (
         <section aria-label={t.notes}>
           <h3>{t.notes}</h3>
@@ -86,43 +90,47 @@ export function DriverPortalEntry({
                         : t.uploaded}
                 </span>
               </div>
-              {entry.statusCategory !== 'withdrawn' && (
-                <FileUpload
-                  label={
-                    doc.status === 'missing' || doc.status === 'rejected'
-                      ? t.upload
-                      : t.replace
-                  }
-                  accept="application/pdf,image/jpeg,image/png"
-                  disabled={working}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) void upload(entry.id, doc.key, file);
-                    event.target.value = '';
-                  }}
-                />
-              )}
+              {entry.statusCategory !== 'withdrawn' &&
+                view.eventStatus !== 'archived' && (
+                  <FileUpload
+                    label={
+                      doc.status === 'missing' || doc.status === 'rejected'
+                        ? t.upload
+                        : t.replace
+                    }
+                    accept="application/pdf,image/jpeg,image/png"
+                    disabled={working}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      if (file) void upload(entry.id, doc.key, file);
+                      event.target.value = '';
+                    }}
+                  />
+                )}
             </li>
           ))}
         </ul>
       ) : (
         <p>{t.noDocuments}</p>
       )}
-      <details className="driver-portal-edit">
-        <summary>{t.edit}</summary>
-        <DriverPortalChanges
-          entry={entry}
-          view={view}
-          working={working}
-          actions={changeActions}
-          onUnlock={onUnlock}
-        />
-      </details>
-      {entry.statusCategory !== 'withdrawn' && (
-        <Button variant="text" onClick={() => setWithdrawId(entry.id)}>
-          {t.withdraw}
-        </Button>
+      {view.eventStatus !== 'archived' && (
+        <details className="driver-portal-edit">
+          <summary>{t.edit}</summary>
+          <DriverPortalChanges
+            entry={entry}
+            view={view}
+            working={working}
+            actions={changeActions}
+            onUnlock={onUnlock}
+          />
+        </details>
       )}
+      {entry.statusCategory !== 'withdrawn' &&
+        view.eventStatus !== 'archived' && (
+          <Button variant="text" onClick={() => setWithdrawId(entry.id)}>
+            {t.withdraw}
+          </Button>
+        )}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { DriverPortalLifecycle } from './DriverPortalLifecycle.js';
 import { PortalTickets } from '../tickets/PortalTickets.js';
 import { Banner, Button } from '@nennbox/ui';
 import type { View } from './driverPortalTypes.js';
@@ -54,6 +55,7 @@ export function DriverPortalReady({
   );
   return (
     <>
+      <DriverPortalLifecycle view={view} />
       <DriverPortalOverview view={view} missing={missing.length} />
       {missing.length > 0 ? (
         <Banner
@@ -74,7 +76,7 @@ export function DriverPortalReady({
           <a href={`#entry-${pending[0]!.entryId}`}>{t.requestsLink}</a>
         </Banner>
       )}
-      {view.stepUpLocked === true && (
+      {view.stepUpLocked === true && view.eventStatus !== 'archived' && (
         <Banner tone="warning" title={t.stepUpTitle}>
           {t.challengeHint}{' '}
           <Button variant="text" onClick={onUnlock}>
@@ -114,7 +116,10 @@ export function DriverPortalReady({
             />
           )}
           <section className="driver-portal-panel">
-            <PortalTickets entries={view.entries} />
+            <PortalTickets
+              entries={view.entries}
+              writable={view.eventStatus !== 'archived'}
+            />
           </section>
           <section className="driver-portal-panel" id="portal-messages">
             <p className="driver-portal-eyebrow">{t.messages}</p>
@@ -134,7 +139,7 @@ export function DriverPortalReady({
           </section>
         </aside>
       </div>
-      {onEmailChange && (
+      {onEmailChange && view.eventStatus !== 'archived' && (
         <Button variant="text" onClick={onEmailChange}>
           {locale === 'de' ? 'E-Mail-Adresse ändern' : 'Change email address'}
         </Button>
