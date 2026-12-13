@@ -28,7 +28,7 @@ lassen sich zusätzlich als `<NAME>_FILE` mit Pfad zu einer Secret-Datei angeben
 | Variable | Bedeutung |
 | --- | --- |
 | `NENNBOX_DOMAIN` | Pflicht: öffentlicher Hostname ohne Protokoll/Pfad; DNS muss den Server erreichen. |
-| `NENNBOX_VERSION` | Gemeinsamer Image-Tag für App und Web, Standard `latest`. Im Betrieb einen veröffentlichten Release-Tag pinnen. |
+| `NENNBOX_VERSION` | Pflicht: gemeinsamer, veröffentlichter Release-Tag für App und Web. Kein `latest`-Fallback. |
 | `NENNBOX_IMAGE` / `NENNBOX_WEB_IMAGE` | Alternative Image-Repositories (ohne Tag); Standard `ghcr.io/vinzenzgeisler/nennbox` bzw. `ghcr.io/vinzenzgeisler/nennbox-web`. |
 | `NENNBOX_HTTP_PORT` / `NENNBOX_HTTPS_PORT` | Veröffentlichte Host-Ports, Standard 80/443. Öffentliche Erreichbarkeit/Weiterleitung separat sicherstellen. |
 | `NENNBOX_SUBNET` / `NENNBOX_CADDY_IP` | Docker-Netz des Stacks (Standard `172.29.88.0/24`) und feste Adresse von Caddy darin (Standard `172.29.88.10`). Nur ändern, wenn der Bereich mit VPN, LAN oder einem anderen Docker-Netz kollidiert; die Adresse muss im Subnetz liegen. Die API vertraut als Proxy ausschließlich dieser einen Adresse. |
@@ -214,3 +214,5 @@ Auslaufen bleiben Betreiberpflicht. Nach Wiederherstellung zuerst den Worker
 mit aktuellem Datum ausführen und ausstehende Löschungen abschließen, bevor die
 Installation wieder zugänglich wird. Details:
 [Architektur und Datenkategorien](../architecture/event-archive-retention.md).
+
+Init und Migration erhalten keine pauschale `.env`: Init bekommt nur die vier optionalen Secret-Overrides, Migration nur Datenbank-Passwort und -URL. API und Worker benötigen die Anwendungseinstellungen; die PostgreSQL- und Caddy-Dienste erhalten bereits explizite Variablen.

@@ -1,0 +1,194 @@
+// Real shell scripts + real tar/checksums; only Docker is simulated. The recording
+// harness originated in the independent PR #263 failure-injection review.
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+let dir: string;
+let env: NodeJS.ProcessEnv;
+const root = resolve(import.meta.dirname, '..');
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'nb-bk268-'));
+  cpSync(join(root, 'deploy'), join(dir, 'deploy'), { recursive: true });
+  mkdirSync(join(dir, 'bin'));
+  cpSync(
+    join(root, 'scripts/fixtures/backup-restore/docker-stub'),
+    join(dir, 'bin/docker'),
+  );
+  chmodSync(join(dir, 'bin/docker'), 0o755);
+  mkdirSync(join(dir, 'payload/secrets'), { recursive: true });
+  writeFileSync(join(dir, 'payload/secrets/POSTGRES_PASSWORD'), 'old-secret');
+  execFileSync('tar', [
+    '-czf',
+    join(dir, 'data.tar.gz'),
+    '-C',
+    join(dir, 'payload'),
+    '.',
+  ]);
+  writeFileSync(join(dir, 'log'), '');
+  writeFileSync(join(dir, 'compose.env'), 'NENNBOX_VERSION=1.0.0\n');
+  writeFileSync(
+    join(dir, 'config.txt'),
+    `name: nb-bk268-test
+services:
+  api:
+    image: nennbox:1.0.0
+    environment:
+      NENNBOX_DOMAIN: club.example.org
+  postgres:
+    image: postgres:16-alpine
+volumes:
+  nennbox-data:
+    name: nb-bk268-test_nennbox-data
+  nennbox-postgres:
+    name: nb-bk268-test_nennbox-postgres
+`,
+  );
+  env = {
+    PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
+    HOME: dir,
+    STUB_STATE: dir,
+    NENNBOX_ENV_FILE: join(dir, 'compose.env'),
+    NENNBOX_RESTORE_CONFIRM: 'nb-bk268-test',
+  };
+  const result = spawnSync(
+    'bash',
+    [join(dir, 'deploy/backup.sh'), join(dir, 'source')],
+    { env, encoding: 'utf8' },
+  );
+  expect(result.status, result.stderr).toBe(0);
+  for (const file of readdirSync(dir).filter((f) => f.startsWith('cnt_')))
+    rmSync(join(dir, file));
+  writeFileSync(join(dir, 'log'), '');
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+const restore = (extra: NodeJS.ProcessEnv = {}) =>
+  spawnSync('bash', [join(dir, 'deploy/restore.sh'), join(dir, 'source')], {
+    env: { ...env, ...extra },
+    encoding: 'utf8',
+    timeout: 10000,
+  });
+const log = () => readFileSync(join(dir, 'log'), 'utf8');
+const safety = () =>
+  readdirSync(join(dir, 'backups')).map((p) => join(dir, 'backups', p));
+
+describe('restore rollback and disaster recovery', () => {
+  it.each(['down:1', 'volrm:1', 'sh:1', 'pgrestore:1', 'upall:1'])(
+    'rolls back after %s',
+    (failure) => {
+      const result = restore({ FAIL_SPEC: failure });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('rolled back;');
+      expect(safety()).toHaveLength(1);
+      expect(statSync(safety()[0]).mode & 0o777).toBe(0o700);
+      expect(existsSync(join(safety()[0], 'database.dump'))).toBe(true);
+    },
+  );
+  it('retains the backup and gives a usable override after a double failure', () => {
+    const result = restore({ FAIL_SPEC: 'pgrestore:1,pgrestore:2' });
+    expect(result.stderr).toContain('ROLLBACK FAILED');
+    expect(result.stderr).toContain(
+      'NENNBOX_RESTORE_SKIP_SAFETY=nb-bk268-test',
+    );
+    expect(existsSync(join(safety()[0], 'SHA256SUMS'))).toBe(true);
+  });
+  it('does not replace anything when the safety dump fails', () => {
+    const result = restore({ FAIL_SPEC: 'list:1' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('ABORTED before any change');
+    expect(log()).not.toMatch(/ down\n/);
+    expect(safety()).toEqual([]);
+  });
+  it.each(['list:1', 'uppg:1'])(
+    'uses stopped volume copies only after logical failure %s and a typed override',
+    (failure) => {
+      const result = restore({
+        FAIL_SPEC: failure,
+        NENNBOX_RESTORE_SKIP_SAFETY: 'nb-bk268-test',
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stderr).toContain('no logical safety backup');
+      const pre = safety()[0];
+      for (const file of [
+        'postgres.tar.gz',
+        'data.tar.gz',
+        'env',
+        'SHA256SUMS',
+      ]) {
+        expect(statSync(join(pre, file)).mode & 0o777).toBe(0o600);
+      }
+      execFileSync('sha256sum', ['--check', 'SHA256SUMS'], { cwd: pre });
+      expect(log().indexOf(' stop\n')).toBeLessThan(
+        log().indexOf('/source:ro'),
+      );
+    },
+  );
+  it('refuses a mistyped override before changing services', () => {
+    const result = restore({ NENNBOX_RESTORE_SKIP_SAFETY: 'yes' });
+    expect(result.status).toBe(1);
+    expect(log()).not.toMatch(/ stop | down/);
+  });
+  it('aborts if a physical copy fails, even with override', () => {
+    const result = restore({
+      FAIL_SPEC: 'uppg:1,rawcopy:2',
+      NENNBOX_RESTORE_SKIP_SAFETY: 'nb-bk268-test',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('physical safety copy failed');
+    expect(log()).not.toMatch(/ down\n/);
+  });
+  it('restores physical copies on apply failure without claiming a healthy database', () => {
+    const result = restore({
+      FAIL_SPEC: 'uppg:1,sh:1',
+      NENNBOX_RESTORE_SKIP_SAFETY: 'nb-bk268-test',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('physical copies restored');
+    expect(result.stderr).toContain('Services remain stopped');
+  });
+  it('backs up a postgres-only installation', () => {
+    const result = restore({ ABSENT_VOLUME: 'nb-bk268-test_nennbox-data' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(join(safety()[0], 'database.dump'))).toBe(true);
+  });
+  it('reports the recovery location on an interrupted apply', () => {
+    const result = restore({ SIGNAL_SPEC: 'sh:1' });
+    expect(result.status).toBe(143);
+    expect(result.stderr).toContain('installation may be incomplete');
+    expect(result.stderr).toContain('Previous state: backups/pre-restore-');
+    expect(existsSync(join(safety()[0], 'database.dump'))).toBe(true);
+  });
+  it('does not install a missing env until confirmation', () => {
+    rmSync(join(dir, 'compose.env'));
+    const result = restore({ NENNBOX_RESTORE_CONFIRM: 'wrong' });
+    expect(result.status).toBe(1);
+    expect(existsSync(join(dir, 'compose.env'))).toBe(false);
+  });
+  it('requires checksum coverage of env even with an existing config', () => {
+    const sums = join(dir, 'source/SHA256SUMS');
+    writeFileSync(
+      sums,
+      readFileSync(sums, 'utf8')
+        .split('\n')
+        .filter((s) => !s.endsWith('  env'))
+        .join('\n'),
+    );
+    const result = restore();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('SHA256SUMS does not cover env');
+    expect(log()).toMatch(/^info\n$/);
+  });
+});

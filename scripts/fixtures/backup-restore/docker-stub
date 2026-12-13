@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -eu
+S="${STUB_STATE:?}"
+a=" $* "
+echo "$*" >> "$S/log"
+cat_of() { echo "$1"; }
+cat=""
+case "$a" in
+  " info ") exit 0;;
+  *" config "*) cat "$S/config.txt"; exit 0;;
+  *"volume inspect"*) [[ ",$* ," == *"${ABSENT_VOLUME:-__none__}"* ]] && exit 1; exit 0;;
+  *"volume create"*|*"volume rm"*) [[ "$a" == *"volume rm"*"nb-bk268-test_nennbox-postgres"* ]] && cat=volrm || exit 0;;
+  *"compose "*"pg_restore --list"*) cat=list;;
+  *"/source:ro"*) cat=rawcopy;;
+  *" down "*) cat=down;;
+  *"--entrypoint sh"*) cat=sh;;
+  *"up -d --wait postgres"*) cat=uppg;;
+  *"exec -T postgres pg_restore"*) cat=pgrestore;;
+  *"up -d --wait "|*"up -d --wait") cat=upall;;
+esac
+if [[ -n "$cat" ]]; then
+  [[ "${SLEEP_CAT:-}" != "$cat" ]] || sleep 8
+  n=$(( $(cat $S/cnt_$cat 2>/dev/null || echo 0) + 1 )); echo $n > $S/cnt_$cat
+  if [[ ",${FAIL_SPEC:-}," == *",$cat:$n,"* ]]; then echo "STUB FAIL $cat:$n" >> "$S/log"; echo "stub failure $cat:$n" >&2; exit 1; fi
+  if [[ ",${SIGNAL_SPEC:-}," == *",$cat:$n,"* ]]; then kill -TERM "$PPID"; exit 1; fi
+  if [[ "$cat" == rawcopy ]]; then cat "$S/data.tar.gz"; fi
+  if [[ "$cat" == pgrestore || "$cat" == list ]]; then cat >/dev/null; fi
+  exit 0
+fi
+case "$a" in
+  *"--entrypoint tar"*"-czf"*) cat $S/data.tar.gz; exit 0;;
+  *"-xzf -"*) cat >/dev/null; exit 0;;
+  *"--entrypoint node"*) echo 3; exit 0;;
+  *"run -d --name"*) echo id; exit 0;;
+  *pg_isready*) exit 0;;
+  *"pg_restore --list"*|*"pg_restore -U"*) cat >/dev/null; exit 0;;
+  *pg_dump*) echo PGDMPdata; exit 0;;
+  *psql*) echo 3; exit 0;;
+esac
+exit 0

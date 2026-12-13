@@ -95,6 +95,7 @@ This will REPLACE the installation:
   domain  : $domain
   volumes : $postgres_volume, $data_volume
   backup  : $source_arg
+  image   : $app_image
 The current state is saved to backups/pre-restore-$stamp first.
 SUMMARY
 if [[ "${NENNBOX_RESTORE_CONFIRM:-}" != "$project" ]]; then
