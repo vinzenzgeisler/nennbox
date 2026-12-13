@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { adminApiHeaders } from './support/admin-session.js';
-import { currentEventId } from './support/phone.js';
+import { currentEventId, sheetHistorySettled } from './support/phone.js';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
 
 for (const width of [1440, 390]) {
@@ -13,6 +13,7 @@ for (const width of [1440, 390]) {
       viewport: { width, height: 900 },
     });
     const page = await context.newPage();
+    const sessionName = `Browsertest ${width} ${crypto.randomUUID()}`;
     let paymentId = '';
     let eventId = '';
     let originalConfig: unknown;
@@ -50,6 +51,7 @@ for (const width of [1440, 390]) {
         },
       );
       expect(configured.ok()).toBeTruthy();
+      await sheetHistorySettled(page);
       await page.reload();
       await openPayments(page, width);
       await page
@@ -64,7 +66,7 @@ for (const width of [1440, 390]) {
       const opening = page.getByRole('dialog', { name: 'Kasse öffnen' });
       await opening
         .getByLabel('Bezeichnung der Kassensitzung')
-        .fill(`Browsertest ${width}`);
+        .fill(sessionName);
       await opening.getByLabel('Anfangsbestand (Wechselgeld)').fill('20');
       await opening
         .getByRole('button', { name: 'Kassensitzung öffnen' })
@@ -120,6 +122,7 @@ for (const width of [1440, 390]) {
         },
       );
       expect(disabled.ok(), await disabled.text()).toBeTruthy();
+      await sheetHistorySettled(page);
       await page.reload();
       await openPayments(page, width);
       await page
@@ -155,7 +158,7 @@ for (const width of [1440, 390]) {
         page.getByRole('button', { name: 'Kasse abschließen', exact: true }),
       ).toHaveCount(0);
       await page
-        .getByRole('button', { name: `Browsertest ${width} · Abgeschlossen` })
+        .getByRole('button', { name: `${sessionName} · Abgeschlossen` })
         .click();
       await expect(
         page
@@ -186,11 +189,11 @@ for (const width of [1440, 390]) {
       await expect(
         page
           .getByRole('list', { name: 'Kassenabschlüsse' })
-          .getByRole('button', { name: new RegExp(`Browsertest ${width}`) }),
+          .getByRole('button', { name: new RegExp(sessionName) }),
       ).toBeVisible();
       await page
         .getByRole('list', { name: 'Kassenabschlüsse' })
-        .getByRole('button', { name: new RegExp(`Browsertest ${width}`) })
+        .getByRole('button', { name: new RegExp(sessionName) })
         .click();
       await page.screenshot({
         path: `test-results/cash-report-${width}.png`,

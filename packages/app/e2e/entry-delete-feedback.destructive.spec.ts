@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { signInAsAdmin } from './support/admin-session.js';
 
-// Destructive: really deletes the newest entry of the shared demo event. The Playwright project
-// "destructive" runs this file only after every other spec has finished, because those specs read
-// the same rows at the same time (a deleted row answers 404 while another spec has it open).
+import { deletionFixture } from './support/deletion-fixture.js';
+
 test('deleting an entry confirms and reports back at 390px', async ({
   browser,
 }) => {
@@ -24,6 +23,8 @@ test('deleting an entry confirms and reports back at 390px', async ({
       errors.push(`${response.status()} ${response.url()}`);
   });
   await signInAsAdmin(page);
+  const eventId = await deletionFixture(page);
+  await page.goto(`/app?eventId=${eventId}`);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible({ timeout: 15_000 });
