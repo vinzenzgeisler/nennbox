@@ -216,6 +216,10 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
     await shot(page, 'messages-more');
     await page.keyboard.press('Escape');
     await expect(more).toHaveCount(0);
+    // Closing a sheet removes its history entry asynchronously; let browser scroll restoration finish.
+    await expect
+      .poll(() => page.evaluate(() => history.state?.nbSheet))
+      .toBeFalsy();
 
     await page.getByRole('textbox', { name: 'Betreff' }).fill('Nur ein Test');
     await page
