@@ -119,3 +119,42 @@ it.each(['indicator', 'status'] as const)(
     expect(host.textContent).not.toContain('Schutz deaktiviert');
   },
 );
+
+it('clears the disabled safety protection warning after a successful import', async () => {
+  const onImported = vi.fn();
+  vi.mocked(bankApi.importFile).mockResolvedValue({
+    ok: true,
+    body: { added: 1, duplicates: 0, skipped: 1 },
+  });
+  await act(async () => {
+    root.render(<BankImport eventId="ev" onImported={onImported} />);
+  });
+  const file = host.querySelector('input[type="file"]')!;
+  await act(async () => {
+    Object.defineProperty(file, 'files', {
+      configurable: true,
+      value: [new File(['csv'], 'bank.csv')],
+    });
+    file.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  const select = host.querySelectorAll('select')[4]!;
+  await act(async () => {
+    select.value = '';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(host.textContent).toContain('Schutz deaktiviert');
+
+  const importButton = [...host.querySelectorAll('button')].find((button) =>
+    button.textContent?.includes('Eingänge importieren'),
+  )!;
+  expect(importButton.disabled).toBe(false);
+  await act(async () => {
+    importButton.click();
+  });
+
+  expect(bankApi.importFile).toHaveBeenCalledTimes(1);
+  expect(onImported).toHaveBeenCalledWith(
+    '1 Zahlungseingänge importiert, 0 waren bereits bekannt.',
+  );
+  expect(host.textContent).not.toContain('Schutz deaktiviert');
+});
