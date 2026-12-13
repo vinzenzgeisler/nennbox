@@ -21,3 +21,4 @@ Geänderte bestehende Erwartung: Die Freigabe-Verknüpfung aus „Heute zu tun�
 - Portalstatus: `seedPaths` öffnet das persistierte Event per SQL, behält aber das ursprüngliche Draft-Objekt. Der neue Vergleich erwartet deshalb ausdrücklich `open` statt der veralteten Fixture-Eigenschaft; Produktverhalten unverändert.
 - Shared-Rate-Limit: sechs zusammenhängende Requests von einem eigenen Peer statt Zählen über den gesamten langen Integrationsfall. Der siebte Request muss unverändert 429 liefern; PostgreSQL-Limiter bleibt im Test.
 - CSV-Browserprüfung: vorhandenen Zahlungsempfänger-Setup-Baustein ergänzen, wie im Kontoabgleich. Keine Sicherheits- oder UI-Erwartung entfernt/geändert.
+- Sortierungs-Regression: Auswahl anhand des zugehörigen Labels statt `select[3]`, weil der neue Freigabefilter die DOM-Position verschiebt. Erwarteter Callback und Sortierschlüssel bleiben unverändert.
