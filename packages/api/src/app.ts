@@ -1,3 +1,5 @@
+import { registerPreviewMailboxRoutes } from './routes/preview-mailbox.js';
+import { previewMailboxUrl } from './preview-mailbox.js';
 import { registerLegalTextRoutes } from './routes/legal-texts.js';
 import { ticketFailure } from './routes/ticket-failure.js';
 import { registerTicketRoutes } from './routes/tickets.js';
@@ -85,6 +87,9 @@ function assertEditionWiring(deps: ApiDeps): void {
 export { createApiLegalTextRepository } from './legal-texts.js';
 
 export function createApp(deps: ApiDeps) {
+  const previewMailbox = Boolean(
+    previewMailboxUrl(deps.config, deps.config.deploymentMode),
+  );
   assertEditionWiring(deps);
   if (deps.staffEmailCode)
     deps = {
@@ -147,12 +152,14 @@ export function createApp(deps: ApiDeps) {
         deps.publicRegistration.rateLimiter,
       )
     : undefined;
+  registerPreviewMailboxRoutes(routes);
   registerTicketRoutes(routes, registration);
   registerStaffAuthRoutes(routes);
   registerRuntimeBootstrapRoute(routes);
   app.get('/auth/config', async (c) =>
     c.json({
       oidc: deps.oidcClient ?? null,
+      ...(previewMailbox ? { previewMailbox: true } : {}),
       ...(deps.staffEmailCode ? { session: true } : {}),
       ...((await isStaffSetupOpen(deps)) ? { setup: true } : {}),
     }),
