@@ -122,7 +122,7 @@ export function registerStaffPasskeyRoutes(
       if (typeof credentialId !== 'string' || credentialId.length > 1024)
         return c.json({ status: 'invalid_passkey' }, 401);
       const credentialBudget = await staff.admission.consume(
-        staff.clientKey('passkey:' + credentialId),
+        digestStaffToken('staff-passkey:' + credentialId),
         [{ key: 'staff-passkey-account', limit: 10, windowMs: 60_000 }],
       );
       if (!credentialBudget.allowed)
