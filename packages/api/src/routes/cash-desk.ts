@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import type { Context } from 'hono';
 import { createCashReportPdf } from '@nennbox/artifacts/pdf';
+import type { RequestContext } from '@nennbox/core';
 import type { ApiRoutesContext } from './context.js';
 
 const uuid = z.string().uuid();
 const base = '/admin/events/:eventId/payments/cash';
-const actorOf = (ctx: import('@nennbox/core').RequestContext) =>
+const actorOf = (ctx: RequestContext) =>
   ctx.subject
     ? `${ctx.subject.issuer}#${ctx.subject.subject}`
     : ctx.correlationId;
