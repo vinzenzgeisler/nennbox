@@ -107,3 +107,22 @@ it('separates opening float from net revenue in reports and includes pre-close c
   expect(value('Einnahmen gesamt (netto)')).toContain('110,00');
   expect(report.textContent).toContain('Korrektur: -20,00');
 });
+
+it('leaves the compact cash title to the shell while keeping the section named', async () => {
+  setCompact(true);
+  await mount(<CashStation eventId="ev" currency="EUR" />);
+  expect(
+    [...document.querySelectorAll('h2')].some(
+      (heading) => heading.textContent === 'Kasse',
+    ),
+  ).toBe(false);
+  expect(document.querySelector('section[aria-label="Kasse"]')).not.toBeNull();
+});
+it('keeps the desktop cash section heading', async () => {
+  await mount(<CashStation eventId="ev" currency="EUR" />);
+  expect(
+    [...document.querySelectorAll('h2')].some(
+      (heading) => heading.textContent === 'Kasse',
+    ),
+  ).toBe(true);
+});

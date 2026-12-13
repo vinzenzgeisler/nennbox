@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Handy-Abschlussrunde:** Zahlungsbereiche mit Zurück-Navigation, erreichbare Auswertungen, Wischaktionen mit Menüalternative, klarere Tickets/Nachrichten und Rechnungen. Anmeldung und Zugangslink-Anforderung verwenden ein kühles Handy-Layout und Code-Autovervollständigung; Desktop bleibt unverändert (#316, #310).
+
 - **Handy-Verwaltung, Clean native Teil 2:** „Heute zu tun“ bündelt Prüfungen ohne Phasenleiste und Fülltexte; Doppelnennungen erscheinen einmal. Zahlungslisten, Rechnungen, Nachrichten und Tickets verwenden klare Gruppen und Status-Pillen, Einstellungen und Dokumente führen über antippbare Listen auf Unterseiten. Nachrichten an angezeigte oder ausgewählte Nennungen übernehmen deren Empfänger; „Fertig“ in der Auswahl konkurriert nicht mehr mit „Zulassen“. Desktop unverändert (Part of #316).
 
 ### Added
@@ -162,6 +164,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
   ([#258](https://github.com/vinzenzgeisler/nennbox/pull/258))
 
 ### Fixed
+
+- Handy: Rechnungsdaten mit kleinem Chevron im gemeinsamen Raster; Offene Posten ohne sichtbares Zeilenmenü und mit einzeiligen Namen. Hauptaktionen bleiben deckend, Aufgaben-Metadaten vollständig lesbar und Nachrichtenfelder oberhalb der Aktionsleiste erreichbar. Anmeldung mit transparentem Logo und normalem Feldlabel; Desktop unverändert (#329).
 
 - Kontoauszug: Tatsächliche Rücküberweisungen geben einen verbuchten Eingang nicht erneut zur Buchung frei (#314).
 

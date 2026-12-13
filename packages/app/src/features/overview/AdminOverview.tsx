@@ -1,3 +1,4 @@
+import { CompactOverviewAnalysis } from './CompactOverviewAnalysis.js';
 import { OverviewFollowups } from './OverviewFollowups.js';
 import { WorkbasketOverview } from '../workbasket/WorkbasketOverview.js';
 import { useCallback, useEffect } from 'react';
@@ -89,26 +90,40 @@ function OverviewForEvent({
   const overview = state.data;
   const hasContent = totalEntries(overview.statuses) > 0;
   const preparing = overview.phase.key === 'preparation';
+  const workbasket = onOpenEntry && (
+    <WorkbasketOverview
+      eventId={eventId}
+      onOpenEntry={onOpenEntry}
+      onOpenClass={(classId) => onOpenEntries({ classId })}
+      onOpenList={onOpenEntries}
+      followups={
+        compact ? (
+          <OverviewFollowups
+            eventId={eventId}
+            onOpenPayments={onOpenPayments}
+            onOpenTickets={onOpenTickets}
+          />
+        ) : undefined
+      }
+    />
+  );
+  if (compact)
+    return (
+      <AppView>
+        <CompactOverviewAnalysis
+          overview={overview}
+          eventId={eventId}
+          onOpenEntries={onOpenEntries}
+          onOpenSettings={onOpenSettings}
+        >
+          {workbasket}
+        </CompactOverviewAnalysis>
+      </AppView>
+    );
   return (
     <AppView>
       {!compact && <OverviewPhase phase={overview.phase} />}
-      {onOpenEntry && (
-        <WorkbasketOverview
-          eventId={eventId}
-          onOpenEntry={onOpenEntry}
-          onOpenClass={(classId) => onOpenEntries({ classId })}
-          onOpenList={onOpenEntries}
-          followups={
-            compact ? (
-              <OverviewFollowups
-                eventId={eventId}
-                onOpenPayments={onOpenPayments}
-                onOpenTickets={onOpenTickets}
-              />
-            ) : undefined
-          }
-        />
-      )}
+      {workbasket}
       {!compact && (
         <OverviewFigures
           overview={overview}

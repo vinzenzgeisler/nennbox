@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Button, Wordmark } from '@nennbox/ui';
+import { Button, Wordmark, useCompactTouch } from '@nennbox/ui';
 import type { AuthLocale } from '../../auth.js';
 import {
   detectAuthLocale,
@@ -8,6 +8,7 @@ import {
   type SignInCopy,
 } from './signin-copy.js';
 import './signin.css';
+import './signin-mobile.css';
 
 export function useAuthLocale(): [AuthLocale, SignInCopy, () => void] {
   const [locale, setLocale] = useState<AuthLocale>(detectAuthLocale);
@@ -33,9 +34,17 @@ export function SignInFrame({
   children: ReactNode;
   participantHint?: boolean;
 }) {
+  const compact = useCompactTouch();
   return (
-    <main className="nb-signin nb-app-design" lang={locale}>
-      <Wordmark className="nb-signin-brand" />
+    <main
+      className="nb-signin nb-app-design"
+      lang={locale}
+      data-compact={compact || undefined}
+    >
+      <Wordmark
+        className="nb-signin-brand"
+        style={compact ? { backgroundColor: 'transparent' } : undefined}
+      />
       <section className="nb-signin-card">{children}</section>
       {participantHint && (
         <p className="nb-signin-hint">

@@ -148,6 +148,7 @@
 }
 
 .nb-admin-workspace[data-compact] .nb-pay-group .nb-mrow-text strong {
-  overflow: visible;
-  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

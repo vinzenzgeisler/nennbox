@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Dialog } from '../dialog/Dialog.js';
+import { BottomSheet } from '../bottom-sheet/BottomSheet.js';
 
 /**
  * A dialog that collects a few inputs and confirms them; no reason is asked.
@@ -7,6 +8,7 @@ import { Dialog } from '../dialog/Dialog.js';
  */
 export function FormDialog({
   open,
+  sheet = false,
   title,
   message,
   confirmLabel,
@@ -20,6 +22,8 @@ export function FormDialog({
   children,
 }: {
   open: boolean;
+  /** Opt into the existing phone sheet, including its Back entry. */
+  sheet?: boolean;
   title: string;
   message?: ReactNode;
   confirmLabel?: string | undefined;
@@ -32,39 +36,53 @@ export function FormDialog({
   onClose: () => void;
   children?: ReactNode;
 }) {
-  return (
+  const actions = (
+    <>
+      <button type="button" onClick={onClose}>
+        {cancelLabel}
+      </button>
+      {confirmLabel && (
+        <button
+          type="button"
+          className="nb-confirm-primary"
+          disabled={busy || confirmDisabled}
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </button>
+      )}
+    </>
+  );
+  const content = (
+    <div className="nb-reason-body">
+      {message && <p>{message}</p>}
+      {children}
+      {error && (
+        <p role="alert" className="nb-reason-error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+  return sheet ? (
+    <BottomSheet
+      open={open}
+      title={title}
+      closeLabel={closeLabel}
+      onClose={onClose}
+      footer={<div className="nb-sheet-actions">{actions}</div>}
+    >
+      {content}
+    </BottomSheet>
+  ) : (
     <Dialog
       open={open}
       title={title}
       closeLabel={closeLabel}
       onClose={onClose}
-      actions={
-        <>
-          <button type="button" onClick={onClose}>
-            {cancelLabel}
-          </button>
-          {confirmLabel && (
-            <button
-              type="button"
-              className="nb-confirm-primary"
-              disabled={busy || confirmDisabled}
-              onClick={onConfirm}
-            >
-              {confirmLabel}
-            </button>
-          )}
-        </>
-      }
+      actions={actions}
     >
-      <div className="nb-reason-body">
-        {message && <p>{message}</p>}
-        {children}
-        {error && (
-          <p role="alert" className="nb-reason-error">
-            {error}
-          </p>
-        )}
-      </div>
+      {content}
     </Dialog>
   );
 }

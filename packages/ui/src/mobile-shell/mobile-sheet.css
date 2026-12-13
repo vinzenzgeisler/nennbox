@@ -111,6 +111,8 @@
 
 /* Action bar: on a detail page (data-edge) it replaces the floating navigation, elsewhere it floats above it. */
 .nb-admin-workspace[data-compact] .nb-detail-action-bar {
+  /* Above the navigation fade, below toast/popover/modal. */
+  z-index: calc(var(--layer-bottom-nav) + 1);
   right: 0;
   bottom: calc(var(--m-float-bottom) + var(--m-tab-h) + 12px);
   left: 0;

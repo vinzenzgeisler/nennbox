@@ -239,6 +239,10 @@ export function MobileEntryList(
             <AdminMobileEntryRow
               key={entry.id}
               entry={entry}
+              canWrite={props.canWrite}
+              canMessage={props.canMessage}
+              onChangeStatus={props.onChangeStatus}
+              onQuickAction={props.onQuickAction}
               warnings={warningsForEntry(props.warnings, entry.id)}
               opened={props.selected?.id === entry.id}
               classes={props.classes}

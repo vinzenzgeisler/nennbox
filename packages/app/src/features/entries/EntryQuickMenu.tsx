@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { EntryResponse, type EntryResponse as Entry } from '@nennbox/contracts';
-import { Icon, Menu, MenuItem } from '@nennbox/ui';
+import { AppButton, BottomSheet, Icon, Menu, MenuItem } from '@nennbox/ui';
 import { request, type WorkflowView } from './AdminEntriesModel.js';
 import {
   canRequestQuickAction,
@@ -18,7 +18,17 @@ export function EntryQuickMenu({
   onQuickAction,
   onEntryLoaded,
   canMessage = false,
+  compact = false,
+  open = false,
+  onOpenChange,
+  onAccept,
+  onSelect,
 }: {
+  compact?: boolean;
+  open?: boolean;
+  onOpenChange?: ((open: boolean) => void) | undefined;
+  onAccept?: (() => void) | undefined;
+  onSelect?: (() => void) | undefined;
   onEntryLoaded: (entry: Entry) => void;
   entry: Entry;
   name: string;
@@ -63,11 +73,19 @@ export function EntryQuickMenu({
       }
     }
   };
-  return (
-    <Menu
-      label={`Weitere Aktionen für ${name}`}
-      onOpenChange={(open) => void load(open)}
-    >
+  const loadCompact = useEffectEvent(() => void load(true));
+  useEffect(() => {
+    const timer =
+      compact && open ? window.setTimeout(loadCompact, 0) : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      if (compact) scope.current?.abort();
+    };
+  }, [compact, open, entry]);
+  const items = (
+    <>
+      {onAccept && <MenuItem onClick={onAccept}>Zulassen</MenuItem>}
+      {onSelect && <MenuItem onClick={onSelect}>Auswählen</MenuItem>}
       {openDetail && (
         <MenuItem shortcut="Enter" onClick={() => void openDetail(entry.id)}>
           <Icon name="next" />
@@ -134,6 +152,73 @@ export function EntryQuickMenu({
         </MenuItem>
       )}
       {error && <p role="status">{error}</p>}
+    </>
+  );
+  if (compact)
+    return (
+      <>
+        <AppButton
+          className="nb-mrow-more"
+          tone="secondary"
+          onClick={() => {
+            onOpenChange?.(true);
+          }}
+          aria-label={`Weitere Aktionen für ${name}`}
+        >
+          Mehr
+        </AppButton>
+        <BottomSheet
+          open={open}
+          title={`Aktionen für ${name}`}
+          closeLabel="Schließen"
+          onClose={() => onOpenChange?.(false)}
+        >
+          <div
+            className="nb-mrow-compact-menu"
+            role="menu"
+            aria-label={`Weitere Aktionen für ${name}`}
+            onKeyDown={(event) => {
+              if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key))
+                return;
+              event.preventDefault();
+              const buttons = Array.from(
+                event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                  '[role="menuitem"]:not(:disabled)',
+                ),
+              );
+              const index = buttons.indexOf(
+                document.activeElement as HTMLButtonElement,
+              );
+              const next =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? buttons.length - 1
+                    : (index +
+                        (event.key === 'ArrowUp' ? -1 : 1) +
+                        buttons.length) %
+                      buttons.length;
+              buttons[next]?.focus();
+            }}
+            onClickCapture={(event) => {
+              if (
+                event.target instanceof Element &&
+                event.target.closest('button:not(:disabled)')
+              )
+                onOpenChange?.(false);
+            }}
+          >
+            {items}
+          </div>
+        </BottomSheet>
+      </>
+    );
+  return (
+    <Menu
+      label={`Weitere Aktionen für ${name}`}
+      onOpenChange={(open) => void load(open)}
+    >
+      {items}
     </Menu>
   );
 }

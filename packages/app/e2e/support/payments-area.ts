@@ -17,24 +17,32 @@ export async function openPayments(page: Page, width: number) {
       .click();
   await expect(
     width === 390
-      ? page.getByRole('button', { name: /^Bereich: / })
+      ? page.getByRole('heading', { level: 1, name: 'Zahlungen', exact: true })
       : page.getByRole('tablist', { name: 'Bereiche der Zahlungen' }),
   ).toBeVisible();
 }
 
-/** Desktop: the tab; phone (390 px): the area chip and its chooser sheet. */
+/** Desktop keeps tabs; phone opens subpages from overview groups. */
 export async function openPaymentsSection(
   page: Page,
   width: number,
   name: string,
 ) {
   if (width !== 390) return page.getByRole('tab', { name }).click();
-  await page.getByRole('button', { name: /^Bereich: / }).click();
+  const back = page.getByRole('button', {
+    name: 'Zurück zum Zahlungsüberblick',
+  });
+  if (await back.isVisible()) await back.click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Zahlungen', exact: true }),
+  ).toBeVisible();
+  if (name === 'Überblick') return;
   await page
-    .getByRole('dialog', { name: 'Bereich der Zahlungen' })
-    .getByRole('radio', { name })
+    .locator('.nb-mrow-main')
+    .filter({ hasText: new RegExp(`^${name}`) })
+    .last()
     .click();
   await expect(
-    page.getByRole('button', { name: `Bereich: ${name}` }),
+    page.getByRole('heading', { level: 1, name, exact: true }),
   ).toBeVisible();
 }

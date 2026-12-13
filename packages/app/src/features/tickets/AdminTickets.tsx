@@ -19,7 +19,7 @@ export function AdminTickets({ eventId }: { eventId: string }) {
         {...(query.get('entry') ? { entryId: query.get('entry')! } : {})}
         {...(query.get('group') ? { groupId: query.get('group')! } : {})}
       />
-      <ParkedTicketMail eventId={eventId} writable={writable} />
+      {!compact && <ParkedTicketMail eventId={eventId} writable={writable} />}
     </>
   );
 }

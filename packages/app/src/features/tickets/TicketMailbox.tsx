@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Button, SelectField } from '@nennbox/ui';
+import {
+  BottomSheet,
+  Button,
+  MobileRow,
+  MobileGlyph,
+  SelectField,
+  useCompactTouch,
+} from '@nennbox/ui';
 import { loadTickets, ticketMutation, type Ticket } from './ticketsApi.js';
 import { adminFetch } from '../../auth.js';
 type Parked = {
@@ -167,6 +174,8 @@ export function ParkedTicketMail({
   eventId?: string;
   writable?: boolean;
 }) {
+  const compact = useCompactTouch();
+  const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Parked[] | null>(null);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [failed, setFailed] = useState(false);
@@ -190,12 +199,8 @@ export function ParkedTicketMail({
         .catch(() => undefined);
     return () => controller.abort();
   }, [version, eventId, writable]);
-  return (
-    <details>
-      <summary>
-        Nicht zugeordnete E-Mails
-        {items?.length ? ' (' + items.length + ')' : ''}
-      </summary>
+  const content = (
+    <>
       <p>
         Diese Mails wurden nicht in eine Teilnehmer-Unterhaltung übernommen,
         weil der Absender nicht bestätigt, der Bezug unklar oder die Mail nicht
@@ -221,6 +226,38 @@ export function ParkedTicketMail({
           ))}
         </ul>
       )}
+    </>
+  );
+  return compact ? (
+    <>
+      <ul className="nb-mrows nb-mgroup nb-ticket-mail-group">
+        <MobileRow
+          title="Nicht zugeordnete E-Mails"
+          value={
+            <span className="nb-ticket-mail-count">
+              {failed ? '!' : items === null ? '…' : String(items.length)}
+              <MobileGlyph name="chevron" />
+            </span>
+          }
+          onOpen={() => setOpen(true)}
+        />
+      </ul>
+      <BottomSheet
+        open={open}
+        title="Nicht zugeordnete E-Mails"
+        closeLabel="Schließen"
+        onClose={() => setOpen(false)}
+      >
+        {content}
+      </BottomSheet>
+    </>
+  ) : (
+    <details>
+      <summary>
+        Nicht zugeordnete E-Mails
+        {items?.length ? ' (' + items.length + ')' : ''}
+      </summary>
+      {content}
     </details>
   );
 }

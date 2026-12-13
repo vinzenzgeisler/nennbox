@@ -1,0 +1,90 @@
+/* Public access uses the same phone layout detection as the admin shell. */
+.driver-portal[data-compact] {
+  --surface-page: #f2f4f7;
+  --surface-panel: #fff;
+  --color-ivory: #fff;
+  --color-line: #e1e5ea;
+  --color-sage: #eef1f4;
+  --access-font: inter, 'Helvetica Neue', arial, sans-serif;
+  --access-body-size: 16px;
+  --access-body-line: 1.45;
+  --access-title: 600 32px/38px var(--access-font);
+  --access-tracking: -0.02em;
+  --access-border: #8a929b;
+
+  background: var(--surface-page);
+  font-family: var(--access-font);
+  font-size: var(--access-body-size);
+  line-height: var(--access-body-line);
+}
+
+.driver-portal[data-compact] .driver-portal-hero {
+  background: var(--surface-page);
+  color: var(--color-ink);
+}
+
+.driver-portal[data-compact] .driver-portal-header {
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  border-color: var(--color-line);
+}
+
+.driver-portal[data-compact]
+  .driver-portal-header
+  > span[aria-label='NENNBOX'] {
+  --color-green: #f2f4f7;
+  --color-mint: #193b30;
+  --color-ivory: #193b30;
+}
+
+.driver-portal[data-compact] .driver-portal-header > span:not([aria-label]) {
+  display: none;
+}
+
+.driver-portal[data-compact] .driver-portal-intro h1 {
+  color: var(--color-ink);
+  font: var(--access-title);
+  letter-spacing: var(--access-tracking);
+}
+
+.driver-portal[data-compact] .driver-portal-intro > p {
+  color: var(--color-graphite);
+}
+
+.driver-portal[data-compact] .driver-portal-panel {
+  border-radius: 18px;
+}
+
+.driver-portal[data-compact] .driver-portal-content {
+  padding-top: var(--space-5);
+}
+
+.driver-portal[data-compact] .driver-portal-access form {
+  max-width: none;
+}
+
+.driver-portal[data-compact] .driver-portal-access input {
+  min-width: 0;
+  font-size: var(--access-body-size);
+  border-radius: 8px;
+  border-color: var(--access-border);
+}
+
+.driver-portal[data-compact] .nb-button {
+  justify-content: center;
+  border-radius: 8px;
+}
+
+.driver-portal[data-compact] .driver-portal-access .nb-button,
+.driver-portal[data-compact] .driver-portal-sent > .nb-button {
+  width: 100%;
+  min-height: 48px;
+}
+
+.driver-portal[data-compact] .driver-portal-sent {
+  justify-items: stretch;
+}
+
+.driver-portal[data-compact] .nb-button-signal {
+  display: none;
+}

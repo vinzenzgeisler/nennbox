@@ -216,3 +216,42 @@ it('explains list failures and retries successfully', async () => {
   await click('Try again');
   expect(host.textContent).toContain('No questions yet.');
 });
+
+it('keeps new questions in the compact list menu and mail out of detail and create', async () => {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }),
+  );
+  admin.mockImplementation(async (url) =>
+    response(
+      String(url).includes('ticket-mailbox')
+        ? []
+        : String(url).includes('/ticket-one')
+          ? ticket
+          : { tickets: [ticket] },
+    ),
+  );
+  await act(async () => root.render(<TicketInbox eventId="event-one" />));
+  const menu = host.querySelector('[role="menuitem"]')!;
+  expect(menu.textContent).toBe('Neue Frage');
+  expect(host.querySelector('.nb-ticket-actions button')).toBeNull();
+  expect(host.querySelector('.nb-ticket-mail-group')).not.toBeNull();
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('.nb-mobile-tickets button')!.click(),
+  );
+  expect(host.querySelector('.nb-ticket-mail-group')).toBeNull();
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('[aria-label="Zurück zu Tickets"]')!
+      .click(),
+  );
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('[role="menuitem"]')!.click(),
+  );
+  expect(host.querySelector('.nb-ticket-mail-group')).toBeNull();
+  expect(host.querySelector('.nb-ticket-form')).not.toBeNull();
+});

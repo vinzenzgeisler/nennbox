@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { shot, noSideScroll, inThumbZone } from './support/mobile-evidence.js';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 import { chooseEvent, openTab } from './support/phone.js';
-import { openPayments, openPaymentsSection } from './support/payments-area.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 async function gotoArea(page: Page, name: string) {
@@ -36,97 +35,6 @@ async function phoneContext(browser: import('@playwright/test').Browser) {
   return { context, page, errors };
 }
 
-test('phone payments: area sheet, compact rows, booking and reminder in the thumb zone', async ({
-  browser,
-}) => {
-  test.setTimeout(150_000);
-  const { context, page, errors } = await phoneContext(browser);
-  try {
-    await openPayments(page, 390);
-    await expect(page.getByRole('tablist')).toHaveCount(0);
-    await expect(page.getByText('Soll · fakturiert')).toBeVisible();
-    await noSideScroll(page);
-    await shot(page, 'payments-overview');
-
-    // The area chooser is a sheet with all areas of the administrator.
-    await page.getByRole('button', { name: /^Bereich: / }).click();
-    const areas = page.getByRole('dialog', { name: 'Bereich der Zahlungen' });
-    // Kontoauszug (#287) is a seventh area while bank transfer is active.
-    await expect(areas.getByRole('radio')).toHaveCount(7);
-    await expect(
-      areas.getByRole('radio', { name: 'Kontoauszug', exact: true }),
-    ).toBeVisible();
-    await expect(
-      areas.getByRole('radio', { name: 'Kassenabschlüsse', exact: true }),
-    ).toBeVisible();
-    await shot(page, 'payments-areas');
-    await page.keyboard.press('Escape');
-    await expect(areas).toHaveCount(0);
-
-    await openPaymentsSection(page, 390, 'Offene Posten');
-    const rows = page.locator('.nb-mrow');
-    await expect(rows.first()).toBeVisible();
-    expect(await rows.count()).toBeGreaterThan(2);
-    await expect(page.locator('.nb-app-table')).toHaveCount(0);
-    const heights = await rows.evaluateAll((items) =>
-      items.map((item) => Math.round(item.getBoundingClientRect().height)),
-    );
-    expect(Math.min(...heights)).toBeGreaterThanOrEqual(56);
-    await noSideScroll(page);
-    await shot(page, 'payments-receivables');
-
-    // Filter and sort share one sheet, with the result count on its button.
-    await page.getByRole('button', { name: /^Filter und Sortierung/ }).click();
-    const filter = page.getByRole('dialog', { name: 'Filter und Sortierung' });
-    await expect(
-      filter.getByRole('button', { name: /anzeigen$/ }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(filter).toHaveCount(0);
-
-    // Opening an invoice: the actions sit in the sheet's footer, in reach of the thumb.
-    await rows.first().getByRole('button').first().click();
-    const sheet = page.getByRole('dialog', { name: /^Rechnung(?: |$)/ });
-    await expect(sheet.locator('.nb-pay-invoice-summary h3')).toContainText(
-      'offen',
-    );
-    await expect(
-      sheet.getByText('Noch keine Buchungen.', { exact: true }),
-    ).toHaveCount(0);
-    await inThumbZone(page, 'Zahlung buchen');
-    await expect(
-      sheet
-        .getByRole('button', { name: /^Erinnerung \d senden$/ })
-        .or(sheet.getByRole('button', { name: 'Rechnung stornieren' }))
-        .first(),
-    ).toBeVisible();
-    await noSideScroll(page);
-    await shot(page, 'payments-invoice');
-    // The booking form opens and is left again without booking.
-    await sheet.getByRole('button', { name: 'Zahlung buchen' }).click();
-    const form = page.getByRole('dialog', { name: 'Zahlung buchen' });
-    await expect(form.getByLabel('Betrag in Euro')).toBeVisible();
-    await form.getByRole('button', { name: 'Abbrechen' }).click();
-    await expect(form).toHaveCount(0);
-    await page.keyboard.press('Escape');
-    await expect(sheet).toHaveCount(0);
-
-    await openPaymentsSection(page, 390, 'Buchungen');
-    await expect(rows.first()).toBeVisible();
-    await noSideScroll(page);
-    await shot(page, 'payments-journal');
-    await openPaymentsSection(page, 390, 'Erstattungen');
-    await expect(
-      page
-        .getByRole('heading', { name: /Keine Erstattungen/ })
-        .or(rows.first()),
-    ).toBeVisible();
-    expect(errors).toEqual([]);
-  } finally {
-    await context.close();
-  }
-});
-
 test('phone overview: grouped tasks without phase or filler and no overflow', async ({
   browser,
 }) => {
@@ -156,6 +64,29 @@ test('phone overview: grouped tasks without phase or filler and no overflow', as
           (node) => node.getBoundingClientRect().right <= window.innerWidth + 1,
         ),
       ),
+    ).toBe(true);
+    for (const meta of await basket.locator('.nb-mrow-detail').all()) {
+      expect(
+        await meta.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      ).toBe(true);
+      await expect(meta).toHaveCSS('overflow', 'visible');
+    }
+    const primary = page.getByRole('button', {
+      name: 'Doppelnennung prüfen',
+      exact: true,
+    });
+    await expect(primary).toBeVisible();
+    await expect(primary).toHaveCSS('opacity', '1');
+    // The action must paint above the navigation's decorative fade.
+    expect(
+      await primary.evaluate((el) => {
+        const action = el.closest('.nb-detail-action-bar')!;
+        const nav = document.querySelector('.nb-float-nav')!;
+        return (
+          Number(getComputedStyle(action).zIndex) >
+          Number(getComputedStyle(nav).zIndex)
+        );
+      }),
     ).toBe(true);
     await shot(page, 'overview');
     expect(errors).toEqual([]);
@@ -291,6 +222,30 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       .getByRole('textbox', { name: 'Nachricht' })
       .fill('Nicht senden.');
     await noSideScroll(page);
+    const barTop = (await page.locator('.nb-detail-action-bar').boundingBox())!
+      .y;
+    // Scroll to the end of the form, not the outbox below it. Re-measure after async preview layout.
+    await expect
+      .poll(async () => {
+        await page.locator('.nb-message-editor').evaluate((editor, top) => {
+          window.scrollBy(0, editor.getBoundingClientRect().bottom - top + 24);
+        }, barTop);
+        const fields = [
+          page.getByRole('button', { name: /^Platzhalter einfügen/ }),
+          page.getByLabel('PDF hinzufügen'),
+        ];
+        const bounds = await Promise.all(
+          fields.map((field) => field.boundingBox()),
+        );
+        return Math.max(...bounds.map((box) => box!.y + box!.height));
+      })
+      .toBeLessThanOrEqual(barTop);
+    await expect(
+      page.getByRole('button', { name: /^Platzhalter einfügen/ }),
+    ).toBeInViewport();
+    await expect(page.getByLabel('PDF hinzufügen')).toBeInViewport();
+    await shot(page, 'messages-form-end');
+    await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, 'messages-composer');
     expect(errors).toEqual([]);
   } finally {
@@ -338,48 +293,6 @@ test('phone messages: recipients come from the entry list and the composer holds
     await expect(
       page.getByRole('button', { name: /^Platzhalter einfügen/ }),
     ).toBeVisible();
-    await noSideScroll(page);
-    expect(errors).toEqual([]);
-  } finally {
-    await context.close();
-  }
-});
-
-test('phone payments: "Überfällige erinnern" is the main action only on the overdue filter', async ({
-  browser,
-}) => {
-  test.setTimeout(150_000);
-  const { context, page, errors } = await phoneContext(browser);
-  try {
-    await signInAsAdmin(page);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
-    ).toBeVisible({ timeout: 60_000 });
-    await chooseEvent(page, 'Historischer Bergpreis 2027');
-    await openTab(page, 'Zahlungen');
-    await openPaymentsSection(page, 390, 'Offene Posten');
-    await expect(page.locator('.nb-mrow').first()).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Überfällige erinnern' }),
-    ).toHaveCount(0);
-    // The overview row "Überfällige Posten" opens the list with the overdue filter on.
-    await openPaymentsSection(page, 390, 'Überblick');
-    await page.getByRole('button', { name: /Überfällige Posten/ }).click();
-    await expect(
-      page.getByRole('button', {
-        name: 'Filter entfernen: Überfällig oder Teilbezahlt',
-      }),
-    ).toBeVisible();
-    await inThumbZone(page, 'Überfällige erinnern');
-    await page.getByRole('button', { name: 'Überfällige erinnern' }).click();
-    // It asks first; nothing is sent here.
-    const confirm = page.getByRole('dialog', { name: 'Überfällige erinnern?' });
-    await expect(confirm).toBeVisible();
-    await expect(
-      confirm.getByRole('button', { name: 'Erinnerungen senden' }),
-    ).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(confirm).toHaveCount(0);
     await noSideScroll(page);
     expect(errors).toEqual([]);
   } finally {

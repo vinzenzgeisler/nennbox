@@ -92,7 +92,10 @@ export function CashStation({
     <AppView className={compact ? 'nb-pay-form' : undefined}>
       <AppSection
         title="Kasse"
-        description="Veranstaltungsmodus · Deine eigenen Kassensitzungen"
+        hideTitle={compact}
+        {...(!compact && {
+          description: 'Veranstaltungsmodus · Deine eigenen Kassensitzungen',
+        })}
       >
         {error && !opening && !report && <p role="alert">{error}</p>}
         {!bookingEnabled && (

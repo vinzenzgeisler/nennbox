@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import {
-  AppButton,
+  Menu,
+  MenuItem,
   Button,
   MobilePageHeader,
   SelectField,
@@ -13,6 +14,9 @@ import {
   type Ticket,
   type TicketFilters,
 } from './ticketsApi.js';
+import { createPortal } from 'react-dom';
+import { MobileShellContext } from '../shell/MobileShellContext.js';
+import { ParkedTicketMail } from './TicketMailbox.js';
 import { ticketTranslations } from './ticketTranslations.js';
 import { MobileTicketFilter, MobileTicketList } from './MobileTickets.js';
 import { TicketConversation } from './TicketConversation.js';
@@ -36,6 +40,7 @@ export function TicketInbox({
   writable?: boolean;
   entries?: { id: string; label: string }[];
 }) {
+  const { headerSlot } = useContext(MobileShellContext);
   const t = ticketTranslations[locale];
   const compact = useCompactTouch() && !portal;
   const [filters, setFilters] = useState<TicketFilters>({
@@ -80,6 +85,12 @@ export function TicketInbox({
     setRevision((value) => value + 1);
     if (!portal) ticketChanged();
   };
+  const listMenu =
+    compact && !creating && !selectedId && writable ? (
+      <Menu label="Aktionen für die Ticketliste">
+        <MenuItem onClick={() => setCreating(true)}>{t.new}</MenuItem>
+      </Menu>
+    ) : null;
   return (
     <section
       className={
@@ -89,6 +100,7 @@ export function TicketInbox({
       }
       aria-label={portal ? t.title : t.inbox}
     >
+      {listMenu && (headerSlot ? createPortal(listMenu, headerSlot) : listMenu)}
       {compact && (selectedId || creating) && (
         <MobilePageHeader
           title={selected?.subject ?? (creating ? t.new : 'Ticket')}
@@ -113,16 +125,9 @@ export function TicketInbox({
             {t.back}
           </Button>
         )}
-        {!creating &&
-          !selectedId &&
-          writable &&
-          (compact ? (
-            <AppButton tone="secondary" onClick={() => setCreating(true)}>
-              {t.new}
-            </AppButton>
-          ) : (
-            <Button onClick={() => setCreating(true)}>{t.new}</Button>
-          ))}
+        {!creating && !selectedId && writable && !compact && (
+          <Button onClick={() => setCreating(true)}>{t.new}</Button>
+        )}
         {!creating && !compact && (
           <Button variant="secondary" onClick={() => void refresh()}>
             {t.refresh}
@@ -227,6 +232,12 @@ export function TicketInbox({
             </li>
           ))}
         </ul>
+      )}
+      {compact && !creating && !selectedId && (
+        <ParkedTicketMail
+          {...(eventId ? { eventId } : {})}
+          writable={writable}
+        />
       )}
     </section>
   );

@@ -1,4 +1,10 @@
-import { MobileEntryRow } from '@nennbox/ui';
+import { useState } from 'react';
+import { EntryQuickMenu } from './EntryQuickMenu.js';
+import {
+  quickStatusTransitions,
+  type OnEntryQuickAction,
+} from './entryQuickActions.js';
+import { AppButton, BottomSheet, MobileEntryRow } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { EntryWarning } from './warnings/entryWarnings.js';
 import type { WorkflowView } from './AdminEntriesModel.js';
@@ -22,7 +28,15 @@ export function AdminMobileEntryRow({
   onStartSelecting,
   openEntry,
   openDetail,
+  onChangeStatus,
+  onQuickAction,
+  canMessage,
+  canWrite = false,
 }: {
+  canWrite?: boolean;
+  canMessage?: boolean | undefined;
+  onQuickAction?: OnEntryQuickAction | undefined;
+  onChangeStatus: (entry: Entry, status: string) => Promise<void>;
   entry: Entry;
   warnings: EntryWarning[];
   opened: boolean;
@@ -35,6 +49,22 @@ export function AdminMobileEntryRow({
   openEntry: (id: string) => Promise<void>;
   openDetail?: ((id: string) => Promise<void>) | undefined;
 }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [fresh, setFresh] = useState<{ source: Entry; value: Entry } | null>(
+    null,
+  );
+  const current = fresh?.source === entry ? fresh.value : entry;
+  const accept = canWrite
+    ? quickStatusTransitions(current, workflow).find((edge) =>
+        workflow?.statuses.some(
+          (status) =>
+            (status.id ?? status.key) === edge.to &&
+            status.category === 'accepted',
+        ),
+      )
+    : undefined;
+  const requestAccept = accept ? () => setConfirm(true) : undefined;
   const details = entry.adminDetails;
   const name = details?.driver.name ?? 'Name nicht verfügbar';
   const status = workflow?.statuses.find(
@@ -62,6 +92,57 @@ export function AdminMobileEntryRow({
       onOpen={() => void (openDetail ?? openEntry)(entry.id)}
       onToggle={() => onToggle(entry.id)}
       onLongPress={() => onStartSelecting(entry.id)}
-    />
+      swipeRight={
+        requestAccept
+          ? { label: 'Zulassen', onAction: requestAccept }
+          : undefined
+      }
+      swipeLeft={{ label: 'Mehr', onAction: () => setMoreOpen(true) }}
+      menu={
+        <EntryQuickMenu
+          compact
+          open={moreOpen}
+          onOpenChange={setMoreOpen}
+          entry={entry}
+          name={name}
+          workflow={workflow}
+          onEntryLoaded={(value) => setFresh({ source: entry, value })}
+          openDetail={openDetail ?? openEntry}
+          openStatus={() => void (openDetail ?? openEntry)(entry.id)}
+          onQuickAction={onQuickAction}
+          canMessage={canMessage}
+          onAccept={requestAccept}
+          onSelect={() => onStartSelecting(entry.id)}
+        />
+      }
+    >
+      <BottomSheet
+        open={confirm && Boolean(accept) && !selecting}
+        title="Nennung zulassen?"
+        closeLabel="Abbrechen"
+        onClose={() => setConfirm(false)}
+        footer={
+          <>
+            <AppButton tone="secondary" onClick={() => setConfirm(false)}>
+              Abbrechen
+            </AppButton>
+            <AppButton
+              tone="primary"
+              onClick={() => {
+                setConfirm(false);
+                if (accept) void onChangeStatus(current, accept.to);
+              }}
+            >
+              Zulassen
+            </AppButton>
+          </>
+        }
+      >
+        <p>
+          {name}: Zulassung bestätigen. Mögliche Benachrichtigungen werden über
+          den bestehenden Statusablauf versandt.
+        </p>
+      </BottomSheet>
+    </MobileEntryRow>
   );
 }

@@ -157,3 +157,14 @@
 .nb-admin-workspace[data-compact] .nb-workbasket-duplicate {
   color: var(--nb-warn-fg);
 }
+
+/* Task metadata is information, not a single-line navigation caption. */
+.nb-admin-workspace[data-compact] .nb-workbasket-groups .nb-mrow-sub {
+  white-space: normal;
+}
+
+.nb-admin-workspace[data-compact] .nb-workbasket-groups .nb-mrow-detail {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
