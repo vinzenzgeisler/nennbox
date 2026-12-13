@@ -24,6 +24,7 @@ export async function exerciseBackupRestore({
   originalSecrets,
   setupClosed,
   backup,
+  setupToken,
 }) {
   const operationsEnv = {
     ...process.env,
@@ -162,6 +163,64 @@ export async function exerciseBackupRestore({
   checkSafetyBackup();
   noLeftovers('after restore');
   await untouched('restore');
+
+  // Legacy backups can contain the original token even though membership exists.
+  // Repack a real configured backup with that token; checksums must still validate.
+  const legacy = backup + '-legacy-token';
+  const payload = backup + '-legacy-payload';
+  cpSync(backup, legacy, { recursive: true });
+  // Empty extraction directory: do not accidentally add backup metadata to /data.
+  const extracted = mkdtempSync(payload);
+
+  try {
+    execFileSync('tar', ['-xzf', legacy + '/data.tar.gz', '-C', extracted]);
+    writeFileSync(extracted + '/secrets/SETUP_TOKEN', setupToken, {
+      mode: 0o600,
+    });
+    execFileSync('tar', [
+      '-czf',
+      legacy + '/data.tar.gz',
+      '-C',
+      extracted,
+      'secrets',
+      'uploads',
+    ]);
+    execFileSync(
+      'sh',
+      ['-c', 'sha256sum database.dump data.tar.gz MANIFEST env > SHA256SUMS'],
+      { cwd: legacy },
+    );
+    expect(
+      execFileSync(
+        'tar',
+        ['-xOzf', legacy + '/data.tar.gz', 'secrets/SETUP_TOKEN'],
+        { encoding: 'utf8' },
+      ),
+    ).toBe(setupToken);
+    const legacyRestore = operation('restore', legacy);
+    expect(legacyRestore.status, legacyRestore.stderr).toBe(0);
+    checkSafetyBackup();
+    await untouched('restore with archived stale setup token');
+    const closedLink = spawnSync(
+      docker[0],
+      [
+        ...docker.slice(1),
+        'exec',
+        '-T',
+        'api',
+        'node',
+        'deploy/nennbox-cli.mjs',
+        'setup-link',
+      ],
+      { encoding: 'utf8' },
+    );
+    expect(closedLink.status).not.toBe(0);
+    expect(closedLink.stdout).not.toContain(setupToken);
+    noLeftovers('after legacy token restore');
+  } finally {
+    rmSync(legacy, { recursive: true, force: true });
+    rmSync(extracted, { recursive: true, force: true });
+  }
 
   if (process.env.NENNBOX_SMOKE_AGE) {
     // Encrypted backup: only ciphertext on disk, wrong key aborts, right key restores.

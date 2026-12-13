@@ -221,6 +221,7 @@ try {
     originalSecrets,
     setupClosed,
     backup,
+    setupToken: new URLSearchParams(token.slice(1)).get('token'),
   });
   console.log(
     'Docker first start, onboarding, backup/restore and secret persistence passed.',
