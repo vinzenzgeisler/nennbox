@@ -65,6 +65,29 @@ test('phone overview: grouped tasks without phase or filler and no overflow', as
         ),
       ),
     ).toBe(true);
+    for (const meta of await basket.locator('.nb-mrow-detail').all()) {
+      expect(
+        await meta.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      ).toBe(true);
+      await expect(meta).toHaveCSS('overflow', 'visible');
+    }
+    const primary = page.getByRole('button', {
+      name: 'Doppelnennung prüfen',
+      exact: true,
+    });
+    await expect(primary).toBeVisible();
+    await expect(primary).toHaveCSS('opacity', '1');
+    // The action must paint above the navigation's decorative fade.
+    expect(
+      await primary.evaluate((el) => {
+        const action = el.closest('.nb-detail-action-bar')!;
+        const nav = document.querySelector('.nb-float-nav')!;
+        return (
+          Number(getComputedStyle(action).zIndex) >
+          Number(getComputedStyle(nav).zIndex)
+        );
+      }),
+    ).toBe(true);
     await shot(page, 'overview');
     expect(errors).toEqual([]);
   } finally {
@@ -199,6 +222,22 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       .getByRole('textbox', { name: 'Nachricht' })
       .fill('Nicht senden.');
     await noSideScroll(page);
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    // Scroll completion is painted on the next frame, before measuring the fixed bar.
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    const barTop = (await page.locator('.nb-detail-action-bar').boundingBox())!
+      .y;
+    for (const field of [
+      page.getByRole('button', { name: /^Platzhalter einfügen/ }),
+      page.getByLabel('PDF hinzufügen'),
+    ]) {
+      const bounds = (await field.boundingBox())!;
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(barTop);
+    }
+    await shot(page, 'messages-form-end');
+    await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, 'messages-composer');
     expect(errors).toEqual([]);
   } finally {

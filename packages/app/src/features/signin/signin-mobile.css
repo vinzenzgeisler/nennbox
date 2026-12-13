@@ -59,3 +59,9 @@
 .nb-signin[data-compact] .nb-signin-form input:focus-visible {
   outline-color: var(--nb-focus);
 }
+
+.nb-signin[data-compact] .nb-text-input > span {
+  font: 600 13px/18px var(--nb-font);
+  letter-spacing: normal;
+  text-transform: none;
+}

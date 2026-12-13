@@ -30,6 +30,12 @@ for (const [width, touch, compact] of [
         body: '{}',
       }),
     );
+    await page.route('**/auth/config', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        json: { ...(await response.json()), previewMailbox: true },
+      });
+    });
     try {
       await page.goto('/app');
       const root = page.locator('.nb-signin');
@@ -37,10 +43,27 @@ for (const [width, touch, compact] of [
       expect(await root.getAttribute('data-compact')).toBe(
         compact ? 'true' : null,
       );
+      await expect(root.getByRole('status')).toContainText('VORSCHAU');
       const email = page.locator('input[name=email]');
       const next = root.locator('button[type=submit]');
       await expect(email).toBeVisible();
       if (compact) {
+        await expect(root.locator('.nb-signin-brand')).toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
+        await expect(root.locator('.nb-text-input > span').first()).toHaveCSS(
+          'text-transform',
+          'none',
+        );
+        await expect(root.locator('.nb-text-input > span').first()).toHaveCSS(
+          'font-size',
+          '13px',
+        );
+        await expect(root.locator('.nb-text-input > span').first()).toHaveCSS(
+          'font-weight',
+          '600',
+        );
         await expect(root).toHaveCSS('background-color', 'rgb(242, 244, 247)');
         await expect(root.locator('h1')).toHaveCSS('font-size', '32px');
         await expect(next.locator('.nb-button-signal')).toBeHidden();
@@ -71,6 +94,7 @@ for (const [width, touch, compact] of [
       expect(await portal.getAttribute('data-compact')).toBe(
         compact ? 'true' : null,
       );
+      await expect(portal.getByRole('status')).toContainText('VORSCHAU');
       const portalEmail = portal.locator('input[type=email]');
       const send = portal.locator('button[type=submit]');
       if (compact) {

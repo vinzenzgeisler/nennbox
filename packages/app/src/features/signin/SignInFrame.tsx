@@ -41,7 +41,10 @@ export function SignInFrame({
       lang={locale}
       data-compact={compact || undefined}
     >
-      <Wordmark className="nb-signin-brand" />
+      <Wordmark
+        className="nb-signin-brand"
+        style={compact ? { backgroundColor: 'transparent' } : undefined}
+      />
       <section className="nb-signin-card">{children}</section>
       {participantHint && (
         <p className="nb-signin-hint">

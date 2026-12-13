@@ -14,6 +14,9 @@
 .nb-admin-workspace[data-compact] .nb-message-layout {
   display: grid;
   gap: var(--nb-space-6);
+  padding-bottom: calc(
+    var(--m-action-h) + var(--m-tab-h) + var(--m-float-bottom) + 32px
+  );
 }
 
 .nb-admin-workspace[data-compact] .nb-message-editor {

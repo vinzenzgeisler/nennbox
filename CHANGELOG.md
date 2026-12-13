@@ -165,6 +165,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- Handy: Rechnungsdaten mit kleinem Chevron im gemeinsamen Raster; Offene Posten ohne sichtbares Zeilenmenü und mit einzeiligen Namen. Hauptaktionen bleiben deckend, Aufgaben-Metadaten vollständig lesbar und Nachrichtenfelder oberhalb der Aktionsleiste erreichbar. Anmeldung mit transparentem Logo und normalem Feldlabel; Desktop unverändert (#329).
+
 - Kontoauszug: Tatsächliche Rücküberweisungen geben einen verbuchten Eingang nicht erneut zur Buchung frei (#314).
 
 - **Handy-Verwaltung:** Der Zurück-Knopf des Browsers (besonders auf dem iPhone) schließt jetzt ein geöffnetes Sheet, statt die Seite zu verlassen. Im Empfänger-Sheet der Nachrichten erscheint die Überschrift nur noch einmal, und im Antwort-Formular der Tickets heißt die Auswahl „Art der Antwort“ statt wie das Textfeld „Nachricht“. Die Nennungsliste erklärt ihre „fehlt“-Symbole unter „Symbole erklären“. (#310)
