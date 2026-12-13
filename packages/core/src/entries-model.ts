@@ -213,6 +213,8 @@ export interface EntryListQuery {
     | 'outstanding';
   /** Only entries lacking a document the event requires. */
   readonly missingDocuments?: true;
+  /** Only entries with at least one pending participant change request. */
+  readonly pendingChanges?: true;
   readonly waiverReceived?: boolean;
   readonly entryId?: string;
   readonly search?: string;

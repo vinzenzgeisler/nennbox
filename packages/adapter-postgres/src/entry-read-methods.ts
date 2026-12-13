@@ -68,6 +68,13 @@ export function createEntryReadMethods(
           sql`exists (select 1 from invoice i where i.organization_id = ${entries.organizationId} and i.registration_group_id = ${entries.registrationGroupId} and i.status = ${query.paymentStatus})`,
         );
       if (query.missingDocuments) predicates.push(missingRequiredDocuments());
+      if (query.pendingChanges)
+        predicates.push(sql`exists (
+          select 1 from entry_change_request cr
+          where cr.organization_id = ${entries.organizationId}
+            and cr.event_id = ${entries.eventId}
+            and cr.entry_id = ${entries.id} and cr.status = 'pending'
+        )`);
       const search = query.search?.trim();
       if (search) {
         for (const token of search.split(/\s+/)) {

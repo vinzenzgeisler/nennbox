@@ -1,3 +1,4 @@
+import { EntryChangeApprovals } from './EntryChangeApprovals.js';
 import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useState } from 'react';
@@ -140,53 +141,61 @@ export function AdminEntryList(props: AdminEntryListProps) {
         status={warningState.status}
         retry={warningState.retry}
       />
-      <DataTable
-        headerCellClassNames={[
-          'nb-entry-column-label',
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          'nb-entry-column-label',
-        ]}
-        headers={[
-          'Auswahl',
-          'Nennung',
-          'Klasse',
-          'Status',
-          'Vollständigkeit',
-          'Aktionen',
-        ]}
-      >
-        {apiState === 'ready' &&
-          visibleItems.map((entry) => (
-            <AdminEntryRow
-              key={entry.id}
-              entry={entry}
-              warnings={warningsForEntry(warningState.warnings, entry.id)}
-              eventId={eventId}
-              selected={selected}
-              selectedIds={selectedIds}
-              setSelection={setSelection}
-              classes={classes}
-              workflow={workflow}
-              openEntry={openEntry}
-              openDetail={openDetail}
-              onChangeStatus={onChangeStatus}
-              onQuickAction={props.onQuickAction}
-              canMessage={props.canMessage}
-            />
-          ))}
-        {apiState === 'ready' && !visibleItems.length && (
-          <tr>
-            <td colSpan={6}>
-              {warningFilter === 'all' || !items.length
-                ? 'Keine Nennungen für diese Filter.'
-                : 'Keine Nennungen für diese Filter auf dieser Seite.'}
-            </td>
-          </tr>
-        )}
-      </DataTable>
+      {draft.pendingChanges === 'true' && apiState === 'ready' ? (
+        <EntryChangeApprovals
+          items={visibleItems}
+          busy={busy}
+          onOpen={openDetail ?? openEntry}
+        />
+      ) : (
+        <DataTable
+          headerCellClassNames={[
+            'nb-entry-column-label',
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            'nb-entry-column-label',
+          ]}
+          headers={[
+            'Auswahl',
+            'Nennung',
+            'Klasse',
+            'Status',
+            'Vollständigkeit',
+            'Aktionen',
+          ]}
+        >
+          {apiState === 'ready' &&
+            visibleItems.map((entry) => (
+              <AdminEntryRow
+                key={entry.id}
+                entry={entry}
+                warnings={warningsForEntry(warningState.warnings, entry.id)}
+                eventId={eventId}
+                selected={selected}
+                selectedIds={selectedIds}
+                setSelection={setSelection}
+                classes={classes}
+                workflow={workflow}
+                openEntry={openEntry}
+                openDetail={openDetail}
+                onChangeStatus={onChangeStatus}
+                onQuickAction={props.onQuickAction}
+                canMessage={props.canMessage}
+              />
+            ))}
+          {apiState === 'ready' && !visibleItems.length && (
+            <tr>
+              <td colSpan={6}>
+                {warningFilter === 'all' || !items.length
+                  ? 'Keine Nennungen für diese Filter.'
+                  : 'Keine Nennungen für diese Filter auf dieser Seite.'}
+              </td>
+            </tr>
+          )}
+        </DataTable>
+      )}
       <Pagination
         page={page}
         pageCount={totalPages}
@@ -203,13 +212,17 @@ export function AdminEntryList(props: AdminEntryListProps) {
   );
   const tabs = [
     { id: 'all', label: 'Alle', count: countAll },
+    { id: 'changes:pending', label: 'Änderungswünsche' },
     ...(workflow?.statuses ?? []).map((status) => ({
       id: status.id ?? status.key,
       label: status.labels.de,
       count: counts[status.id ?? status.key] ?? 0,
     })),
   ];
-  const selectedTab = draft.acceptanceStatus || 'all';
+  const selectedTab =
+    draft.pendingChanges === 'true'
+      ? 'changes:pending'
+      : draft.acceptanceStatus || 'all';
   return (
     <WorkspaceSplit
       previewLabel="Nennungsvorschau"
@@ -235,7 +248,10 @@ export function AdminEntryList(props: AdminEntryListProps) {
               onChange={(id) =>
                 setDraft((value) => ({
                   ...value,
-                  acceptanceStatus: id === 'all' ? '' : id,
+                  acceptanceStatus: ['all', 'changes:pending'].includes(id)
+                    ? ''
+                    : id,
+                  pendingChanges: id === 'changes:pending' ? 'true' : '',
                 }))
               }
             />
@@ -243,14 +259,16 @@ export function AdminEntryList(props: AdminEntryListProps) {
         />
       }
     >
-      <div className="nb-entry-print-actions">
-        <PrintDocuments
-          key={eventId}
-          eventId={eventId}
-          filters={props.printFilters ?? draft}
-          selectedIds={[...selectedIds]}
-        />
-      </div>
+      {draft.pendingChanges !== 'true' && (
+        <div className="nb-entry-print-actions">
+          <PrintDocuments
+            key={eventId}
+            eventId={eventId}
+            filters={props.printFilters ?? draft}
+            selectedIds={[...selectedIds]}
+          />
+        </div>
+      )}
       <TabPanel
         id={tabs.some((tab) => tab.id === selectedTab) ? selectedTab : 'all'}
       >

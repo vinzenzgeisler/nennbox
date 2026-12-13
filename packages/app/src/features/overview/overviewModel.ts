@@ -7,7 +7,7 @@ import {
 } from '@nennbox/contracts';
 
 export type EntryFilters = Partial<
-  Record<EntryFilterKey | 'missingDocuments', string>
+  Record<EntryFilterKey | 'missingDocuments' | 'pendingChanges', string>
 >;
 export type OverviewStatus = {
   key: string;

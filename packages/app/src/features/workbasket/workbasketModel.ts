@@ -67,7 +67,9 @@ export const TASKS_PER_GROUP = 5;
 
 /** Filters the list jump of a task group uses; only filters the entry list really offers. */
 export type TaskListFilter =
-  { missingDocuments: 'true' } | { paymentStatus: 'outstanding' };
+  | { missingDocuments: 'true' }
+  | { paymentStatus: 'outstanding' }
+  | { pendingChanges: 'true' };
 
 export interface TaskKind {
   key: 'review' | 'changes' | 'documents' | 'payments' | 'approvals';
@@ -96,7 +98,12 @@ export const taskKinds: readonly TaskKind[] = [
       'capacityNear',
     ],
   },
-  { key: 'changes', title: 'Änderungsanfragen', rules: ['entryChanges'] },
+  {
+    key: 'changes',
+    title: 'Änderungsanfragen',
+    rules: ['entryChanges'],
+    listFilter: { pendingChanges: 'true' },
+  },
   {
     key: 'documents',
     title: 'Unterlagen prüfen',

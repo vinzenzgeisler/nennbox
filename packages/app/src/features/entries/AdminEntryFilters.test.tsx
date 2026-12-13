@@ -15,6 +15,7 @@ it('names the drilldown filters from the overview and removes them again', () =>
       ...initialQuery,
       paymentStatus: 'outstanding',
       missingDocuments: 'true',
+      pendingChanges: 'true',
     });
     query = draft;
     return (
@@ -33,6 +34,12 @@ it('names the drilldown filters from the overview and removes them again', () =>
   try {
     expect(host.textContent).toContain('Zahlung: Offen oder teilweise bezahlt');
     expect(host.textContent).toContain('Unterlagen fehlen');
+    expect(host.textContent).toContain('Änderungswünsche: Freigabe ausstehend');
+    const removeChanges = host.querySelector<HTMLButtonElement>(
+      '[aria-label="Änderungswunschfilter entfernen"]',
+    )!;
+    act(() => removeChanges.click());
+    expect(query.pendingChanges).toBe('');
     const remove = [...host.querySelectorAll('button')].find(
       (button) =>
         button.getAttribute('aria-label') ===
