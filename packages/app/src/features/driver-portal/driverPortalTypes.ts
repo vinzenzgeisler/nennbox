@@ -32,6 +32,7 @@ export type Entry = {
 };
 export type View = {
   eventName: string;
+  eventStatus?: string;
   startsOn: string;
   endsOn: string;
   entries: Entry[];
