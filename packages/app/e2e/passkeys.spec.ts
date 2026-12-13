@@ -83,12 +83,29 @@ async function passkeySignIn(
         '/auth/passkeys/authenticate/verify' &&
       response.request().method() === 'POST',
   );
+  const options = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname ===
+        '/auth/passkeys/authenticate/options' &&
+      response.request().method() === 'POST',
+  );
   // Keep conditional autofill from signing in before the explicit button is used.
   await page
     .getByRole('button', { name: 'Mit Passkey anmelden', exact: true })
     .click();
-  await presence(authenticator, true);
-  expect((await verified).status()).toBe(204);
+  await options;
+  // Aborting conditional autofill can swallow the first simulated touch in
+  // Chromium; pulse presence until the explicit ceremony reaches the server.
+  let completed: Awaited<typeof verified> | undefined;
+  for (let attempt = 0; attempt < 20 && !completed; attempt += 1) {
+    await presence(authenticator, true);
+    completed = await Promise.race([
+      verified,
+      new Promise<undefined>((resolve) => setTimeout(resolve, 500, undefined)),
+    ]);
+    if (!completed) await presence(authenticator, false);
+  }
+  expect((await (completed ?? verified)).status()).toBe(204);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible();
