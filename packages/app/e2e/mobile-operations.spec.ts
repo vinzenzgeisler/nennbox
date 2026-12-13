@@ -244,6 +244,16 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       page.getByRole('button', { name: /^Platzhalter einfügen/ }),
     ).toBeInViewport();
     await expect(page.getByLabel('PDF hinzufügen')).toBeInViewport();
+    // The workspace itself reserves the entire fixed stack, including its safe-area gap.
+    const workspace = page.locator('.nb-admin-workspace');
+    const clearance = await workspace.evaluate((element) =>
+      parseFloat(getComputedStyle(element).paddingBottom),
+    );
+    expect(clearance).toBeGreaterThan(844 - barTop);
+    // The last form control must fit fully above the action bar, not merely intersect the viewport.
+    const lastField = (await page.getByLabel('PDF hinzufügen').boundingBox())!;
+    expect(lastField.y).toBeGreaterThanOrEqual(0);
+    expect(lastField.y + lastField.height).toBeLessThanOrEqual(barTop);
     await shot(page, 'messages-form-end');
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, 'messages-composer');

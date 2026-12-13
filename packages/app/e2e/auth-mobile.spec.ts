@@ -88,6 +88,10 @@ for (const [width, touch, compact] of [
       if (evidence && width === 390)
         await page.screenshot({ path: `${evidence}/auth-code-390.png` });
 
+      const signInLabelTracking = await root
+        .locator('.nb-text-input > span')
+        .first()
+        .evaluate((label) => getComputedStyle(label).letterSpacing);
       await page.goto('/events/test/my-entry');
       const portal = page.locator('.driver-portal');
       await expect(portal.locator('.driver-portal-access')).toBeVisible();
@@ -102,6 +106,16 @@ for (const [width, touch, compact] of [
           'background-color',
           'rgb(242, 244, 247)',
         );
+        for (const label of [
+          portal.locator('.nb-field > span').first(),
+          portal.locator('.driver-portal-intro > .driver-portal-eyebrow'),
+        ]) {
+          await expect(label).toHaveCSS('font-size', '13px');
+          await expect(label).toHaveCSS('font-weight', '600');
+          await expect(label).toHaveCSS('text-transform', 'none');
+          await expect(label).toHaveCSS('letter-spacing', signInLabelTracking);
+          await expect(label).toHaveCSS('font-family', /inter/i);
+        }
         await expect(portal.locator('h1')).toHaveCSS('font-size', '32px');
         await expect(send.locator('.nb-button-signal')).toBeHidden();
         expect((await portalEmail.boundingBox())!.width).toBeCloseTo(

@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Handy-Polish:** Formularenden bleiben über Aktionsleiste und Navigation erreichbar; Labels im Teilnehmerzugang verwenden die normale Anmeldeschrift. Desktop unverändert (Part of #316).
+
 - **Handy-Abschlussrunde:** Zahlungsbereiche mit Zurück-Navigation, erreichbare Auswertungen, Wischaktionen mit Menüalternative, klarere Tickets/Nachrichten und Rechnungen. Anmeldung und Zugangslink-Anforderung verwenden ein kühles Handy-Layout und Code-Autovervollständigung; Desktop bleibt unverändert (#316, #310).
 
 - **Handy-Verwaltung, Clean native Teil 2:** „Heute zu tun“ bündelt Prüfungen ohne Phasenleiste und Fülltexte; Doppelnennungen erscheinen einmal. Zahlungslisten, Rechnungen, Nachrichten und Tickets verwenden klare Gruppen und Status-Pillen, Einstellungen und Dokumente führen über antippbare Listen auf Unterseiten. Nachrichten an angezeigte oder ausgewählte Nennungen übernehmen deren Empfänger; „Fertig“ in der Auswahl konkurriert nicht mehr mit „Zulassen“. Desktop unverändert (Part of #316).
