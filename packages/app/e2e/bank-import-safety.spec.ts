@@ -1,16 +1,33 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
+import { adminApiHeaders } from './support/admin-session.js';
+import { ensurePaymentRecipient } from './support/payment-recipient.js';
 
 for (const width of [1440, 390]) {
   test(`warns when detected CSV safety columns are disabled at ${width}px`, async ({
     browser,
+    request,
   }) => {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
     });
     const page = await context.newPage();
     try {
+      await openPayments(page, width);
+      // Transfer imports need a configured recipient; do not rely on a later spec.
+      const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+      const headers = await adminApiHeaders(context);
+      await ensurePaymentRecipient(async (path, method, data) => {
+        const response = await request.fetch(`${api}${path}`, {
+          method,
+          headers,
+          ...(data ? { data } : {}),
+        });
+        expect(response.ok()).toBe(true);
+        return response.json();
+      });
+      await page.reload();
       await openPayments(page, width);
       await openPaymentsSection(page, width, 'Kontoauszug');
       const file = {
