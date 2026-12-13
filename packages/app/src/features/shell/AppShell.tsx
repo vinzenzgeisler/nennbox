@@ -186,13 +186,6 @@ export function AppShell({
   return (
     <MobileShellContext.Provider value={mobileShell}>
       <EntrySelectionProvider>
-        {builtInAuth && (
-          <SecurityDialog
-            open={securityOpen}
-            locale={detectAuthLocale()}
-            onClose={() => setSecurityOpen(false)}
-          />
-        )}
         <AdminWorkspace
           navigation={
             <AdminNavigation
@@ -279,7 +272,18 @@ export function AppShell({
             )
           }
           inset={currentView !== 'entries'}
-          overlay={palette}
+          overlay={
+            <>
+              {palette}
+              {builtInAuth && (
+                <SecurityDialog
+                  open={securityOpen}
+                  locale={detectAuthLocale()}
+                  onClose={() => setSecurityOpen(false)}
+                />
+              )}
+            </>
+          }
         >
           {typeof children === 'function'
             ? children(currentView, navigate)

@@ -2,9 +2,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   removePasskey,
   renamePasskey,
+  requestPasskeySignIn,
   revokeStaffSession,
   revokeOtherStaffSessions,
 } from './passkeys.js';
+
+const webauthn = vi.hoisted(() => ({
+  startAuthentication: vi.fn(),
+}));
+vi.mock('@simplewebauthn/browser', () => ({
+  browserSupportsWebAuthn: () => true,
+  browserSupportsWebAuthnAutofill: vi.fn(),
+  startAuthentication: webauthn.startAuthentication,
+  startRegistration: vi.fn(),
+  WebAuthnAbortService: { cancelCeremony: vi.fn() },
+}));
 
 afterEach(() => vi.unstubAllGlobals());
 describe('security mutations', () => {
@@ -27,5 +39,51 @@ describe('security mutations', () => {
     await expect(revokeOtherStaffSessions()).rejects.toThrow(
       'passkey-request-failed:403',
     );
+  });
+});
+
+describe('passkey sign-in ceremony guard', () => {
+  it('skips starting browser authentication when the caller is no longer active', async () => {
+    const request = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          options: { challenge: 'abc', rpId: 'localhost' },
+          challengeToken: 'token',
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal('fetch', request);
+    await expect(requestPasskeySignIn(true, () => false)).resolves.toBe(false);
+    expect(webauthn.startAuthentication).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('verifies the ceremony response when still active', async () => {
+    webauthn.startAuthentication.mockResolvedValue({ id: 'cred' });
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            options: { challenge: 'abc', rpId: 'localhost' },
+            challengeToken: 'token',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', request);
+    await expect(requestPasskeySignIn(true, () => true)).resolves.toBe(true);
+    expect(webauthn.startAuthentication).toHaveBeenCalledWith({
+      optionsJSON: { challenge: 'abc', rpId: 'localhost' },
+      useBrowserAutofill: true,
+      verifyBrowserAutofillInput: false,
+    });
+    const verifyInit = request.mock.calls[1]?.[1] as RequestInit;
+    expect(JSON.parse(verifyInit.body as string)).toEqual({
+      challengeToken: 'token',
+      response: { id: 'cred' },
+    });
   });
 });

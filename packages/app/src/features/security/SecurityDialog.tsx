@@ -12,6 +12,7 @@ export function SecurityDialog({
   locale: AuthLocale;
   onClose: () => void;
 }) {
+  if (!open) return null;
   const copy = securityCopy[locale];
   return (
     <Dialog

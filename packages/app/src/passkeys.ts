@@ -72,11 +72,14 @@ async function ceremony(path: string, body: unknown): Promise<Response> {
 
 export async function requestPasskeySignIn(
   useBrowserAutofill = false,
+  canStart?: () => boolean,
 ): Promise<boolean> {
   const { options, challengeToken } = await json<{
     options: PublicKeyCredentialRequestOptionsJSON;
     challengeToken: string;
   }>('/auth/passkeys/authenticate/options', 'POST', {});
+  // An explicit button click may have started while options were in flight.
+  if (canStart && !canStart()) return false;
   const response: AuthenticationResponseJSON = await startAuthentication({
     optionsJSON: options,
     useBrowserAutofill,

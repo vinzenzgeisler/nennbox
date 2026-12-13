@@ -54,9 +54,11 @@ export function EmailCodeSignIn({
     let active = true;
     void passkeysAutofillSupported()
       .then(async (available) => {
-        if (!available || !active) return;
-        if (await requestPasskeySignIn(true)) {
-          if (active) authenticated.current();
+        if (!available || !active || submitting.current) return;
+        if (
+          await requestPasskeySignIn(true, () => active && !submitting.current)
+        ) {
+          if (active && !submitting.current) authenticated.current();
         }
       })
       .catch(() => undefined);
@@ -69,6 +71,7 @@ export function EmailCodeSignIn({
   async function signInWithPasskey() {
     if (submitting.current) return;
     submitting.current = true;
+    cancelPasskeyCeremony();
     setBusy(true);
     setError(null);
     try {
@@ -138,6 +141,7 @@ export function EmailCodeSignIn({
           <>
             <Button
               type="button"
+              variant="secondary"
               size={48}
               disabled={busy}
               onClick={() => void signInWithPasskey()}
@@ -162,7 +166,7 @@ export function EmailCodeSignIn({
         />
         <Button
           type="submit"
-          variant={supported ? 'secondary' : 'primary'}
+          variant="primary"
           size={48}
           disabled={busy || !email.trim()}
         >
