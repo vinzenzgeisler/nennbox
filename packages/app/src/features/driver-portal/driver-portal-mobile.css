@@ -10,12 +10,21 @@
   --access-body-line: 1.45;
   --access-title: 600 32px/38px var(--access-font);
   --access-tracking: -0.02em;
+  --access-label: 600 13px/18px var(--access-font);
+  --access-label-tracking: 0;
   --access-border: #8a929b;
 
   background: var(--surface-page);
   font-family: var(--access-font);
   font-size: var(--access-body-size);
   line-height: var(--access-body-line);
+}
+
+.driver-portal[data-compact] .nb-field > span,
+.driver-portal[data-compact] .driver-portal-eyebrow {
+  font: var(--access-label);
+  letter-spacing: var(--access-label-tracking);
+  text-transform: none;
 }
 
 .driver-portal[data-compact] .driver-portal-hero {

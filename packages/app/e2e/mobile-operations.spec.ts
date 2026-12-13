@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { shot, noSideScroll, inThumbZone } from './support/mobile-evidence.js';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
-import { chooseEvent, openTab } from './support/phone.js';
+import { chooseEvent, openTab, sheetHistorySettled } from './support/phone.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
 async function gotoArea(page: Page, name: string) {
@@ -216,6 +216,7 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
     await shot(page, 'messages-more');
     await page.keyboard.press('Escape');
     await expect(more).toHaveCount(0);
+    await sheetHistorySettled(page);
 
     await page.getByRole('textbox', { name: 'Betreff' }).fill('Nur ein Test');
     await page
@@ -294,6 +295,52 @@ test('phone messages: recipients come from the entry list and the composer holds
       page.getByRole('button', { name: /^Platzhalter einfügen/ }),
     ).toBeVisible();
     await noSideScroll(page);
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('phone messages: form end clears the complete fixed action stack', async ({
+  browser,
+}) => {
+  const { context, page, errors } = await phoneContext(browser);
+  try {
+    await signInAsAdmin(page);
+    await gotoArea(page, 'Nachrichten');
+    // Reload after event selection: its sheet history must not restore scroll during the geometry check.
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+    ).toBeVisible();
+    await openTab(page, 'Nachrichten');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nachrichten' }),
+    ).toBeVisible();
+    const barTop = (await page.locator('.nb-detail-action-bar').boundingBox())!
+      .y;
+    const clearance = await page
+      .locator('.nb-admin-workspace')
+      .evaluate((element) =>
+        parseFloat(getComputedStyle(element).paddingBottom),
+      );
+    expect(clearance).toBeGreaterThan(844 - barTop);
+    // The form precedes the outbox; scroll its last row above the entire fixed stack.
+    await page.locator('.nb-message-editor').evaluate((editor, top) => {
+      window.scrollBy({
+        top: editor.getBoundingClientRect().bottom - top + 24,
+        behavior: 'instant',
+      });
+    }, barTop);
+    for (const field of [
+      page.getByRole('button', { name: /^Platzhalter einfügen/ }),
+      page.getByLabel('PDF hinzufügen'),
+    ]) {
+      const box = (await field.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(barTop);
+    }
+    await shot(page, 'messages-form-end');
     expect(errors).toEqual([]);
   } finally {
     await context.close();

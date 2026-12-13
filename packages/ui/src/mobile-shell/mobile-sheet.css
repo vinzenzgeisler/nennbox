@@ -109,6 +109,16 @@
   border-top: 0.5px solid var(--m-ctl-border);
 }
 
+/* Reserve space on the scrolling workspace, where navigation/safe-area tokens live. */
+.nb-admin-workspace[data-compact]:has(.nb-detail-action-bar) {
+  padding-bottom: calc(
+    var(--m-float-bottom) + var(--m-tab-h) + 12px + var(--m-action-h) + 16px
+  );
+}
+.nb-admin-workspace[data-compact]:has(.nb-detail-action-bar[data-edge]) {
+  padding-bottom: calc(var(--m-float-bottom) + var(--m-action-h) + 16px);
+}
+
 /* Action bar: on a detail page (data-edge) it replaces the floating navigation, elsewhere it floats above it. */
 .nb-admin-workspace[data-compact] .nb-detail-action-bar {
   /* Above the navigation fade, below toast/popover/modal. */
