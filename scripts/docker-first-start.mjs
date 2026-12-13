@@ -32,7 +32,7 @@ const secretFingerprint = () =>
     '-e',
     `
   const fs = require('node:fs'), crypto = require('node:crypto');
-  const names = ['STAFF_EMAIL_CODE_KEY', 'TEAM_INVITATION_TOKEN_KEY', 'POSTGRES_PASSWORD', 'SETUP_TOKEN'];
+  const names = ['STAFF_EMAIL_CODE_KEY', 'TEAM_INVITATION_TOKEN_KEY', 'POSTGRES_PASSWORD'];
   const hash = crypto.createHash('sha256');
   for (const name of names) {
     const path = '/data/secrets/' + name;
@@ -42,6 +42,7 @@ const secretFingerprint = () =>
   process.stdout.write(hash.digest('hex'));
 `,
   );
+compose('exec', '-T', 'api', 'test', '-s', '/data/secrets/SETUP_TOKEN');
 const originalSecrets = secretFingerprint();
 const backupRoot = mkdtempSync(join(tmpdir(), 'nennbox-docker-backup-'));
 const backup = join(backupRoot, 'backup');
@@ -138,6 +139,36 @@ try {
     path: 'test-results/docker/onboarding.png',
     fullPage: true,
   });
+  const setupClosed = async () => {
+    compose(
+      'exec',
+      '-T',
+      'api',
+      'test',
+      '!',
+      '-e',
+      '/data/secrets/SETUP_TOKEN',
+    );
+    expect(
+      (
+        await context.request.post('/auth/setup', {
+          data: {
+            token: new URLSearchParams(token.slice(1)).get('token'),
+            email: 'admin@example.org',
+            code,
+          },
+        })
+      ).status(),
+    ).toBe(401);
+    expect(
+      (await (await context.request.get('/auth/config')).json()).setup,
+    ).not.toBe(true);
+  };
+  await setupClosed();
+  compose('restart', 'api', 'worker');
+  compose('up', '-d', '--wait', '--wait-timeout', '180');
+  expect(secretFingerprint()).toBe(originalSecrets);
+  await setupClosed();
   const config = await (await context.request.get('/auth/config')).json();
   expect(config.setup).not.toBe(true);
   const club = await (await context.request.get('/admin/organization')).json();
@@ -187,6 +218,7 @@ try {
     context,
     secretFingerprint,
     originalSecrets,
+    setupClosed,
     backup,
   });
   console.log(

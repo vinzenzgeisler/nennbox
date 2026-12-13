@@ -22,6 +22,7 @@ export async function exerciseBackupRestore({
   context,
   secretFingerprint,
   originalSecrets,
+  setupClosed,
   backup,
 }) {
   const operationsEnv = {
@@ -40,6 +41,7 @@ export async function exerciseBackupRestore({
   const dockerBase = docker.slice(0, docker.indexOf('compose'));
   const untouched = async (label) => {
     expect(secretFingerprint(), label).toBe(originalSecrets);
+    await setupClosed();
     expect(
       compose('exec', '-T', 'api', 'cat', '/data/uploads/smoke.txt'),
       label,
