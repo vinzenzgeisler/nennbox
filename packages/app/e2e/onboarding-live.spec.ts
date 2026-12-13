@@ -82,10 +82,10 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   await expect(page.getByLabel('Klassenname')).toHaveValue('Offene Klasse');
   await expect(page.getByLabel('Startgeld in Euro')).toHaveValue('37,50');
   await expect(page.getByLabel('Kapazität Klasse 1')).toHaveValue('42');
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1024, height: 844 });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(390);
+  ).toBeLessThanOrEqual(1024);
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   const response = page.waitForResponse(
@@ -120,4 +120,19 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   await expect(
     page.getByRole('heading', { name: 'Nennungsablauf', exact: true }),
   ).toBeVisible();
+});
+
+test('phone shows setup hint instead of the onboarding assistant', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/admin/events', (route) => route.fulfill({ json: [] }));
+  await signInAsAdmin(page);
+  await expect(
+    page.getByRole('heading', { name: 'Am Computer einrichten' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Name der Veranstaltung')).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Weiter', exact: true }),
+  ).toHaveCount(0);
 });
