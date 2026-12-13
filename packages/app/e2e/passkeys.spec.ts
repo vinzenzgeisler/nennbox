@@ -76,6 +76,9 @@ async function passkeySignIn(
   page: Page,
   authenticator: { cdp: CDPSession; authenticatorId: string },
 ) {
+  // Discoverable WebAuthn requests require the active document; this test
+  // keeps two independent device pages open in the same browser.
+  await page.bringToFront();
   await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
   const verified = page.waitForResponse(
     (response) =>
@@ -83,29 +86,12 @@ async function passkeySignIn(
         '/auth/passkeys/authenticate/verify' &&
       response.request().method() === 'POST',
   );
-  const options = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname ===
-        '/auth/passkeys/authenticate/options' &&
-      response.request().method() === 'POST',
-  );
   // Keep conditional autofill from signing in before the explicit button is used.
   await page
     .getByRole('button', { name: 'Mit Passkey anmelden', exact: true })
     .click();
-  await options;
-  // Aborting conditional autofill can swallow the first simulated touch in
-  // Chromium; pulse presence until the explicit ceremony reaches the server.
-  let completed: Awaited<typeof verified> | undefined;
-  for (let attempt = 0; attempt < 20 && !completed; attempt += 1) {
-    await presence(authenticator, true);
-    completed = await Promise.race([
-      verified,
-      new Promise<undefined>((resolve) => setTimeout(resolve, 500, undefined)),
-    ]);
-    if (!completed) await presence(authenticator, false);
-  }
-  expect((await (completed ?? verified)).status()).toBe(204);
+  await presence(authenticator, true);
+  expect((await verified).status()).toBe(204);
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible();
@@ -194,6 +180,17 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
       .getByRole('button', { name: 'Abmelden', exact: true })
       .click();
     expect((await loggedOut).status()).toBe(204);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await expect(
+        page.getByRole('button', { name: 'Mit Passkey anmelden', exact: true }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: `${evidence}/signin-${width}.png`,
+        fullPage: true,
+      });
+    }
     await page.setViewportSize({ width: 1440, height: 1000 });
     const usedSince = Date.now();
     await passkeySignIn(page, authenticator);
