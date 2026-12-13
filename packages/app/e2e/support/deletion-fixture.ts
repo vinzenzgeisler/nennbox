@@ -90,7 +90,7 @@ export async function deletionFixture(page: Page) {
       eventSlug: slug,
       person: {
         firstName: 'Isolierter',
-        lastName: 'Löschtest',
+        lastName: `Löschtest ${suffix}`,
         email: `delete-${suffix}@example.test`,
         dateOfBirth: '1990-01-01',
       },
