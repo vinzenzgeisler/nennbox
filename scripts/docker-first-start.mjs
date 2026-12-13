@@ -152,6 +152,7 @@ try {
     expect(
       (
         await context.request.post('/auth/setup', {
+          headers: { Origin: 'https://localhost:18443' },
           data: {
             token: new URLSearchParams(token.slice(1)).get('token'),
             email: 'admin@example.org',
