@@ -159,14 +159,26 @@ describe('restore rollback and disaster recovery', () => {
     expect(result.stderr).toContain('physical copies restored');
     expect(result.stderr).toContain('Services remain stopped');
   });
+  it('keeps the logical backup when override is set but database is healthy', () => {
+    const result = restore({ NENNBOX_RESTORE_SKIP_SAFETY: 'nb-bk268-test' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(join(safety()[0], 'database.dump'))).toBe(true);
+    expect(log()).not.toContain('/source:ro');
+  });
   it('backs up a postgres-only installation', () => {
     const result = restore({ ABSENT_VOLUME: 'nb-bk268-test_nennbox-data' });
     expect(result.status, result.stderr).toBe(0);
     expect(existsSync(join(safety()[0], 'database.dump'))).toBe(true);
   });
-  it('reports the recovery location on an interrupted apply', () => {
-    const result = restore({ SIGNAL_SPEC: 'sh:1' });
-    expect(result.status).toBe(143);
+  it.each([
+    ['INT', 130],
+    ['TERM', 143],
+  ])('reports the recovery location on %s during apply', (signal, code) => {
+    const result = restore({
+      SIGNAL_SPEC: 'sh:1',
+      STUB_SIGNAL: String(signal),
+    });
+    expect(result.status).toBe(code);
     expect(result.stderr).toContain('installation may be incomplete');
     expect(result.stderr).toContain('Previous state: backups/pre-restore-');
     expect(existsSync(join(safety()[0], 'database.dump'))).toBe(true);

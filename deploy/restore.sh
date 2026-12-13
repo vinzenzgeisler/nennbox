@@ -155,10 +155,10 @@ raw_copy() {
       touch "$pre/$key.absent"
     fi
   done
-  [[ ! -f "$config_file" ]] || install -m 600 "$config_file" "$pre/env"
+  if [[ -f "$config_file" ]]; then install -m 600 "$config_file" "$pre/env" || return 1; fi
   (cd "$pre" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check --strict --quiet SHA256SUMS) || return 1
-  chmod 600 "$pre"/*
-  sync
+  chmod 600 "$pre"/* || return 1
+  sync || return 1
 }
 raw_rollback() {
   "${compose[@]}" down || return 1

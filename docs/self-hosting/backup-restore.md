@@ -216,6 +216,7 @@ Restore-Protokoll ausgegebenen** Volume-Namen arbeiten. Keine Volumes anhand
 vermuteter Namen löschen. Beispiel für das Standardprojekt `nennbox`:
 
 ```bash
+set -e  # bei jedem Fehler stoppen; niemals in ein noch belegtes Volume entpacken
 pre="$PWD/backups/pre-restore-…-physical"  # tatsächlichen Pfad einsetzen
 (cd "$pre" && sha256sum --check --strict SHA256SUMS) || exit 1
 docker compose down

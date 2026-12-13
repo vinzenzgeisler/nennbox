@@ -22,7 +22,7 @@ if [[ -n "$cat" ]]; then
   [[ "${SLEEP_CAT:-}" != "$cat" ]] || sleep 8
   n=$(( $(cat $S/cnt_$cat 2>/dev/null || echo 0) + 1 )); echo $n > $S/cnt_$cat
   if [[ ",${FAIL_SPEC:-}," == *",$cat:$n,"* ]]; then echo "STUB FAIL $cat:$n" >> "$S/log"; echo "stub failure $cat:$n" >&2; exit 1; fi
-  if [[ ",${SIGNAL_SPEC:-}," == *",$cat:$n,"* ]]; then kill -TERM "$PPID"; exit 1; fi
+  if [[ ",${SIGNAL_SPEC:-}," == *",$cat:$n,"* ]]; then kill -"${STUB_SIGNAL:-TERM}" "$PPID"; exit 1; fi
   if [[ "$cat" == rawcopy ]]; then cat "$S/data.tar.gz"; fi
   if [[ "$cat" == pgrestore || "$cat" == list ]]; then cat >/dev/null; fi
   exit 0
