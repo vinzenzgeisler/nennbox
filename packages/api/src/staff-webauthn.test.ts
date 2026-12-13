@@ -171,6 +171,17 @@ function setup() {
 }
 
 describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
+  it('issues unpredictable distinct server-side challenges', async () => {
+    const { service } = setup();
+    const first = await service.registrationOptions(account);
+    const second = await service.registrationOptions(account);
+    expect(first!.options.challenge.length).toBeGreaterThanOrEqual(32);
+    expect(first!.options.challenge).not.toBe(second!.options.challenge);
+    const auth = await service.authenticationOptions();
+    expect(auth.options.challenge.length).toBeGreaterThanOrEqual(32);
+    expect(auth.options.challenge).not.toBe(first!.options.challenge);
+  });
+
   it('registers and authenticates a real ES256 passkey', async () => {
     const { service } = setup();
     const authenticator = createVirtualPasskey(origin, rpID);

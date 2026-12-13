@@ -1,0 +1,297 @@
+import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { signInThroughUi } from './support/admin-session.js';
+
+type Passkey = { id: string; name: string; lastUsedAt: string | null };
+type DeviceSession = { id: string; current: boolean };
+
+const evidence = fileURLToPath(
+  new URL('../../../.openclaw/evidence/passkeys/', import.meta.url),
+);
+
+async function virtualAuthenticator(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  const { authenticatorId } = await cdp.send(
+    'WebAuthn.addVirtualAuthenticator',
+    {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    },
+  );
+  return { cdp, authenticatorId };
+}
+
+async function presence(
+  authenticator: { cdp: CDPSession; authenticatorId: string },
+  enabled: boolean,
+) {
+  await authenticator.cdp.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId: authenticator.authenticatorId,
+    enabled,
+  });
+}
+
+async function openSecurity(page: Page) {
+  const account = page.getByRole('button', { name: 'Konto', exact: true });
+  const desktop = page.getByTitle('Konto & Sicherheit', { exact: true });
+  await expect(account.or(desktop).first()).toBeVisible();
+  const sessions = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === '/auth/sessions' &&
+      response.request().method() === 'GET',
+  );
+  if (await account.isVisible()) {
+    await account.click();
+    await page
+      .getByRole('dialog', { name: 'Konto', exact: true })
+      .getByRole('button', { name: 'Sicherheit', exact: true })
+      .click();
+  } else {
+    await desktop.click();
+  }
+  const dialog = page.getByRole('dialog', { name: 'Sicherheit', exact: true });
+  await expect(dialog).toBeVisible();
+  const response = await sessions;
+  expect(response.status()).toBe(200);
+  const data = (await response.json()) as { sessions: DeviceSession[] };
+  await expect(
+    dialog
+      .getByRole('region', { name: 'Angemeldete Geräte' })
+      .getByRole('listitem'),
+  ).toHaveCount(data.sessions.length);
+  return { dialog, sessions: data.sessions };
+}
+
+async function passkeySignIn(
+  page: Page,
+  authenticator: { cdp: CDPSession; authenticatorId: string },
+) {
+  await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
+  const verified = page.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname ===
+        '/auth/passkeys/authenticate/verify' &&
+      response.request().method() === 'POST',
+  );
+  // Keep conditional autofill from signing in before the explicit button is used.
+  await page
+    .getByRole('button', { name: 'Mit Passkey anmelden', exact: true })
+    .click();
+  await presence(authenticator, true);
+  expect((await verified).status()).toBe(204);
+  await expect(
+    page.getByRole('heading', { name: 'Nennungen', exact: true }),
+  ).toBeVisible();
+}
+
+test('real passkey lifecycle and targeted device-session revocation', async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(180_000);
+  if (!baseURL) throw new Error('The real-stack test requires a baseURL');
+  const origin = new URL(baseURL).origin;
+  // Never reuse adminStorageState: logging out/revoking that session would break
+  // parallel specs. Only the account is shared; both sessions below are ours.
+  const context = await browser.newContext({
+    baseURL,
+    locale: 'de-DE',
+    viewport: { width: 1440, height: 1000 },
+  });
+  const otherContext = await browser.newContext({
+    baseURL,
+    locale: 'de-DE',
+    viewport: { width: 1440, height: 1000 },
+  });
+  const page = await context.newPage();
+  const otherPage = await otherContext.newPage();
+  const authenticator = await virtualAuthenticator(page);
+  const otherAuthenticator = await virtualAuthenticator(otherPage);
+  const name = `E2E Passkey ${Date.now()}-${test.info().workerIndex}`;
+  const renamed = `${name} renamed`;
+  let passkeyId: string | undefined;
+  try {
+    await signInThroughUi(page);
+    await expect(
+      page.getByRole('heading', { name: 'Nennungen', exact: true }),
+    ).toBeVisible();
+    let { dialog } = await openSecurity(page);
+    const registered = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/auth/passkeys/register/verify' &&
+        response.request().method() === 'POST',
+    );
+    await dialog.getByLabel('Name des Passkeys').fill(name);
+    await dialog
+      .getByRole('button', { name: 'Passkey hinzufügen', exact: true })
+      .click();
+    const registration = await registered;
+    const created = (await registration.json()) as { passkey: Passkey };
+    passkeyId = created.passkey?.id;
+    expect(registration.status()).toBe(201);
+    expect(passkeyId).toBeTruthy();
+    expect(created.passkey.lastUsedAt).toBeNull();
+    const keyRow = () =>
+      dialog
+        .getByRole('listitem')
+        .filter({ has: page.getByText(name, { exact: true }) });
+    await expect(keyRow()).toContainText('Noch nicht genutzt');
+    await expect(dialog.getByRole('status')).toHaveText('Passkey hinzugefügt.');
+
+    mkdirSync(evidence, { recursive: true });
+    await page.screenshot({
+      path: `${evidence}/security-1440.png`,
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    // Reopen via the real phone account sheet, not a desktop dialog resized to fit.
+    await page.goto('/app');
+    ({ dialog } = await openSecurity(page));
+    await expect(keyRow()).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+    await page.screenshot({
+      path: `${evidence}/security-390.png`,
+      fullPage: true,
+    });
+
+    await presence(authenticator, false);
+    await dialog
+      .getByRole('button', { name: 'Schließen', exact: true })
+      .click();
+    await page.getByRole('button', { name: 'Konto', exact: true }).click();
+    const loggedOut = page.waitForResponse(
+      (response) => new URL(response.url()).pathname === '/auth/logout',
+    );
+    await page
+      .getByRole('dialog', { name: 'Konto', exact: true })
+      .getByRole('button', { name: 'Abmelden', exact: true })
+      .click();
+    expect((await loggedOut).status()).toBe(204);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const usedSince = Date.now();
+    await passkeySignIn(page, authenticator);
+    const first = await openSecurity(page);
+    dialog = first.dialog;
+    const ownSession = first.sessions.find((session) => session.current);
+    expect(ownSession).toBeDefined();
+    await expect(keyRow()).toContainText('Zuletzt genutzt:');
+    await expect(keyRow()).not.toContainText('Noch nicht genutzt');
+    const keysResponse = await context.request.get('/auth/passkeys');
+    expect(keysResponse.status()).toBe(200);
+    const keys = (await keysResponse.json()) as { passkeys: Passkey[] };
+    const used = keys.passkeys.find((key) => key.id === passkeyId);
+    expect(Date.parse(used?.lastUsedAt ?? '')).toBeGreaterThanOrEqual(
+      usedSince - 1000,
+    );
+
+    await keyRow()
+      .getByRole('button', { name: 'Umbenennen', exact: true })
+      .click();
+    const edit = dialog.getByRole('listitem').filter({
+      has: page.getByRole('button', { name: 'Speichern', exact: true }),
+    });
+    await edit.getByLabel('Name des Passkeys').fill(renamed);
+    await edit.getByRole('button', { name: 'Speichern', exact: true }).click();
+    await expect(dialog.getByText(renamed, { exact: true })).toBeVisible();
+    await page.reload();
+    ({ dialog } = await openSecurity(page));
+    await expect(dialog.getByText(renamed, { exact: true })).toBeVisible();
+
+    // Copy only our virtual credential to a second authenticator. This produces
+    // a genuinely new server session without another shared-account mail code.
+    const { credentials } = await authenticator.cdp.send(
+      'WebAuthn.getCredentials',
+      {
+        authenticatorId: authenticator.authenticatorId,
+      },
+    );
+    expect(credentials).toHaveLength(1);
+    await otherAuthenticator.cdp.send('WebAuthn.addCredential', {
+      authenticatorId: otherAuthenticator.authenticatorId,
+      credential: credentials[0],
+    });
+    await presence(otherAuthenticator, false);
+    await otherPage.goto('/app');
+    await passkeySignIn(otherPage, otherAuthenticator);
+    const second = await openSecurity(otherPage);
+    const targetIndex = second.sessions.findIndex(
+      (session) => session.id === ownSession!.id,
+    );
+    expect(targetIndex).toBeGreaterThanOrEqual(0);
+    expect(second.sessions[targetIndex].current).toBe(false);
+    // Use the exact API list rendered by this dialog to disambiguate identical
+    // browser labels. Never click "Alle anderen abmelden" on the shared account.
+    const devices = second.dialog.getByRole('region', {
+      name: 'Angemeldete Geräte',
+    });
+    const revoked = otherPage.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/auth/sessions/${ownSession!.id}` &&
+        response.request().method() === 'DELETE',
+    );
+    await devices
+      .getByRole('listitem')
+      .nth(targetIndex)
+      .getByRole('button', { name: 'Abmelden', exact: true })
+      .click();
+    expect((await revoked).status()).toBe(204);
+    await expect(second.dialog.getByRole('status')).toHaveText(
+      'Gerät abgemeldet.',
+    );
+    expect((await context.request.get('/auth/identity')).status()).toBe(401);
+    await presence(authenticator, false);
+    await page.reload();
+    await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
+
+    const renamedRow = second.dialog.getByRole('listitem').filter({
+      has: otherPage.getByText(renamed, { exact: true }),
+    });
+    await renamedRow
+      .getByRole('button', { name: 'Entfernen', exact: true })
+      .click();
+    const confirmation = renamedRow.getByRole('alert');
+    await expect(confirmation).toContainText('Passkey wirklich entfernen?');
+    await confirmation
+      .getByRole('button', { name: 'Entfernen', exact: true })
+      .click();
+    await expect(renamedRow).toHaveCount(0);
+    const remaining = await otherContext.request.get('/auth/passkeys');
+    expect(remaining.status()).toBe(200);
+    expect(
+      ((await remaining.json()) as { passkeys: Passkey[] }).passkeys.some(
+        (key) => key.id === passkeyId,
+      ),
+    ).toBe(false);
+    passkeyId = undefined;
+  } finally {
+    // Cleanup is id-scoped even on assertion failure; never alter other passkeys
+    // or sessions belonging to the seeded administrator.
+    for (const ownContext of [otherContext, context]) {
+      try {
+        if (passkeyId) {
+          const removed = await ownContext.request.delete(
+            `/auth/passkeys/${passkeyId}`,
+            {
+              headers: { origin },
+            },
+          );
+          if (removed.ok()) passkeyId = undefined;
+        }
+        await ownContext.request.post('/auth/logout', { headers: { origin } });
+      } finally {
+        await ownContext.close();
+      }
+    }
+  }
+});
