@@ -45,7 +45,11 @@ export function DriverPortalReady({
   );
   const missing = view.entries.flatMap((entry) =>
     entry.documents
-      .filter(() => entry.statusCategory !== 'withdrawn')
+      .filter(
+        () =>
+          !['withdrawn', 'rejected'].includes(entry.statusCategory) &&
+          view.eventStatus !== 'archived',
+      )
       .filter(
         (doc) =>
           doc.required &&
@@ -57,19 +61,20 @@ export function DriverPortalReady({
     <>
       <DriverPortalLifecycle view={view} />
       <DriverPortalOverview view={view} missing={missing.length} />
-      {missing.length > 0 ? (
-        <Banner
-          tone="warning"
-          title={`${t.missingPrefix} ${missing[0]!.doc.name}`}
-        >
-          <span>{t.missingHint}</span>
-          <a href={`#entry-${missing[0]!.entry.id}`}>{t.uploadLink}</a>
-        </Banner>
-      ) : (
-        <Banner tone="success" title={t.documentsCurrent}>
-          {t.changesHint}
-        </Banner>
-      )}
+      {view.eventStatus !== 'archived' &&
+        (missing.length > 0 ? (
+          <Banner
+            tone="warning"
+            title={`${t.missingPrefix} ${missing[0]!.doc.name}`}
+          >
+            <span>{t.missingHint}</span>
+            <a href={`#entry-${missing[0]!.entry.id}`}>{t.uploadLink}</a>
+          </Banner>
+        ) : (
+          <Banner tone="success" title={t.documentsCurrent}>
+            {t.changesHint}
+          </Banner>
+        ))}
       {pending.length > 0 && (
         <Banner tone="warning" title={`${pending.length} ${t.pending}`}>
           {t.approvalHint}

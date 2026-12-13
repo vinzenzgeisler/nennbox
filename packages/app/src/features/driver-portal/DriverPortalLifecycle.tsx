@@ -8,6 +8,9 @@ export function DriverPortalLifecycle({ view }: { view: View }) {
   const de = locale === 'de';
   const archived = view.eventStatus === 'archived';
   const ended = view.endsOn < new Date().toISOString().slice(0, 10);
+  const rejected = view.entries.some(
+    (entry) => entry.statusCategory === 'rejected',
+  );
   const withdrawn = view.entries.some(
     (entry) => entry.statusCategory === 'withdrawn',
   );
@@ -25,6 +28,18 @@ export function DriverPortalLifecycle({ view }: { view: View }) {
             : de
               ? 'Dein Status und Zahlungsstand bleiben hier sichtbar. Du kannst deine Belege abrufen und das Nennbüro über Fragen kontaktieren. Noch verfügbare Änderungen findest du bei deiner Nennung.'
               : 'Your status and payment balance remain visible. You can download your receipts and contact the office with questions. Any changes still available are shown with your entry.'}
+        </Banner>
+      )}
+      {rejected && (
+        <Banner
+          tone="info"
+          title={
+            de ? 'Absage durch das Nennbüro' : 'Entry declined by the office'
+          }
+        >
+          {de
+            ? 'Dieser Start wurde nicht zugelassen. Deinen Status, Nachrichten und Zahlungsbelege kannst du weiterhin einsehen. Bei Fragen oder zu einer möglichen Erstattung wende dich über Fragen an das Nennbüro; eine erneute Zulassung kannst du hier nicht selbst auslösen.'
+            : 'This entry was not accepted. You can still read your status, messages and payment receipts. Contact the office through Questions about this decision or a possible refund; you cannot accept the entry yourself.'}
         </Banner>
       )}
       {withdrawn && (

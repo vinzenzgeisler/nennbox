@@ -20,7 +20,8 @@ export function DriverPortalOverview({
     ? Math.max(0, view.payment.totalCents - view.payment.paidCents)
     : 0;
   const outstanding = view.entries.flatMap((entry) =>
-    entry.statusCategory === 'withdrawn'
+    ['withdrawn', 'rejected'].includes(entry.statusCategory) ||
+    view.eventStatus === 'archived'
       ? []
       : entry.documents
           .filter(

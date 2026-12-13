@@ -90,7 +90,7 @@ export function DriverPortalEntry({
                         : t.uploaded}
                 </span>
               </div>
-              {entry.statusCategory !== 'withdrawn' &&
+              {!['withdrawn', 'rejected'].includes(entry.statusCategory) &&
                 view.eventStatus !== 'archived' && (
                   <FileUpload
                     label={

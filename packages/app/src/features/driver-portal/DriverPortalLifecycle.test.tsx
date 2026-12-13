@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { DriverPortalLifecycle } from './DriverPortalLifecycle.js';
 import { DriverPortalEntry } from './DriverPortalEntry.js';
@@ -33,7 +33,7 @@ async function render(
   locale: 'de' | 'en' = 'de',
   withEntry = false,
 ) {
-  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const host = document.createElement('div');
   const root = createRoot(host);
   await act(async () =>
@@ -91,4 +91,13 @@ it('also describes archive access in English', async () => {
   expect(
     (await render({ ...base, eventStatus: 'archived' }, 'en')).text,
   ).toContain('Changes and new messages are no longer possible');
+});
+
+it('explains an office rejection without offering self-acceptance or an automatic refund', async () => {
+  const { text } = await render({
+    ...base,
+    entries: [{ ...entry, statusCategory: 'rejected' }],
+  });
+  expect(text).toContain('Absage durch das Nennbüro');
+  expect(text).toContain('nicht selbst auslösen');
 });
