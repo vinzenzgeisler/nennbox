@@ -1,5 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { deletionFixture } from './support/deletion-fixture.js';
+import { signInAsAdmin, adminApiHeaders } from './support/admin-session.js';
 import { openPayments, openPaymentsSection } from './support/payments-area.js';
 
 for (const width of [1440, 390]) {
@@ -11,7 +13,25 @@ for (const width of [1440, 390]) {
     });
     const page = await context.newPage();
     try {
-      await openPayments(page, width);
+      // The demo's payment methods are changed by other payment specs. Own the
+      // event and explicitly enable the transfer method required by this view.
+      await signInAsAdmin(page);
+      const eventId = await deletionFixture(page);
+      const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+      const headers = await adminApiHeaders(context);
+      const configUrl = `${api}/admin/events/${eventId}/registration-form-config`;
+      const current = await page.request.get(configUrl, { headers });
+      expect(current.ok()).toBeTruthy();
+      const { config } = await current.json();
+      const configured = await page.request.put(configUrl, {
+        headers,
+        data: {
+          ...config,
+          payments: { ...config.payments, bankTransfer: true },
+        },
+      });
+      expect(configured.ok(), await configured.text()).toBeTruthy();
+      await openPayments(page, width, eventId);
       await openPaymentsSection(page, width, 'Kontoauszug');
       const file = {
         name: 'safety.csv',
