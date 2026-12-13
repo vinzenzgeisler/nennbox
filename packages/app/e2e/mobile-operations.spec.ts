@@ -228,7 +228,10 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
     await expect
       .poll(async () => {
         await page.locator('.nb-message-editor').evaluate((editor, top) => {
-          window.scrollBy(0, editor.getBoundingClientRect().bottom - top + 24);
+          window.scrollBy({
+            top: editor.getBoundingClientRect().bottom - top + 24,
+            behavior: 'instant',
+          });
         }, barTop);
         const fields = [
           page.getByRole('button', { name: /^Platzhalter einfügen/ }),
@@ -250,7 +253,7 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       parseFloat(getComputedStyle(element).paddingBottom),
     );
     expect(clearance).toBeGreaterThan(844 - barTop);
-    // The last form control must fit fully above the action bar, not merely intersect the viewport.
+    // The form ends before the outbox; every last control must fit above the fixed bar.
     const lastField = (await page.getByLabel('PDF hinzufügen').boundingBox())!;
     expect(lastField.y).toBeGreaterThanOrEqual(0);
     expect(lastField.y + lastField.height).toBeLessThanOrEqual(barTop);

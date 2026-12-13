@@ -20,10 +20,8 @@
   min-width: 0;
   height: 48px;
 }
-.nb-admin-workspace:has(.nb-detail-action-bar) {
-  padding-bottom: calc(
-    var(--mobile-nav-clearance, 0px) + 72px + var(--nb-space-4)
-  );
+body:has(.nb-detail-action-bar) {
+  padding-bottom: 72px;
 }
 @media (width <= 860px) {
   body:has(.nb-detail-action-bar) .nb-admin-workspace .nb-toast {
