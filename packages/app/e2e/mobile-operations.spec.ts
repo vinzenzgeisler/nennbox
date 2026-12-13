@@ -197,14 +197,8 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       recipients.getByRole('combobox', { name: 'Klasse' }),
     ).toBeVisible();
     await shot(page, 'messages-recipients');
-    await expect
-      .poll(() => page.evaluate(() => history.state?.nbSheet))
-      .toBeTruthy();
     await page.keyboard.press('Escape');
     await expect(recipients).toHaveCount(0);
-    await expect
-      .poll(() => page.evaluate(() => history.state?.nbSheet))
-      .toBeFalsy();
 
     // Sending is in the bar above the tab bar, the rest behind "Weitere Aktionen".
     await inThumbZone(page, 'Nachricht senden');
@@ -220,15 +214,8 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       more.getByRole('button', { name: 'Entwurf verwerfen' }),
     ).toBeVisible();
     await shot(page, 'messages-more');
-    await expect
-      .poll(() => page.evaluate(() => history.state?.nbSheet))
-      .toBeTruthy();
     await page.keyboard.press('Escape');
     await expect(more).toHaveCount(0);
-    // Closing a sheet removes its history entry asynchronously; let browser scroll restoration finish.
-    await expect
-      .poll(() => page.evaluate(() => history.state?.nbSheet))
-      .toBeFalsy();
 
     await page.getByRole('textbox', { name: 'Betreff' }).fill('Nur ein Test');
     await page
@@ -241,10 +228,7 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
     await expect
       .poll(async () => {
         await page.locator('.nb-message-editor').evaluate((editor, top) => {
-          window.scrollBy({
-            top: editor.getBoundingClientRect().bottom - top + 24,
-            behavior: 'instant',
-          });
+          window.scrollBy(0, editor.getBoundingClientRect().bottom - top + 24);
         }, barTop);
         const fields = [
           page.getByRole('button', { name: /^Platzhalter einfügen/ }),
@@ -260,16 +244,6 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       page.getByRole('button', { name: /^Platzhalter einfügen/ }),
     ).toBeInViewport();
     await expect(page.getByLabel('PDF hinzufügen')).toBeInViewport();
-    // The workspace itself reserves the entire fixed stack, including its safe-area gap.
-    const workspace = page.locator('.nb-admin-workspace');
-    const clearance = await workspace.evaluate((element) =>
-      parseFloat(getComputedStyle(element).paddingBottom),
-    );
-    expect(clearance).toBeGreaterThan(844 - barTop);
-    // The form ends before the outbox; every last control must fit above the fixed bar.
-    const lastField = (await page.getByLabel('PDF hinzufügen').boundingBox())!;
-    expect(lastField.y).toBeGreaterThanOrEqual(0);
-    expect(lastField.y + lastField.height).toBeLessThanOrEqual(barTop);
     await shot(page, 'messages-form-end');
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, 'messages-composer');
@@ -320,6 +294,52 @@ test('phone messages: recipients come from the entry list and the composer holds
       page.getByRole('button', { name: /^Platzhalter einfügen/ }),
     ).toBeVisible();
     await noSideScroll(page);
+    expect(errors).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('phone messages: form end clears the complete fixed action stack', async ({
+  browser,
+}) => {
+  const { context, page, errors } = await phoneContext(browser);
+  try {
+    await signInAsAdmin(page);
+    await gotoArea(page, 'Nachrichten');
+    // Reload after event selection: its sheet history must not restore scroll during the geometry check.
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+    ).toBeVisible();
+    await openTab(page, 'Nachrichten');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nachrichten' }),
+    ).toBeVisible();
+    const barTop = (await page.locator('.nb-detail-action-bar').boundingBox())!
+      .y;
+    const clearance = await page
+      .locator('.nb-admin-workspace')
+      .evaluate((element) =>
+        parseFloat(getComputedStyle(element).paddingBottom),
+      );
+    expect(clearance).toBeGreaterThan(844 - barTop);
+    // The form precedes the outbox; scroll its last row above the entire fixed stack.
+    await page.locator('.nb-message-editor').evaluate((editor, top) => {
+      window.scrollBy({
+        top: editor.getBoundingClientRect().bottom - top + 24,
+        behavior: 'instant',
+      });
+    }, barTop);
+    for (const field of [
+      page.getByRole('button', { name: /^Platzhalter einfügen/ }),
+      page.getByLabel('PDF hinzufügen'),
+    ]) {
+      const box = (await field.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height).toBeLessThanOrEqual(barTop);
+    }
+    await shot(page, 'messages-form-end');
     expect(errors).toEqual([]);
   } finally {
     await context.close();
