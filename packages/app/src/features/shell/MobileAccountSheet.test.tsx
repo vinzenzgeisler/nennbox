@@ -1,26 +1,33 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MobileAccountSheet } from './MobileAccountSheet.js';
 import { MobileShellHeader } from './MobileShellHeader.js';
 
 vi.mock('../../passkeys.js', () => ({
   passkeysSupported: () => false,
   listStaffSessions: vi.fn(async () => []),
-  signOut: vi.fn(),
 }));
-vi.mock('../../auth.js', () => ({ signOut: vi.fn() }));
+vi.mock('../../auth.js', () => ({
+  signOut: vi.fn(),
+  getEmailCodeAuth: vi.fn(() => ({})),
+}));
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
+
+beforeEach(() => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE');
+});
 
 let root: ReturnType<typeof createRoot>;
 let host: HTMLDivElement;
 afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
+  vi.restoreAllMocks();
 });
 const events = [
   { id: 'a', name: 'Bergpreis 2027', status: 'open' as const },
