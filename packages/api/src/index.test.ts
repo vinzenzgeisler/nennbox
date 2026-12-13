@@ -37,6 +37,22 @@ describe('api entry', () => {
     expect(config.PUBLIC_REGISTRATION_EVENT_LIMIT).toBe(8);
     expect(config.PUBLIC_REGISTRATION_WINDOW_SECONDS).toBe(60);
   });
+  it.each(['nennbox.example.org', 'EXAMPLE.COM.', 'nested.example.net'])(
+    'rejects placeholder domain %s',
+    (domain) => {
+      expect(() =>
+        loadConfig({
+          DEPLOYMENT_MODE: 'community',
+          DATABASE_URL: 'postgres://localhost/nennbox',
+          COMMUNITY_ORGANIZATION_SLUG: 'club',
+          COMMUNITY_ORGANIZATION_NAME: 'Club',
+          COMMUNITY_ORGANIZATION_TIMEZONE: 'UTC',
+          COMMUNITY_ORGANIZATION_LOCALE: 'en',
+          NENNBOX_DOMAIN: domain,
+        }),
+      ).toThrow(/NENNBOX_DOMAIN/);
+    },
+  );
   it('validates trusted proxy CIDRs and configurable public rate limits', () => {
     const base = {
       DEPLOYMENT_MODE: 'community',

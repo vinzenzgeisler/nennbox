@@ -4,7 +4,7 @@ import { EntryWaiver } from '../../print-documents/EntryWaiver.js';
 import { useSessionPermission } from '../../shell/SessionPermissions.js';
 import { EntryWarnings } from '../warnings/EntryWarnings.js';
 import type { EntryWarning } from '../warnings/entryWarnings.js';
-import { Banner } from '@nennbox/ui';
+import { AppNotice } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { Pending } from './EntryDetailPending.js';
 import type { useEntryDetailApi } from './useEntryDetailApi.js';
@@ -62,8 +62,8 @@ export function EntryDetailContent({
   const canReadTickets = useSessionPermission('ticket:read');
   return (
     <>
-      {error && !pending && <Banner tone="error">{error}</Banner>}
-      {documents.error && <Banner tone="error">{documents.error}</Banner>}
+      {error && !pending && <AppNotice tone="error">{error}</AppNotice>}
+      {documents.error && <AppNotice tone="error">{documents.error}</AppNotice>}
       {numberOpen && entry.availableActions?.includes('start_number') && (
         <EntryStartNumber
           entry={entry}

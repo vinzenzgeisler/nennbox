@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../index.js';
 import { organizationId } from '@nennbox/core';
 import { testDeps } from '../testing.js';
@@ -155,6 +155,37 @@ describe('GET /admin/domain and /health/instance', () => {
     });
   });
 
+  it('coalesces requests and caches domain diagnostics for thirty seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const resolve4 = vi.fn(async () => ['203.0.113.1']);
+      const app = createApp(
+        api({
+          instanceId: 'me',
+          domain: 'club.test',
+          resolver: { resolve4, resolve6: async () => [] },
+          probe: {
+            instance: async () => ({ kind: 'answered', instanceId: 'me' }),
+            certificate: async () => ({ error: 'test' }),
+          },
+        }),
+      );
+      const results = await Promise.all([
+        app.request('/admin/domain'),
+        app.request('/admin/domain'),
+      ]);
+      expect(results.map((r) => r.status)).toEqual([200, 200]);
+      expect(resolve4).toHaveBeenCalledTimes(1);
+      await app.request('/admin/domain');
+      expect(resolve4).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(30_001);
+      await app.request('/admin/domain');
+      expect(resolve4).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('hides the domain status from non-admins', async () => {
     const app = createApp(api({ instanceId: 'abc', domain: 'x.de' }, []));
     expect((await app.request('/admin/domain')).status).toBe(403);
@@ -187,6 +218,26 @@ describe('checkDomain', () => {
     instanceId: 'me',
     serverAddresses: [] as string[],
   };
+
+  it('bounds unresponsive DNS lookups', async () => {
+    vi.useFakeTimers();
+    try {
+      const result = checkDomain({
+        ...base,
+        resolver: {
+          resolve4: () => new Promise(() => {}),
+          resolve6: () => new Promise(() => {}),
+        },
+      });
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await result).toMatchObject({
+        dns: { status: 'unresolved' },
+        reachability: { status: 'skipped' },
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('confirms a domain that leads to this very installation', async () => {
     const status = await checkDomain({

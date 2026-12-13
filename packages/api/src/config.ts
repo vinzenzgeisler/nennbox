@@ -210,6 +210,14 @@ export function loadConfig(rawEnv: NodeJS.ProcessEnv) {
     throw new Error(
       'Invalid configuration variables: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STRIPE_PUBLISHABLE_KEY',
     );
+  if (
+    /(^|\.)example\.(org|com|net)\.?$/i.test(
+      parsed.data.NENNBOX_DOMAIN?.trim() ?? '',
+    )
+  )
+    throw new Error(
+      'Invalid configuration variables: NENNBOX_DOMAIN (replace the example domain)',
+    );
   const trustedProxyAddresses = parsed.data.TRUSTED_PROXIES.split(',')
     .map((address) => address.trim())
     .filter(Boolean);

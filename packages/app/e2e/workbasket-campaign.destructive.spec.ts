@@ -53,6 +53,9 @@ for (const width of [1440]) {
         .getByRole('region', { name: 'Unterlagen prüfen' })
         .locator('.nb-workbasket-task')
         .filter({ hasText: 'Fehlende Unterlagen' })
+        // Other document specs resolve individual requirements. Pin the task
+        // whose exact two-document summary this assertion exercises.
+        .filter({ hasText: /Fahrerlizenz, Fahrzeugschein fehlen/ })
         .first();
       await expect(firstTask).toBeVisible();
       await expect(

@@ -76,6 +76,7 @@
     "createRegistrationFormConfigRepository",
     "createRegistrationSettingsRepository",
     "createRegistrationUploadCleanupRepository",
+    "createSetupLinkSender",
     "createStaffAccountRepository",
     "createStaffEmailCodeCrypto",
     "createStaffEmailCodeStore",

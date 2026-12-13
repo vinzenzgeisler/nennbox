@@ -1,5 +1,6 @@
 import type { ApiRoutesContext } from './context.js';
 import {
+  ProviderError,
   getOrganization,
   membershipRoles,
   updateOrganization,
@@ -12,6 +13,25 @@ import {
 
 export function registerOrganizationRoutes(context: ApiRoutesContext): void {
   const { app, deps, requireMember } = context;
+  app.post('/admin/setup-link', async (c) => {
+    const guard = await requireMember(c.req.raw, 'role:admin');
+    if (!guard.ok) return c.json({ error: guard.error }, guard.status);
+    if (!deps.sendSetupLink) return c.json({ error: 'Mail unavailable' }, 503);
+    let status: number;
+    try {
+      status = await deps.sendSetupLink(guard.context);
+    } catch (error) {
+      if (error instanceof ProviderError && error.code === 'forbidden')
+        return c.json({ error: 'Forbidden' }, 403);
+      throw error;
+    }
+    if (status === 204) return c.body(null, 204);
+    if (status === 429) c.header('Retry-After', '60');
+    return c.json(
+      { error: status === 429 ? 'Too many requests' : 'Mail unavailable' },
+      status === 429 ? 429 : 503,
+    );
+  });
   app.post('/auth/session', async (c) => {
     const guard = await requireMember(c.req.raw);
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);

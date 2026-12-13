@@ -28,7 +28,7 @@ lassen sich zusätzlich als `<NAME>_FILE` mit Pfad zu einer Secret-Datei angeben
 | Variable | Bedeutung |
 | --- | --- |
 | `NENNBOX_DOMAIN` | Pflicht: öffentlicher Hostname ohne Protokoll/Pfad; DNS muss den Server erreichen. |
-| `NENNBOX_VERSION` | Gemeinsamer Image-Tag für App und Web, Standard `latest`. Im Betrieb einen veröffentlichten Release-Tag pinnen. |
+| `NENNBOX_VERSION` | Pflicht: gemeinsamer, veröffentlichter Release-Tag für App und Web. Kein `latest`-Fallback. |
 | `NENNBOX_IMAGE` / `NENNBOX_WEB_IMAGE` | Alternative Image-Repositories (ohne Tag); Standard `ghcr.io/vinzenzgeisler/nennbox` bzw. `ghcr.io/vinzenzgeisler/nennbox-web`. |
 | `NENNBOX_HTTP_PORT` / `NENNBOX_HTTPS_PORT` | Veröffentlichte Host-Ports, Standard 80/443. Öffentliche Erreichbarkeit/Weiterleitung separat sicherstellen. |
 | `NENNBOX_SUBNET` / `NENNBOX_CADDY_IP` | Docker-Netz des Stacks (Standard `172.29.88.0/24`) und feste Adresse von Caddy darin (Standard `172.29.88.10`). Nur ändern, wenn der Bereich mit VPN, LAN oder einem anderen Docker-Netz kollidiert; die Adresse muss im Subnetz liegen. Die API vertraut als Proxy ausschließlich dieser einen Adresse. |
@@ -60,7 +60,7 @@ PostgreSQL-Datenbank. Erzeugte Geheimnisse im normalen Betrieb nicht ersetzen.
 | `STAFF_EMAIL_CODE_ENABLED` | `true` schaltet die Anmeldung per Mail-Code ein (Standard `false`). Braucht SMTP, `STAFF_EMAIL_CODE_KEY` und eine sichere `CANONICAL_BASE_URL`. |
 | `STAFF_EMAIL_CODE_KEY` | 64 Hex-Zeichen, geheim. Gleicher Wert für API und Worker. Wer ihn ändert, macht offene Codes ungültig. |
 | `STAFF_EMAIL_CODE_WORKER_ENABLED` | Im **Worker** auf `true`, damit Codes verschickt und abgelaufene aufgeräumt werden. |
-| `SETUP_TOKEN` | Einmaliger Nachweis für den ersten Administrator unter `/setup` (32–200 Zeichen aus `A–Z a–z 0–9 _ -`). Ohne Angabe erzeugt die API beim Start eines und schreibt es ins Log. Wirkungslos, sobald es eine Mitgliedschaft gibt. |
+| `SETUP_TOKEN` | Einmaliger Nachweis für den ersten Administrator unter `/setup` (32–200 Zeichen aus `A–Z a–z 0–9 _ -`). Ohne Angabe erzeugt die API beim Start eines und schreibt es ins Log. Wirkungslos, sobald es eine Mitgliedschaft gibt. Die API löscht dann die persistierte Token-Datei (auch beim Neustart nach einem Restore); `setup-link` prüft den Datenbankzustand vor der Ausgabe. Ein explizit in der Umgebung gesetztes Token sollte anschließend aus der Konfiguration entfernt werden. |
 | `TEAM_INVITATION_TOKEN_KEY` | 64 Hex-Zeichen, geheim. Schützt Einladungslinks (und Mails, die an Einladungs- und Anfrage-Links hängen) und leitet die persönlichen Teilnehmer-Links und Mail-Codes ab. Ohne ihn keine Einladungen, **keine persönlichen Links in Teilnehmer-Mails und keine Mail-Codes**: Die Teilnehmerseite antwortet dann weiter einheitlich „Bitte prüfe dein Postfach“, es geht aber keine Mail raus. Die API schreibt beim Start und bei jeder betroffenen Anfrage einen Fehler ins Log. Die Docker-Distribution erzeugt den Schlüssel selbst. Gleicher Wert für API und Worker. |
 | `TEAM_INVITATION_DEFAULT_SECONDS` / `_MINIMUM_SECONDS` / `_MAXIMUM_SECONDS` | Gültigkeit von Einladungen: Standard 604800 (7 Tage), Minimum 3600, Maximum 2592000. |
 
@@ -214,3 +214,5 @@ Auslaufen bleiben Betreiberpflicht. Nach Wiederherstellung zuerst den Worker
 mit aktuellem Datum ausführen und ausstehende Löschungen abschließen, bevor die
 Installation wieder zugänglich wird. Details:
 [Architektur und Datenkategorien](../architecture/event-archive-retention.md).
+
+Init und Migration erhalten keine pauschale `.env`: Init bekommt nur die vier optionalen Secret-Overrides, Migration nur Datenbank-Passwort und -URL. API und Worker benötigen die Anwendungseinstellungen; die PostgreSQL- und Caddy-Dienste erhalten bereits explizite Variablen.

@@ -1,7 +1,7 @@
 import { EntryResponse } from '@nennbox/contracts';
 import { assignedNumber } from '../entryStartNumber.js';
 import { useState } from 'react';
-import { Button, DetailSection, Banner, Field } from '@nennbox/ui';
+import { Button, DetailSection, AppNotice, Field } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { adminFetch } from '../../../auth.js';
 
@@ -52,7 +52,7 @@ export function EntryStartNumber({
         erhalten.
       </p>
       {message && (
-        <Banner
+        <AppNotice
           tone={
             message.includes('nicht') || message.includes('belegt')
               ? 'error'
@@ -60,7 +60,7 @@ export function EntryStartNumber({
           }
         >
           {message}
-        </Banner>
+        </AppNotice>
       )}
       <Field
         label="Startnummer"

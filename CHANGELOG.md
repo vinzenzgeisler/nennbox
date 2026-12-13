@@ -28,6 +28,11 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Self-Hosting:** Abgeschlossene Setup-Tokens werden entfernt; Diagnose- und Datenbankzugriffe haben Zeitlimits. Mailtests sind vor der Tokenprüfung limitiert, Datenbankpasswörter URL-kodiert und das App-Image hat einen HEALTHCHECK (#334, Closes #268).
+
+- **Backup/Restore:** Bei defekter Datenbank erlaubt ein projektspezifischer Override eine Offline-Sicherung beider Volumes; Rollback, Unterbrechungen und Konfigurationsprüfung sind abgesichert. Image-Versionen sind verpflichtend, CI-Actions unveränderlich gepinnt (#334, Closes #268).
+- Auf dem Handy führt die Ersteinrichtung zum Computer-Hinweis mit kopierbarer App-Adresse und E-Mail an die eigene Adresse (#331).
+
 - **Handy-Polish:** Formularenden bleiben über Aktionsleiste und Navigation erreichbar; Labels im Teilnehmerzugang verwenden die normale Anmeldeschrift. Desktop unverändert (#330, Part of #316).
 
 - **Handy-Abschlussrunde:** Zahlungsbereiche mit Zurück-Navigation, erreichbare Auswertungen, Wischaktionen mit Menüalternative, klarere Tickets/Nachrichten und Rechnungen. Anmeldung und Zugangslink-Anforderung verwenden ein kühles Handy-Layout und Code-Autovervollständigung; Desktop bleibt unverändert (#316, #310).
@@ -42,6 +47,10 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - Veranstaltungsmodus mit Kasse vor Ort: Bar-/Karteneinnahmen, Wechselgeld-Anfangsbestand (vom Lead bestätigte bewusste Scope-Erweiterung, keine ursprünglich spezifizierte Anforderung aus #288), vorhandene PDF-Quittung und unveränderlicher Netto-Tagesabschluss je Benutzer/Kasse mit Soll/Ist-Abweichung; gemeinsame Abschlussübersicht für Buchhaltungsberechtigte und Archivierungsschutz bei offenen Kassen (#288, #312).
 
 - Nennbüro sieht fehlgeschlagene Sicherheitsabfragen (Postleitzahl bzw. Geburtsdatum) im Verlauf der Nennung: ein zusammengefasster Eintrag je Sitzung und Zeitfenster, zum Beispiel „Sicherheitsabfrage: 3 falsche Antworten (12.12., 14:02–14:05)“. Ist die Abfrage nach 15 Fehlversuchen gesperrt, zeigt die Nennung das deutlich an, mit dem Hinweis, dass der Teilnehmer die Sperre über den Mail-Code selbst aufhebt. Die eingegebene Antwort, IP-Adresse und Gerät werden nie gespeichert oder angezeigt; sichtbar nur mit Lesezugriff auf die Nennung (#321).
+
+### Fixed
+
+- Hinweise und Fehlermeldungen im Nennbüro – etwa bei Nennungsdetails, Änderungsanfragen, Warnungen und im Einrichtungsassistenten – erscheinen einheitlich im Büro-Hinweisstil statt mit grünem Hintergrund und rotem Rand (#324).
 
 ### Security
 
