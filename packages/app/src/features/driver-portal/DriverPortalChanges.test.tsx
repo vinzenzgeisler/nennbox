@@ -229,6 +229,30 @@ describe('participant change rights', () => {
     },
   );
 
+  it.each([
+    [429, 'Zu viele Löschversuche'],
+    [503, 'Die Löschung ist vorübergehend nicht verfügbar'],
+  ])(
+    'explains health deletion failure %s and permits retry',
+    async (status, message) => {
+      fetchMock.mockImplementation(async (_url, options) =>
+        options?.method === 'DELETE' ? response({}, status) : response(current),
+      );
+      await render();
+      await click('Gesundheitsdaten löschen');
+      await click('Ja, Gesundheitsdaten löschen');
+      expect(container.textContent).toContain(message);
+      expect(container.textContent).not.toContain(
+        'Deine Gesundheitsdaten wurden gelöscht',
+      );
+      const retry = [...document.body.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Ja, Gesundheitsdaten löschen',
+      );
+      expect(retry).toBeDefined();
+      expect(retry!.disabled).toBe(false);
+    },
+  );
+
   it('hides health values and requests without consent even if accidentally returned', async () => {
     current.healthConsent = false;
     current.changes = [

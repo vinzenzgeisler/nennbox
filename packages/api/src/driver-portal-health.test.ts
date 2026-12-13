@@ -129,6 +129,32 @@ describe('driver portal erasure scope', () => {
     expect((await erase()).status).toBe(200);
   });
 
+  it('cannot reset the DELETE budget by spoofing X-Forwarded-For from an untrusted peer', async () => {
+    const f = fixture();
+    for (let i = 0; i < 14; i++) {
+      const response = await f.app.request(
+        `${path}/health-data`,
+        {
+          method: 'DELETE',
+          headers: { cookie, 'x-forwarded-for': `198.51.100.${i + 1}` },
+        },
+        remote,
+      );
+      expect(response.status).toBe(i < 12 ? 200 : 429);
+      if (i >= 12) expect(response.headers.get('retry-after')).toBe('60');
+    }
+    expect(f.deleteHealthData).toHaveBeenCalledTimes(12);
+    // A forged identity is not a substitute for missing socket identity.
+    expect(
+      (
+        await f.app.request(`${path}/health-data`, {
+          method: 'DELETE',
+          headers: { cookie, 'x-forwarded-for': '198.51.100.1' },
+        })
+      ).status,
+    ).toBe(503);
+  });
+
   it('fails closed without client identity and rejects cross-origin erasure before spending budget', async () => {
     const f = fixture();
     expect(

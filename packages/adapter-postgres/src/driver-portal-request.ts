@@ -91,6 +91,18 @@ export async function requestDriverPortalLink(
           'writable'
         )
           return;
+        // Serialize the budget check with requests, resends and notification
+        // mints. Event → group matches the shared credential lock order.
+        await tx
+          .select({ id: registrationGroups.id })
+          .from(registrationGroups)
+          .where(
+            and(
+              eq(registrationGroups.organizationId, ctx.organizationId),
+              eq(registrationGroups.id, target.groupId),
+            ),
+          )
+          .for('no key update');
         // One fresh link per minute and group: a spammed request never floods
         // the mailbox. The answer stays uniform either way.
         const [recent] = await tx

@@ -153,23 +153,6 @@ export function createParticipantAccess(
       // Archived events never mint a fresh link: uniform answer, no write.
       if (row.eventStatus === 'archived')
         return { maskedEmail: maskEmail(row.contactEmail) };
-      // One fresh link per minute and group, whatever the presented token's
-      // state: a spammed resend never floods the mailbox.
-      const [recent] = await db
-        .select({ id: participantMailTokens.id })
-        .from(participantMailTokens)
-        .where(
-          and(
-            eq(participantMailTokens.organizationId, ctx.organizationId),
-            eq(participantMailTokens.registrationGroupId, row.groupId),
-            // A revoked link (sign-out everywhere, office revocation) does not
-            // count: its owner has no working link and must get a new one.
-            isNull(participantMailTokens.revokedAt),
-            sql`${participantMailTokens.createdAt} > now() - interval '1 minute'`,
-          ),
-        )
-        .limit(1);
-      if (recent) return { maskedEmail: maskEmail(row.contactEmail) };
       const mailed = await db.transaction(async (tx) => {
         if (
           (await lockEventShared(tx, ctx.organizationId, row.eventId)) !==
@@ -189,6 +172,23 @@ export function createParticipantAccess(
         // Re-authorize the presented token under event → group locks.
         if (!(await resendTarget(ctx, token, tx as unknown as Database)))
           return false;
+        // One fresh link per minute and group, whatever the presented token's
+        // state: a spammed resend never floods the mailbox.
+        const [recent] = await tx
+          .select({ id: participantMailTokens.id })
+          .from(participantMailTokens)
+          .where(
+            and(
+              eq(participantMailTokens.organizationId, ctx.organizationId),
+              eq(participantMailTokens.registrationGroupId, row.groupId),
+              // A revoked link (sign-out everywhere, office revocation) does not
+              // count: its owner has no working link and must get a new one.
+              isNull(participantMailTokens.revokedAt),
+              sql`${participantMailTokens.createdAt} > now() - interval '1 minute'`,
+            ),
+          )
+          .limit(1);
+        if (recent) return true;
         const minted = await mintParticipantMailLink(tx, {
           organizationId: ctx.organizationId,
           eventId: row.eventId,
