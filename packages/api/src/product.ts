@@ -103,6 +103,7 @@ export interface ProductApiOptions {
     key: string;
     canonicalOrigin: string;
     setupToken?: string;
+    onSetupComplete?(): Promise<void>;
   };
   readonly invitationTokenKey?: string;
   readonly invitationLifetime?: import('@nennbox/core').InvitationLifetime;
@@ -196,6 +197,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
               options.staffEmailCode.key,
             );
             const now = () => new Date();
+            const { setupToken, onSetupComplete } = options.staffEmailCode;
             return {
               canonicalOrigin: options.staffEmailCode.canonicalOrigin,
               service: createStaffEmailCodeService({
@@ -205,9 +207,8 @@ export function createProductApi(options: ProductApiOptions): Hono {
               }),
               sessions: createStaffSessionRepository(db),
               admission: createPostgresRegistrationRateLimiter(db),
-              ...(options.staffEmailCode.setupToken
-                ? { setupToken: options.staffEmailCode.setupToken }
-                : {}),
+              ...(setupToken ? { setupToken } : {}),
+              ...(onSetupComplete ? { onSetupComplete } : {}),
               clientKey: crypto.clientKey,
               now,
             };

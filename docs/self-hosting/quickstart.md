@@ -36,7 +36,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Bearbeite `.env` mit einem Editor. Die beiden Pflichtblöcke sind:
+Bearbeite `.env` mit einem Editor. Setze außerdem `NENNBOX_VERSION` auf einen veröffentlichten Release-Tag (zum Beispiel `1.0.0`, sobald veröffentlicht). Die Pflichtblöcke sind:
 
 ```dotenv
 NENNBOX_DOMAIN=nennbox.verein.example
@@ -53,14 +53,13 @@ Die Domain steht **ohne** `https://` und ohne Pfad in der Datei. Einfache
 Anführungszeichen verhindern bei Passwörtern insbesondere die Compose-Auswertung
 von `$`; die Regeln des Compose-`.env`-Formats gelten weiterhin.
 
-Standardmäßig lädt Compose diese beiden Images mit dem Tag `latest`:
+Compose verlangt `NENNBOX_VERSION` ausdrücklich und lädt beide Images mit diesem Tag:
 
 - `ghcr.io/vinzenzgeisler/nennbox` (API, Worker und Betriebsbefehle)
 - `ghcr.io/vinzenzgeisler/nennbox-web` (Web-App und Caddy)
 
-Für planbare Updates setze `NENNBOX_VERSION` in `.env` auf einen **tatsächlich
-veröffentlichten, in beiden Images vorhandenen** Release-Tag. Die Versionszeile in
-`.env.example` ist ein Beispiel, keine Zusage, dass dieser Tag bereits existiert.
+Für reproduzierbare Starts und Updates setze `NENNBOX_VERSION` in `.env` auf einen **tatsächlich
+veröffentlichten, in beiden Images vorhandenen** Release-Tag. Ohne Version bricht Compose ab; es gibt keinen `latest`-Fallback.
 Nutze Compose-Datei und `deploy/` aus dem dazugehörigen Quellstand.
 Weitere Einstellungen: [Konfigurationsreferenz](configuration.md),
 [Online-Zahlungen mit Stripe](stripe-payments.md).

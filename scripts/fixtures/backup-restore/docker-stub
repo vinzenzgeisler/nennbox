@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Stateful Docker model: real directories, tar archives and database bytes.
+set -eu
+S="${STUB_STATE:?}"
+a=" $* "
+echo "$*" >> "$S/log"
+data=nb-bk268-test_nennbox-data
+pg=nb-bk268-test_nennbox-postgres
+mkdir -p "$S/volumes"
+mounted=""
+args=("$@")
+for ((i=0; i<$#; i++)); do
+  if [[ "${args[i]}" == -v ]]; then mounted="${args[i+1]%%:*}"; fi
+done
+category=""
+case "$a" in
+  " info ") exit 0;;
+  *" config "*)
+    [[ -z "${CHECK_SERVICE_ENV:-}" || -f "${NENNBOX_ENV_FILE:-.env}" ]] || { echo "missing service env_file" >&2; exit 1; }
+    cat "$S/config.txt"; exit 0;;
+  *"volume inspect"*) category=inspect;;
+  *"volume rm"*"$pg"*) category=volrm;;
+  *"compose "*"pg_restore --list"*) category=list;;
+  *"/source:ro"*) category=rawcopy;;
+  *" down "*) category=down;;
+  *"--entrypoint sh"*) category=sh;;
+  *"up -d --wait postgres"*) category=uppg;;
+  *"exec -T postgres pg_restore"*) category=pgrestore;;
+  *"up -d --wait "|*"up -d --wait") category=upall;;
+esac
+if [[ -n "$category" ]]; then
+  [[ "${SLEEP_CAT:-}" != "$category" ]] || sleep 8
+  n=$(( $(cat "$S/cnt_$category" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$S/cnt_$category"
+  if [[ ",${FAIL_SPEC:-}," == *",$category:$n,"* ]]; then
+    echo "STUB FAIL $category:$n" >> "$S/log"
+    if [[ "$category" == inspect ]]; then echo "Cannot connect to the Docker daemon" >&2; else echo "stub failure $category:$n" >&2; fi
+    exit 1
+  fi
+  if [[ ",${SIGNAL_SPEC:-}," == *",$category:$n,"* ]]; then kill -"${STUB_SIGNAL:-TERM}" "$PPID"; exit 1; fi
+fi
+case "$a" in
+  *"volume inspect"*)
+    volume="${!#}"
+    if [[ "$volume" == "${ABSENT_VOLUME:-}" || ! -d "$S/volumes/$volume" ]]; then
+      echo "Error response from daemon: No such volume: $volume" >&2; exit 1
+    fi;;
+  *"volume create"*) mkdir -p "$S/volumes/${!#}";;
+  *"volume rm"*) rm -rf "$S/volumes/${!#}";;
+  *" down "*) echo stopped > "$S/services";;
+  *"--entrypoint sh"*)
+    rm -rf "$S/volumes/$data"
+    mkdir -p "$S/volumes/$data"
+    cp -a "$S/volumes/$mounted/." "$S/volumes/$data/";;
+  *"up -d --wait postgres"*) mkdir -p "$S/volumes/$pg";;
+  *"up -d --wait "|*"up -d --wait") echo running > "$S/services";;
+  *"--entrypoint tar"*"-czf"*) tar -czf - -C "$S/volumes/${mounted:-$data}" .;;
+  *"-xzf -"*) tar -xzf - -C "$S/volumes/$mounted";;
+  *"--entrypoint node"*) echo 3;;
+  *"run -d --name"*) echo id;;
+  *pg_isready*) exit 0;;
+  *"pg_restore --list"*) cat >/dev/null;;
+  *"exec -T postgres pg_restore"*) cat > "$S/volumes/$pg/database";;
+  *"pg_restore -U"*) cat >/dev/null;;
+  *pg_dump*) cat "$S/volumes/$pg/database";;
+  *psql*) echo 3;;
+esac

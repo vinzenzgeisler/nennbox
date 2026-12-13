@@ -187,8 +187,10 @@ describe('first administrator setup', () => {
 
   it('claims the first administrator with token and email proof, then sets the cookie', async () => {
     const f = setupFixture();
+    f.staff.onSetupComplete = vi.fn(async () => {});
     const r = await f.post('/auth/setup', undefined, body);
     expect(r.status).toBe(204);
+    expect(f.staff.onSetupComplete).toHaveBeenCalledOnce();
     expect(r.headers.get('set-cookie')).toMatch(/^__Host-nennbox-session=/);
     expect(f.memberships.resolvePermissions).toHaveBeenCalledWith(
       expect.objectContaining({ issuer: 'nennbox', emailVerified: true }),
@@ -196,6 +198,46 @@ describe('first administrator setup', () => {
       { issuer: 'nennbox', subject: expect.any(String) },
     );
     expect(f.staff.setupToken).toBeUndefined();
+  });
+
+  it('limits unauthenticated mail tests before setup state or SMTP is touched', async () => {
+    const f = setupFixture();
+    const send = vi.fn(async () => {});
+    f.deps.selfHosting = { instanceId: 'test', mailTest: { send } };
+    const app = createApp(f.deps);
+    const attempt = (token: string, remoteAddress = '127.0.0.1') =>
+      app.request(
+        '/auth/setup/mail-test',
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            origin: 'https://app.test',
+          },
+          body: JSON.stringify({ token, to: email }),
+        },
+        { incoming: { socket: { remoteAddress } } },
+      );
+    for (let i = 0; i < 10; i++)
+      expect((await attempt('wrong')).status).toBe(401);
+    expect((await attempt(setupToken)).status).toBe(429);
+    expect(f.memberships.hasNoMembers).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('does not undo a successful setup when secret cleanup fails', async () => {
+    const f = setupFixture();
+    f.staff.onSetupComplete = vi.fn(async () => {
+      throw new Error('disk error');
+    });
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect((await f.post('/auth/setup', undefined, body)).status).toBe(204);
+      expect(f.staff.setupToken).toBeUndefined();
+      expect(warning).toHaveBeenCalledOnce();
+    } finally {
+      warning.mockRestore();
+    }
   });
 
   it('answers a wrong token, a missing token and a closed setup identically and consumes no code', async () => {

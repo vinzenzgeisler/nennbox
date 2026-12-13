@@ -1,3 +1,5 @@
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import {
   createDatabase,
@@ -45,11 +47,16 @@ const identity = await createCommunityIdentity(config);
 // With SETUP_TOKEN set (always so in the Docker distribution) it is the generated secret
 // from the data volume; otherwise a random value kept in memory. Either way it stops
 // working once any membership exists.
+const cleanupSetupToken = () =>
+  rm(join(process.env.NENNBOX_DATA_DIR ?? '/data', 'secrets', 'SETUP_TOKEN'), {
+    force: true,
+  });
+const setupOpen = await createMembershipRepository(db).hasNoMembers?.(
+  organization.id,
+);
+if (!setupOpen) await cleanupSetupToken();
 let setupToken: string | undefined;
-if (
-  config.STAFF_EMAIL_CODE_ENABLED === 'true' &&
-  (await createMembershipRepository(db).hasNoMembers?.(organization.id))
-) {
+if (config.STAFF_EMAIL_CODE_ENABLED === 'true' && setupOpen) {
   setupToken = config.SETUP_TOKEN ?? randomBytes(24).toString('base64url');
   const link = `${config.CANONICAL_BASE_URL}/setup#token=${setupToken}`;
   console.log(
@@ -108,6 +115,7 @@ const app = createProductApi({
     ? {
         staffEmailCode: {
           key: config.STAFF_EMAIL_CODE_KEY!,
+          onSetupComplete: cleanupSetupToken,
           canonicalOrigin: config.CANONICAL_BASE_URL!,
           ...(setupToken ? { setupToken } : {}),
         },

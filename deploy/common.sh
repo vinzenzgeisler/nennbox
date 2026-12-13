@@ -4,7 +4,7 @@
 # here changes state.
 
 docker_cmd=(docker)
-docker info >/dev/null 2>&1 || docker_cmd=(sudo -n --preserve-env=COMPOSE_FILE,COMPOSE_PROFILES,COMPOSE_PROJECT_NAME,NENNBOX_ENV_FILE docker)
+docker info >/dev/null 2>&1 || docker_cmd=(sudo -n --preserve-env=COMPOSE_FILE,COMPOSE_PROFILES,COMPOSE_PROJECT_NAME,NENNBOX_ENV_FILE,NENNBOX_VERSION,NENNBOX_IMAGE,NENNBOX_WEB_IMAGE,NENNBOX_RESTORE_SKIP_SAFETY,NENNBOX_RESTORE_CONFIRM,NENNBOX_BACKUP_AGE_RECIPIENT,NENNBOX_RESTORE_AGE_IDENTITY docker)
 config_file="${NENNBOX_ENV_FILE:-.env}"
 compose=("${docker_cmd[@]}" compose --env-file "$config_file")
 
