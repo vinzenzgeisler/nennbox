@@ -11,6 +11,7 @@ import {
   mkdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -58,7 +59,37 @@ function initSecrets() {
   );
 }
 
-function setupLink() {
+async function setupLink() {
+  // Never disclose a stale environment/file token after setup (also after restore).
+  // `docker compose exec` bypasses entrypoint.sh and its exported variables.
+  const password =
+    process.env.POSTGRES_PASSWORD || readSecret('POSTGRES_PASSWORD');
+  const databaseUrl =
+    process.env.DATABASE_URL ||
+    (password
+      ? `postgres://nennbox:${encodeURIComponent(password)}@postgres:5432/nennbox`
+      : '');
+  if (!databaseUrl) fail('DATABASE_URL is not set; cannot verify setup state.');
+  const { default: pg } = await import('pg');
+  const client = new pg.Client({
+    connectionString: databaseUrl,
+    connectionTimeoutMillis: 4000,
+    query_timeout: 4000,
+  });
+  let completed;
+  try {
+    await client.connect();
+    const result = await client.query(
+      'select exists(select 1 from organization_membership) as completed',
+    );
+    completed = result.rows[0]?.completed;
+  } finally {
+    await client.end();
+  }
+  if (completed !== false) {
+    rmSync(join(secretsDir, 'SETUP_TOKEN'), { force: true });
+    fail('setup is already complete; no setup link is available.');
+  }
   const token = process.env.SETUP_TOKEN || readSecret('SETUP_TOKEN');
   if (!token) fail('no setup token found; start the stack once first.');
   const base =
@@ -96,6 +127,8 @@ async function healthcheck() {
     const { default: pg } = await import('pg');
     const client = new pg.Client({
       connectionString: process.env.DATABASE_URL,
+      connectionTimeoutMillis: 4000,
+      query_timeout: 4000,
     });
     await client.connect();
     await client.query('select 1');
@@ -113,7 +146,7 @@ async function healthcheck() {
 
 try {
   if (command === 'init-secrets') initSecrets();
-  else if (command === 'setup-link') setupLink();
+  else if (command === 'setup-link') await setupLink();
   else if (command === 'migrate') await migrate();
   else if (command === 'healthcheck') await healthcheck();
   else

@@ -1,3 +1,7 @@
+import {
+  compileTrustedProxyList,
+  resolveClientIdentity,
+} from '../rate-limit.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   checkDomain,
@@ -43,6 +47,9 @@ export function registerSelfHostingRoutes(context: ApiRoutesContext): void {
   const hosting = deps.selfHosting;
   if (!hosting) return;
   const spend = createBudget(6);
+  const trusted = compileTrustedProxyList(deps.config.TRUSTED_PROXIES ?? []);
+  let domainCache:
+    { expires: number; result: ReturnType<typeof checkDomain> } | undefined;
   // Public and harmless: a random per-process value, used to prove a domain leads here.
   app.get('/health/instance', (c) => {
     c.header('Cache-Control', 'no-store');
@@ -63,6 +70,25 @@ export function registerSelfHostingRoutes(context: ApiRoutesContext): void {
     // setup token authorizes the test instead: a broken SMTP setup must be diagnosable.
     app.post('/auth/setup/mail-test', async (c) => {
       c.header('Cache-Control', 'no-store');
+      const staff = deps.staffEmailCode;
+      const env = (c.env ?? {}) as {
+        incoming?: { socket?: { remoteAddress?: string } };
+      };
+      const address = resolveClientIdentity(
+        env.incoming?.socket?.remoteAddress,
+        c.req.header('x-forwarded-for'),
+        trusted,
+      );
+      if (!staff || !address)
+        return c.json({ error: 'Authentication unavailable' }, 503);
+      try {
+        const budget = await staff.admission.consume(staff.clientKey(address), [
+          { key: 'staff-setup-mail-test-http', limit: 10, windowMs: 60_000 },
+        ]);
+        if (!budget.allowed) return c.json({ error: 'Too many requests' }, 429);
+      } catch {
+        return c.json({ error: 'Authentication unavailable' }, 503);
+      }
       const body: unknown = await c.req.json().catch(() => null);
       const token =
         body && typeof body === 'object' && 'token' in body
@@ -94,6 +120,13 @@ export function registerSelfHostingRoutes(context: ApiRoutesContext): void {
       ...(hosting.resolver ? { resolver: hosting.resolver } : {}),
       ...(hosting.probe ? { probe: hosting.probe } : {}),
     };
-    return c.json(await checkDomain(options));
+    if (!domainCache || domainCache.expires <= Date.now()) {
+      const result = checkDomain(options);
+      domainCache = { expires: Date.now() + 30_000, result };
+      void result.catch(() => {
+        if (domainCache?.result === result) domainCache = undefined;
+      });
+    }
+    return c.json(await domainCache.result);
   });
 }

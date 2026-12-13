@@ -47,6 +47,7 @@ USER node
 VOLUME /data
 ENV HOST=0.0.0.0 PORT=3000 NENNBOX_DATA_DIR=/data
 ENTRYPOINT ["/app/deploy/entrypoint.sh"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD ["node", "deploy/nennbox-cli.mjs", "healthcheck", "http"]
 CMD ["node", "packages/api/dist/server.js"]
 
 FROM caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d AS web

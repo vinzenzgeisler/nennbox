@@ -12,6 +12,7 @@ for name in STAFF_EMAIL_CODE_KEY TEAM_INVITATION_TOKEN_KEY SETUP_TOKEN POSTGRES_
   fi
 done
 if [ -z "${DATABASE_URL:-}" ] && [ -n "${POSTGRES_PASSWORD:-}" ]; then
-  export DATABASE_URL="postgres://nennbox:${POSTGRES_PASSWORD}@postgres:5432/nennbox"
+  encoded_password="$(node -e 'process.stdout.write(encodeURIComponent(process.env.POSTGRES_PASSWORD))')"
+  export DATABASE_URL="postgres://nennbox:${encoded_password}@postgres:5432/nennbox"
 fi
 exec "$@"

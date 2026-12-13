@@ -108,6 +108,10 @@ export function registerStaffSetupRoute(
       );
       if (!session) return rejected();
       delete staff.setupToken;
+      // Membership already closes setup even if disk cleanup needs a restart retry.
+      await staff.onSetupComplete?.().catch(() => {
+        console.warn('NENNBOX: setup token cleanup failed; restart to retry.');
+      });
       setCookie(c, staffSessionCookie.name, session, {
         ...staffSessionCookie,
         maxAge: staffSessionPolicy.absoluteTimeoutMs / 1000,

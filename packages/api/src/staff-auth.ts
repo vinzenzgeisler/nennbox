@@ -22,6 +22,7 @@ export interface StaffEmailCodeHttp {
   admission: RegistrationRateLimiter;
   /** First-administrator proof held in memory; absent once the deployment is set up. */
   setupToken?: string;
+  onSetupComplete?(): Promise<void>;
   now(): Date;
 }
 
