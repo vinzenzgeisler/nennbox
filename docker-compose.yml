@@ -4,7 +4,7 @@
 # Reference: docs/self-hosting/quickstart.md
 name: nennbox
 
-x-image: &image ${NENNBOX_IMAGE:-ghcr.io/vinzenzgeisler/nennbox}:${NENNBOX_VERSION:-latest}
+x-image: &image ${NENNBOX_IMAGE:-ghcr.io/vinzenzgeisler/nennbox}:${NENNBOX_VERSION:?Set NENNBOX_VERSION to a release tag in .env}
 
 x-app: &app
   image: *image
@@ -131,7 +131,7 @@ services:
       start_period: 20s
 
   caddy:
-    image: ${NENNBOX_WEB_IMAGE:-ghcr.io/vinzenzgeisler/nennbox-web}:${NENNBOX_VERSION:-latest}
+    image: ${NENNBOX_WEB_IMAGE:-ghcr.io/vinzenzgeisler/nennbox-web}:${NENNBOX_VERSION:?Set NENNBOX_VERSION to a release tag in .env}
     restart: unless-stopped
     cap_drop: [ALL]
     # The binary carries a file capability for low ports; it must stay in the bounding set.

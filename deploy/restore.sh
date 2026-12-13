@@ -22,12 +22,14 @@ fail() { echo "restore: $*" >&2; exit 1; }
 source_arg="${1:-}"
 [[ -n "$source_arg" && ( -d "$source_arg" || -f "$source_arg" ) ]] || fail "usage: deploy/restore.sh <backup-directory | backup.tar.age>"
 
-stamp="$(date +%Y%m%d-%H%M%S)"
+stamp="$(date +%Y%m%d-%H%M%S)-$$"
 work=""
 check_container=""
 scratch_volumes=()
 services_stopped=0
 destructive=0
+pre=""
+pre_kind=logical
 cleanup() {
   result=$?
   [[ -z "$check_container" ]] || "${docker_cmd[@]}" rm -f "$check_container" >/dev/null 2>&1 || true
@@ -37,9 +39,14 @@ cleanup() {
     echo "restore: ABORTED before any change to the installation (the database and uploads are untouched)." >&2
     if [[ $services_stopped == 1 ]]; then echo "restore: caddy, api and worker were stopped for the safety backup; start them with: docker compose up -d" >&2; fi
   fi
+  if [[ $result != 0 && $destructive == 1 ]]; then
+    echo "restore: interrupted or failed after replacement began; installation may be incomplete. Previous state: ${pre:-none}. Source backup: $source_arg. See docs/self-hosting/backup-restore.md for recovery." >&2
+  fi
   return "$result"
 }
 trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # --- 1. Verify the backup (no Docker needed) ---------------------------------------
 src="$source_arg"
@@ -55,7 +62,9 @@ fi
 for file in database.dump data.tar.gz SHA256SUMS MANIFEST; do
   [[ -s "$src/$file" ]] || fail "$src/$file is missing or empty. This is not a complete backup."
 done
-for file in database.dump data.tar.gz MANIFEST; do
+required=(database.dump data.tar.gz MANIFEST)
+[[ ! -e "$src/env" ]] || required+=(env)
+for file in "${required[@]}"; do
   grep -qE "^[0-9a-f]{64}  $file\$" "$src/SHA256SUMS" || fail "SHA256SUMS does not cover $file."
 done
 (cd "$src" && sha256sum --check --strict --quiet SHA256SUMS) || fail "checksum mismatch: the backup is damaged or was modified."
@@ -67,7 +76,11 @@ echo "Backup verified: $(sed -n 's/^created_utc=//p' "$src/MANIFEST"), image $(s
 
 # --- 2. Identify the target and ask --------------------------------------------------
 # A missing .env is taken from the backup; an existing one is never replaced.
-if [[ ! -f "$config_file" && -f "$src/env" ]]; then install -m 600 "$src/env" "$config_file"; fi
+install_env=0
+if [[ ! -f "$config_file" && -f "$src/env" ]]; then
+  install_env=1
+  compose=("${docker_cmd[@]}" compose --env-file "$src/env")
+fi
 config="$(compose_config)" || fail "docker compose cannot read the configuration ($config_file). Is this the installation directory?"
 project="$(compose_project "$config")"
 domain="$(compose_domain "$config")"
@@ -89,6 +102,14 @@ if [[ "${NENNBOX_RESTORE_CONFIRM:-}" != "$project" ]]; then
   [[ -t 0 ]] || fail "not interactive: set NENNBOX_RESTORE_CONFIRM=$project to confirm."
   read -r -p "Type the project name '$project' to continue: " answer
   [[ "$answer" == "$project" ]] || fail "aborted: the project name did not match."
+fi
+
+if [[ -n "${NENNBOX_RESTORE_SKIP_SAFETY:-}" && "$NENNBOX_RESTORE_SKIP_SAFETY" != "$project" ]]; then
+  fail "NENNBOX_RESTORE_SKIP_SAFETY must equal the project name '$project'."
+fi
+if [[ $install_env == 1 ]]; then
+  install -m 600 "$src/env" "$config_file"
+  compose=("${docker_cmd[@]}" compose --env-file "$config_file")
 fi
 
 # --- 3. Rehearse in throw-away containers and volumes -----------------------------------
@@ -120,14 +141,54 @@ rehearsed="$("${docker_cmd[@]}" exec "$check_container" psql -U nennbox -d nennb
 echo "Rehearsal succeeded: the dump loads and the archive unpacks."
 
 # --- 4. Save the current state ---------------------------------------------------------
-pre=""
-if "${docker_cmd[@]}" volume inspect "$data_volume" >/dev/null 2>&1; then
+# Physical safety copies are only made with the entire stack stopped. They are
+# forensic/recovery copies, not a claim that a corrupt database becomes healthy.
+raw_copy() {
+  mkdir -m 700 "$pre" || return 1
+  for pair in "postgres:$postgres_volume" "data:$data_volume"; do
+    key="${pair%%:*}"; volume="${pair#*:}"
+    if "${docker_cmd[@]}" volume inspect "$volume" >/dev/null 2>&1; then
+      "${docker_cmd[@]}" run --rm --user 0 --entrypoint tar -v "$volume:/source:ro" "$app_image" -czf - -C /source . > "$pre/$key.tar.gz" || return 1
+      tar -tzf "$pre/$key.tar.gz" >/dev/null || return 1
+    else
+      touch "$pre/$key.absent"
+    fi
+  done
+  [[ ! -f "$config_file" ]] || install -m 600 "$config_file" "$pre/env"
+  (cd "$pre" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum --check --strict --quiet SHA256SUMS) || return 1
+  chmod 600 "$pre"/*
+  sync
+}
+raw_rollback() {
+  "${compose[@]}" down || return 1
+  (cd "$pre" && sha256sum --check --strict --quiet SHA256SUMS) || return 1
+  for pair in "postgres:$postgres_volume" "data:$data_volume"; do
+    key="${pair%%:*}"; volume="${pair#*:}"
+    if "${docker_cmd[@]}" volume inspect "$volume" >/dev/null 2>&1; then
+      "${docker_cmd[@]}" volume rm "$volume" >/dev/null || return 1
+    fi
+    if [[ -f "$pre/$key.tar.gz" ]]; then
+      "${docker_cmd[@]}" volume create "$volume" >/dev/null || return 1
+      "${docker_cmd[@]}" run --rm -i --user 0 --entrypoint tar -v "$volume:/stage" "$app_image" -xzf - -C /stage < "$pre/$key.tar.gz" || return 1
+    fi
+  done
+  echo "restore: physical copies restored; the original database may still be corrupt. Services remain stopped." >&2
+}
+if "${docker_cmd[@]}" volume inspect "$data_volume" >/dev/null 2>&1 || "${docker_cmd[@]}" volume inspect "$postgres_volume" >/dev/null 2>&1; then
   services_stopped=1
   "${compose[@]}" stop caddy api worker
-  "${compose[@]}" up -d --wait postgres
   pre="backups/pre-restore-$stamp"
-  # Always unencrypted and local: it is the safety net for this very run.
-  NENNBOX_BACKUP_AGE_RECIPIENT= bash deploy/backup.sh "$pre" || fail "the safety backup of the current state failed; nothing was changed."
+  if "${compose[@]}" up -d --wait postgres && NENNBOX_BACKUP_AGE_RECIPIENT= bash deploy/backup.sh "$pre"; then
+    echo "Logical safety backup saved in $pre."
+  else
+    [[ "${NENNBOX_RESTORE_SKIP_SAFETY:-}" == "$project" ]] || fail "the safety backup failed; nothing was replaced. For an unreadable database only, retry with NENNBOX_RESTORE_SKIP_SAFETY=$project to require offline volume copies instead."
+    "${compose[@]}" stop || fail "cannot stop all services for physical safety copies."
+    pre_kind=physical
+    pre="backups/pre-restore-$stamp-physical"
+    mkdir -p backups
+    raw_copy || fail "physical safety copy failed; nothing was replaced. Partial copy retained in $pre."
+    echo "WARNING: no logical safety backup. Offline volume copies saved in $pre (the database may be corrupt)." >&2
+  fi
 else
   echo "No existing installation found (new server): no safety backup needed."
 fi
@@ -150,12 +211,16 @@ if ! apply "$src" "$scratch"; then
   echo "restore: FAILED while replacing the installation." >&2
   if [[ -n "$pre" ]]; then
     echo "restore: rolling back to the state saved in $pre ..." >&2
+    if [[ "$pre_kind" == physical ]]; then
+      raw_rollback || echo "restore: ROLLBACK FAILED. Physical copies retained in $pre; follow the offline recovery procedure in docs/self-hosting/backup-restore.md." >&2
+      exit 1
+    fi
     rollback="${project}-rollback-$stamp"
     scratch_volumes+=("$rollback")
     if "${docker_cmd[@]}" volume create "$rollback" >/dev/null && stage_data "$pre/data.tar.gz" "$rollback" && apply "$pre" "$rollback"; then
       echo "restore: rolled back; the installation is in its previous state. Details: docker compose logs." >&2
     else
-      echo "restore: ROLLBACK FAILED. Your previous state is intact in $pre; restore it with: bash deploy/restore.sh $pre" >&2
+      echo "restore: ROLLBACK FAILED. Your previous state is intact in $pre; restore it with: NENNBOX_RESTORE_SKIP_SAFETY=$project bash deploy/restore.sh $pre" >&2
     fi
   else
     echo "restore: there was no previous state to roll back to. Fix the cause and run the restore again." >&2
