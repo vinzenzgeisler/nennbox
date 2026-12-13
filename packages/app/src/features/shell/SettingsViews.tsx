@@ -4,7 +4,7 @@ import {
   MobilePageHeader,
   useCompactTouch,
 } from '@nennbox/ui';
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { AccountSettings } from '../team/AccountSettings.js';
 import { AdminModules } from '../modules/AdminModules.js';
 import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
@@ -87,17 +87,18 @@ export function SettingsViews(props: Props) {
     ) : null;
   return (
     <AccountSettings
-      key={eventId}
       eventId={eventId}
       onNavigate={navigate}
       canManageModules={props.canManageModules}
     >
-      <RegistrationFormSettings eventId={eventId} />
-      <EventDocumentSettings
-        eventId={eventId}
-        onSaved={props.onDocumentsSaved}
-      />
-      <RegistrationConsentSettings eventId={eventId} />
+      <Fragment key={eventId}>
+        <RegistrationFormSettings eventId={eventId} />
+        <EventDocumentSettings
+          eventId={eventId}
+          onSaved={props.onDocumentsSaved}
+        />
+        <RegistrationConsentSettings eventId={eventId} />
+      </Fragment>
     </AccountSettings>
   );
 }
