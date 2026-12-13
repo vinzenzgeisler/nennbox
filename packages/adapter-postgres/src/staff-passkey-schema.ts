@@ -3,7 +3,7 @@ import {
   boolean,
   check,
   index,
-  integer,
+  bigint,
   jsonb,
   pgTable,
   text,
@@ -22,7 +22,7 @@ export const staffPasskeys = pgTable(
       .references(() => staffAccounts.id, { onDelete: 'cascade' }),
     credentialId: text('credential_id').notNull().unique(),
     publicKey: text('public_key').notNull(),
-    counter: integer('counter').notNull().default(0),
+    counter: bigint('counter', { mode: 'number' }).notNull().default(0),
     transports: jsonb('transports').$type<string[]>().notNull().default([]),
     name: text('name').notNull(),
     deviceType: text('device_type')
@@ -38,7 +38,7 @@ export const staffPasskeys = pgTable(
     index('staff_passkey_account_idx').on(t.accountId),
     check(
       'staff_passkey_credential_check',
-      sql`${t.credentialId} ~ '^[A-Za-z0-9_-]{1,1024}$' and length(${t.publicKey}) > 0`,
+      sql`${t.credentialId} ~ '^[A-Za-z0-9_-]+$' and length(${t.credentialId}) between 1 and 1024 and length(${t.publicKey}) > 0`,
     ),
     check(
       'staff_passkey_name_check',

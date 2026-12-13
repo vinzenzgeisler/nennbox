@@ -1,6 +1,6 @@
 import { staffEmailAudit } from './staff-email-code-schema.js';
 import { and, eq, gt, isNull, lt, inArray } from 'drizzle-orm';
-import type { StaffPasskey } from '@nennbox/core';
+import { staffPasskeyPolicy, type StaffPasskey } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
 import { lockStaffAccount } from './staff-auth-locks.js';
 import {
@@ -90,4 +90,16 @@ export async function passkeyAccountLimited(
     )
     .limit(10);
   return attempts.length >= 10;
+}
+
+export async function passkeyAccountFull(
+  tx: TransactionDatabase,
+  accountId: string,
+) {
+  const existing = await tx
+    .select({ id: staffPasskeys.id })
+    .from(staffPasskeys)
+    .where(eq(staffPasskeys.accountId, accountId))
+    .limit(staffPasskeyPolicy.maxPerAccount);
+  return existing.length >= staffPasskeyPolicy.maxPerAccount;
 }

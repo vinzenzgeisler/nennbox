@@ -1,3 +1,4 @@
+import { detectAuthLocale } from '../signin/signin-copy.js';
 import { Button, Signet } from '@nennbox/ui';
 import type { View } from './navigationRegistry.js';
 
@@ -45,7 +46,11 @@ export function ShellUser({
       size={40}
       className="nb-user-identity nb-user-button"
       aria-haspopup="dialog"
-      title="Konto & Sicherheit"
+      title={
+        detectAuthLocale() === 'en'
+          ? 'Account & Security'
+          : 'Konto & Sicherheit'
+      }
       onClick={onOpenSecurity}
     >
       {content}

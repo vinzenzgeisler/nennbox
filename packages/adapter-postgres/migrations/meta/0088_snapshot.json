@@ -10329,7 +10329,7 @@
         },
         "counter": {
           "name": "counter",
-          "type": "integer",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": true,
           "default": 0
@@ -10414,7 +10414,7 @@
       "checkConstraints": {
         "staff_passkey_credential_check": {
           "name": "staff_passkey_credential_check",
-          "value": "\"staff_passkey\".\"credential_id\" ~ '^[A-Za-z0-9_-]{1,1024}$' and length(\"staff_passkey\".\"public_key\") > 0"
+          "value": "\"staff_passkey\".\"credential_id\" ~ '^[A-Za-z0-9_-]+$' and length(\"staff_passkey\".\"credential_id\") between 1 and 1024 and length(\"staff_passkey\".\"public_key\") > 0"
         },
         "staff_passkey_name_check": {
           "name": "staff_passkey_name_check",

@@ -44,8 +44,8 @@ SameSite=Lax, Path=/ and has no Domain. Sessions have 12-hour idle and 30-day
 absolute expiry. Authentication serializes with account disable and revocation.
 A new sign-in revokes a previously presented cookie. The first admin claim revokes
 all pre-grant sessions under the account lock in the membership transaction, then
-issues a fresh cookie. Rotation for subsequent role changes remains an integration
-obligation. Authentication reads its clock only after acquiring account and session
+issues a fresh cookie. Subsequent role or membership status changes revoke all
+built-in account sessions atomically in the membership transaction. Authentication reads its clock only after acquiring account and session
 locks; rejected credentials are not retried. Session issuance, newly revoked sessions
 and the first admin claim write correlated UUID-only audit events in the mutation
 transaction, using the existing 30-day audit retention.
@@ -131,11 +131,19 @@ screens (first-administrator setup on a fresh stack, code sign-in otherwise, cod
 read from Mailpit) and give every spec that session; `team-lifecycle.spec.ts` walks
 the invitation from link to accepted membership with a brand-new account.
 
-Still open for slice a: Cloud session-context integration and privilege-change
-session rotation (Cloud stays fail-closed). Passkey, Google and password controls
-of design brief 1 are not rendered because nothing behind them exists yet. Slice c:
-passkeys and device management. Slice d: optional passwords and server-side OIDC with
-explicit identity linking (then `adapter-oidc` and `OIDC_BOOTSTRAP_*` can go).
+Slice c adds Community passkeys through `@simplewebauthn`, conditional autofill,
+named credentials and device-session management under Konto → Sicherheit. RP-ID
+and expected Origin derive from the canonical URL. Server-side five-minute
+challenges are single-use, including failed verification. Registration and
+credential mutations are account-scoped, sign-in requires user verification, and
+HTTP/IP, credential and serialized account budgets limit attempts. Audit stores
+UUID correlations only, never credential keys or challenges. Virtual-authenticator
+unit tests, PostgreSQL integration and CDP WebAuthn browser tests cover these paths.
+
+Still open: Cloud session-context integration and complete parity evidence (Cloud
+stays fail-closed), optional passwords and server-side OIDC with explicit identity
+linking (then `adapter-oidc` and `OIDC_BOOTSTRAP_*` can go). Password and Google
+controls stay hidden because nothing behind them exists yet. #248 remains open.
 
 ## Running gates on the development host
 

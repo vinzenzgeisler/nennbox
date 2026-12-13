@@ -18,7 +18,11 @@ export function registerStaffSessionRoutes(
     const identity = await deps.authenticator
       ?.authenticate(c.req.raw)
       .catch(() => null);
-    if (!token || identity?.issuer !== 'nennbox')
+    if (
+      !token ||
+      c.req.raw.headers.has('authorization') ||
+      identity?.issuer !== 'nennbox'
+    )
       return c.json({ error: 'Unauthorized' }, 401);
     const tokenHash = digestStaffToken(token);
     const locale = c.req.query('locale') === 'en' ? 'en' : 'de';
@@ -42,7 +46,11 @@ export function registerStaffSessionRoutes(
     const identity = await deps.authenticator
       ?.authenticate(c.req.raw)
       .catch(() => null);
-    if (!token || identity?.issuer !== 'nennbox')
+    if (
+      !token ||
+      c.req.raw.headers.has('authorization') ||
+      identity?.issuer !== 'nennbox'
+    )
       return c.json({ error: 'Unauthorized' }, 401);
     const id = c.req.param('id');
     if (!/^[0-9a-f-]{36}$/i.test(id))
@@ -65,7 +73,11 @@ export function registerStaffSessionRoutes(
     const identity = await deps.authenticator
       ?.authenticate(c.req.raw)
       .catch(() => null);
-    if (!token || identity?.issuer !== 'nennbox')
+    if (
+      !token ||
+      c.req.raw.headers.has('authorization') ||
+      identity?.issuer !== 'nennbox'
+    )
       return c.json({ error: 'Unauthorized' }, 401);
     const tokenHash = digestStaffToken(token);
     const sessions = await staff.sessions.listActive(

@@ -349,4 +349,22 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
       }),
     ).toBe(false);
   });
+  it('stores the full unsigned WebAuthn counter range', async () => {
+    const owner = await account();
+    const input = await registration(owner.id);
+    input.verify.mockResolvedValueOnce({
+      verified: true,
+      credential: {
+        id: challenge(),
+        publicKey: new Uint8Array([1, 2, 3]),
+        counter: 4_294_967_294,
+        transports: ['internal'],
+      },
+      deviceType: 'multiDevice',
+      backedUp: true,
+    });
+    const result = await store.completeRegistration(input);
+    expect(result.status).toBe('registered');
+    expect((await store.list(owner.id))[0]?.counter).toBe(4_294_967_294);
+  });
 });

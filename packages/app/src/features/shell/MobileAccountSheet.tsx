@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BottomSheet, SheetAction, SheetOptions } from '@nennbox/ui';
-import { signOut } from '../../auth.js';
+import { getEmailCodeAuth, signOut } from '../../auth.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
 import { SecuritySettings } from '../security/SecuritySettings.js';
 import type { EventOption } from './ShellEventPicker.js';
@@ -36,6 +36,8 @@ export function MobileAccountSheet({
   onEventChange?: ((id: string) => void) | undefined;
   onNavigate: (id: string) => void;
 }) {
+  const english = detectAuthLocale() === 'en';
+  const securityLabel = english ? 'Security' : 'Sicherheit';
   const [archived, setArchived] = useState(false);
   const close = () => setSheet(null);
   const eventName =
@@ -82,12 +84,14 @@ export function MobileAccountSheet({
               onClick={() => go('account')}
             />
           )}
-          <SheetAction
-            label="Sicherheit"
-            chevron
-            haspopup
-            onClick={() => setSheet('security')}
-          />
+          {getEmailCodeAuth() !== null && (
+            <SheetAction
+              label={securityLabel}
+              chevron
+              haspopup
+              onClick={() => setSheet('security')}
+            />
+          )}
         </div>
         <div className="nb-account-danger">
           <SheetAction label="Abmelden" danger onClick={() => void signOut()} />
@@ -142,8 +146,8 @@ export function MobileAccountSheet({
       </BottomSheet>
       <BottomSheet
         open={sheet === 'security'}
-        title="Sicherheit"
-        closeLabel="Schließen"
+        title={securityLabel}
+        closeLabel={english ? 'Close' : 'Schließen'}
         onClose={close}
       >
         <SecuritySettings locale={detectAuthLocale()} />

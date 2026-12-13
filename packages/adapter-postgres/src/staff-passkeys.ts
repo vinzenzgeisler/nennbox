@@ -1,6 +1,7 @@
 import {
   asPasskey,
   passkeyAccountLimited,
+  passkeyAccountFull,
   lockAccount,
   consumeChallenge,
   pruneChallenges,
@@ -128,11 +129,7 @@ export function createStaffPasskeyRepository(
             });
             return { status: 'invalid' };
           }
-          const existing = await tx
-            .select({ id: staffPasskeys.id })
-            .from(staffPasskeys)
-            .where(eq(staffPasskeys.accountId, input.accountId));
-          if (existing.length >= staffPasskeyPolicy.maxPerAccount)
+          if (await passkeyAccountFull(tx, input.accountId))
             return { status: 'invalid' };
           const credential = verified.credential;
           const inserted = await tx
