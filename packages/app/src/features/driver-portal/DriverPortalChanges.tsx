@@ -1,4 +1,5 @@
 import { usePortalLocale } from './PortalLocale.js';
+import { DriverPortalHealthDelete } from './DriverPortalHealthDelete.js';
 import { DriverPortalProtectedFields } from './DriverPortalProtectedFields.js';
 import { DriverPortalChangeRequests } from './DriverPortalChangeRequests.js';
 import { useState } from 'react';
@@ -32,6 +33,7 @@ export function DriverPortalChanges({
   actions,
   onUnlock,
   healthRevision = 0,
+  showHealthDelete = true,
 }: {
   entry: Entry;
   view: View;
@@ -39,6 +41,7 @@ export function DriverPortalChanges({
   actions: PortalChangeActions;
   onUnlock?: () => void;
   healthRevision?: number;
+  showHealthDelete?: boolean;
 }) {
   const { t } = usePortalLocale();
   const [draft, setDraft] = useState<PortalChanges>({});
@@ -239,6 +242,23 @@ export function DriverPortalChanges({
               )}
           </form>
         </FormSection>
+      )}
+      {showHealthDelete && (
+        <DriverPortalHealthDelete
+          entry={entry}
+          view={view}
+          working={working}
+          actions={actions}
+          onDeleted={() =>
+            setDraft((previous) =>
+              Object.fromEntries(
+                Object.entries(previous).filter(
+                  ([key]) => !isHealthField(key as ChangeRightKey),
+                ),
+              ),
+            )
+          }
+        />
       )}
       <DriverPortalProtectedFields
         fields={view.lockedFields ?? []}

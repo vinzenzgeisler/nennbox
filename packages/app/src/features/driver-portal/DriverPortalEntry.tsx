@@ -126,6 +126,7 @@ export function DriverPortalEntry({
             actions={changeActions}
             onUnlock={onUnlock}
             healthRevision={healthRevision}
+            showHealthDelete={false}
           />
         </details>
       )}

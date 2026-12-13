@@ -115,6 +115,16 @@ async function submit() {
 }
 
 describe('participant change rights', () => {
+  it('renders exactly one independent health erasure action in the active portal', async () => {
+    await render();
+    expect(container.querySelector('.driver-portal-edit')).not.toBeNull();
+    expect(
+      [...container.querySelectorAll('button')].filter(
+        (button) => button.textContent === 'Gesundheitsdaten löschen',
+      ),
+    ).toHaveLength(1);
+  });
+
   it('labels rights before editing and sends only changed values, with numeric approval values typed correctly', async () => {
     await render();
     expect(container.textContent).toContain('Frei änderbar');
