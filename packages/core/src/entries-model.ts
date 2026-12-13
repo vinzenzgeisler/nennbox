@@ -70,6 +70,10 @@ export interface Entry {
   deletionReason: string | null;
   /** Read-model fields computed from the pinned workflow, event configuration and source records. */
   adminHistory?: AdminEntryHistoryItem[];
+  pendingChangeSummary?: Array<{
+    fieldKey: import('./entry-change.js').ChangeRightKey;
+    requestedAt: string;
+  }>;
   adminDetails?: AdminEntryDetails;
   statusProjection?: EntryStatusProjection;
   orgaCode: string;

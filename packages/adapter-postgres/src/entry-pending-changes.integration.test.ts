@@ -54,6 +54,19 @@ describe.skipIf(!url)('entry list pending change approvals', () => {
     const first = await read.listAdmin(a.ctx, query);
     expect(first.total).toBe(2);
     expect(first.items.map((row) => row.id)).toEqual([ids[0]]);
+    expect(first.items[0]?.pendingChangeSummary).toEqual([
+      expect.objectContaining({
+        fieldKey: 'model',
+        requestedAt: expect.any(String),
+      }),
+      expect.objectContaining({
+        fieldKey: 'make',
+        requestedAt: expect.any(String),
+      }),
+    ]);
+    expect(JSON.stringify(first.items[0]?.pendingChangeSummary)).not.toContain(
+      'New',
+    );
     const second = await read.listAdmin(a.ctx, { ...query, page: 2 });
     expect(second.total).toBe(2);
     expect(second.items.map((row) => row.id)).toEqual([ids[2]]);

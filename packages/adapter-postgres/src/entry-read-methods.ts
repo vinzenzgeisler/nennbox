@@ -1,3 +1,4 @@
+import { attachPendingChangeSummary } from './entry-pending-change-summary.js';
 import { waiverReceivedPredicate } from './waiver-receipt.js';
 import { people, vehicles, entries } from './schema/entries.js';
 import { eq, and, desc, asc, ilike, count } from 'drizzle-orm';
@@ -167,13 +168,18 @@ export function createEntryReadMethods(
           .where(where),
       ]);
       return {
-        items: await attachAdminEntryDetails(
+        items: await attachPendingChangeSummary(
           db,
           ctx,
-          await projectEntryRows(
+          query.pendingChanges === true,
+          await attachAdminEntryDetails(
             db,
             ctx,
-            rows.map((row) => row.entry),
+            await projectEntryRows(
+              db,
+              ctx,
+              rows.map((row) => row.entry),
+            ),
           ),
         ),
         total: totals[0]?.total ?? 0,

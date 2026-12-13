@@ -128,6 +128,59 @@ export function AdminEntryList(props: AdminEntryListProps) {
       />
     );
   const countAll = Object.values(counts).reduce((sum, value) => sum + value, 0);
+  const table = (
+    <DataTable
+      headerCellClassNames={[
+        'nb-entry-column-label',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'nb-entry-column-label',
+      ]}
+      headers={[
+        'Auswahl',
+        'Nennung',
+        'Klasse',
+        'Status',
+        'Vollständigkeit',
+        'Aktionen',
+      ]}
+    >
+      {apiState === 'ready' &&
+        visibleItems.map((entry) => (
+          <AdminEntryRow
+            key={entry.id}
+            entry={entry}
+            warnings={warningsForEntry(warningState.warnings, entry.id)}
+            eventId={eventId}
+            selected={selected}
+            selectedIds={selectedIds}
+            setSelection={setSelection}
+            classes={classes}
+            workflow={workflow}
+            openEntry={
+              draft.pendingChanges === 'true'
+                ? (openDetail ?? openEntry)
+                : openEntry
+            }
+            openDetail={openDetail}
+            onChangeStatus={onChangeStatus}
+            onQuickAction={props.onQuickAction}
+            canMessage={props.canMessage}
+          />
+        ))}
+      {apiState === 'ready' && !visibleItems.length && (
+        <tr>
+          <td colSpan={6}>
+            {warningFilter === 'all' || !items.length
+              ? 'Keine Nennungen für diese Filter.'
+              : 'Keine Nennungen für diese Filter auf dieser Seite.'}
+          </td>
+        </tr>
+      )}
+    </DataTable>
+  );
   const content = (
     <>
       <AdminEntryListStatus
@@ -142,59 +195,11 @@ export function AdminEntryList(props: AdminEntryListProps) {
         retry={warningState.retry}
       />
       {draft.pendingChanges === 'true' && apiState === 'ready' ? (
-        <EntryChangeApprovals
-          items={visibleItems}
-          busy={busy}
-          onOpen={openDetail ?? openEntry}
-        />
+        <EntryChangeApprovals empty={!visibleItems.length}>
+          {table}
+        </EntryChangeApprovals>
       ) : (
-        <DataTable
-          headerCellClassNames={[
-            'nb-entry-column-label',
-            undefined,
-            undefined,
-            undefined,
-            undefined,
-            'nb-entry-column-label',
-          ]}
-          headers={[
-            'Auswahl',
-            'Nennung',
-            'Klasse',
-            'Status',
-            'Vollständigkeit',
-            'Aktionen',
-          ]}
-        >
-          {apiState === 'ready' &&
-            visibleItems.map((entry) => (
-              <AdminEntryRow
-                key={entry.id}
-                entry={entry}
-                warnings={warningsForEntry(warningState.warnings, entry.id)}
-                eventId={eventId}
-                selected={selected}
-                selectedIds={selectedIds}
-                setSelection={setSelection}
-                classes={classes}
-                workflow={workflow}
-                openEntry={openEntry}
-                openDetail={openDetail}
-                onChangeStatus={onChangeStatus}
-                onQuickAction={props.onQuickAction}
-                canMessage={props.canMessage}
-              />
-            ))}
-          {apiState === 'ready' && !visibleItems.length && (
-            <tr>
-              <td colSpan={6}>
-                {warningFilter === 'all' || !items.length
-                  ? 'Keine Nennungen für diese Filter.'
-                  : 'Keine Nennungen für diese Filter auf dieser Seite.'}
-              </td>
-            </tr>
-          )}
-        </DataTable>
+        table
       )}
       <Pagination
         page={page}

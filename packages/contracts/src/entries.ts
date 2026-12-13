@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { changeRightKeys } from './registration-change-rights.js';
 import { EntryDocumentProjectionSchema } from './documents.js';
 import { PassengerModeSchema } from './passenger-mode.js';
 import { AdminEntryInvoiceSchema } from './entry-invoice.js';
@@ -61,6 +62,14 @@ export const EntryResponse = z
             endedAt: z.string().datetime({ offset: true }).optional(),
           })
           .strict(),
+      )
+      .optional(),
+    pendingChangeSummary: z
+      .array(
+        z.object({
+          fieldKey: z.enum(changeRightKeys),
+          requestedAt: z.string().datetime({ offset: true }),
+        }),
       )
       .optional(),
     adminDetails: z

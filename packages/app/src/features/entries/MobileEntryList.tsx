@@ -92,8 +92,31 @@ export function MobileEntryList(
     }));
     props.warningFilter.onChange('all');
   };
-  if (!eventId) return null;
-  const allVisible = props.visibleItems.map((entry) => entry.id);
+  const allVisible = props.visibleItems.map(({ id }) => id);
+  const rows = (
+    <ul className="nb-mrows nb-mgroup" aria-label="Nennungen">
+      {props.visibleItems.map((entry) => (
+        <AdminMobileEntryRow
+          key={entry.id}
+          entry={entry}
+          canWrite={props.canWrite}
+          canMessage={props.canMessage}
+          onChangeStatus={props.onChangeStatus}
+          onQuickAction={props.onQuickAction}
+          warnings={warningsForEntry(props.warnings, entry.id)}
+          opened={props.selected?.id === entry.id}
+          classes={props.classes}
+          workflow={props.workflow}
+          selecting={selecting}
+          checked={selectedIds.has(entry.id)}
+          onToggle={(id) => select([id], !selectedIds.has(id))}
+          onStartSelecting={startSelecting}
+          openEntry={props.openEntry}
+          openDetail={props.openDetail}
+        />
+      ))}
+    </ul>
+  );
   return (
     <div className="nb-mobile-entries">
       {selecting ? (
@@ -234,35 +257,13 @@ export function MobileEntryList(
       />
       {apiState === 'ready' &&
         (approvals ? (
-          <EntryChangeApprovals
-            items={props.visibleItems}
-            busy={props.busy}
-            onOpen={props.openDetail ?? props.openEntry}
-          />
+          <EntryChangeApprovals empty={!props.visibleItems.length}>
+            {rows}
+          </EntryChangeApprovals>
         ) : (
-          <ul className="nb-mrows nb-mgroup" aria-label="Nennungen">
-            {props.visibleItems.map((entry) => (
-              <AdminMobileEntryRow
-                key={entry.id}
-                entry={entry}
-                canWrite={props.canWrite}
-                canMessage={props.canMessage}
-                onChangeStatus={props.onChangeStatus}
-                onQuickAction={props.onQuickAction}
-                warnings={warningsForEntry(props.warnings, entry.id)}
-                opened={props.selected?.id === entry.id}
-                classes={props.classes}
-                workflow={props.workflow}
-                selecting={selecting}
-                checked={selectedIds.has(entry.id)}
-                onToggle={(id) => select([id], !selectedIds.has(id))}
-                onStartSelecting={startSelecting}
-                openEntry={props.openEntry}
-                openDetail={props.openDetail}
-              />
-            ))}
-          </ul>
+          rows
         ))}
+
       {apiState === 'ready' && !approvals && !props.visibleItems.length && (
         <p className="nb-mobile-empty">Keine Nennungen für diese Filter.</p>
       )}

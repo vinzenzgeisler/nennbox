@@ -1,44 +1,127 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { signInAsAdmin } from './support/admin-session.js';
+import pg from 'pg';
+import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 
 const evidence = process.env.PORTAL_SCREENSHOT_DIR;
-test('office reaches the shared change-approval queue on desktop and mobile', async ({
+const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+
+test('office queue shows batched requested fields, opens decisions and refreshes to empty on desktop/mobile', async ({
   page,
+  request,
 }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await signInAsAdmin(page);
-  await page
-    .getByRole('combobox', { name: 'Veranstaltung' })
-    .selectOption({ label: 'Historischer Bergpreis 2027' });
-  await page.getByRole('tab', { name: 'Änderungswünsche' }).click();
-  await expect(
-    page.getByRole('region', { name: 'Änderungswünsche freigeben' }),
-  ).toBeVisible();
-  await expect(
-    page.getByText('Bis zur Freigabe gelten die bisherigen Angaben.', {
-      exact: false,
-    }),
-  ).toBeVisible();
-  if (evidence) {
-    mkdirSync(evidence, { recursive: true });
-    await page.screenshot({
-      path: `${evidence}/approvals-1440.png`,
-      fullPage: true,
+  test.setTimeout(120_000);
+  const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+  const ids: string[] = [];
+  try {
+    // Real, tenant/event-scoped requests, not intercepted responses. Existing seed rows
+    // are never changed: decisions reject these test-owned requests.
+    const { rows } = await pool.query(
+      "SELECT e.id,e.organization_id,e.event_id FROM entry e JOIN event ev ON ev.id=e.event_id WHERE ev.slug='historischer-bergpreis-2027' AND e.deleted_at IS NULL ORDER BY e.id LIMIT 2",
+    );
+    expect(rows).toHaveLength(2);
+    for (const [index, entry] of rows.entries()) {
+      for (const field of index === 0 ? ['model', 'phone'] : ['make']) {
+        const inserted = await pool.query(
+          "INSERT INTO entry_change_request(organization_id,event_id,entry_id,field_key,old_value,new_value,requested_by) VALUES($1,$2,$3,$4,$5,$6,'approval-e2e') RETURNING id",
+          [
+            entry.organization_id,
+            entry.event_id,
+            entry.id,
+            field,
+            JSON.stringify('Bisher'),
+            JSON.stringify('Beantragt'),
+          ],
+        );
+        ids.push(inserted.rows[0].id);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signInAsAdmin(page);
+    await page
+      .getByRole('combobox', { name: 'Veranstaltung' })
+      .selectOption({ label: 'Historischer Bergpreis 2027' });
+    const detailLoads: string[] = [];
+    page.on('request', (req) => {
+      if (/\/admin\/entries\/[^/]+\/changes(?:\?|$)/.test(req.url()))
+        detailLoads.push(req.url());
     });
+    await page.getByRole('tab', { name: 'Änderungswünsche' }).click();
+    const queue = page.getByRole('region', {
+      name: 'Änderungswünsche freigeben',
+    });
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await expect(queue).toBeVisible();
+      await expect(
+        queue.getByText('Beantragt: Modell, Telefon', { exact: false }),
+      ).toBeVisible();
+      await expect(
+        queue.getByText('Beantragt: Marke', { exact: false }),
+      ).toBeVisible();
+      await expect(queue.getByText(/wird geladen|werden geladen/)).toHaveCount(
+        0,
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+      if (evidence) {
+        mkdirSync(evidence, { recursive: true });
+        await page.screenshot({
+          path: `${evidence}/approvals-${width}.png`,
+          fullPage: true,
+        });
+      }
+    }
+    expect(detailLoads).toHaveLength(0);
+    await queue.locator('[data-entry-action]').first().click();
+    const detail = page.getByRole('region', {
+      name: 'Nennung im Detail',
+      exact: true,
+    });
+    await expect(detail).toBeVisible();
+    await expect(
+      detail
+        .getByRole('button', { name: 'Änderung übernehmen', exact: true })
+        .first(),
+    ).toBeVisible();
+    // Reject through the same decision API; reload exercises the canonical queue read.
+    const headers = await adminApiHeaders(page.context());
+    for (const id of ids) {
+      const result = await request.post(
+        `${api}/admin/entry-changes/${id}/decision`,
+        {
+          headers,
+          data: { decision: 'reject', reason: 'E2E-Test abgeschlossen' },
+        },
+      );
+      expect(result.status()).toBe(200);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/app?pendingChanges=true');
+    await page
+      .getByRole('combobox', { name: 'Veranstaltung' })
+      .selectOption({ label: 'Historischer Bergpreis 2027' });
+    await page.getByRole('tab', { name: 'Änderungswünsche' }).click();
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await expect(
+        queue.getByText('Keine offenen Änderungswünsche.', { exact: true }),
+      ).toBeVisible();
+      if (evidence)
+        await page.screenshot({
+          path: `${evidence}/approvals-empty-${width}.png`,
+          fullPage: true,
+        });
+    }
+  } finally {
+    if (ids.length)
+      await pool.query(
+        'DELETE FROM entry_change_request WHERE id=ANY($1::uuid[])',
+        [ids],
+      );
+    await pool.end();
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(
-    page.getByRole('region', { name: 'Änderungswünsche freigeben' }),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
-  if (evidence)
-    await page.screenshot({
-      path: `${evidence}/approvals-390.png`,
-      fullPage: true,
-    });
 });

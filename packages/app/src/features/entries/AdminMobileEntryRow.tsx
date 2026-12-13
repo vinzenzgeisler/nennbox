@@ -1,3 +1,4 @@
+import { pendingChangeText } from './pendingChangeText.js';
 import { useState } from 'react';
 import { EntryQuickMenu } from './EntryQuickMenu.js';
 import {
@@ -75,11 +76,14 @@ export function AdminMobileEntryRow({
       number={assignedNumber(entry)}
       numberLabel={numberWish(entry)}
       name={name}
-      detail={
+      detail={[
         details?.eventClass.name ??
-        classes.find((item) => item.id === entry.classId)?.name ??
-        '—'
-      }
+          classes.find((item) => item.id === entry.classId)?.name ??
+          '—',
+        pendingChangeText(entry),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       status={status?.labels.de ?? entry.acceptanceStatus}
       tone={statusTone(status?.category)}
       missing={mobileEntryMissing(entry, warnings)}
