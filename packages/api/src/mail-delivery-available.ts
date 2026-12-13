@@ -34,3 +34,13 @@ export function setupLinkSender(
       ? send(context)
       : 503;
 }
+
+export function mailCapabilities(
+  mail: OrganizationMail | undefined,
+  canonicalOrigin: CanonicalOrigin | undefined,
+): NonNullable<ApiDeps['organizationCapabilities']> {
+  return async (tenant) =>
+    (await mailDeliveryAvailable(tenant, mail, canonicalOrigin))
+      ? ['mail.delivery']
+      : [];
+}

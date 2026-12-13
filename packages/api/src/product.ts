@@ -50,7 +50,7 @@ import {
   type Database,
 } from '@nennbox/adapter-postgres';
 import {
-  mailDeliveryAvailable,
+  mailCapabilities,
   setupLinkSender,
 } from './mail-delivery-available.js';
 import { setUpParticipantAccessKey } from './participant-access-key-check.js';
@@ -312,10 +312,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
     runtimeBootstrap: {
       configurationVersion: '1',
     },
-    organizationCapabilities: async (tenant) =>
-      (await mailDeliveryAvailable(tenant, mail, canonicalOrigin))
-        ? ['mail.delivery']
-        : [],
+    organizationCapabilities: mailCapabilities(mail, canonicalOrigin),
     ...(options.oidcClient ? { oidcClient: options.oidcClient } : {}),
     ...(options.selfHosting ? { selfHosting: options.selfHosting } : {}),
   });
