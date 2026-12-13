@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { act, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -85,14 +86,19 @@ function Harness({
   onQuery = vi.fn(),
   bulkAccept = vi.fn(),
   onChangeStatus = vi.fn(),
+  approvals = false,
 }: {
   permissions?: string[];
   onOpen?: (id: string) => Promise<void> | void;
   onQuery?: (query: EntryQuery) => void;
   bulkAccept?: () => Promise<void> | void;
   onChangeStatus?: (entry: Entry, status: string) => Promise<void> | void;
+  approvals?: boolean;
 }) {
-  const [draft, setDraft] = useState<EntryQuery>(initialQuery);
+  const [draft, setDraft] = useState<EntryQuery>({
+    ...initialQuery,
+    pendingChanges: approvals ? 'true' : '',
+  });
   const [selection, setSelection] = useState({
     eventId: 'event',
     ids: new Set<string>(),
@@ -213,14 +219,39 @@ it('offers More on left swipe and opens the compact existing action sheet', asyn
   expect(document.querySelector('dialog')?.textContent).toContain('Auswählen');
   await act(async () => {});
 });
-it('has no per-row More button and supports action-sheet arrow navigation', async () => {
+it('keeps the per-row More button visually hidden without focus and supports action-sheet arrow navigation', async () => {
   const onChangeStatus = vi.fn();
   mount({ onChangeStatus });
-  expect(host.querySelector('.nb-mrow-more')).toBeNull();
-  rowSwipe(-90);
-  act(() =>
-    host.querySelector<HTMLButtonElement>('.nb-mrow-swipe-action')!.click(),
+  const style = document.createElement('style');
+  style.textContent = [
+    readFileSync('packages/ui/src/choice/choice.css', 'utf8'),
+    readFileSync('packages/ui/src/mobile-list/mobile-gesture.css', 'utf8'),
+  ].join('\n');
+  document.head.append(style);
+  const more = host.querySelector<HTMLButtonElement>(
+    '[aria-label="Weitere Aktionen für Tom Probe"]',
+  )!;
+  expect(more).not.toBeNull();
+  expect(more.textContent).toBe('Mehr');
+  expect(more.classList.contains('nb-visually-hidden')).toBe(true);
+  expect(getComputedStyle(more).clipPath).toBe('inset(50%)');
+  expect(getComputedStyle(more).width).toBe('1px');
+  expect(getComputedStyle(more).minHeight).toBe('1px');
+  act(() => more.focus());
+  expect(document.activeElement).toBe(more);
+  expect(more.matches(':focus-visible')).toBe(true);
+  // jsdom caches getComputedStyle across pseudo-class changes; check the real rule.
+  const focusRule = [...(style.sheet?.cssRules ?? [])].find(
+    (rule): rule is CSSStyleRule =>
+      rule instanceof CSSStyleRule &&
+      rule.selectorText === '.nb-mrow-more.nb-visually-hidden:focus-visible',
   );
+  expect(focusRule?.style.position).toBe('static');
+  expect(focusRule?.style.getPropertyValue('clip-path')).toBe('none');
+  expect(focusRule?.style.getPropertyValue('min-width')).toBe('44px');
+  expect(focusRule?.style.getPropertyValue('min-height')).toBe('44px');
+  act(() => more.click());
+  style.remove();
   const menu = document.querySelector<HTMLElement>('.nb-mrow-compact-menu')!;
   const accept = [
     ...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),
@@ -237,4 +268,45 @@ it('has no per-row More button and supports action-sheet arrow navigation', asyn
     'Nennung zulassen?',
   );
   await act(async () => {});
+});
+
+async function expectKeyboardMoreOnEveryRow(approvals: boolean) {
+  mount({ approvals });
+  const rows = [...host.querySelectorAll<HTMLElement>('.nb-mrow')];
+  expect(rows).toHaveLength(2);
+  for (const [index, row] of rows.entries()) {
+    const name = index === 0 ? 'Tom Probe' : 'Anna Muster';
+    const more = row.querySelector<HTMLButtonElement>('.nb-mrow-more')!;
+    const byRole = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) =>
+        button.getAttribute('aria-label') === `Weitere Aktionen für ${name}`,
+    );
+    expect(byRole).toBe(more);
+    expect(more.tabIndex).toBe(0);
+    expect(more.classList.contains('nb-visually-hidden')).toBe(true);
+    const rowButtons = [
+      ...row.querySelectorAll<HTMLElement>('button:not(:disabled)'),
+    ];
+    expect(rowButtons).toEqual([row.querySelector('.nb-mrow-main'), more]);
+    act(() => more.focus());
+    expect(document.activeElement).toBe(more);
+    act(() => more.click());
+    const dialog = document.querySelector('dialog')!;
+    expect(dialog.textContent).toContain(`Aktionen für ${name}`);
+    expect(dialog.textContent).toContain('Auswählen');
+    await act(async () => {});
+    act(() => dialog.dispatchEvent(new Event('cancel', { cancelable: true })));
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(document.activeElement).toBe(more);
+  }
+  act(() => root.unmount());
+  host.remove();
+}
+
+it('reaches More by Tab order and role name on regular mobile rows and opens the sheet', async () => {
+  await expectKeyboardMoreOnEveryRow(false);
+});
+
+it('reaches More by Tab order and role name on approval mobile rows and opens the sheet', async () => {
+  await expectKeyboardMoreOnEveryRow(true);
 });

@@ -71,7 +71,49 @@ test('office queue shows batched requested fields, opens decisions and refreshes
         await expect(
           queue.getByRole('button', { name: 'Mehr', exact: true }),
         ).toHaveCount(0);
-        await expect(queue.locator('.nb-mrow-more')).toHaveCount(0);
+        // Keyboard and screenreader counterpart to swipe and long press (#316, #329):
+        // in the a11y tree on every row, visually hidden until it has focus.
+        const moreButtons = queue.getByRole('button', {
+          name: /Weitere Aktionen für/,
+        });
+        await expect(moreButtons).toHaveCount(2);
+        for (const button of await moreButtons.all()) {
+          const hiddenBox = (await button.boundingBox())!;
+          expect(hiddenBox.width).toBeLessThanOrEqual(1);
+          expect(hiddenBox.height).toBeLessThanOrEqual(1);
+          expect(
+            await button.evaluate((el) => getComputedStyle(el).clipPath),
+          ).toBe('inset(50%)');
+        }
+        const firstMore = moreButtons.first();
+        await firstMore.evaluate((el: HTMLElement) => {
+          el.focus();
+        });
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Shift+Tab');
+        await expect(firstMore).toBeFocused();
+        await expect(firstMore).toBeVisible();
+        const focusedBox = (await firstMore.boundingBox())!;
+        expect(focusedBox.width).toBeGreaterThanOrEqual(44);
+        expect(focusedBox.height).toBeGreaterThanOrEqual(44);
+        expect(
+          await firstMore.evaluate((el) => getComputedStyle(el).clipPath),
+        ).toBe('none');
+        if (evidence)
+          await page.screenshot({
+            path: '/tmp/approvals-390-focus.png',
+            fullPage: true,
+          });
+        await page.keyboard.press('Enter');
+        const rowSheet = page.getByRole('dialog', { name: /Aktionen für/ });
+        await expect(rowSheet).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(rowSheet).toHaveCount(0);
+        await expect(firstMore).toBeFocused();
+        await firstMore.evaluate((el: HTMLElement) => el.blur());
+        const blurredBox = (await firstMore.boundingBox())!;
+        expect(blurredBox.width).toBeLessThanOrEqual(1);
+        expect(blurredBox.height).toBeLessThanOrEqual(1);
         await expect(queue.locator('.nb-mrow-missing')).toHaveCount(0);
         await expect(queue.locator('.nb-mrow-requested').first()).toContainText(
           'Beantragt:',
