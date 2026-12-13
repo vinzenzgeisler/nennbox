@@ -37,9 +37,9 @@
 
 .nb-mobile-setup-hint label {
   font: var(--m-meta);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   text-transform: none;
-  letter-spacing: 0;
+  letter-spacing: initial;
 }
 
 .nb-mobile-setup-hint .nb-button {
