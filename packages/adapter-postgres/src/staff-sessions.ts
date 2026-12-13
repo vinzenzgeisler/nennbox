@@ -30,7 +30,9 @@ export async function insertSession(
     .values({
       accountId,
       tokenHash,
-      userAgent: boundedStaffUserAgent(userAgent),
+      ...(userAgent === undefined
+        ? {}
+        : { userAgent: boundedStaffUserAgent(userAgent) }),
       createdAt: now,
       lastSeenAt: now,
     })
