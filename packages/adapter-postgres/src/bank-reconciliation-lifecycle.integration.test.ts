@@ -11,7 +11,7 @@ describe.skipIf(!url)('bank statement line lifecycle', () => {
     const f = await h.fixture();
     const invoice = await f.addInvoice(9000);
     await f.importLines([creditLine(), creditLine({ amountCents: 123 })]);
-    const [small, big] = await f.lineIds();
+    const [big, small] = await f.lineIds();
     expect(
       await f.bank.ignore(f.ctx, f.a.event.id, small!, {
         reason: 'Spende',
