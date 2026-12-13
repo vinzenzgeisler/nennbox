@@ -36,9 +36,8 @@ const searchLabels = {
   done: 'Fertig',
 };
 /**
- * Phone list (#316): search opens from the round button of the floating bar
- * (with the number pad), chips open the status and filter sheets, the list
- * menu beside the title holds select, message, print. No permanent main action.
+ * Phone list (#316): bar search has a number pad; chips open filter sheets.
+ * menu holds select, message, print; no permanent main or per-row action.
  */
 export function MobileEntryList(
   props: AdminEntryListProps & {
@@ -93,11 +92,13 @@ export function MobileEntryList(
     props.warningFilter.onChange('all');
   };
   const allVisible = props.visibleItems.map(({ id }) => id);
+  const allSelected = allVisible.every((id) => selectedIds.has(id));
   const rows = (
     <ul className="nb-mrows nb-mgroup" aria-label="Nennungen">
       {props.visibleItems.map((entry) => (
         <AdminMobileEntryRow
           key={entry.id}
+          approvals={approvals}
           entry={entry}
           canWrite={props.canWrite}
           canMessage={props.canMessage}
@@ -126,13 +127,8 @@ export function MobileEntryList(
           doneLabel="Fertig"
           onDone={finishSelecting}
           selectAllLabel="Alle"
-          allSelected={
-            allVisible.length > 0 &&
-            allVisible.every((id) => selectedIds.has(id))
-          }
-          onSelectAll={() =>
-            select(allVisible, !allVisible.every((id) => selectedIds.has(id)))
-          }
+          allSelected={allVisible.length > 0 && allSelected}
+          onSelectAll={() => select(allVisible, !allSelected)}
         >
           {props.canWrite && props.eligibleSelectedItems.length > 0 && (
             <AppButton

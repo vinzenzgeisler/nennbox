@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { EntryResponse, type EntryResponse as Entry } from '@nennbox/contracts';
-import { AppButton, BottomSheet, Icon, Menu, MenuItem } from '@nennbox/ui';
+import { BottomSheet, Icon, Menu, MenuItem } from '@nennbox/ui';
 import { request, type WorkflowView } from './AdminEntriesModel.js';
 import {
   canRequestQuickAction,
@@ -157,16 +157,6 @@ export function EntryQuickMenu({
   if (compact)
     return (
       <>
-        <AppButton
-          className="nb-mrow-more"
-          tone="secondary"
-          onClick={() => {
-            onOpenChange?.(true);
-          }}
-          aria-label={`Weitere Aktionen für ${name}`}
-        >
-          Mehr
-        </AppButton>
         <BottomSheet
           open={open}
           title={`Aktionen für ${name}`}

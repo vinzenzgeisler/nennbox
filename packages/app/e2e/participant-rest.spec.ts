@@ -67,6 +67,16 @@ test('office queue shows batched requested fields, opens decisions and refreshes
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
+      if (width === 390) {
+        await expect(
+          queue.getByRole('button', { name: 'Mehr', exact: true }),
+        ).toHaveCount(0);
+        await expect(queue.locator('.nb-mrow-more')).toHaveCount(0);
+        await expect(queue.locator('.nb-mrow-missing')).toHaveCount(0);
+        await expect(queue.locator('.nb-mrow-requested').first()).toContainText(
+          'Beantragt:',
+        );
+      }
       if (evidence) {
         mkdirSync(evidence, { recursive: true });
         await page.screenshot({

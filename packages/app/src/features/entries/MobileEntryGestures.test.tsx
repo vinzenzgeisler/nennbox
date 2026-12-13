@@ -213,13 +213,14 @@ it('offers More on left swipe and opens the compact existing action sheet', asyn
   expect(document.querySelector('dialog')?.textContent).toContain('Auswählen');
   await act(async () => {});
 });
-it('offers acceptance without a gesture and supports menu arrow navigation', async () => {
+it('has no per-row More button and supports action-sheet arrow navigation', async () => {
   const onChangeStatus = vi.fn();
   mount({ onChangeStatus });
-  const more = host.querySelector<HTMLButtonElement>(
-    '[aria-label="Weitere Aktionen für Tom Probe"]',
-  )!;
-  act(() => more.click());
+  expect(host.querySelector('.nb-mrow-more')).toBeNull();
+  rowSwipe(-90);
+  act(() =>
+    host.querySelector<HTMLButtonElement>('.nb-mrow-swipe-action')!.click(),
+  );
   const menu = document.querySelector<HTMLElement>('.nb-mrow-compact-menu')!;
   const accept = [
     ...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]'),

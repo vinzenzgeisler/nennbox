@@ -33,7 +33,9 @@ export function AdminMobileEntryRow({
   onQuickAction,
   canMessage,
   canWrite = false,
+  approvals = false,
 }: {
+  approvals?: boolean;
   canWrite?: boolean;
   canMessage?: boolean | undefined;
   onQuickAction?: OnEntryQuickAction | undefined;
@@ -76,17 +78,15 @@ export function AdminMobileEntryRow({
       number={assignedNumber(entry)}
       numberLabel={numberWish(entry)}
       name={name}
-      detail={[
+      detail={
         details?.eventClass.name ??
-          classes.find((item) => item.id === entry.classId)?.name ??
-          '—',
-        pendingChangeText(entry),
-      ]
-        .filter(Boolean)
-        .join(' · ')}
+        classes.find((item) => item.id === entry.classId)?.name ??
+        '—'
+      }
+      requested={approvals ? pendingChangeText(entry) : null}
       status={status?.labels.de ?? entry.acceptanceStatus}
       tone={statusTone(status?.category)}
-      missing={mobileEntryMissing(entry, warnings)}
+      missing={approvals ? [] : mobileEntryMissing(entry, warnings)}
       dimmed={['rejected', 'withdrawn'].includes(status?.category ?? '')}
       opened={opened}
       selecting={selecting}
