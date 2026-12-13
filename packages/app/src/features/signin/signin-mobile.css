@@ -15,6 +15,8 @@
   --access-body-line: 1.45;
   --access-title: 600 32px/38px var(--nb-font);
   --access-tracking: -0.02em;
+  --access-label: 600 13px/18px var(--nb-font);
+  --access-label-tracking: 0;
 
   padding-block: max(32px, env(safe-area-inset-top))
     max(24px, env(safe-area-inset-bottom));
@@ -61,7 +63,7 @@
 }
 
 .nb-signin[data-compact] .nb-text-input > span {
-  font: 600 13px/18px var(--nb-font);
-  letter-spacing: normal;
+  font: var(--access-label);
+  letter-spacing: var(--access-label-tracking);
   text-transform: none;
 }

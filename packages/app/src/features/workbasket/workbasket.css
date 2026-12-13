@@ -164,6 +164,7 @@
 }
 
 .nb-admin-workspace[data-compact] .nb-workbasket-groups .nb-mrow-detail {
+  white-space: normal;
   overflow: visible;
   overflow-wrap: anywhere;
 }

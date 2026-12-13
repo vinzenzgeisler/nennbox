@@ -222,20 +222,28 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       .getByRole('textbox', { name: 'Nachricht' })
       .fill('Nicht senden.');
     await noSideScroll(page);
-    await page.evaluate(() =>
-      window.scrollTo(0, document.documentElement.scrollHeight),
-    );
-    // Scroll completion is painted on the next frame, before measuring the fixed bar.
-    await page.evaluate(() => new Promise(requestAnimationFrame));
     const barTop = (await page.locator('.nb-detail-action-bar').boundingBox())!
       .y;
-    for (const field of [
+    // Scroll to the end of the form, not the outbox below it. Re-measure after async preview layout.
+    await expect
+      .poll(async () => {
+        await page.locator('.nb-message-editor').evaluate((editor, top) => {
+          window.scrollBy(0, editor.getBoundingClientRect().bottom - top + 24);
+        }, barTop);
+        const fields = [
+          page.getByRole('button', { name: /^Platzhalter einfügen/ }),
+          page.getByLabel('PDF hinzufügen'),
+        ];
+        const bounds = await Promise.all(
+          fields.map((field) => field.boundingBox()),
+        );
+        return Math.max(...bounds.map((box) => box!.y + box!.height));
+      })
+      .toBeLessThanOrEqual(barTop);
+    await expect(
       page.getByRole('button', { name: /^Platzhalter einfügen/ }),
-      page.getByLabel('PDF hinzufügen'),
-    ]) {
-      const bounds = (await field.boundingBox())!;
-      expect(bounds.y + bounds.height).toBeLessThanOrEqual(barTop);
-    }
+    ).toBeInViewport();
+    await expect(page.getByLabel('PDF hinzufügen')).toBeInViewport();
     await shot(page, 'messages-form-end');
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, 'messages-composer');
