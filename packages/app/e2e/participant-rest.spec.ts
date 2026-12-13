@@ -50,6 +50,7 @@ test('office queue shows batched requested fields, opens decisions and refreshes
     const queue = page.getByRole('region', {
       name: 'Änderungswünsche freigeben',
     });
+    if (evidence) mkdirSync(evidence, { recursive: true });
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await expect(queue).toBeVisible();
@@ -99,9 +100,15 @@ test('office queue shows batched requested fields, opens decisions and refreshes
         expect(
           await firstMore.evaluate((el) => getComputedStyle(el).clipPath),
         ).toBe('none');
+        const mainBox = (await queue
+          .locator('.nb-mrow-main')
+          .first()
+          .boundingBox())!;
+        expect(mainBox.x + mainBox.width).toBeLessThanOrEqual(focusedBox.x);
+        expect(focusedBox.x + focusedBox.width).toBeLessThanOrEqual(390);
         if (evidence)
           await page.screenshot({
-            path: '/tmp/approvals-390-focus.png',
+            path: `${evidence}/approvals-390-focus.png`,
             fullPage: true,
           });
         await page.keyboard.press('Enter');
@@ -157,6 +164,7 @@ test('office queue shows batched requested fields, opens decisions and refreshes
       .getByRole('combobox', { name: 'Veranstaltung' })
       .selectOption({ label: 'Historischer Bergpreis 2027' });
     await page.getByRole('tab', { name: 'Änderungswünsche' }).click();
+    if (evidence) mkdirSync(evidence, { recursive: true });
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
       await expect(
