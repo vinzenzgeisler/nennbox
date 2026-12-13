@@ -42,7 +42,9 @@ async function presence(
 async function openSecurity(page: Page) {
   const account = page.getByRole('button', { name: 'Konto', exact: true });
   const desktop = page.getByTitle('Konto & Sicherheit', { exact: true });
-  await expect(account.or(desktop).first()).toBeVisible();
+  await expect(
+    account.or(desktop).filter({ visible: true }).first(),
+  ).toBeVisible();
   const sessions = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === '/auth/sessions' &&
