@@ -13,11 +13,7 @@ import {
   type StaffPasskeyStore,
 } from '@nennbox/core';
 import type { Database } from './database.js';
-import {
-  lockStaffSession,
-  validStaffHash,
-  validStaffTime,
-} from './staff-auth-locks.js';
+import { validStaffHash, validStaffTime } from './staff-auth-locks.js';
 import { insertSession } from './staff-sessions.js';
 import { auditStaffAuth } from './staff-session-audit.js';
 import {
@@ -230,7 +226,6 @@ export function createStaffPasskeyRepository(
             now,
             input.userAgent,
           );
-          await lockStaffSession(tx, owner.accountId, session.id);
           await auditStaffAuth(tx, {
             action: 'passkey-authenticated',
             accountId: owner.accountId,
