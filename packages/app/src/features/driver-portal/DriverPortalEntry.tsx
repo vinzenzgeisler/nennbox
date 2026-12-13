@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { DriverPortalWaitlistOffer } from './DriverPortalWaitlistOffer.js';
 import { Button, FileUpload } from '@nennbox/ui';
 import type { Entry, View, PortalChangeActions } from './driverPortalTypes.js';
+import { DriverPortalHealthDelete } from './DriverPortalHealthDelete.js';
 import { DriverPortalChanges } from './DriverPortalChanges.js';
 import { usePortalLocale } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
@@ -22,6 +24,7 @@ export function DriverPortalEntry({
   onUnlock: () => void;
 }) {
   const { locale } = usePortalLocale();
+  const [healthRevision, setHealthRevision] = useState(0);
   const t = portalTranslations[locale];
   return (
     <section
@@ -122,9 +125,17 @@ export function DriverPortalEntry({
             working={working}
             actions={changeActions}
             onUnlock={onUnlock}
+            healthRevision={healthRevision}
           />
         </details>
       )}
+      <DriverPortalHealthDelete
+        entry={entry}
+        view={view}
+        working={working}
+        actions={changeActions}
+        onDeleted={() => setHealthRevision((revision) => revision + 1)}
+      />
       {entry.statusCategory !== 'withdrawn' &&
         view.eventStatus !== 'archived' && (
           <Button variant="text" onClick={() => setWithdrawId(entry.id)}>
