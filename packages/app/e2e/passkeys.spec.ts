@@ -1,7 +1,7 @@
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { signInThroughUi } from './support/admin-session.js';
+import { provisionPasskeyAccount } from './support/passkey-account.js';
 
 type Passkey = { id: string; name: string; lastUsedAt: string | null };
 type DeviceSession = { id: string; current: boolean };
@@ -90,7 +90,7 @@ async function passkeySignIn(
   await presence(authenticator, true);
   expect((await verified).status()).toBe(204);
   await expect(
-    page.getByRole('heading', { name: 'Nennungen', exact: true }),
+    page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
   ).toBeVisible();
 }
 
@@ -101,8 +101,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
   test.setTimeout(240_000);
   if (!baseURL) throw new Error('The real-stack test requires a baseURL');
   const origin = new URL(baseURL).origin;
-  // Never reuse adminStorageState: logging out/revoking that session would break
-  // parallel specs. Only the account is shared; both sessions below are ours.
+  // Keep both the account and its sessions independent of other specs.
   const context = await browser.newContext({
     baseURL,
     locale: 'de-DE',
@@ -121,13 +120,11 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
   const name = `E2E Passkey ${Date.now()}-${test.info().workerIndex}`;
   const renamed = `${name} renamed`;
   let passkeyId: string | undefined;
+  let disposeAccount: (() => Promise<void>) | undefined;
   try {
-    // Global setup just consumed this account's first mail code. Its challenge
-    // retains the production 60-second resend cooldown even after consumption.
-    await new Promise((resolve) => setTimeout(resolve, 61_000));
-    await signInThroughUi(page);
+    disposeAccount = await provisionPasskeyAccount(browser, page);
     await expect(
-      page.getByRole('heading', { name: 'Nennungen', exact: true }),
+      page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
     ).toBeVisible();
     let { dialog } = await openSecurity(page);
     const registered = page.waitForResponse(
@@ -153,10 +150,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
     await expect(dialog.getByRole('status')).toHaveText('Passkey hinzugefügt.');
 
     mkdirSync(evidence, { recursive: true });
-    await page.screenshot({
-      path: `${evidence}/security-1440.png`,
-      fullPage: true,
-    });
+    await page.screenshot({ path: `${evidence}/security-1440.png` });
     await page.setViewportSize({ width: 390, height: 844 });
     // Reopen via the real phone account sheet, not a desktop dialog resized to fit.
     await page.goto('/app');
@@ -299,5 +293,6 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
         await ownContext.close();
       }
     }
+    await disposeAccount?.();
   }
 });
