@@ -254,3 +254,7 @@ Community meldet mit eingebauten E-Mail-Codes an (ADR 0006); ein Passwort und ei
 
 Die zentrale Formular-Konfiguration und die Änderungsrechte im Fahrerportal sind
 in [Formular-Konfiguration](docs/architecture/form-configuration.md) beschrieben.
+
+Die Ersteinrichtung erfolgt am Computer. Auf dem Handy zeigt die Verwaltung bei
+noch fehlender Veranstaltung einen Hinweis mit App-Link; Administratoren können
+sich diesen Link an die eigene verifizierte E-Mail-Adresse senden.

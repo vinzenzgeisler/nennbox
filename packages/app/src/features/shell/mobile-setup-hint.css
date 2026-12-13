@@ -1,0 +1,37 @@
+.nb-mobile-setup-hint {
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: max(32px, env(safe-area-inset-top)) 24px
+    max(32px, env(safe-area-inset-bottom));
+  background: #f2f4f7;
+  color: #17212f;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.nb-mobile-setup-hint h1 {
+  font-size: 32px;
+  line-height: 38px;
+  margin: 0;
+}
+
+.nb-mobile-setup-hint p {
+  margin: 0;
+}
+
+.nb-mobile-setup-hint input,
+.nb-mobile-setup-hint button {
+  min-height: 44px;
+  width: 100%;
+}
+
+.nb-mobile-setup-hint input {
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid #718096;
+  border-radius: 12px;
+  padding: 12px;
+  color: inherit;
+  font: inherit;
+}

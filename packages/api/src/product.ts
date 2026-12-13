@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import {
+  createSetupLinkSender,
   createPostgresTicketRepository,
   createTicketMailboxRepository,
   createStaffEmailCodeCrypto,
@@ -185,6 +186,9 @@ export function createProductApi(options: ProductApiOptions): Hono {
       : undefined;
   return createApp({
     ...edit,
+    ...(mail && canonicalOrigin
+      ? { sendSetupLink: createSetupLinkSender(db, canonicalOrigin) }
+      : {}),
     ...(options.staffEmailCode
       ? {
           staffEmailCode: (() => {
