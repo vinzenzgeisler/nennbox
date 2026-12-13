@@ -2,12 +2,16 @@ import { expect, type Page } from '@playwright/test';
 import { signInAsAdmin } from './admin-session.js';
 import { chooseEvent, openTab } from './phone.js';
 
-export async function openPayments(page: Page, width: number) {
-  await signInAsAdmin(page);
+export async function openPayments(
+  page: Page,
+  width: number,
+  eventId?: string,
+) {
+  await signInAsAdmin(page, eventId ? `/app?eventId=${eventId}` : '/app');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Nennungen' }),
   ).toBeVisible({ timeout: 60_000 });
-  await chooseEvent(page, 'Historischer Bergpreis 2027');
+  if (!eventId) await chooseEvent(page, 'Historischer Bergpreis 2027');
   if (width === 390) await openTab(page, 'Zahlungen');
   else
     await page

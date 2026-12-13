@@ -1,6 +1,6 @@
 import { request as httpsRequest } from 'node:https';
 import { connect as tlsConnect } from 'node:tls';
-import { promises as dns } from 'node:dns';
+import { Resolver } from 'node:dns/promises';
 
 export interface DomainResolver {
   resolve4(host: string): Promise<string[]>;
@@ -70,16 +70,25 @@ const isLocalName = (host: string) =>
   /^\d+\.\d+\.\d+\.\d+$/.test(host) ||
   host.includes(':');
 
+const dns = new Resolver({ timeout: 2000, tries: 1 });
 export const nodeResolver: DomainResolver = {
   resolve4: (host) => dns.resolve4(host),
   resolve6: (host) => dns.resolve6(host),
 };
 
 async function settle(task: Promise<string[]>): Promise<string[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await task;
+    return await Promise.race([
+      task,
+      new Promise<string[]>((resolve) => {
+        timer = setTimeout(() => resolve([]), 3000);
+      }),
+    ]);
   } catch {
     return [];
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -96,13 +105,25 @@ export const nodeProbe: DomainProbe = {
           // The certificate is judged separately; here only the identity matters.
           rejectUnauthorized: false,
           timeout: 5000,
+          signal: AbortSignal.timeout(8000),
         },
         (response) => {
           let body = '';
+          let bytes = 0;
           response.setEncoding('utf8');
           response.on('data', (chunk: string) => {
-            if (body.length < 2048) body += chunk;
+            bytes += Buffer.byteLength(chunk);
+            if (bytes > 2048) {
+              resolve({ kind: 'unreachable', reason: 'response_too_large' });
+              response.destroy();
+              req.destroy();
+              return;
+            }
+            body += chunk;
           });
+          response.on('error', () =>
+            resolve({ kind: 'unreachable', reason: 'response_error' }),
+          );
           response.on('end', () => {
             try {
               const parsed = JSON.parse(body) as { instanceId?: unknown };
@@ -124,7 +145,11 @@ export const nodeProbe: DomainProbe = {
         resolve({ kind: 'unreachable', reason: 'timeout' });
       });
       req.on('error', (error: NodeJS.ErrnoException) =>
-        resolve({ kind: 'unreachable', reason: error.code ?? 'error' }),
+        resolve({
+          kind: 'unreachable',
+          reason:
+            error.code === 'ABORT_ERR' ? 'timeout' : (error.code ?? 'error'),
+        }),
       );
       req.end();
     }),
@@ -150,10 +175,15 @@ export const nodeProbe: DomainProbe = {
               ? null
               : String(socket.authorizationError ?? 'untrusted'),
           };
-          socket.end();
+          socket.destroy();
           resolve(info);
         },
       );
+      const timer = setTimeout(() => {
+        socket.destroy();
+        resolve({ error: 'timeout' });
+      }, 8000);
+      socket.once('close', () => clearTimeout(timer));
       socket.on('timeout', () => {
         socket.destroy();
         resolve({ error: 'timeout' });

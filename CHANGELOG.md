@@ -19,6 +19,11 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Self-Hosting:** Abgeschlossene Setup-Tokens werden entfernt; Diagnose- und Datenbankzugriffe haben Zeitlimits. Mailtests sind vor der Tokenprüfung limitiert, Datenbankpasswörter URL-kodiert und das App-Image hat einen HEALTHCHECK (#334, Closes #268).
+
+- **Backup/Restore:** Bei defekter Datenbank erlaubt ein projektspezifischer Override eine Offline-Sicherung beider Volumes; Rollback, Unterbrechungen und Konfigurationsprüfung sind abgesichert. Image-Versionen sind verpflichtend, CI-Actions unveränderlich gepinnt (#334, Closes #268).
+- Auf dem Handy führt die Ersteinrichtung zum Computer-Hinweis mit kopierbarer App-Adresse und E-Mail an die eigene Adresse (#331).
+
 - **Handy-Polish:** Formularenden bleiben über Aktionsleiste und Navigation erreichbar; Labels im Teilnehmerzugang verwenden die normale Anmeldeschrift. Desktop unverändert (#330, Part of #316).
 
 - **Handy-Abschlussrunde:** Zahlungsbereiche mit Zurück-Navigation, erreichbare Auswertungen, Wischaktionen mit Menüalternative, klarere Tickets/Nachrichten und Rechnungen. Anmeldung und Zugangslink-Anforderung verwenden ein kühles Handy-Layout und Code-Autovervollständigung; Desktop bleibt unverändert (#316, #310).

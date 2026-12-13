@@ -49,7 +49,10 @@ import {
   createTimingRepository,
   type Database,
 } from '@nennbox/adapter-postgres';
-import { mailDeliveryAvailable } from './mail-delivery-available.js';
+import {
+  mailCapabilities,
+  setupLinkSender,
+} from './mail-delivery-available.js';
 import { setUpParticipantAccessKey } from './participant-access-key-check.js';
 import {
   createStaffEmailCodeService,
@@ -100,6 +103,7 @@ export interface ProductApiOptions {
     key: string;
     canonicalOrigin: string;
     setupToken?: string;
+    onSetupComplete?(): Promise<void>;
   };
   readonly invitationTokenKey?: string;
   readonly invitationLifetime?: import('@nennbox/core').InvitationLifetime;
@@ -157,11 +161,7 @@ function editionDeps(
   };
 }
 
-/**
- * Builds the complete product API from the database and the edition's ports.
- * Community and Cloud assemblies share this composition; they differ only in the
- * options they pass (tenant resolution, storage, entitlements, rate limiting).
- */
+/** Shared Community/Cloud composition from the database and edition ports. */
 export function createProductApi(options: ProductApiOptions): Hono {
   const { db, edition, objectStorage, canonicalOrigin, mail } = options;
   setUpParticipantAccessKey(options);
@@ -185,6 +185,11 @@ export function createProductApi(options: ProductApiOptions): Hono {
       : undefined;
   return createApp({
     ...edit,
+    ...(mail && canonicalOrigin
+      ? {
+          sendSetupLink: setupLinkSender(db, mail, canonicalOrigin),
+        }
+      : {}),
     ...(options.staffEmailCode
       ? {
           staffEmailCode: (() => {
@@ -192,6 +197,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
               options.staffEmailCode.key,
             );
             const now = () => new Date();
+            const { setupToken, onSetupComplete } = options.staffEmailCode;
             return {
               canonicalOrigin: options.staffEmailCode.canonicalOrigin,
               service: createStaffEmailCodeService({
@@ -201,9 +207,8 @@ export function createProductApi(options: ProductApiOptions): Hono {
               }),
               sessions: createStaffSessionRepository(db),
               admission: createPostgresRegistrationRateLimiter(db),
-              ...(options.staffEmailCode.setupToken
-                ? { setupToken: options.staffEmailCode.setupToken }
-                : {}),
+              ...(setupToken ? { setupToken } : {}),
+              ...(onSetupComplete ? { onSetupComplete } : {}),
               clientKey: crypto.clientKey,
               now,
             };
@@ -308,10 +313,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
     runtimeBootstrap: {
       configurationVersion: '1',
     },
-    organizationCapabilities: async (tenant) =>
-      (await mailDeliveryAvailable(tenant, mail, canonicalOrigin))
-        ? ['mail.delivery']
-        : [],
+    organizationCapabilities: mailCapabilities(mail, canonicalOrigin),
     ...(options.oidcClient ? { oidcClient: options.oidcClient } : {}),
     ...(options.selfHosting ? { selfHosting: options.selfHosting } : {}),
   });
