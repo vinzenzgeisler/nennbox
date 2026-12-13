@@ -197,8 +197,14 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       recipients.getByRole('combobox', { name: 'Klasse' }),
     ).toBeVisible();
     await shot(page, 'messages-recipients');
+    await expect
+      .poll(() => page.evaluate(() => history.state?.nbSheet))
+      .toBeTruthy();
     await page.keyboard.press('Escape');
     await expect(recipients).toHaveCount(0);
+    await expect
+      .poll(() => page.evaluate(() => history.state?.nbSheet))
+      .toBeFalsy();
 
     // Sending is in the bar above the tab bar, the rest behind "Weitere Aktionen".
     await inThumbZone(page, 'Nachricht senden');
@@ -214,6 +220,9 @@ test('phone messages: recipients chip, composer, send bar and compact outbox', a
       more.getByRole('button', { name: 'Entwurf verwerfen' }),
     ).toBeVisible();
     await shot(page, 'messages-more');
+    await expect
+      .poll(() => page.evaluate(() => history.state?.nbSheet))
+      .toBeTruthy();
     await page.keyboard.press('Escape');
     await expect(more).toHaveCount(0);
     // Closing a sheet removes its history entry asynchronously; let browser scroll restoration finish.
