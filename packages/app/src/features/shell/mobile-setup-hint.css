@@ -35,7 +35,7 @@
   font: inherit;
 }
 
-.nb-mobile-setup-hint label {
+.nb-mobile-setup-hint .nb-text-input > span {
   font: var(--m-meta);
   font-weight: var(--weight-semibold);
   text-transform: none;
@@ -57,9 +57,20 @@
 }
 
 .nb-mobile-setup-hint .nb-secondary {
-  border-color: var(--m-ctl-border);
+  border: 1px solid var(--m-ctl-border);
+  outline: none;
+  background: var(--nb-bg);
+  color: var(--nb-fg);
 }
 
 .nb-mobile-setup-hint .nb-text:last-child {
   margin-top: auto;
+}
+
+.nb-mobile-setup-hint .nb-secondary::before {
+  display: none;
+}
+
+.nb-mobile-setup-hint .nb-app-notice {
+  background: var(--nb-bg-subtle);
 }
