@@ -9,6 +9,7 @@ const apiRoutes = [
   '/auth/email-code',
   '/auth/identity',
   '/auth/logout',
+  '/auth/passkeys',
   '/auth/setup',
   '/auth/session',
   '/auth/invitations/redeem',
