@@ -7,7 +7,9 @@ cat_of() { echo "$1"; }
 cat=""
 case "$a" in
   " info ") exit 0;;
-  *" config "*) cat "$S/config.txt"; exit 0;;
+  *" config "*)
+    [[ -z "${CHECK_SERVICE_ENV:-}" || -f "${NENNBOX_ENV_FILE:-.env}" ]] || { echo "missing service env_file" >&2; exit 1; }
+    cat "$S/config.txt"; exit 0;;
   *"volume inspect"*) [[ ",$* ," == *"${ABSENT_VOLUME:-__none__}"* ]] && exit 1; exit 0;;
   *"volume create"*|*"volume rm"*) [[ "$a" == *"volume rm"*"nb-bk268-test_nennbox-postgres"* ]] && cat=volrm || exit 0;;
   *"compose "*"pg_restore --list"*) cat=list;;

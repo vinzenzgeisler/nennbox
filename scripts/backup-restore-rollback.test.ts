@@ -189,6 +189,15 @@ describe('restore rollback and disaster recovery', () => {
     expect(result.status).toBe(1);
     expect(existsSync(join(dir, 'compose.env'))).toBe(false);
   });
+  it('bootstraps a missing env for interpolation and service env_file', () => {
+    rmSync(join(dir, 'compose.env'));
+    const result = restore({ CHECK_SERVICE_ENV: '1' });
+    expect(result.status, result.stderr).toBe(0);
+    expect(readFileSync(join(dir, 'compose.env'), 'utf8')).toBe(
+      'NENNBOX_VERSION=1.0.0\n',
+    );
+    expect(statSync(join(dir, 'compose.env')).mode & 0o777).toBe(0o600);
+  });
   it('requires checksum coverage of env even with an existing config', () => {
     const sums = join(dir, 'source/SHA256SUMS');
     writeFileSync(

@@ -61,11 +61,18 @@ function initSecrets() {
 
 async function setupLink() {
   // Never disclose a stale environment/file token after setup (also after restore).
-  if (!process.env.DATABASE_URL)
-    fail('DATABASE_URL is not set; cannot verify setup state.');
+  // `docker compose exec` bypasses entrypoint.sh and its exported variables.
+  const password =
+    process.env.POSTGRES_PASSWORD || readSecret('POSTGRES_PASSWORD');
+  const databaseUrl =
+    process.env.DATABASE_URL ||
+    (password
+      ? `postgres://nennbox:${encodeURIComponent(password)}@postgres:5432/nennbox`
+      : '');
+  if (!databaseUrl) fail('DATABASE_URL is not set; cannot verify setup state.');
   const { default: pg } = await import('pg');
   const client = new pg.Client({
-    connectionString: process.env.DATABASE_URL,
+    connectionString: databaseUrl,
     connectionTimeoutMillis: 4000,
     query_timeout: 4000,
   });

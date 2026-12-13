@@ -79,7 +79,10 @@ echo "Backup verified: $(sed -n 's/^created_utc=//p' "$src/MANIFEST"), image $(s
 install_env=0
 if [[ ! -f "$config_file" && -f "$src/env" ]]; then
   install_env=1
-  compose=("${docker_cmd[@]}" compose --env-file "$src/env")
+  # Both interpolation and the services' env_file must use the backup until
+  # confirmation. Keep config_file unchanged: that is the installation target.
+  export NENNBOX_ENV_FILE="$(realpath "$src/env")"
+  compose=("${docker_cmd[@]}" compose --env-file "$NENNBOX_ENV_FILE")
 fi
 config="$(compose_config)" || fail "docker compose cannot read the configuration ($config_file). Is this the installation directory?"
 project="$(compose_project "$config")"
@@ -110,6 +113,7 @@ if [[ -n "${NENNBOX_RESTORE_SKIP_SAFETY:-}" && "$NENNBOX_RESTORE_SKIP_SAFETY" !=
 fi
 if [[ $install_env == 1 ]]; then
   install -m 600 "$src/env" "$config_file"
+  export NENNBOX_ENV_FILE="$config_file"
   compose=("${docker_cmd[@]}" compose --env-file "$config_file")
 fi
 
