@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  registerPasskey,
   removePasskey,
   renamePasskey,
   requestPasskeySignIn,
@@ -20,6 +21,22 @@ vi.mock('@simplewebauthn/browser', () => ({
 
 afterEach(() => vi.unstubAllGlobals());
 describe('security mutations', () => {
+  it('preserves the server step-up requirement for the security view', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ status: 'reauthentication_required' }),
+            { status: 403 },
+          ),
+        ),
+    );
+    await expect(registerPasskey('Laptop')).rejects.toMatchObject({
+      cause: 'reauthentication_required',
+    });
+  });
   it('accepts empty successful responses for rename, removal and session revocation', async () => {
     const request = vi
       .fn()

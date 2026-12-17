@@ -130,8 +130,8 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
   const otherPage = await otherContext.newPage();
   const authenticator = await virtualAuthenticator(page);
   const otherAuthenticator = await virtualAuthenticator(otherPage);
-  const name = `E2E Passkey ${Date.now()}-${test.info().workerIndex}`;
-  const renamed = `${name} renamed`;
+  let name = '';
+  const renamed = 'Work laptop renamed';
   let passkeyId: string | undefined;
   let disposeAccount: (() => Promise<void>) | undefined;
   try {
@@ -145,7 +145,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
         new URL(response.url()).pathname === '/auth/passkeys/register/verify' &&
         response.request().method() === 'POST',
     );
-    await dialog.getByLabel('Name des Passkeys').fill(name);
+    await expect(dialog.getByLabel('Name des Passkeys')).toHaveCount(0);
     await dialog
       .getByRole('button', { name: 'Passkey hinzufügen', exact: true })
       .click();
@@ -154,9 +154,12 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
     passkeyId = created.passkey?.id;
     expect(registration.status()).toBe(201);
     expect(passkeyId).toBeTruthy();
+    name = created.passkey.name;
+    expect(name).toContain('Chrome');
     expect(created.passkey.lastUsedAt).toBeNull();
     const keyRow = () =>
       dialog
+        .getByRole('region', { name: 'Passkeys', exact: true })
         .getByRole('listitem')
         .filter({ has: page.getByText(name, { exact: true }) });
     await expect(keyRow()).toContainText('Noch nicht genutzt');
@@ -174,7 +177,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
     ).toBeLessThanOrEqual(390);
     await page.screenshot({
       path: `${evidence}/security-390.png`,
-      fullPage: true,
+      fullPage: false,
     });
 
     await presence(authenticator, false);
@@ -253,6 +256,69 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
     );
     expect(targetIndex).toBeGreaterThanOrEqual(0);
     expect(second.sessions[targetIndex].current).toBe(false);
+    expect(second.sessions).toHaveLength(2);
+    await expect(
+      second.dialog.getByRole('button', {
+        name: 'Alle anderen abmelden',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await otherPage.screenshot({
+      path: `${evidence}/security-two-sessions-1440.png`,
+    });
+    await otherPage.setViewportSize({ width: 390, height: 844 });
+    await otherPage.goto('/app');
+    const mobile = await openSecurity(otherPage);
+    await expect(
+      mobile.dialog.getByRole('button', { name: 'Abmelden', exact: true }),
+    ).toBeVisible();
+    await otherPage.screenshot({
+      path: `${evidence}/security-two-sessions-390.png`,
+      fullPage: false,
+    });
+    const mobileKey = mobile.dialog
+      .getByRole('listitem')
+      .filter({ has: otherPage.getByText(renamed, { exact: true }) });
+    await mobileKey
+      .getByRole('button', { name: 'Passkey verwalten', exact: true })
+      .click();
+    await expect(
+      otherPage.getByRole('dialog', { name: renamed, exact: true }),
+    ).toBeVisible();
+    await otherPage.screenshot({
+      path: `${evidence}/security-actions-390.png`,
+      fullPage: false,
+    });
+    const actionSheet = otherPage.getByRole('dialog', {
+      name: renamed,
+      exact: true,
+    });
+    const mobileRemove = actionSheet.getByRole('button', {
+      name: 'Entfernen',
+      exact: true,
+    });
+    await expect(mobileRemove).toHaveClass(/is-danger/);
+    await mobileRemove.click();
+    await expect(actionSheet.getByRole('alert')).toContainText(
+      'Passkey wirklich entfernen?',
+    );
+    await otherPage.screenshot({
+      path: `${evidence}/security-confirm-390.png`,
+      fullPage: false,
+    });
+    await actionSheet
+      .getByRole('alert')
+      .getByRole('button', { name: 'Abbrechen', exact: true })
+      .click();
+    await expect(
+      actionSheet.getByRole('button', { name: 'Entfernen', exact: true }),
+    ).toBeVisible();
+    await actionSheet
+      .getByRole('button', { name: 'Abbrechen', exact: true })
+      .click();
+    await otherPage.setViewportSize({ width: 1440, height: 1000 });
+    await otherPage.goto('/app');
+    second.dialog = (await openSecurity(otherPage)).dialog;
     // Use the exact API list rendered by this dialog to disambiguate identical
     // browser labels. Never click "Alle anderen abmelden" on the shared account.
     const devices = second.dialog.getByRole('region', {

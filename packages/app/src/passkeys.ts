@@ -53,7 +53,13 @@ async function json<T>(
   });
   if (!response.ok) {
     const error = new Error(`passkey-request-failed:${response.status}`);
-    error.cause = response.status;
+    const data = (await response.json().catch(() => null)) as {
+      status?: string;
+    } | null;
+    error.cause =
+      data?.status === 'reauthentication_required'
+        ? data.status
+        : response.status;
     throw error;
   }
   if (response.status === 204) return undefined as T;

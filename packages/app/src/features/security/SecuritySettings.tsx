@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppButton, AppTextInput, AppNotice } from '@nennbox/ui';
 import { signOut } from '../../auth.js';
+import { usePasskeyCapability } from '../../usePasskeyCapability.js';
 import { PasskeyActions } from './PasskeyActions.js';
 import type { AuthLocale } from '../../auth.js';
 import {
@@ -29,7 +30,8 @@ function timestamp(value: string, locale: AuthLocale): string {
 
 export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
   const copy = securityCopy[locale];
-  const supported = passkeysSupported();
+  const hostSupported = usePasskeyCapability();
+  const supported = hostSupported && passkeysSupported();
   const [passkeys, setPasskeys] = useState<PasskeySummary[]>([]);
   const [sessions, setSessions] = useState<StaffSessionSummary[]>([]);
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(
@@ -127,7 +129,11 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
       <section className="nb-security-section" aria-label={copy.passkeys}>
         <h3 className="nb-security-label">{copy.passkeys}</h3>
         <p className="nb-security-hint">
-          {supported ? copy.passkeyHint : copy.unsupported}
+          {!hostSupported
+            ? copy.domainRequired
+            : supported
+              ? copy.passkeyHint
+              : copy.unsupported}
         </p>
         {supported && (
           <>

@@ -26,6 +26,25 @@ Do not enable the API without the mail worker: set
 configuration. Cloud activation currently fails closed: authenticated Cloud
 context resolution still needs its separate session integration.
 
+## Passkey enrollment freshness and host capability
+
+Registration options and completion require a session issued by a genuine email-code
+or existing-passkey sign-in in the last five minutes. Session creation time is the
+proof: activity only touches lastSeenAt, never this timestamp. Both boundaries
+recheck active account, active session, account ownership and freshness under the
+account/session locks; completion rechecks freshness after cryptographic verification.
+The stored registration-challenge token digest is domain-separated and bound to the
+concrete session digest. Another fresh session cannot redeem it or refresh an older
+one. No raw session token is persisted. The browser offers a new email-code sign-in
+when the server returns reauthentication_required.
+
+GET /auth/passkeys/capabilities reports canonical RP-host suitability without account
+data. IP addresses, public suffixes, malformed hosts and non-local HTTP hosts fail
+closed; localhost remains supported for local browser tests. Both the sign-in entry
+and security page use this capability, not just browser API detection. Anonymous
+rejections and admission limits use fixed-cardinality, bounded process-local log
+aggregates, in addition to transactional account audit events for verified paths.
+
 ## HTTP and browser credentials
 
 - `POST /auth/email-code/request`: generic 202 accepted response, including

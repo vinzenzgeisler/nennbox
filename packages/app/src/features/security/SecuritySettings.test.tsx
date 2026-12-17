@@ -14,6 +14,11 @@ import {
   revokeStaffSession,
 } from '../../passkeys.js';
 
+const capability = vi.hoisted(() => ({ enabled: true }));
+vi.mock('../../usePasskeyCapability.js', () => ({
+  usePasskeyCapability: () => capability.enabled,
+}));
+
 vi.mock('../../passkeys.js', () => ({
   passkeysSupported: () => true,
   listPasskeys: vi.fn(),
@@ -36,6 +41,7 @@ beforeEach(() => {
     globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
   ).IS_REACT_ACT_ENVIRONMENT = true;
   vi.clearAllMocks();
+  capability.enabled = true;
   vi.mocked(listPasskeys).mockResolvedValue([
     {
       id: 'pk-1',
@@ -85,6 +91,17 @@ const setInput = (value: string) => {
 };
 
 describe('SecuritySettings', () => {
+  it('disables passkeys on an unsuitable canonical host while keeping devices available', async () => {
+    capability.enabled = false;
+    await act(async () => root.render(<SecuritySettings />));
+    await flush();
+    expect(host.textContent).toContain(
+      'Passkeys benötigen einen geeigneten Domainnamen',
+    );
+    expect(button('Passkey hinzufügen')).toBeUndefined();
+    expect(listPasskeys).not.toHaveBeenCalled();
+    expect(host.textContent).toContain('Chrome · Windows');
+  });
   it('lists passkeys and devices, marks the current session and revokes others', async () => {
     await act(async () => root.render(<SecuritySettings locale="de" />));
     await flush();

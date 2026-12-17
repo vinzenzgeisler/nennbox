@@ -6,6 +6,8 @@ export const securityCopy = {
     passkeys: 'Passkeys',
     passkeyHint:
       'Melde dich mit Fingerabdruck, Gesichtserkennung oder Sicherheitsschlüssel an, ohne auf einen E-Mail-Code zu warten.',
+    domainRequired:
+      'Passkeys benötigen einen geeigneten Domainnamen und HTTPS (lokal localhost). Die Anmeldung mit E-Mail-Code bleibt verfügbar.',
     unsupported:
       'Dieser Browser unterstützt keine Passkeys. Du kannst dich weiterhin mit dem E-Mail-Code anmelden.',
     nameLabel: 'Name des Passkeys',
@@ -41,6 +43,8 @@ export const securityCopy = {
     passkeys: 'Passkeys',
     passkeyHint:
       'Sign in with a fingerprint, face recognition or security key without waiting for an email code.',
+    domainRequired:
+      'Passkeys require a suitable domain name and HTTPS (localhost for local use). Email-code sign-in remains available.',
     unsupported:
       'This browser does not support passkeys. You can still sign in with an email code.',
     nameLabel: 'Passkey name',

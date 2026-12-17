@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmailCodeSignIn } from './EmailCodeSignIn.js';
 import { signInCopy } from './signin-copy.js';
 
+const capability = vi.hoisted(() => ({ enabled: true }));
 vi.mock('../../usePasskeyCapability.js', () => ({
-  usePasskeyCapability: () => true,
+  usePasskeyCapability: () => capability.enabled,
 }));
 
 const passkeys = vi.hoisted(() => ({
@@ -27,6 +28,7 @@ let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.clearAllMocks();
+  capability.enabled = true;
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
@@ -55,6 +57,14 @@ const passkeyButton = () =>
   )!;
 
 describe('EmailCodeSignIn passkey entry', () => {
+  it('does not offer passkeys or autofill on an unsuitable canonical host', async () => {
+    capability.enabled = false;
+    await render();
+    expect(passkeyButton()).toBeUndefined();
+    expect(passkeys.passkeysAutofillSupported).not.toHaveBeenCalled();
+    expect(passkeys.requestPasskeySignIn).not.toHaveBeenCalled();
+    expect(container.querySelector('input[type=email]')).toBeTruthy();
+  });
   it('cancels pending conditional autofill before an explicit passkey sign-in', async () => {
     passkeys.passkeysAutofillSupported.mockResolvedValue(true);
     passkeys.requestPasskeySignIn.mockImplementation((autofill: boolean) =>

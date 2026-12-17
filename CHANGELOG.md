@@ -41,6 +41,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Passkey-Schutz:** Hinzufügen nur innerhalb von fünf Minuten nach echter Anmeldung in derselben Sitzung; IP-Installationen erhalten einen verständlichen E-Mail-Code-Rückfallweg. Gerätebasierter Namensvorschlag, klare Hauptaktion, Erfolgsnotice und bestätigte Gefahr-Aktion auf dem Handy (#339).
 - **Konto-Sicherheit:** Benannte Passkeys mit Autofill-Anmeldung und E-Mail-Code als Rückfallweg; aktive Geräte einzeln oder alle anderen abmelden. Rollen- und Mitgliedschaftsänderungen widerrufen bestehende Sitzungen (#339, Part of #248).
 
 - In ausdrücklich geschützten Entwickler-Vorschauen können Anmeldecode und Teilnehmer-Link direkt aus der lokalen Testmail übernommen werden (Refs #327).

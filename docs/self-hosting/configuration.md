@@ -222,11 +222,20 @@ Init und Migration erhalten keine pauschale `.env`: Init bekommt nur die vier op
 Nach der Anmeldung per E-Mail-Code lassen sich unter **Konto → Sicherheit**
 mehrere benannte Passkeys hinzufügen, umbenennen und entfernen. Die Anmeldung
 verwendet WebAuthn über `@simplewebauthn`; unterstützte Browser bieten zusätzlich
-Autofill an. Der E-Mail-Code bleibt als Rückfallweg erhalten.
+Autofill an. Der E-Mail-Code bleibt als Rückfallweg erhalten. Das Hinzufügen
+benötigt eine echte Anmeldung per E-Mail-Code oder bestehendem Passkey in den
+letzten fünf Minuten, gebunden an genau diese Sitzung. Normale Aktivität oder
+eine Anmeldung auf einem anderen Gerät verlängern dieses Fenster nicht. Bei
+Ablauf führt die Sicherheitsseite zurück zur Anmeldung; danach erneut hinzufügen.
+Der automatisch vorgeschlagene Gerätename lässt sich anschließend umbenennen.
 
 `CANONICAL_BASE_URL` bestimmt den erlaubten Origin und dessen Hostname die RP-ID.
 Für produktive Passkeys ist HTTPS erforderlich (lokales Loopback ist die
-Browser-Ausnahme: `localhost`, nicht die IP `127.0.0.1` als RP-ID). Hostwechsel machen bestehende Passkeys auf dem neuen Host
+Browser-Ausnahme: `localhost`, nicht die IP `127.0.0.1` als RP-ID). Bei IP-Adressen
+(auch HTTPS/IPv6) oder ungeeigneten Hosts deaktiviert der Server Passkeys; die
+Anmeldung bietet sie nicht an und die Sicherheitsseite erklärt den Rückfallweg.
+Frontend-Origin und Canonical-Origin müssen übereinstimmen, auch im Test-Harness.
+Hostwechsel machen bestehende Passkeys auf dem neuen Host
 unbrauchbar: vorher einen funktionierenden Mail-Zugang sicherstellen und danach
 Passkeys neu registrieren. Challenges sind serverseitig, einmalig und fünf Minuten
 gültig; private Schlüssel verlassen das Gerät nicht.
@@ -238,6 +247,10 @@ erforderlich und Berechtigungen werden erneut aus der Mitgliedschaft ermittelt.
 Bei mehreren Organisationen betrifft dieser vorsichtige Widerruf das ganze Konto.
 Sitzungen laufen weiterhin nach zwölf Stunden Inaktivität bzw. spätestens nach
 30 Tagen ab. Passkey- und Widerrufsereignisse werden ohne Schlüsselmaterial auditiert.
+Frühe abgewiesene Passkey-Anmeldungen und Limit-Treffer erscheinen als begrenzte
+prozesslokale Aggregate im Server-Log (höchstens eine Ausgabe je Minute und Worker,
+beim nächsten Versuch). Sie enthalten nur Zähler, keine Credential-IDs, Challenges,
+Sitzungstokens, E-Mails oder User-Agents; sie ersetzen keine persistente Sicherheitsmetrik.
 
 Optionale Passwörter, externer serverseitiger OIDC und vollständige Cloud-Parität
 sind nicht Bestandteil dieses Schnitts und bleiben in #248 offen.
