@@ -7,6 +7,7 @@ import { EntryStatusToast } from './EntryStatusToast.js';
 import { useEntryListStatusChanges } from './useEntryListStatusChanges.js';
 import { applyEntrySort, initialQuery } from './AdminEntriesModel.js';
 import { AdminEntriesState } from './AdminEntriesState.js';
+import { AdminEntriesRegion } from './AdminEntriesRegion.js';
 import { AdminEntryList } from './AdminEntryList.js';
 import { useAdminEntryActions } from './useAdminEntryActions.js';
 import { useAdminEntriesData } from './useAdminEntriesData.js';
@@ -212,13 +213,10 @@ function AdminEntriesView({
   if (waitingForEvents && !(isDetailOpen && selected))
     return <AdminEntriesState state={apiState} />;
   return (
-    <section className="admin-entries" aria-labelledby="admin-entries-title">
-      <h2
-        id="admin-entries-title"
-        className={onSharedEventChange ? 'nb-visually-hidden' : undefined}
-      >
-        Nennungen
-      </h2>
+    <AdminEntriesRegion
+      shared={Boolean(onSharedEventChange)}
+      detailOpen={isDetailOpen}
+    >
       {!onSharedEventChange && (
         <EntryEventPicker
           events={events}
@@ -295,6 +293,6 @@ function AdminEntriesView({
       {actionError && !(isDetailOpen && selected) && (
         <p role="alert">{actionError}</p>
       )}
-    </section>
+    </AdminEntriesRegion>
   );
 }

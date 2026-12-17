@@ -9,6 +9,7 @@ import { MobileGlyph } from './MobileGlyph.js';
  */
 export function MobilePageHeader({
   title,
+  titleId,
   description,
   kicker,
   trailing,
@@ -17,6 +18,7 @@ export function MobilePageHeader({
   backLabel,
 }: {
   title: string;
+  titleId?: string | undefined;
   description?: React.ReactNode;
   /** Small line above the title, e.g. the event switch on the overview. */
   kicker?: React.ReactNode;
@@ -66,7 +68,7 @@ export function MobilePageHeader({
       </div>
       <div className="nb-mheader-large">
         {kicker}
-        <h1 ref={heading} tabIndex={-1}>
+        <h1 id={titleId} ref={heading} tabIndex={-1}>
           {title}
         </h1>
         {description && <p>{description}</p>}

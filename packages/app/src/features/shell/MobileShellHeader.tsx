@@ -64,6 +64,7 @@ export function MobileShellHeader({
   return (
     <>
       <MobilePageHeader
+        titleId="admin-page-title"
         title={
           page?.title ??
           (view === 'overview' ? 'Heute zu tun' : VIEW_TITLES[view])

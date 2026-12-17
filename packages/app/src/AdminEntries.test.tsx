@@ -1342,6 +1342,23 @@ it('wires workflow failures and both retry actions through the actual list conta
   expect(container.textContent).toContain('Alex Driver');
 });
 
+it('has exactly one self-labelled Nennungen heading without the application shell', async () => {
+  await mount(async (url) => {
+    if (url === '/admin/events') return eventList();
+    if (url.endsWith('/classes')) return classesFor(classA);
+    if (url.startsWith('/admin/entries?')) return listResponse(itemsA);
+    return new Response('{}', { status: 404 });
+  });
+  const headings = [
+    ...container.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]'),
+  ].filter((heading) => heading.textContent?.trim() === 'Nennungen');
+  expect(headings).toHaveLength(1);
+  expect(headings[0]?.id).toBe('admin-entries-title');
+  expect(
+    container.querySelector('.admin-entries')?.getAttribute('aria-labelledby'),
+  ).toBe(headings[0]?.id);
+});
+
 it('sends the pending-change filter in the real list request when the approval tab opens', async () => {
   await mount(async (url) => {
     if (url === '/admin/events') return eventList();

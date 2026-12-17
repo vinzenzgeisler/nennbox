@@ -231,7 +231,7 @@ function expectEmptyEventView() {
   expect(container.querySelector('.nb-entry-page')).toBeNull();
   expect(textOf()).not.toContain('Alex Driver');
   expect(textOf()).toContain('Keine Nennungen für diese Filter.');
-  expect(container.querySelector('#admin-entries-title')?.textContent).toBe(
+  expect(container.querySelector('#admin-page-title')?.textContent).toBe(
     'Nennungen',
   );
   expect(container.querySelector('input[type="search"]')).not.toBeNull();
@@ -262,6 +262,37 @@ afterEach(() => {
 });
 
 describe('AdminApplication event switch and detail access', () => {
+  it.each([false, true])(
+    'has exactly one Nennungen heading (compact: %s)',
+    async (compact) => {
+      window.matchMedia = ((query: string) => ({
+        matches: compact
+          ? query.includes('pointer: coarse') || query.includes('max-width')
+          : query.includes('1101'),
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })) as unknown as typeof window.matchMedia;
+      await mount();
+      const headings = [
+        ...container.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]'),
+      ].filter((heading) => heading.textContent?.trim() === 'Nennungen');
+      expect(headings).toHaveLength(1);
+      expect(headings[0]?.tagName).toBe('H1');
+      const region = container.querySelector('.admin-entries')!;
+      expect(region.getAttribute('aria-labelledby')).toBe(headings[0]?.id);
+      expect(container.querySelector('#admin-entries-title')).toBeNull();
+      if (compact)
+        await click((button) => button.hasAttribute('data-entry-action'));
+      else await openDetailWide();
+      expect(
+        [...container.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(
+          (heading) => heading.textContent?.trim() === 'Nennungen',
+        ),
+      ).toHaveLength(1);
+    },
+  );
+
   it('opens the detail with a visible pointer action and returns to a complete empty event view', async () => {
     await mount();
     await openDetailWide();

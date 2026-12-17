@@ -28,6 +28,7 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
 
 ## Verhalten
 
+- **Seitentitel:** „Nennungen“ ist in der eingebetteten Liste auf Desktop und Handy genau eine Überschrift. Die Listenregion verweist mit `aria-labelledby` auf die h1 der Shell (`admin-page-title`). Nur ohne Shell-Titel, etwa in der eigenständigen Ansicht oder geöffneten Detailansicht, rendert die Liste ihre eigene Überschrift.
 - **Fehlendes:** „Fehlt: Startgeld · Unterlagen · Haftverzicht“ als Text in der Warnfarbe
   (nur was fehlt, bei mehr als zwei „+ n“, vollständig für Screenreader). Warnungen stehen
   als eigene Zeile; Doppelnennungen heißen kurz „Mögliche Doppelnennung“, ohne Ellipse. Die Abnahme vor Ort zählt nicht als fehlend. Quelle:

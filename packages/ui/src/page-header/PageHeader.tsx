@@ -1,6 +1,7 @@
 import React from 'react';
 export function PageHeader({
   title,
+  titleId,
   eyebrow,
   description,
   views,
@@ -10,6 +11,7 @@ export function PageHeader({
   ...props
 }: React.HTMLAttributes<HTMLElement> & {
   title: string;
+  titleId?: string | undefined;
   eyebrow?: React.ReactNode;
   description?: string | undefined;
   views?: Array<{ id: string; label: string }>;
@@ -22,7 +24,9 @@ export function PageHeader({
       {eyebrow && <p>{eyebrow}</p>}
       <div>
         <div>
-          <h1 tabIndex={-1}>{title}</h1>
+          <h1 id={titleId} tabIndex={-1}>
+            {title}
+          </h1>
           {description && <p>{description}</p>}
         </div>
         {(views?.length || actions) && (
