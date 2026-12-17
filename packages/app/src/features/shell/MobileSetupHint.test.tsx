@@ -3,7 +3,11 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { MobileSetupHint } from './MobileSetupHint.js';
-vi.mock('../../auth.js', () => ({ adminFetch: vi.fn(), signOut: vi.fn() }));
+vi.mock('../../auth.js', () => ({
+  adminFetch: vi.fn(),
+  signOut: vi.fn(),
+  getEmailCodeAuth: vi.fn(() => null),
+}));
 for (const admin of [true, false]) {
   it(`only offers setup mail to administrators: ${admin}`, () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

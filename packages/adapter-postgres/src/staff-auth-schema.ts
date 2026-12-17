@@ -48,10 +48,15 @@ export const staffSessions = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    userAgent: text('user_agent'),
   },
   (t) => [
     index('staff_session_account_idx').on(t.accountId),
     check('staff_session_hash_check', sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'staff_session_user_agent_check',
+      sql`${t.userAgent} is null or length(${t.userAgent}) between 1 and 300`,
+    ),
     check(
       'staff_session_time_check',
       sql`isfinite(${t.createdAt}) and isfinite(${t.lastSeenAt}) and ${t.createdAt} <= ${t.lastSeenAt}`,

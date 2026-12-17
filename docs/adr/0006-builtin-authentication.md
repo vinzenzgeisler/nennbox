@@ -17,9 +17,11 @@ acceptance and first-administrator setup; Keycloak is removed from the supplied
 stack. Email-code availability still requires explicit API/worker activation, a
 shared key, canonical origin and working mail.
 
-Incomplete: Cloud session-context integration, privilege-change session rotation,
-passkeys, device management, optional passwords, and server-side OIDC with explicit
-linking. Legacy bearer verification remains and takes precedence over cookies.
+Implemented in the Community passkey slice: WebAuthn passkeys, active-device
+management and atomic session revocation on role/membership changes.
+
+Incomplete: Cloud session-context integration, optional passwords, and server-side
+OIDC with explicit linking. Legacy bearer verification remains and takes precedence over cookies.
 These are obligations in [#248](https://github.com/vinzenzgeisler/nennbox/issues/248),
 not completed features. See [implementation details and remaining slices](../architecture/builtin-authentication.md).
 The Decision section records the target, including eventual bearer retirement and

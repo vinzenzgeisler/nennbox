@@ -22,7 +22,7 @@ async function invitationLink(request: APIRequestContext, email: string) {
   const base =
     process.env.NENNBOX_MAILPIT_URL ??
     process.env.COMMUNITY_MAILPIT_BASE_URL ??
-    'http://127.0.0.1:8025';
+    'http://localhost:8025';
   let link = '';
   await expect
     .poll(
@@ -125,6 +125,24 @@ test('team invitation requires explicit acceptance; role changes and deactivatio
     await dialog.getByRole('radio', { name: /Nennbüro/ }).check();
     await dialog.getByRole('button', { name: 'Rolle speichern' }).click();
     await expect(member).toContainText('Nennbüro');
+    // A role change revokes the old session too. Reauthenticate before testing
+    // deactivation, so that each privilege boundary invalidates a live session.
+    expect(
+      (
+        await invitee.request.get(new URL('/auth/identity', invited.url()).href)
+      ).status(),
+    ).toBe(401);
+    expect(
+      (
+        await invitee.request.get(new URL('/admin/team', invited.url()).href)
+      ).status(),
+    ).toBe(401);
+    // Account-wide email-code admission intentionally has a one-minute cooldown.
+    await new Promise((resolve) => setTimeout(resolve, 61_000));
+    await signInThroughUi(invited, email);
+    await expect(
+      invited.getByRole('heading', { level: 1, name: 'Nennungen' }),
+    ).toBeVisible();
     await member.locator('summary[aria-haspopup="menu"]').click();
     await member.getByRole('menuitem', { name: 'Deaktivieren' }).click();
     await page
@@ -139,6 +157,15 @@ test('team invitation requires explicit acceptance; role changes and deactivatio
         [401, 403].includes(res.status()),
     );
     await invited.reload();
+    await expect(invited.getByLabel('E-Mail-Adresse')).toBeVisible();
+    // Identity loading now signs out before the SPA requests admin data. Issue
+    // the protected request explicitly rather than relying on that old waterfall.
+    await invited.evaluate(() => fetch('/admin/team'));
+    expect(
+      (
+        await invitee.request.get(new URL('/auth/identity', invited.url()).href)
+      ).status(),
+    ).toBe(401);
     expect([401, 403]).toContain((await response).status());
   } finally {
     await invitee.close();

@@ -16,7 +16,7 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   const baseURL = String(
     config.projects[0]?.use.baseURL ??
       process.env.NENNBOX_APP_URL ??
-      'http://127.0.0.1:5173',
+      'http://localhost:5173',
   );
   const browser = await chromium.launch();
   const context = await browser.newContext({ baseURL, locale: 'de-DE' });

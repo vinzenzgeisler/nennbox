@@ -18,7 +18,7 @@ for (const width of [1440, 390]) {
     let eventId = '';
     let originalConfig: unknown;
     let headers: Record<string, string> = {};
-    const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+    const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
     try {
       await openPayments(page, width);
       eventId = await currentEventId(page);

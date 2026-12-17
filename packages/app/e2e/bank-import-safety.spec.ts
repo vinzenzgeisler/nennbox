@@ -17,7 +17,7 @@ for (const width of [1440, 390]) {
       // event and explicitly enable the transfer method required by this view.
       await signInAsAdmin(page);
       const eventId = await deletionFixture(page);
-      const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+      const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
       const headers = await adminApiHeaders(context);
       const configUrl = `${api}/admin/events/${eventId}/registration-form-config`;
       const current = await page.request.get(configUrl, { headers });

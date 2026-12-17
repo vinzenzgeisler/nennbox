@@ -6,7 +6,7 @@ import { chooseEventById } from './support/phone.js';
 import { expireStepUp, withDatabase } from './support/database.js';
 import { registerAndMailLink } from './support/participant-mail-link.js';
 
-const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
 
 /**
  * #321: failed security questions of the participant show in the entry history

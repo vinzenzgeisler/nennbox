@@ -2,9 +2,6 @@ import type { Hono } from 'hono';
 import {
   createPostgresTicketRepository,
   createTicketMailboxRepository,
-  createStaffEmailCodeCrypto,
-  createStaffEmailCodeStore,
-  createStaffSessionRepository,
   createArtifactJobRepository,
   createPrintDocumentRepository,
   createEntryAdminActionsRepository,
@@ -55,7 +52,6 @@ import {
 } from './mail-delivery-available.js';
 import { setUpParticipantAccessKey } from './participant-access-key-check.js';
 import {
-  createStaffEmailCodeService,
   consoleLogger,
   createModuleRegistry,
   type CanonicalOrigin,
@@ -67,6 +63,7 @@ import {
   type PaymentProvider,
 } from '@nennbox/core';
 import { createApiLegalTextRepository, createApp } from './app.js';
+import { productStaffAuth } from './product-staff-auth.js';
 import type { RegistrationRateLimiter } from './rate-limit.js';
 import { timingModule } from './timing-module.js';
 import { installTimingRoutes } from './timing.js';
@@ -192,27 +189,10 @@ export function createProductApi(options: ProductApiOptions): Hono {
       : {}),
     ...(options.staffEmailCode
       ? {
-          staffEmailCode: (() => {
-            const crypto = createStaffEmailCodeCrypto(
-              options.staffEmailCode.key,
-            );
-            const now = () => new Date();
-            const { setupToken, onSetupComplete } = options.staffEmailCode;
-            return {
-              canonicalOrigin: options.staffEmailCode.canonicalOrigin,
-              service: createStaffEmailCodeService({
-                store: createStaffEmailCodeStore(db),
-                crypto,
-                now,
-              }),
-              sessions: createStaffSessionRepository(db),
-              admission: createPostgresRegistrationRateLimiter(db),
-              ...(setupToken ? { setupToken } : {}),
-              ...(onSetupComplete ? { onSetupComplete } : {}),
-              clientKey: crypto.clientKey,
-              now,
-            };
-          })(),
+          staffEmailCode: productStaffAuth({
+            ...options,
+            staffEmailCode: options.staffEmailCode,
+          }),
         }
       : {}),
     config: {

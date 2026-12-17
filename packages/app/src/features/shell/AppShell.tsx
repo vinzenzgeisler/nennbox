@@ -1,11 +1,11 @@
+import type { AppShellProps } from './app-shell-props.js';
 import { initialShellView, clearLegalHash } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
-import { ShellEventPicker, type EventOption } from './ShellEventPicker.js';
+import { ShellEventPicker } from './ShellEventPicker.js';
 import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
-import type { EntryResponse as Entry } from '@nennbox/contracts';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AdminNavigation,
   AppButton,
@@ -13,6 +13,9 @@ import {
   PageHeader,
   useCompactTouch,
 } from '@nennbox/ui';
+import { getEmailCodeAuth } from '../../auth.js';
+import { detectAuthLocale } from '../signin/signin-copy.js';
+import { SecurityDialog } from '../security/SecurityDialog.js';
 import { ShellPalette } from './ShellPalette.js';
 import { ShellBrand, ShellUser, nennungsschluss } from './ShellParts.js';
 import {
@@ -55,29 +58,7 @@ export function AppShell({
   entriesNavigationRevision,
   onEntrySearch,
   onEntrySelect,
-}: {
-  initialView?: View;
-  onNewEvent?: () => void;
-  children:
-    ReactNode | ((view: View, navigate: (id: string) => void) => ReactNode);
-  canManageModules?: boolean;
-  permissions?: readonly string[];
-  previewOpen?: boolean;
-  detailOpen?: boolean;
-  /** `organization` replaces the role under the name once it is known. */
-  identity?: { name: string; role: string; organization?: string } | null;
-  onClosePreview?: () => void;
-  activeEvent?: string;
-  events?: EventOption[];
-  entryCount?: number;
-  onEventChange?: (id: string) => void;
-  messageEntryId?: string | null;
-  onClearMessageSelection?: () => void;
-  entriesNavigationRevision?: number;
-  /** Opens the entries filtered by a text typed into „Suchen und springen“. */
-  onEntrySearch?: (search: string) => void;
-  onEntrySelect?: (entry: Entry) => void;
-}) {
+}: AppShellProps) {
   const [commandOpen, setCommandOpen] = useState(false);
   const compact = useCompactTouch();
   const listSearch = useRef<(() => void) | null>(null);
@@ -200,6 +181,8 @@ export function AppShell({
     navigateTo.current = navigate;
   });
   const phoneTabs = mobileTabs(allowed);
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const builtInAuth = getEmailCodeAuth() !== null;
   return (
     <MobileShellContext.Provider value={mobileShell}>
       <EntrySelectionProvider>
@@ -238,7 +221,14 @@ export function AppShell({
               }))}
               current={settingsView ? 'account' : currentView}
               onNavigate={navigate}
-              user={<ShellUser identity={identity} />}
+              user={
+                <ShellUser
+                  identity={identity}
+                  onOpenSecurity={
+                    builtInAuth ? () => setSecurityOpen(true) : undefined
+                  }
+                />
+              }
             />
           }
           header={
@@ -283,7 +273,18 @@ export function AppShell({
             )
           }
           inset={currentView !== 'entries'}
-          overlay={palette}
+          overlay={
+            <>
+              {palette}
+              {builtInAuth && (
+                <SecurityDialog
+                  open={securityOpen}
+                  locale={detectAuthLocale()}
+                  onClose={() => setSecurityOpen(false)}
+                />
+              )}
+            </>
+          }
         >
           {typeof children === 'function'
             ? children(currentView, navigate)

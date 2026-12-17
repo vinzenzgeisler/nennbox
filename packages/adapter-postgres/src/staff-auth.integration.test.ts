@@ -46,6 +46,7 @@ describe.skipIf(!url)(
         id uuid primary key default gen_random_uuid(),
         account_id uuid not null references staff_account(id) on delete cascade,
         token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+        user_agent text,
         created_at timestamptz not null, last_seen_at timestamptz not null,
         revoked_at timestamptz,
         check (isfinite(created_at) and isfinite(last_seen_at) and created_at <= last_seen_at)

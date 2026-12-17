@@ -21,6 +21,7 @@ export interface StaffSessionStore extends StaffSessionRepository {
     readonly accountId: string;
     readonly tokenHash: string;
     readonly now: Date;
+    readonly userAgent?: string | null;
   }): Promise<StaffSession | null>;
   /** Validate and revoke the old session and insert its replacement atomically. */
   rotate(input: {
@@ -34,4 +35,12 @@ export interface StaffSessionStore extends StaffSessionRepository {
   /** Account-qualified IDs prevent revoking another account's device. */
   revoke(accountId: string, sessionId: string, now: Date): Promise<void>;
   revokeAll(accountId: string, now: Date): Promise<void>;
+  /** Active sessions of one account, most recently used first. */
+  listActive(accountId: string, now: () => Date): Promise<StaffSession[]>;
+  /** Revoke every active session of the account except the presented one. */
+  revokeOthers(
+    accountId: string,
+    currentSessionId: string,
+    now: Date,
+  ): Promise<void>;
 }

@@ -12,7 +12,7 @@ import {
 } from './support/admin-session.js';
 import { ensurePaymentRecipient } from './support/payment-recipient.js';
 
-const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
 
 // Two owner requirements of the payment area (#285) in the browser (#299):
 // 1. an event cannot be opened without a payment method,

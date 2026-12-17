@@ -4,7 +4,7 @@ test('without the flag there is no preview endpoint or visible sign-in hint', as
   page,
   request,
 }) => {
-  const api = process.env.NENNBOX_API_URL ?? 'http://127.0.0.1:3000';
+  const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
   expect(
     (
       await request.post(api + '/public/preview-mailbox', {

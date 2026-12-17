@@ -1,4 +1,5 @@
-import { Signet } from '@nennbox/ui';
+import { detectAuthLocale } from '../signin/signin-copy.js';
+import { Button, Signet } from '@nennbox/ui';
 import type { View } from './navigationRegistry.js';
 
 export function ShellBrand() {
@@ -14,13 +15,15 @@ export function ShellBrand() {
 
 export function ShellUser({
   identity,
+  onOpenSecurity,
 }: {
   identity?:
     { name: string; role: string; organization?: string } | null | undefined;
+  onOpenSecurity?: (() => void) | undefined;
 }) {
   if (!identity) return undefined;
-  return (
-    <span className="nb-user-identity">
+  const content = (
+    <>
       <b aria-hidden="true">
         {identity.name
           .split(/\s+/)
@@ -33,7 +36,25 @@ export function ShellUser({
         <strong>{identity.name}</strong>
         <small>{identity.organization ?? identity.role}</small>
       </span>
-    </span>
+    </>
+  );
+  if (!onOpenSecurity)
+    return <span className="nb-user-identity">{content}</span>;
+  return (
+    <Button
+      variant="text"
+      size={40}
+      className="nb-user-identity nb-user-button"
+      aria-haspopup="dialog"
+      title={
+        detectAuthLocale() === 'en'
+          ? 'Account & Security'
+          : 'Konto & Sicherheit'
+      }
+      onClick={onOpenSecurity}
+    >
+      {content}
+    </Button>
   );
 }
 

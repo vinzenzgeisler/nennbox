@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
 
-const mailpitUrl = process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025';
+const mailpitUrl = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
 
 test('Admin filters recipients, sends a message, and sees Mailpit delivery and sent outbox', async ({
   page,

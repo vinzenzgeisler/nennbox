@@ -101,7 +101,11 @@ export function registerStaffSetupRoute(
         { issuer: 'nennbox', subject: account.id },
       );
       if (!permissions.has('role:admin')) return rejected();
-      const session = await issueStaffSession(staff, account.id);
+      const session = await issueStaffSession(
+        staff,
+        account.id,
+        c.req.header('user-agent'),
+      );
       if (!session) return rejected();
       delete staff.setupToken;
       // Membership already closes setup even if disk cleanup needs a restart retry.

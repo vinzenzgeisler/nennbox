@@ -1,0 +1,81 @@
+import type { AuthLocale } from '../../auth.js';
+
+export const securityCopy = {
+  de: {
+    title: 'Sicherheit',
+    passkeys: 'Passkeys',
+    passkeyHint:
+      'Melde dich mit Fingerabdruck, Gesichtserkennung oder Sicherheitsschlüssel an, ohne auf einen E-Mail-Code zu warten.',
+    domainRequired:
+      'Passkeys benötigen einen geeigneten Domainnamen und HTTPS (lokal localhost). Die Anmeldung mit E-Mail-Code bleibt verfügbar.',
+    unsupported:
+      'Dieser Browser unterstützt keine Passkeys. Du kannst dich weiterhin mit dem E-Mail-Code anmelden.',
+    nameLabel: 'Name des Passkeys',
+    defaultName: 'Dieses Gerät',
+    actions: 'Passkey verwalten',
+    reauthenticate: 'Bestätige mit einem Code aus deiner E-Mail',
+    add: 'Passkey hinzufügen',
+    adding: 'Passkey wird erstellt…',
+    added: 'Passkey hinzugefügt.',
+    empty: 'Noch kein Passkey eingerichtet.',
+    lastUsed: (date: string) => `Zuletzt genutzt: ${date}`,
+    neverUsed: 'Noch nicht genutzt',
+    addedOn: (date: string) => `Hinzugefügt: ${date}`,
+    rename: 'Umbenennen',
+    save: 'Speichern',
+    cancel: 'Abbrechen',
+    remove: 'Entfernen',
+    removeConfirm: 'Passkey wirklich entfernen?',
+    devices: 'Angemeldete Geräte',
+    devicesHint: 'Aktive Sitzungen deines Kontos.',
+    current: 'Dieses Gerät',
+    lastActive: (date: string) => `Zuletzt aktiv: ${date}`,
+    revoke: 'Abmelden',
+    revokeOthers: 'Alle anderen abmelden',
+    revoked: 'Gerät abgemeldet.',
+    othersRevoked: 'Alle anderen Geräte wurden abgemeldet.',
+    loadError: 'Die Sicherheitseinstellungen konnten nicht geladen werden.',
+    actionError: 'Das hat nicht geklappt. Bitte versuche es erneut.',
+    retry: 'Erneut laden',
+  },
+  en: {
+    title: 'Security',
+    passkeys: 'Passkeys',
+    passkeyHint:
+      'Sign in with a fingerprint, face recognition or security key without waiting for an email code.',
+    domainRequired:
+      'Passkeys require a suitable domain name and HTTPS (localhost for local use). Email-code sign-in remains available.',
+    unsupported:
+      'This browser does not support passkeys. You can still sign in with an email code.',
+    nameLabel: 'Passkey name',
+    defaultName: 'This device',
+    actions: 'Manage passkey',
+    reauthenticate: 'Confirm with a code from your email',
+    add: 'Add passkey',
+    adding: 'Creating passkey…',
+    added: 'Passkey added.',
+    empty: 'No passkey set up yet.',
+    lastUsed: (date: string) => `Last used: ${date}`,
+    neverUsed: 'Not used yet',
+    addedOn: (date: string) => `Added: ${date}`,
+    rename: 'Rename',
+    save: 'Save',
+    cancel: 'Cancel',
+    remove: 'Remove',
+    removeConfirm: 'Really remove this passkey?',
+    devices: 'Signed-in devices',
+    devicesHint: 'Active sessions for your account.',
+    current: 'This device',
+    lastActive: (date: string) => `Last active: ${date}`,
+    revoke: 'Sign out',
+    revokeOthers: 'Sign out all other devices',
+    revoked: 'Device signed out.',
+    othersRevoked: 'All other devices have been signed out.',
+    loadError: 'Security settings could not be loaded.',
+    actionError: 'That did not work. Please try again.',
+    retry: 'Try again',
+  },
+} as const satisfies Record<AuthLocale, Record<string, unknown>>;
+
+export type SecurityCopy =
+  (typeof securityCopy)['de'] | (typeof securityCopy)['en'];

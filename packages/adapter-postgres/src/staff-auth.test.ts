@@ -72,6 +72,27 @@ const lockSession = {
 };
 
 describe('staff PostgreSQL query/transaction contract (no live database)', () => {
+  it('samples the active-device clock only after taking the account lock', async () => {
+    const f = fixture([
+      begin,
+      lockAccount,
+      {
+        sql: /from "staff_session".*order by "staff_session"\."last_seen_at" desc$/,
+        rows: [session],
+      },
+      commit,
+    ]);
+    const clock = vi.fn(() => {
+      expect(f.query).toHaveBeenCalledTimes(2);
+      return now;
+    });
+    expect(await f.sessions.listActive(id, clock)).toMatchObject([
+      { id: device },
+    ]);
+    expect(clock).toHaveBeenCalledTimes(1);
+    f.done();
+  });
+
   it('discovers ownership, locks account before session, touches only lastSeenAt and returns verified identity', async () => {
     const f = fixture([
       begin,

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { BottomSheet, SheetAction, SheetOptions } from '@nennbox/ui';
-import { signOut } from '../../auth.js';
+import { getEmailCodeAuth, signOut } from '../../auth.js';
+import { detectAuthLocale } from '../signin/signin-copy.js';
+import { SecuritySettings } from '../security/SecuritySettings.js';
 import type { EventOption } from './ShellEventPicker.js';
 
-type Sheet = 'account' | 'events' | null;
+type Sheet = 'account' | 'events' | 'security' | null;
 
 /**
  * Phone account sheet behind the profile button and the event switch behind the
@@ -34,6 +36,8 @@ export function MobileAccountSheet({
   onEventChange?: ((id: string) => void) | undefined;
   onNavigate: (id: string) => void;
 }) {
+  const english = detectAuthLocale() === 'en';
+  const securityLabel = english ? 'Security' : 'Sicherheit';
   const [archived, setArchived] = useState(false);
   const close = () => setSheet(null);
   const eventName =
@@ -78,6 +82,14 @@ export function MobileAccountSheet({
               label="Einstellungen"
               chevron
               onClick={() => go('account')}
+            />
+          )}
+          {getEmailCodeAuth() !== null && (
+            <SheetAction
+              label={securityLabel}
+              chevron
+              haspopup
+              onClick={() => setSheet('security')}
             />
           )}
         </div>
@@ -130,6 +142,16 @@ export function MobileAccountSheet({
               />
             )}
           </div>
+        )}
+      </BottomSheet>
+      <BottomSheet
+        open={sheet === 'security'}
+        title={securityLabel}
+        closeLabel={english ? 'Close' : 'Schließen'}
+        onClose={close}
+      >
+        {sheet === 'security' && (
+          <SecuritySettings locale={detectAuthLocale()} />
         )}
       </BottomSheet>
     </>

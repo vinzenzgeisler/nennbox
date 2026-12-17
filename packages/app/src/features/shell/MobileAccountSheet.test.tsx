@@ -1,19 +1,33 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MobileAccountSheet } from './MobileAccountSheet.js';
 import { MobileShellHeader } from './MobileShellHeader.js';
+
+vi.mock('../../passkeys.js', () => ({
+  passkeysSupported: () => false,
+  listStaffSessions: vi.fn(async () => []),
+}));
+vi.mock('../../auth.js', () => ({
+  signOut: vi.fn(),
+  getEmailCodeAuth: vi.fn(() => ({})),
+}));
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true;
+
+beforeEach(() => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE');
+});
 
 let root: ReturnType<typeof createRoot>;
 let host: HTMLDivElement;
 afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
+  vi.restoreAllMocks();
 });
 const events = [
   { id: 'a', name: 'Bergpreis 2027', status: 'open' as const },
@@ -67,6 +81,7 @@ it('shows name and e-mail-like identity as the head, then event, documents, sett
     'Veranstaltung wechseln',
     'Dokumente',
     'Einstellungen',
+    'Sicherheit',
     'Abmelden',
   ]);
   expect(dialog.querySelector('.nb-account-danger .is-danger')).not.toBeNull();
@@ -77,6 +92,8 @@ it('shows name and e-mail-like identity as the head, then event, documents, sett
   expect(onNavigate).toHaveBeenCalledWith('account');
   press(dialog, 'Veranstaltung wechseln');
   expect(setSheet).toHaveBeenCalledWith('events');
+  press(dialog, 'Sicherheit');
+  expect(setSheet).toHaveBeenCalledWith('security');
 });
 
 it('leaves out Einstellungen without the admin role', () => {

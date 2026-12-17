@@ -20,6 +20,7 @@ export interface StaffSession {
   readonly id: string;
   readonly accountId: string;
   readonly tokenHash: string;
+  readonly userAgent?: string | null;
   readonly createdAt: Date;
   readonly lastSeenAt: Date;
   readonly revokedAt: Date | null;

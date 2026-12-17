@@ -2,3 +2,15 @@
   flex-wrap: wrap;
   min-width: 0;
 }
+
+.nb-user-button {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  padding: var(--nb-space-1);
+  text-align: left;
+}
+
+.nb-user-button:hover {
+  background: var(--nb-bg-subtle);
+}

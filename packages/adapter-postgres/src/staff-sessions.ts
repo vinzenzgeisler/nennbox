@@ -1,11 +1,13 @@
 import { eq } from 'drizzle-orm';
 import {
+  boundedStaffUserAgent,
   isStaffSessionActive,
   ProviderError,
   staffSessionPolicy,
   type StaffSessionStore,
 } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
+import { listActiveStaffSessions } from './staff-session-list.js';
 import { auditStaffAuth } from './staff-session-audit.js';
 import { staffSessions } from './staff-auth-schema.js';
 import {
@@ -17,17 +19,21 @@ import {
   validStaffTime,
 } from './staff-auth-locks.js';
 
-async function insertSession(
+export async function insertSession(
   tx: TransactionDatabase,
   accountId: string,
   tokenHash: string,
   now: Date,
+  userAgent?: string | null,
 ) {
   const [session] = await tx
     .insert(staffSessions)
     .values({
       accountId,
       tokenHash,
+      ...(userAgent === undefined
+        ? {}
+        : { userAgent: boundedStaffUserAgent(userAgent) }),
       createdAt: now,
       lastSeenAt: now,
     })
@@ -42,7 +48,7 @@ async function insertSession(
 }
 
 export function createStaffSessionRepository(
-  db: Pick<Database, 'transaction'>,
+  db: Pick<Database, 'select' | 'transaction'>,
 ): StaffSessionStore {
   return {
     async authenticate(input) {
@@ -90,7 +96,13 @@ export function createStaffSessionRepository(
         async (tx) => {
           const account = await lockStaffAccount(tx, input.accountId);
           if (!account || account.status !== 'active') return null;
-          return insertSession(tx, account.id, input.tokenHash, input.now);
+          return insertSession(
+            tx,
+            account.id,
+            input.tokenHash,
+            input.now,
+            input.userAgent,
+          );
         },
         { isolationLevel: 'read committed' },
       );
@@ -154,6 +166,26 @@ export function createStaffSessionRepository(
         async (tx) => {
           if (!(await lockStaffAccount(tx, accountId))) return;
           await revokeStaffSessions(tx, accountId, now);
+        },
+        { isolationLevel: 'read committed' },
+      );
+    },
+    listActive(accountId, now) {
+      return listActiveStaffSessions(db, accountId, now);
+    },
+    async revokeOthers(accountId, currentSessionId, now) {
+      if (!validStaffTime(now))
+        throw new ProviderError('invalid_input', 'Invalid time');
+      await db.transaction(
+        async (tx) => {
+          if (!(await lockStaffAccount(tx, accountId))) return;
+          await revokeStaffSessions(
+            tx,
+            accountId,
+            now,
+            undefined,
+            currentSessionId,
+          );
         },
         { isolationLevel: 'read committed' },
       );

@@ -617,6 +617,13 @@
       "when": 1797075600001,
       "tag": "0087_participant_access_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797159203107,
+      "tag": "0088_staff_passkeys",
+      "breakpoints": true
     }
   ]
 }

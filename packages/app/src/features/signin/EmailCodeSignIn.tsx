@@ -1,7 +1,14 @@
+import { usePasskeyCapability } from '../../usePasskeyCapability.js';
 import { PreviewBadge, PreviewMailHint } from './PreviewMail.js';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Disclosure, TextInput } from '@nennbox/ui';
 import type { AuthLocale, EmailCodeAuth } from '../../auth.js';
+import {
+  cancelPasskeyCeremony,
+  passkeysAutofillSupported,
+  passkeysSupported,
+  requestPasskeySignIn,
+} from '../../passkeys.js';
 import type { SignInCopy } from './signin-copy.js';
 
 type Step = 'email' | 'code';
@@ -14,7 +21,9 @@ export function EmailCodeSignIn({
   title,
   subtitle,
   emailHint,
+  allowPasskey = true,
   onAuthenticated,
+  onPasskeyAuthenticated,
 }: {
   auth: EmailCodeAuth;
   copy: SignInCopy;
@@ -22,8 +31,12 @@ export function EmailCodeSignIn({
   title?: string;
   subtitle?: string;
   emailHint?: string;
+  allowPasskey?: boolean;
   onAuthenticated: (email: string) => void;
+  onPasskeyAuthenticated?: () => void;
 }) {
+  const hostSupported = usePasskeyCapability();
+  const supported = allowPasskey && hostSupported && passkeysSupported();
   const [previewTicket, setPreviewTicket] = useState<string>();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
@@ -32,6 +45,51 @@ export function EmailCodeSignIn({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const submitting = useRef(false);
+  const authenticated = useRef(() => {});
+  useEffect(() => {
+    authenticated.current =
+      onPasskeyAuthenticated ?? (() => onAuthenticated(''));
+  }, [onAuthenticated, onPasskeyAuthenticated]);
+
+  useEffect(() => {
+    if (!supported || step !== 'email') return;
+    let active = true;
+    void passkeysAutofillSupported()
+      .then(async (available) => {
+        if (!available || !active || submitting.current) return;
+        if (
+          await requestPasskeySignIn(true, () => active && !submitting.current)
+        ) {
+          if (active && !submitting.current) authenticated.current();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      cancelPasskeyCeremony();
+    };
+  }, [supported, step]);
+
+  async function signInWithPasskey() {
+    if (submitting.current) return;
+    submitting.current = true;
+    cancelPasskeyCeremony();
+    setBusy(true);
+    setError(null);
+    try {
+      if (await requestPasskeySignIn(false)) {
+        (onPasskeyAuthenticated ?? (() => onAuthenticated('')))();
+      } else {
+        setError(copy.passkeyFailed);
+      }
+    } catch (cause) {
+      if (!(cause instanceof DOMException && cause.name === 'AbortError'))
+        setError(copy.passkeyFailed);
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
 
   async function guarded(task: () => Promise<void>) {
     if (submitting.current) return;
@@ -81,20 +139,40 @@ export function EmailCodeSignIn({
         <PreviewBadge />
         <h1>{title ?? copy.title}</h1>
         <p className="nb-signin-lead">{subtitle ?? copy.subtitle}</p>
+        {supported && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              size={48}
+              disabled={busy}
+              onClick={() => void signInWithPasskey()}
+            >
+              {busy ? copy.passkeySigningIn : copy.passkeySignIn}
+            </Button>
+            <p className="nb-signin-divider">{copy.passkeyOr}</p>
+          </>
+        )}
+        {error && supported && <p role="alert">{error}</p>}
         <TextInput
           label={copy.emailLabel}
           hint={emailHint ?? copy.emailHint}
-          error={error ?? undefined}
+          error={supported ? undefined : (error ?? undefined)}
           type="email"
           name="email"
-          autoComplete="username"
+          autoComplete={supported ? 'username webauthn' : 'username'}
           autoFocus
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <Button type="submit" size={48} disabled={busy || !email.trim()}>
-          {busy ? copy.sending : copy.next}
+        <Button
+          type="submit"
+          variant="primary"
+          size={48}
+          disabled={busy || !email.trim()}
+        >
+          {busy && !supported ? copy.sending : copy.next}
         </Button>
       </form>
     );

@@ -8,7 +8,7 @@ export COMMUNITY_SMTP_PORT="${COMMUNITY_SMTP_PORT:-1025}"
 export COMMUNITY_MAILPIT_PORT="${COMMUNITY_MAILPIT_PORT:-8025}"
 export COMMUNITY_API_PORT="${COMMUNITY_API_PORT:-3000}"
 export COMMUNITY_APP_PORT="${COMMUNITY_APP_PORT:-5173}"
-export COMMUNITY_APP_URL="${COMMUNITY_APP_URL:-http://127.0.0.1:$COMMUNITY_APP_PORT}"
+export COMMUNITY_APP_URL="${COMMUNITY_APP_URL:-http://localhost:$COMMUNITY_APP_PORT}"
 node scripts/community-config.mjs
 compose=(docker compose --project-name "${COMPOSE_PROJECT_NAME:-nennbox-community}" --env-file .community-local/compose.env -f compose.community.dev.yaml)
 "${compose[@]}" up -d --wait --wait-timeout 120

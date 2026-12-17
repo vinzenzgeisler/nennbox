@@ -39,12 +39,12 @@ export async function startPreviewApi() {
           env.TEAM_INVITATION_TOKEN_KEY ?? persisted!.invitationTokenKey,
         NENNBOX_STAGE: 'preview',
         NENNBOX_PREVIEW_MAILBOX_URL:
-          globalThis.process.env.NENNBOX_MAILPIT_URL ?? 'http://127.0.0.1:8025',
+          globalThis.process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025',
       },
       stdio: 'ignore', // No mail contents in test logs either.
     },
   );
-  const origin = 'http://127.0.0.1:' + port;
+  const origin = 'http://localhost:' + port;
   try {
     for (let attempt = 0; attempt < 120; attempt++) {
       if (process.exitCode !== null) throw new Error('Preview test API exited');

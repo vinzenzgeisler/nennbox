@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createStaffEmailCodeCrypto } from '@nennbox/adapter-postgres';
 import { createApp } from './app.js';
 import { testDeps } from './testing.js';
 import { createInMemoryRegistrationRateLimiter } from './rate-limit.js';
@@ -43,6 +44,8 @@ function fixture() {
       revoke: vi.fn(async () => {}),
       revokeAll: vi.fn(async () => {}),
       revokeToken: vi.fn(async () => {}),
+      listActive: vi.fn(async () => []),
+      revokeOthers: vi.fn(async () => {}),
     },
   };
   const memberships = {
@@ -80,6 +83,43 @@ function fixture() {
     );
   return { app, staff, post, deps, memberships };
 }
+it('authenticates passkeys with the real IP-only client key without treating credential IDs as IPs', async () => {
+  const f = fixture();
+  const clientKey = createStaffEmailCodeCrypto('a'.repeat(64)).clientKey;
+  f.staff.clientKey = vi.fn(clientKey);
+  const verifyAuthentication = vi.fn(async () => ({
+    status: 'authenticated' as const,
+    accountId: 'account',
+    sessionId: 'device',
+  }));
+  f.staff.passkeys = {
+    service: { verifyAuthentication },
+    store: {},
+  } as unknown as NonNullable<StaffEmailCodeHttp['passkeys']>;
+  const app = createApp(f.deps);
+  const response = await app.request(
+    '/auth/passkeys/authenticate/verify',
+    {
+      method: 'POST',
+      headers: {
+        origin: 'https://app.test',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        challengeToken: token,
+        response: { id: 'credential-id' },
+      }),
+    },
+    { incoming: { socket: { remoteAddress: '127.0.0.1' } } },
+  );
+  expect(response.status).toBe(204);
+  expect(verifyAuthentication).toHaveBeenCalledOnce();
+  expect(f.staff.clientKey).toHaveBeenCalledExactlyOnceWith('127.0.0.1');
+  expect(response.headers.get('set-cookie')).toContain(
+    '__Host-nennbox-session=',
+  );
+});
+
 describe('staff email-code HTTP boundary', () => {
   it('is absent unless explicitly configured and rejects unsafe composition', () => {
     const f = fixture();
