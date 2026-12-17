@@ -222,8 +222,7 @@ export function createStaffPasskeyService(input: {
         now: input.now(),
       });
       if (stored === 'reauthentication_required') return { status: stored };
-      if (!stored) return null;
-      return { options, challengeToken: secret.token };
+      return stored ? { options, challengeToken: secret.token } : null;
     },
     async verifyRegistration(request: {
       account: Pick<StaffAccount, 'id' | 'email' | 'displayName'>;

@@ -1,4 +1,5 @@
 import { isIP } from 'node:net';
+import { getDomain } from 'tldts';
 
 /** RP IDs must be domain names; only localhost may use plain HTTP. */
 export function staffPasskeyHostSupported(origin: string): boolean {
@@ -9,6 +10,8 @@ export function staffPasskeyHostSupported(origin: string): boolean {
     if (host === 'localhost') return ['http:', 'https:'].includes(url.protocol);
     return (
       url.protocol === 'https:' &&
+      host.length <= 253 &&
+      getDomain(host, { allowPrivateDomains: true }) !== null &&
       host.includes('.') &&
       host
         .split('.')

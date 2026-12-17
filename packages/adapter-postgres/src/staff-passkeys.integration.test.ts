@@ -101,6 +101,8 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     const result = await store.completeRegistration(input);
     expect(result.status).toBe('registered');
     if (result.status !== 'registered') throw new Error('Registration failed');
+    // Setup enrollment is not a device under test. Keep device-count assertions exact.
+    await sessions().revokeToken(input.sessionTokenHash, now);
     return result.passkey;
   }
   async function authentication(credentialId: string, newCounter = 1) {
@@ -423,6 +425,20 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     expect(await store.completeRegistration(reg)).toEqual({
       status: 'reauthentication_required',
     });
+    // Another real sign-in for the same account cannot refresh this older session.
+    await registration(owner.id);
+    expect(await store.completeRegistration(reg)).toEqual({
+      status: 'reauthentication_required',
+    });
+    expect(
+      await store.createRegistrationChallenge({
+        accountId: owner.id,
+        sessionTokenHash: reg.sessionTokenHash,
+        tokenHash: hash(),
+        challenge: challenge(),
+        now,
+      }),
+    ).toBe('reauthentication_required');
     expect(reg.verify).not.toHaveBeenCalled();
     expect(await store.list(owner.id)).toEqual([]);
   });

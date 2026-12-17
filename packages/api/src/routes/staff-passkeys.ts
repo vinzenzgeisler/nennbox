@@ -223,8 +223,11 @@ export function registerStaffPasskeyRoutes(
         },
         digestStaffToken(staffCookieToken(c.req.raw)!),
       );
-      if (result && 'status' in result)
+      if (result && 'status' in result) {
+        auditRejection('rejected');
         return c.json({ status: 'reauthentication_required' }, 403);
+      }
+      if (!result) auditRejection('limited');
       return result
         ? c.json(result)
         : c.json({ error: 'Passkey limit reached' }, 409);
@@ -245,7 +248,10 @@ export function registerStaffPasskeyRoutes(
       return c.json({ error: 'Too many requests' }, 429);
     }
     const body = jsonObject(await c.req.json().catch(() => null));
-    if (!body) return c.json({ status: 'invalid_passkey' }, 400);
+    if (!body) {
+      auditRejection('rejected');
+      return c.json({ status: 'invalid_passkey' }, 400);
+    }
     try {
       const result = await passkeys.service.verifyRegistration({
         sessionTokenHash: digestStaffToken(staffCookieToken(c.req.raw)!),
@@ -260,6 +266,7 @@ export function registerStaffPasskeyRoutes(
         >[0]['response'],
         name: body.name,
       });
+      if (result.status !== 'registered') auditRejection('rejected');
       if (result.status === 'reauthentication_required')
         return c.json({ status: 'reauthentication_required' }, 403);
       return result.status === 'registered'
