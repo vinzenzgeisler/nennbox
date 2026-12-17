@@ -263,6 +263,7 @@ export function AppShell({
               <div className="nb-app-detail-breadcrumb">{eventBreadcrumb}</div>
             ) : (
               <PageHeader
+                titleId="admin-page-title"
                 title={
                   settingsView ? 'Einstellungen' : VIEW_TITLES[currentView]
                 }

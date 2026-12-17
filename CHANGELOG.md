@@ -50,6 +50,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Nennungsliste:** „Nennungen“ wird auf Desktop und Handy nur einmal als Überschrift ausgegeben; die Liste ist für Screenreader mit dem vorhandenen Seitentitel beschriftet.
+
 - Hinweise und Fehlermeldungen im Nennbüro – etwa bei Nennungsdetails, Änderungsanfragen, Warnungen und im Einrichtungsassistenten – erscheinen einheitlich im Büro-Hinweisstil statt mit grünem Hintergrund und rotem Rand (#324).
 
 ### Security

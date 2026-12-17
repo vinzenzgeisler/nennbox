@@ -211,14 +211,22 @@ function AdminEntriesView({
   const waitingForEvents = !events.length && apiState !== 'ready';
   if (waitingForEvents && !(isDetailOpen && selected))
     return <AdminEntriesState state={apiState} />;
+  const hasShellHeading = Boolean(onSharedEventChange) && !isDetailOpen;
   return (
-    <section className="admin-entries" aria-labelledby="admin-entries-title">
-      <h2
-        id="admin-entries-title"
-        className={onSharedEventChange ? 'nb-visually-hidden' : undefined}
-      >
-        Nennungen
-      </h2>
+    <section
+      className="admin-entries"
+      aria-labelledby={
+        hasShellHeading ? 'admin-page-title' : 'admin-entries-title'
+      }
+    >
+      {!hasShellHeading && (
+        <h2
+          id="admin-entries-title"
+          className={onSharedEventChange ? 'nb-visually-hidden' : undefined}
+        >
+          Nennungen
+        </h2>
+      )}
       {!onSharedEventChange && (
         <EntryEventPicker
           events={events}
