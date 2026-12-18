@@ -17,7 +17,10 @@ export const invoice = '20000000-0000-4000-8000-000000000003';
 export const base = `/admin/events/${event}/payments/bank`;
 export const fixture = (name: string) =>
   readFileSync(
-    new URL(`../../core/src/fixtures/bank/${name}`, import.meta.url),
+    new URL(
+      `../../core/src/payments/bank/fixtures/bank/${name}`,
+      import.meta.url,
+    ),
   );
 
 export function setup(role: MembershipRole = 'cashier', transfer = true) {
