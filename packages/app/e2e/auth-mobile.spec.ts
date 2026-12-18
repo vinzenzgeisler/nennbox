@@ -8,7 +8,9 @@ for (const [width, touch, compact] of [
   [390, true, true],
   [768, true, true],
   [768, false, false],
+  [1024, false, false],
   [1280, false, false],
+  [1440, false, false],
 ] as const) {
   test(`auth surfaces at ${width}px, touch=${touch}`, async ({
     browser,
@@ -72,14 +74,35 @@ for (const [width, touch, compact] of [
           0,
         );
       } else {
-        await expect(next.locator('.nb-button-signal')).toBeVisible();
         await expect(root).toHaveCSS('background-color', 'rgb(247, 247, 245)');
+      }
+      if (compact || width >= 1024) {
+        await expect(next.locator('.nb-button-signal')).toBeHidden();
+        await expect(next).toHaveText('Weiter');
+        const label = root.locator('.nb-text-input > span').first();
+        await expect(label).toHaveText('E-Mail-Adresse');
+        await expect(label).toHaveCSS('text-transform', 'none');
+        await expect(label).toHaveCSS('font-family', /inter/i);
+        const passkey = root.getByRole('button', {
+          name: 'Mit Passkey anmelden',
+        });
+        if (await passkey.isVisible()) {
+          await expect(passkey).toHaveClass(/nb-secondary/);
+          await expect(passkey).toHaveCSS(
+            'background-color',
+            'rgba(0, 0, 0, 0)',
+          );
+        }
+      } else {
+        await expect(next.locator('.nb-button-signal')).toBeVisible();
       }
       if (evidence && width === 390) {
         mkdirSync(evidence, { recursive: true });
         await page.screenshot({ path: `${evidence}/auth-login-390.png` });
       }
       await email.fill(`mobile-layout-${width}-${touch}@example.test`);
+      await expect(next).toHaveClass(/nb-primary/);
+      await expect(next).toHaveCSS('background-color', 'rgb(25, 59, 48)');
       await next.click();
       const code = page.locator('input[name=code]');
       await expect(code).toBeVisible();
@@ -122,6 +145,15 @@ for (const [width, touch, compact] of [
           (await send.boundingBox())!.width,
           0,
         );
+      }
+      if (compact || width >= 1024) {
+        await expect(send.locator('.nb-button-signal')).toBeHidden();
+        await expect(send).toHaveClass(/nb-primary/);
+        await expect(send).toHaveCSS('background-color', 'rgb(25, 59, 48)');
+        const label = portal.locator('.nb-field > span').first();
+        await expect(label).toHaveText('E-Mail-Adresse');
+        await expect(label).toHaveCSS('text-transform', 'none');
+        await expect(label).toHaveCSS('font-family', /inter/i);
       } else {
         await expect(send.locator('.nb-button-signal')).toBeVisible();
       }
