@@ -10,12 +10,12 @@ import type { PaymentProvider, PaymentProviderEvent } from '@nennbox/core';
 import { createEntryTransitionMethod } from './entry-transition-method.js';
 import { createEntryWorkflowRepository } from './entry-workflow.js';
 import { createDatabase, migrate } from './database-service.js';
-import { createCheckoutRepository } from './payment-checkouts.js';
-import { createPaymentRefundRepository } from './payment-refunds.js';
+import { createCheckoutRepository } from './payments/payment-checkouts.js';
+import { createPaymentRefundRepository } from './payments/payment-refunds.js';
 import {
   createRefundIntentRepository,
   openRefundIntent,
-} from './payment-refund-intents.js';
+} from './payments/payment-refund-intents.js';
 import { loadInvoiceSummaries } from './entry-admin-invoice.js';
 import {
   entries,
@@ -1529,7 +1529,7 @@ describe.skipIf(!url)('office bank refund receipts', () => {
   it('records partial/full bank returns once, rejects excess/foreign/online receipts, and keeps cancellation explicit', async () => {
     const { db, pool } = await createDatabase(url!);
     const { createInvoicePaymentRepository } =
-      await import('./billing-payments.js');
+      await import('./payments/billing-payments.js');
     const s = await seed(db, 'bank-return');
     try {
       const repo = createInvoicePaymentRepository(db);
@@ -1678,7 +1678,7 @@ describe.skipIf(!url)('waitlist start fee deferral', () => {
           ?.paidCents,
       ).toBe(8000);
       const { createInvoicePaymentRepository } =
-        await import('./billing-payments.js');
+        await import('./payments/billing-payments.js');
       expect(
         await createInvoicePaymentRepository(db).record(
           s.ctx,
@@ -1763,7 +1763,7 @@ describe.skipIf(!url)('waitlist mixed class balances', () => {
         .set({ priceSnapshot: snapshot })
         .where(eq(entries.registrationGroupId, s.group.id));
       const { createInvoicePaymentRepository } =
-        await import('./billing-payments.js');
+        await import('./payments/billing-payments.js');
       await createInvoicePaymentRepository(db).record(
         s.ctx,
         s.invoice.id,

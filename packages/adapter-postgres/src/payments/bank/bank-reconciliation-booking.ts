@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
 import type { BankActionResult, RequestContext } from '@nennbox/core';
 import type { Database, TransactionDatabase } from '../../database.js';
-import { recordPaymentInTransaction } from '../../billing-payments.js';
-import { rowsOf } from '../../payments-area-common.js';
+import { recordPaymentInTransaction } from '../billing-payments.js';
+import { rowsOf } from '../payments-area-common.js';
 
 interface LockedLine {
   status: string;

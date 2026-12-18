@@ -1,8 +1,9 @@
+import { actorOf } from '../guards/payment-actor.js';
+import type { RequestContext } from '@nennbox/core';
 import { registerBankStatementRoutes } from './bank-statements.js';
 import { registerCashDeskRoutes } from './cash-desk.js';
 import { z } from 'zod';
 import { PaymentTimingSettingsSchema } from '@nennbox/contracts';
-import type { RequestContext } from '@nennbox/core';
 import { createPaymentReceiptPdf } from '@nennbox/artifacts/pdf';
 import { renderJournalCsv } from '../payments-journal-csv.js';
 import type { ApiRoutesContext } from './context.js';
@@ -31,10 +32,6 @@ const JournalQuery = z.object({
   kind: z.enum(['payment', 'refund', 'correction']).optional(),
   ...page(200),
 });
-const actorOf = (ctx: RequestContext) =>
-  ctx.subject
-    ? `${ctx.subject.issuer}#${ctx.subject.subject}`
-    : ctx.correlationId;
 
 /**
  * Zahlungsbereich (#285). Reading needs `payment:read`, booking and reminders `payment:write`,

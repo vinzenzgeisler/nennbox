@@ -3,7 +3,7 @@ import { bankFixture, creditLine } from './bank-reconciliation-fixture.js';
 import {
   needsConfirmation,
   previewMethodChange,
-} from '../../payment-method-guard.js';
+} from '../payment-method-guard.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 

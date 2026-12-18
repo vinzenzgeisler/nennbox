@@ -2,16 +2,16 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { runMigrations } from 'graphile-worker';
 import { describe, expect, it } from 'vitest';
 import { organizationId, createRequestContext } from '@nennbox/core';
-import { createDatabase, migrate } from './database-service.js';
+import { createDatabase, migrate } from '../database-service.js';
 import { createCheckoutRepository } from './payment-checkouts.js';
 import { createPaymentRefundRepository } from './payment-refunds.js';
-import { organizations, events } from './schema/organization.js';
-import { people, registrationGroups } from './schema/entries.js';
+import { organizations, events } from '../schema/organization.js';
+import { people, registrationGroups } from '../schema/entries.js';
 import {
   invoices,
   invoicePayments,
   invoicePaymentAuditEvents,
-} from './schema/billing.js';
+} from '../schema/billing.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('PostgreSQL payment checkout repository', () => {

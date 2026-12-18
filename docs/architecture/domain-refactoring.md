@@ -22,7 +22,7 @@ API-Routen und Produkt-Composition bleiben unverändert.
 ## Reihenfolge / weitere kleine PRs
 
 - [x] PR #345: Kontoauszug / Bankabgleich + kleine bestehende Guard-Hilfen.
-- [ ] Kasse / Zahlungsbereich, danach Zahlungsprovider / Rechnungen / Erstattungen.
+- [x] Zweiter Schnitt: Kasse / Zahlungsbereich, Zahlungsprovider / Rechnungen / Erstattungen (Part of #293).
 - [ ] Teilnehmer-Zugang und Teilnehmergedächtnis.
 - [ ] Registrierung / Nennungen / Status / Warteliste.
 - [ ] Tickets / Mail / Dokumente.
@@ -70,6 +70,30 @@ API-Routen und Produkt-Composition bleiben unverändert.
   übersprungen). Dieselben Tests sind das Nachher-Gate, keine neuen Erwartungen.
 - Öffentliche Exportliste, Schema, Migrationen, Modul- und Produkt-Composition
   bleiben unverändert. Vollständige Prüfergebnisse stehen im PR #345.
+
+## Zweiter Schnitt: Kasse und Zahlungen
+
+- Kassenmodell und Kassenport liegen im Core unter `payments/cash/`;
+  die bestehenden Kassenimplementierungen und kleinen Integrationssuiten im
+  Postgres-Adapter ebenfalls. Die bisher in `payments-area.ts` deklarierten
+  Kassenverträge werden unverändert weiterexportiert.
+- Zahlungsbereich, Ledger, Provider-Port, Rechnungen, Erstattungen und Mahnungen
+  liegen unter `payments/`. Provider-/Checkout-Port und Refund-Port sowie reine
+  Refund-Regel und bestehende Ausführung sind nach Verantwortung getrennt.
+  Alte Produktionspfade bleiben Re-Exports; Paketexporte bleiben unverändert.
+- Größere bestehende Tests bleiben an ihren bisherigen Pfaden; nur ihre Imports
+  ändern sich. Alle neu angelegten Dateien einschließlich verschobener Tests
+  haben höchstens 300 physische Zeilen. Die Max-Lines-Ausnahmeliste wächst nicht.
+- Vier zusätzliche Fachgrenzen mit Negativproben schützen Core-Zahlungen,
+  Core-Kasse, Postgres-Zahlungen und Postgres-Kasse. Die Bank-Grenze folgt den
+  neuen Ledger-/Lesehilfepfaden; bestehende Paketgrenzen bleiben erhalten.
+- Nur die drei identischen API-Hilfen aus cash-desk, payments-area und
+  bank-statements sind nach `api/src/guards/payment-actor.ts` gebündelt:
+  `issuer#subject`, andernfalls unverändert `correlationId`. Keine Änderung
+  an Authentisierung, Guards, Sperrreihenfolge oder Fallback (#318).
+- #281 bleibt für späte Zahlungen/Arbeitskorb und restliche Event-zuerst-Writer
+  offen. #295 bleibt für Modul-, Job-, Retention- und Sicherheitsverträge offen.
+  Die bekannte Core→contracts-Abweichung wird damit nicht legitimiert.
 
 ## Ausdrücklich nicht enthalten
 

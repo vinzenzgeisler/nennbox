@@ -1,15 +1,11 @@
+import { actorOf } from '../guards/payment-actor.js';
 import { z } from 'zod';
 import type { Context } from 'hono';
 import { createCashReportPdf } from '@nennbox/artifacts/pdf';
-import type { RequestContext } from '@nennbox/core';
 import type { ApiRoutesContext } from './context.js';
 
 const uuid = z.string().uuid();
 const base = '/admin/events/:eventId/payments/cash';
-const actorOf = (ctx: RequestContext) =>
-  ctx.subject
-    ? `${ctx.subject.issuer}#${ctx.subject.subject}`
-    : ctx.correlationId;
 
 function cashFailure(c: Context, error: unknown): Response {
   const reason = error instanceof Error ? error.message : '';

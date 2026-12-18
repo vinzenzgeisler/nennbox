@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { cashBoundaryFixture } from './cash-desk-test-fixture.js';
-import { invoicePayments } from './schema/billing.js';
+import { invoicePayments } from '../../schema/billing.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('cash station boundaries', () => {

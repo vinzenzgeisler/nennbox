@@ -3,9 +3,9 @@ import { sql } from 'drizzle-orm';
 import { PDFDocument } from 'pdf-lib';
 import { createCashReportPdf } from '@nennbox/artifacts/pdf';
 import { createDatabase } from '../../adapter-postgres/src/database-service.js';
-import { createCashDeskRepository } from '../../adapter-postgres/src/cash-desk.js';
-import { createInvoicePaymentRepository } from '../../adapter-postgres/src/billing-payments.js';
-import { cashBoundaryFixture } from '../../adapter-postgres/src/cash-desk-test-fixture.js';
+import { createCashDeskRepository } from '../../adapter-postgres/src/payments/cash/cash-desk.js';
+import { createInvoicePaymentRepository } from '../../adapter-postgres/src/payments/billing-payments.js';
+import { cashBoundaryFixture } from '../../adapter-postgres/src/payments/cash/cash-desk-test-fixture.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('correction versus closing lock order', () => {

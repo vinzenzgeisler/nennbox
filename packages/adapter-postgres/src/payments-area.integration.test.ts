@@ -2,9 +2,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createRequestContext, organizationId } from '@nennbox/core';
 import { createDatabase, migrate } from './database-service.js';
 import { workbasketSeed } from './workbasket-test-fixture.js';
-import { createInvoicePaymentRepository } from './billing-payments.js';
-import { createPaymentsAreaRepository } from './payments-area-repository.js';
-import { runAutomaticReminders } from './payment-reminders.js';
+import { createInvoicePaymentRepository } from './payments/billing-payments.js';
+import { createPaymentsAreaRepository } from './payments/payments-area-repository.js';
+import { runAutomaticReminders } from './payments/payment-reminders.js';
 import { invoices } from './schema/billing.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;

@@ -4,8 +4,8 @@ import { bankLineHashes, type BankStatementLine } from '@nennbox/core';
 import { createDatabase, migrate } from '../../database-service.js';
 import { workbasketSeed } from '../../workbasket-test-fixture.js';
 import { createBankStatementRepository } from './bank-reconciliation.js';
-import { createInvoicePaymentRepository } from '../../billing-payments.js';
-import { createPaymentsAreaRepository } from '../../payments-area-repository.js';
+import { createInvoicePaymentRepository } from '../billing-payments.js';
+import { createPaymentsAreaRepository } from '../payments-area-repository.js';
 import { invoices } from '../../schema/billing.js';
 import { people, registrationGroups } from '../../schema/entries.js';
 

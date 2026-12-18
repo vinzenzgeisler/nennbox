@@ -9,7 +9,7 @@ import { assertEntryTransition } from '@nennbox/core';
 import type { PublicRegistrationDependencies } from './registration-public-types.js';
 import { issueRegistrationPassengerLinks } from './passenger-registration-links.js';
 import { invoices } from './schema/billing.js';
-import { queueEntryReceivedMail } from './payment-mail.js';
+import { queueEntryReceivedMail } from './payments/payment-mail.js';
 import { refreshParticipantMemoryForGroup } from './participant-memory-capture.js';
 
 export function createRegistrationVerificationMethods(
