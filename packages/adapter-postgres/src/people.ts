@@ -9,7 +9,7 @@ import { eq, and } from 'drizzle-orm';
 
 import { sql } from 'drizzle-orm';
 
-import { reconcileParticipantMemory } from './participant-memory-reconcile.js';
+import { reconcileParticipantMemory } from './participants/memory/participant-memory-reconcile.js';
 
 function mapPerson(
   row: typeof people.$inferSelect,

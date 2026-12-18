@@ -1,5 +1,5 @@
 import { enableArchiveSystemOp } from './guards/archive-system-op.js';
-import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
+import { prepareEventMemoryErasure } from './participants/memory/participant-memory-event-erasure.js';
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import type { RequestContext } from '@nennbox/core';

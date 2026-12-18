@@ -12,7 +12,10 @@ import {
   emailOutbox,
   eventRetentionCorrespondence,
 } from './index.js';
-import { memoryFixture, adminContext } from './participant-memory-fixture.js';
+import {
+  memoryFixture,
+  adminContext,
+} from './participants/memory/participant-memory-fixture.js';
 import { createEventRetentionRepository } from './event-retention.js';
 import { expireLegalPersonalData } from './retention-accounting.js';
 

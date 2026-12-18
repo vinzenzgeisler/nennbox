@@ -14,7 +14,7 @@ import { people, registrationGroups } from './schema/entries.js';
 import { invoices } from './schema/billing.js';
 import { eventLifecycleAudit } from './schema/event-lifecycle-audit.js';
 import { emailOutbox } from './index.js';
-import { eraseGroupHealthData } from './erase-group-health.js';
+import { eraseGroupHealthData } from './participants/access/erase-group-health.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('archive and hard-deletion safety', () => {

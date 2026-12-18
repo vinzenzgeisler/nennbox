@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { createDatabase, migrate } from './database-service.js';
-import { memoryFixture } from './participant-memory-fixture.js';
+import { memoryFixture } from './participants/memory/participant-memory-fixture.js';
 import { createTicketInboundRepository } from './ticket-inbound.js';
 import { createTicketMailboxRepository } from './ticket-mailbox.js';
 import { createRequestContext, organizationId } from '@nennbox/core';

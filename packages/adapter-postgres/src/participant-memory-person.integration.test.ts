@@ -15,7 +15,10 @@ import {
   participantMemoryVehicles,
   registrationGroups,
 } from './index.js';
-import { memoryFixture, publicContext } from './participant-memory-fixture.js';
+import {
+  memoryFixture,
+  publicContext,
+} from './participants/memory/participant-memory-fixture.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 const version = participantMemoryConsentTerms.version;
@@ -226,7 +229,9 @@ describe.skipIf(!url)('participant memory: scoped to the person', () => {
     });
     const memory = fx.repository();
     await memory.configure(
-      (await import('./participant-memory-fixture.js')).adminContext(t.org.id),
+      (
+        await import('./participants/memory/participant-memory-fixture.js')
+      ).adminContext(t.org.id),
       {
         enabled: true,
       },

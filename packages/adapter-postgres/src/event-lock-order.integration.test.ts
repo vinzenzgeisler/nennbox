@@ -5,7 +5,10 @@ import { createEntryAdminActionsRepository } from './entry-admin-actions.js';
 import { createEntryRepository } from './entry-repository.js';
 import { createEventRetentionRepository } from './event-retention.js';
 import { lockWritableEventOfEntry } from './guards/event-write-guard.js';
-import { adminContext, memoryFixture } from './participant-memory-fixture.js';
+import {
+  adminContext,
+  memoryFixture,
+} from './participants/memory/participant-memory-fixture.js';
 import { organizations } from './schema/organization.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;

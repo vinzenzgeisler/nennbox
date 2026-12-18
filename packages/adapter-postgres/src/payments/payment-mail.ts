@@ -1,9 +1,9 @@
-import { loadParticipantNotificationTemplate } from '../participant-notification-settings.js';
-import { notificationLocale } from '../participant-notification-mail.js';
+import { loadParticipantNotificationTemplate } from '../participants/notifications/participant-notification-settings.js';
+import { notificationLocale } from '../participants/notifications/participant-notification-mail.js';
 import {
   mintParticipantMailLink,
   participantLinkVariables,
-} from '../participant-access-token.js';
+} from '../participants/access/participant-access-token.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { PaymentProviderEvent } from '@nennbox/core';
 import type { Database, TransactionDatabase } from '../database.js';

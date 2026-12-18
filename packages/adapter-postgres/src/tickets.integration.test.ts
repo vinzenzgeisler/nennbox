@@ -8,7 +8,7 @@ import {
   memoryFixture,
   adminContext,
   publicContext,
-} from './participant-memory-fixture.js';
+} from './participants/memory/participant-memory-fixture.js';
 import {
   events,
   organizations,

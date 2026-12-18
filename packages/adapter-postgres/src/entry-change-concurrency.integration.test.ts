@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { staticCanonicalOrigin } from '@nennbox/core';
 import { createDatabase } from './database-service.js';
-import { createDriverPortalRepository } from './driver-portal.js';
+import { createDriverPortalRepository } from './participants/access/driver-portal.js';
 import { createEntryChangeRepository } from './entry-change-requests.js';
 import { hashPersonalLinkToken } from './personal-link-token.js';
 import { seedPaths } from './entry-status-path-fixture.js';

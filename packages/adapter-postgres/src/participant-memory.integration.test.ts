@@ -23,8 +23,8 @@ import {
   memoryFixture,
   publicContext,
   tokenKey,
-} from './participant-memory-fixture.js';
-import { participantMemoryEmailHash } from './participant-memory-token.js';
+} from './participants/memory/participant-memory-fixture.js';
+import { participantMemoryEmailHash } from './participants/memory/participant-memory-token.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 const version = participantMemoryConsentTerms.version;

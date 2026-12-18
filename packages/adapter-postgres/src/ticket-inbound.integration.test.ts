@@ -9,7 +9,7 @@ import {
   memoryFixture,
   adminContext as baseAdminContext,
   publicContext,
-} from './participant-memory-fixture.js';
+} from './participants/memory/participant-memory-fixture.js';
 const adminContext = (org: string) => ({
   ...baseAdminContext(org),
   permissions: new Set([

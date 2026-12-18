@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { staticCanonicalOrigin } from '@nennbox/core';
 import { createDatabase } from './database-service.js';
-import { createDriverPortalRepository } from './driver-portal.js';
+import { createDriverPortalRepository } from './participants/access/driver-portal.js';
 import { createEntryAdminActionsRepository } from './entry-admin-actions.js';
 import { createOverviewRepository } from './event-overview.js';
 import { createTimingRepository } from './timing-repository.js';

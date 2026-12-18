@@ -62,13 +62,13 @@ export * from './team.js';
 
 export * from './team-email.js';
 
-export * from './participant-memory.js';
+export * from './participants/memory/participant-memory.js';
 
 export * from './print-documents.js';
 export { defaultWaiverText } from './print-waiver-text.js';
-export * from './participant-notifications.js';
+export * from './participants/notifications/participant-notifications.js';
 
-export { participantStatusEvent } from './participant-notification-event.js';
+export { participantStatusEvent } from './participants/notifications/participant-notification-event.js';
 export * from './auth-storage.js';
 export * from './auth-passkey.js';
 export * from './auth-device.js';
@@ -104,4 +104,4 @@ export type { CsvMapping } from './payments/bank/bank-csv.js';
 export {
   participantAccessTokenPattern,
   type ParticipantEmailChangeRepository,
-} from './participant-email-change.js';
+} from './participants/access/participant-email-change.js';

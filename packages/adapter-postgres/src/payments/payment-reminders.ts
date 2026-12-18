@@ -1,14 +1,14 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from '../database.js';
 import { enqueueMailOutbox } from '../mail-outbox.js';
-import { loadParticipantNotificationTemplate } from '../participant-notification-settings.js';
+import { loadParticipantNotificationTemplate } from '../participants/notifications/participant-notification-settings.js';
 import { countActiveEntries } from '../entry-group-activity.js';
 import { composePaymentInfo } from './payment-info.js';
 import { formatMailAmount, loadInvoiceMailRecipient } from './payment-mail.js';
 import {
   mintParticipantMailLink,
   participantLinkVariables,
-} from '../participant-access-token.js';
+} from '../participants/access/participant-access-token.js';
 import { loadActiveMethods, rowsOf } from './payments-area-common.js';
 import { organizationPaymentRecipients } from '../schema/billing.js';
 import { eq } from 'drizzle-orm';

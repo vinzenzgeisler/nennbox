@@ -10,7 +10,7 @@ import type { PublicRegistrationDependencies } from './registration-public-types
 import { issueRegistrationPassengerLinks } from './passenger-registration-links.js';
 import { invoices } from './schema/billing.js';
 import { queueEntryReceivedMail } from './payments/payment-mail.js';
-import { refreshParticipantMemoryForGroup } from './participant-memory-capture.js';
+import { refreshParticipantMemoryForGroup } from './participants/memory/participant-memory-capture.js';
 
 export function createRegistrationVerificationMethods(
   dependencies: PublicRegistrationDependencies,

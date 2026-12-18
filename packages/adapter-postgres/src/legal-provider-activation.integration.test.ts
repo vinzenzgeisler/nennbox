@@ -7,7 +7,7 @@ import {
   events,
   createLegalTextRepository,
 } from './index.js';
-import { adminContext } from './participant-memory-context.js';
+import { adminContext } from './participants/memory/participant-memory-context.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('legal provider activation', () => {

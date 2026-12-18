@@ -10,7 +10,7 @@ import type { TransactionDatabase } from './database.js';
 import { entries } from './schema/entries.js';
 import { eventClasses } from './schema/organization.js';
 import { eventWaitlistSettings } from './schema/start-numbers.js';
-import { queueEntryNotification } from './participant-notification-mail.js';
+import { queueEntryNotification } from './participants/notifications/participant-notification-mail.js';
 
 export async function offerWaitlistSeat(args: {
   tx: TransactionDatabase;
