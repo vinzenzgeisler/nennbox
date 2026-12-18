@@ -2,16 +2,16 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase, migrate } from './database-service.js';
 import { workbasketSeed } from './workbasket-test-fixture.js';
 import { projectEntryRows } from './entry-projection.js';
-import { createInvoicePaymentRepository } from './billing-payments.js';
+import { createInvoicePaymentRepository } from './payments/billing-payments.js';
 import { invoices, invoicePayments } from './schema/billing.js';
 import { organizations } from './schema/organization.js';
 import { paymentRefundIntents } from './schema/provider-payments.js';
 import { settleCancellationRefund, type PaymentProvider } from '@nennbox/core';
-import { createPaymentRefundRepository } from './payment-refunds.js';
+import { createPaymentRefundRepository } from './payments/payment-refunds.js';
 import {
   createRefundIntentRepository,
   openRefundIntent,
-} from './payment-refund-intents.js';
+} from './payments/payment-refund-intents.js';
 import { entries } from './schema/entries.js';
 import { eq } from 'drizzle-orm';
 

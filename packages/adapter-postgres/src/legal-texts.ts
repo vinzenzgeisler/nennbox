@@ -12,7 +12,7 @@ import { uuidPattern } from './database.js';
 import { organizations, events } from './schema/organization.js';
 import { organizationLegalTexts } from './legal-text-schema.js';
 import type { ConsentTerm } from './consent-terms.js';
-import { mergePaymentSettings } from './payment-settings.js';
+import { mergePaymentSettings } from './payments/payment-settings.js';
 
 type Executor = Database | TransactionDatabase;
 export interface LegalTextRuntimeContext {

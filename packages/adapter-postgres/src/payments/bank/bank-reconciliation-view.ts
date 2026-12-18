@@ -8,11 +8,7 @@ import {
   type BankMatchCandidate,
   type BankProposal,
 } from '@nennbox/core';
-import {
-  personNameSql,
-  rowsOf,
-  type Reader,
-} from '../../payments-area-common.js';
+import { personNameSql, rowsOf, type Reader } from '../payments-area-common.js';
 
 interface LineRow {
   id: string;

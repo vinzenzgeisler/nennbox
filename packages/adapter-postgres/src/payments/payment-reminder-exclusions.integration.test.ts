@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createDatabase, migrate } from './database-service.js';
-import { workbasketSeed } from './workbasket-test-fixture.js';
-import { resolveMessageRecipients } from './messaging-recipients.js';
-import { invoices } from './schema/billing.js';
+import { createDatabase, migrate } from '../database-service.js';
+import { workbasketSeed } from '../workbasket-test-fixture.js';
+import { resolveMessageRecipients } from '../messaging-recipients.js';
+import { invoices } from '../schema/billing.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('open payment reminder recipient exclusions', () => {

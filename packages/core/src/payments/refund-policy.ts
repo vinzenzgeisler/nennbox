@@ -1,0 +1,141 @@
+import type { RequestContext } from '../context.js';
+import type { RefundablePayment } from './payment-provider.js';
+
+export type RefundTrigger = 'withdrawn' | 'rejected';
+
+export interface RefundPolicyTier {
+  /** The tier applies when the cancellation is at least this many days before the event. */
+  readonly daysBefore: number;
+  readonly percent: number;
+}
+
+/**
+ * Configurable refund rule of an organization or event ("up to X days before the
+ * event Y %"). Disabled by default; an organizer who never configures it keeps
+ * refunding by hand.
+ */
+export interface RefundPolicy {
+  readonly enabled: boolean;
+  readonly tiers: readonly RefundPolicyTier[];
+  /** Share refunded when the organizer declines an entry, regardless of timing. */
+  readonly rejectedPercent: number;
+}
+
+export const disabledRefundPolicy: RefundPolicy = {
+  enabled: false,
+  tiers: [],
+  rejectedPercent: 100,
+};
+
+const DAY_MS = 86_400_000;
+
+/** Whole days from the cancellation instant to the start of the event day (UTC). */
+export function daysBeforeEvent(
+  cancelledAt: Date,
+  eventStartsOn: string,
+): number {
+  const start = Date.parse(`${eventStartsOn.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(start)) throw new Error('Invalid event start date');
+  return Math.floor((start - cancelledAt.getTime()) / DAY_MS);
+}
+
+/** Percent of the paid amount to give back; 0 when the rule is off or no tier matches. */
+export function refundPercent(
+  policy: RefundPolicy,
+  trigger: RefundTrigger,
+  cancelledAt: Date,
+  eventStartsOn: string,
+): number {
+  if (!policy.enabled) return 0;
+  if (trigger === 'rejected') return policy.rejectedPercent;
+  const days = daysBeforeEvent(cancelledAt, eventStartsOn);
+  const match = [...policy.tiers]
+    .sort((a, b) => b.daysBefore - a.daysBefore)
+    .find((tier) => days >= tier.daysBefore);
+  return match?.percent ?? 0;
+}
+
+/** Rounds down, so the organizer never gives back more than the rule says. */
+export function refundShareCents(
+  refundableCents: number,
+  percent: number,
+): number {
+  return Math.floor((refundableCents * percent) / 100);
+}
+
+/** An online payment of the invoice with what was received and what can still be given back. */
+export interface IntentPayment extends RefundablePayment {
+  /** Gross amount received for this payment, before any refund. */
+  readonly paidCents: number;
+}
+
+export function refundDueCents(
+  paidCents: number,
+  refundableCents: number,
+  percent: number,
+): number {
+  const alreadyRefunded = paidCents - refundableCents;
+  return Math.max(
+    0,
+    Math.min(
+      refundShareCents(paidCents, percent) - alreadyRefunded,
+      refundableCents,
+    ),
+  );
+}
+
+export interface ClaimedRefundIntent {
+  readonly id: string;
+  readonly invoiceId: string;
+  readonly trigger: RefundTrigger;
+  readonly cancelledAt: Date;
+  readonly eventStartsOn: string;
+  readonly policy: RefundPolicy;
+  readonly payments: readonly IntentPayment[];
+}
+
+export interface RefundIntentResult {
+  readonly status: 'done' | 'failed' | 'skipped';
+  readonly percent: number | null;
+  readonly refundedCents: number;
+  /** Short machine-readable reason, never provider payloads or personal data. */
+  readonly failure: string | null;
+}
+
+export interface RefundIntentRepository {
+  /**
+   * Invoice of the entry's registration group when every entry of the group is
+   * withdrawn or rejected, with or without a refund intent; null otherwise.
+   */
+  cancelledInvoiceForEntry(
+    ctx: RequestContext,
+    entryId: string,
+  ): Promise<string | null>;
+  /**
+   * Called after a status change: when the entry's group takes part again, waiting
+   * intents of its invoice are closed. A refund already reserved is dealt with when it resumes.
+   */
+  closeIfReactivated(ctx: RequestContext, entryId: string): Promise<void>;
+  /** Invoices whose intent waits or was taken but not finished for longer than the retry delay. */
+  staleInvoiceIds(ctx: RequestContext): Promise<readonly string[]>;
+  /**
+   * Takes the open intent of the invoice, if any, and marks it as in progress;
+   * null when nothing is waiting. An intent held for longer than the retry delay
+   * can be taken again, so a crash never leaves a refund stuck.
+   */
+  claim(
+    ctx: RequestContext,
+    invoiceId: string,
+  ): Promise<ClaimedRefundIntent | null>;
+  finish(
+    ctx: RequestContext,
+    intentId: string,
+    result: RefundIntentResult,
+  ): Promise<void>;
+}
+
+export {
+  errorCodeOf,
+  AUTOMATIC_REFUND_ACTOR,
+  settleCancellationRefund,
+} from './refund-settlement.js';

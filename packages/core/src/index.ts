@@ -17,7 +17,7 @@ export * from './entry-confirmation.js';
 export * from './entries-workflow.js';
 export * from './entry-occupancy.js';
 export * from './pricing.js';
-export * from './payments.js';
+export * from './payments/payments.js';
 export * from './exports.js';
 export * from './modules.js';
 export * from './timing.js';
@@ -41,8 +41,8 @@ export * from './entry-admin-actions.js';
 
 export { RegistrationUnavailable } from './registration-errors.js';
 export type { RegistrationUnavailableReason } from './registration-errors.js';
-export * from './payment-provider.js';
-export * from './refund-policy.js';
+export * from './payments/payment-provider.js';
+export * from './payments/refund-policy.js';
 
 export * from './start-numbers.js';
 export * from './start-number-service.js';
@@ -88,9 +88,12 @@ export * from './inbound-mail-source-routing.js';
 
 export * from './tickets.js';
 export * from './ticket-mailbox.js';
-export * from './payments-area.js';
+export * from './payments/payments-area.js';
 
-export type { CashSession, CashDeskRepository } from './payments-area.js';
+export type {
+  CashSession,
+  CashDeskRepository,
+} from './payments/payments-area.js';
 
 export * from './payments/bank/bank-statement-model.js';
 export * from './payments/bank/bank-statement-file.js';

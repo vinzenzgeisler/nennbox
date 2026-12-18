@@ -18,7 +18,7 @@ import {
   loadRegistrationTrend,
   loadSetupChecklist,
 } from './event-overview-figures.js';
-import { loadInvoiceTotals } from './payments-overview.js';
+import { loadInvoiceTotals } from './payments/payments-overview.js';
 
 const EVENT_QUERY_LIMIT = 1;
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;

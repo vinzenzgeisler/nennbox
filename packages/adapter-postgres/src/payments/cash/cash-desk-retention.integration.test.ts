@@ -4,7 +4,7 @@ import { cashBoundaryFixture } from './cash-desk-test-fixture.js';
 import {
   expireLegalPersonalData,
   retainAccountingIdentity,
-} from './retention-accounting.js';
+} from '../../retention-accounting.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('cash station retention', () => {

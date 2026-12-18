@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { BankImportResult, BankStatementRepository } from '@nennbox/core';
 import type { Database, TransactionDatabase } from '../../database.js';
-import { rowsOf } from '../../payments-area-common.js';
+import { rowsOf } from '../payments-area-common.js';
 import { loadBankLines } from './bank-reconciliation-view.js';
 import {
   confirmBankLine,

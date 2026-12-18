@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { cashBoundaryFixture } from './cash-desk-test-fixture.js';
-import { events } from './schema/organization.js';
-import { registrationGroups } from './schema/entries.js';
-import { invoices } from './schema/billing.js';
+import { events } from '../../schema/organization.js';
+import { registrationGroups } from '../../schema/entries.js';
+import { invoices } from '../../schema/billing.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('cash station tenants', () => {

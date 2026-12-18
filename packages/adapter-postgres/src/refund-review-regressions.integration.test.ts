@@ -11,12 +11,12 @@ import { createEntryTransitionMethod } from './entry-transition-method.js';
 import { createEntryAdminActionsRepository } from './entry-admin-actions.js';
 import { RefundRejectedError, MAX_REFUND_ATTEMPTS } from '@nennbox/core';
 import { createDatabase, migrate } from './database-service.js';
-import { createCheckoutRepository } from './payment-checkouts.js';
-import { createPaymentRefundRepository } from './payment-refunds.js';
+import { createCheckoutRepository } from './payments/payment-checkouts.js';
+import { createPaymentRefundRepository } from './payments/payment-refunds.js';
 import {
   createRefundIntentRepository,
   openRefundIntent,
-} from './payment-refund-intents.js';
+} from './payments/payment-refund-intents.js';
 import { loadInvoiceSummaries } from './entry-admin-invoice.js';
 import {
   entries,

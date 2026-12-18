@@ -1,6 +1,50 @@
 module.exports = {
   forbidden: [
     {
+      name: 'core-payments-only-context-and-pricing',
+      severity: 'error',
+      from: { path: '^packages/core/src/payments/' },
+      to: {
+        path: '^packages/core/src/',
+        pathNot: '^packages/core/src/(payments/|context\\.ts$|pricing\\.ts$)',
+      },
+    },
+    {
+      name: 'core-cash-only-context-and-cash',
+      severity: 'error',
+      from: { path: '^packages/core/src/payments/cash/' },
+      to: {
+        path: '^packages/core/src/',
+        pathNot: '^packages/core/src/(payments/cash/|context\\.ts$)',
+      },
+    },
+    {
+      name: 'postgres-payments-only-existing-support',
+      severity: 'error',
+      from: {
+        path: '^packages/adapter-postgres/src/payments/',
+        pathNot: '(\\.test\\.ts$|-fixture\\.ts$)',
+      },
+      to: {
+        path: '^packages/adapter-postgres/src/',
+        pathNot:
+          '^packages/adapter-postgres/src/(payments/|database\\.ts$|guards/|schema/|entry-group-activity\\.ts$|entry-status-category\\.ts$|entry-admin-invoice\\.ts$|mail-branding\\.ts$|mail-outbox\\.ts$|participant-access-token\\.ts$|participant-notification-(mail|settings)\\.ts$)',
+      },
+    },
+    {
+      name: 'postgres-cash-only-ledger-and-session-support',
+      severity: 'error',
+      from: {
+        path: '^packages/adapter-postgres/src/payments/cash/',
+        pathNot: '(\\.test\\.ts$|-fixture\\.ts$)',
+      },
+      to: {
+        path: '^packages/adapter-postgres/src/',
+        pathNot:
+          '^packages/adapter-postgres/src/(payments/cash/|database\\.ts$|payments/(billing-payments|payment-settings|payments-area-common)\\.ts$)',
+      },
+    },
+    {
       name: 'core-bank-only-context-and-bank',
       severity: 'error',
       from: { path: '^packages/core/src/payments/bank/' },
@@ -19,7 +63,7 @@ module.exports = {
       to: {
         path: '^packages/adapter-postgres/src/',
         pathNot:
-          '^packages/adapter-postgres/src/(payments/bank/|database\\.ts$|billing-payments\\.ts$|payments-area-common\\.ts$)',
+          '^packages/adapter-postgres/src/(payments/bank/|database\\.ts$|payments/(billing-payments|payments-area-common)\\.ts$)',
       },
     },
     {

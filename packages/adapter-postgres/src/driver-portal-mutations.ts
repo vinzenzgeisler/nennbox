@@ -12,8 +12,8 @@ import { participantMailTokens } from './schema/participant-access.js';
 import type { RequestContext } from '@nennbox/core';
 import { entries } from './schema/entries.js';
 import type { Database } from './database.js';
-import { guardRefundTransition } from './refund-transition.js';
-import { openRefundIntent } from './payment-refund-intents.js';
+import { guardRefundTransition } from './payments/refund-transition.js';
+import { openRefundIntent } from './payments/payment-refund-intents.js';
 import type { createDriverPortalAccess } from './driver-portal-access.js';
 export function createDriverPortalMutations(
   db: Database,

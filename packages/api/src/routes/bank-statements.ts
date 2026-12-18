@@ -1,3 +1,4 @@
+import { actorOf } from '../guards/payment-actor.js';
 import { z } from 'zod';
 import {
   BankFileError,
@@ -5,16 +6,11 @@ import {
   readBankFile,
   type BankActionResult,
   type CsvMapping,
-  type RequestContext,
 } from '@nennbox/core';
 import type { ApiRoutesContext } from './context.js';
 
 const uuid = z.string().uuid();
 const base = '/admin/events/:eventId/payments/bank';
-const actorOf = (ctx: RequestContext) =>
-  ctx.subject
-    ? `${ctx.subject.issuer}#${ctx.subject.subject}`
-    : ctx.correlationId;
 
 const column = z.number().int().min(0).max(100);
 const MappingSchema = z

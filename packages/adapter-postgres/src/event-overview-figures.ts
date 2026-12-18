@@ -5,10 +5,10 @@ import { entryStatusCategory } from './entry-status-category.js';
 import { entries } from './schema/entries.js';
 import { missingRequiredDocuments } from './sql-helpers.js';
 import { waiverReceivedPredicate } from './waiver-receipt.js';
-import { rowsOf, type Reader } from './payments-area-common.js';
+import { rowsOf, type Reader } from './payments/payments-area-common.js';
 import type { Database } from './database.js';
 import { activeLegalTexts } from './legal-texts.js';
-import { loadPaymentSettings } from './payment-settings.js';
+import { loadPaymentSettings } from './payments/payment-settings.js';
 
 export const TREND_DAYS = 14;
 

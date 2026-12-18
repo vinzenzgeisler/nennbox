@@ -19,8 +19,8 @@ import { seatOrWaitlistReactivated } from './entry-reactivation.js';
 import {
   guardRefundTransition,
   invalidateReactivatedRefunds,
-} from './refund-transition.js';
-import { openRefundIntent } from './payment-refund-intents.js';
+} from './payments/refund-transition.js';
+import { openRefundIntent } from './payments/payment-refund-intents.js';
 import { assertReadyAdmission } from './workbasket-admission.js';
 import { workbasketTransaction } from './workbasket-transaction.js';
 import { retryOnConflict } from './transaction-retry.js';

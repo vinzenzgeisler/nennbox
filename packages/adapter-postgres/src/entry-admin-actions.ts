@@ -13,7 +13,7 @@ import {
 } from './schema/entry-admin.js';
 import { changeClass } from './entry-admin-action-class.js';
 import { adjustAmount } from './entry-admin-action-amount.js';
-import { lockInvoiceOfGroup } from './refund-transition.js';
+import { lockInvoiceOfGroup } from './payments/refund-transition.js';
 import { retryOnConflict } from './transaction-retry.js';
 import { reconcileParticipantMemory } from './participant-memory-reconcile.js';
 import { eventClasses } from './schema/organization.js';

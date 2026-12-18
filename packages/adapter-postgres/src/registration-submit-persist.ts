@@ -18,7 +18,7 @@ import { persistRegistrationVerificationToken } from './registration-verificatio
 import { eventClasses } from './schema/organization.js';
 import { publicEntrySubmissions } from './schema/public-registration.js';
 import { createEntryRepository } from './entry-repository.js';
-import { createInvoiceRepository } from './billing-invoices.js';
+import { createInvoiceRepository } from './payments/billing-invoices.js';
 import { queueRegistrationVerificationMail } from './registration-submit-verification-mail.js';
 import {
   createRegistrationSubmissionResponse,

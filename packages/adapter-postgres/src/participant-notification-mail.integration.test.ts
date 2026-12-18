@@ -6,7 +6,7 @@ import {
   queueEntryNotification,
   queueInvoiceNotification,
 } from './participant-notification-mail.js';
-import { createInvoicePaymentRepository } from './billing-payments.js';
+import { createInvoicePaymentRepository } from './payments/billing-payments.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)(

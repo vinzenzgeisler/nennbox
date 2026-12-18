@@ -19,10 +19,10 @@ export { createMembershipRepository } from './memberships.js';
 export { createPersonRepository } from './people.js';
 export { createVehicleRepository } from './people.js';
 export { createEntryExportRepository } from './entry-repositories.js';
-export { createInvoicePaymentRepository } from './billing-payments.js';
-export { createPaymentRecipientRepository } from './billing-payments.js';
-export { createEventClassPricingRepository } from './billing-invoices.js';
-export { createInvoiceRepository } from './billing-invoices.js';
+export { createInvoicePaymentRepository } from './payments/billing-payments.js';
+export { createPaymentRecipientRepository } from './payments/billing-payments.js';
+export { createEventClassPricingRepository } from './payments/billing-invoices.js';
+export { createInvoiceRepository } from './payments/billing-invoices.js';
 export type { MailOutboxExecutor } from './mail-outbox.js';
 export type { NewMailOutboxMessage } from './mail-outbox.js';
 export { enqueueMailOutbox } from './mail-outbox.js';
@@ -90,7 +90,7 @@ export { createRegistrationUploadCleanupRepository } from './registration-upload
 export type { RegistrationUploadCleanupObject } from './registration-upload-cleanup.js';
 export * from './schema/provider-payments.js';
 
-export { createCheckoutRepository } from './payment-checkouts.js';
+export { createCheckoutRepository } from './payments/payment-checkouts.js';
 
 export { createDriverPortalRepository } from './driver-portal.js';
 export type { DriverPortalRepository } from './driver-portal.js';
@@ -101,11 +101,11 @@ export * from './schema/start-numbers.js';
 export { createStartNumberService } from './start-number-service.js';
 export { advanceExpiredWaitlistOffers } from './waitlist-offer.js';
 
-export { createPaymentRefundRepository } from './payment-refunds.js';
-export { createRefundIntentRepository } from './payment-refund-intents.js';
-export { loadPaymentSettings } from './payment-settings.js';
-export { createPaymentsAreaRepository } from './payments-area-repository.js';
-export { runAutomaticReminders } from './payment-reminders.js';
+export { createPaymentRefundRepository } from './payments/payment-refunds.js';
+export { createRefundIntentRepository } from './payments/payment-refund-intents.js';
+export { loadPaymentSettings } from './payments/payment-settings.js';
+export { createPaymentsAreaRepository } from './payments/payments-area-repository.js';
+export { runAutomaticReminders } from './payments/payment-reminders.js';
 
 export { createWorkbasketRepository } from './workbasket.js';
 

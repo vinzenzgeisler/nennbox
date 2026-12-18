@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { createDatabase, migrate } from './database-service.js';
-import { workbasketSeed } from './workbasket-test-fixture.js';
-import { transitionPersistedEvent } from './event-lifecycle.js';
+import { createDatabase, migrate } from '../../database-service.js';
+import { workbasketSeed } from '../../workbasket-test-fixture.js';
+import { transitionPersistedEvent } from '../../event-lifecycle.js';
 import {
   needsConfirmation,
   previewMethodChange,
-} from './payment-method-guard.js';
+} from '../payment-method-guard.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('open cash session lifecycle guards', () => {

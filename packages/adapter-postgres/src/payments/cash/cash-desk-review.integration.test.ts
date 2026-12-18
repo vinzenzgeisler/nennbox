@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { createRequestContext, organizationId } from '@nennbox/core';
-import { createDatabase, migrate } from './database-service.js';
-import { workbasketSeed } from './workbasket-test-fixture.js';
+import { createDatabase, migrate } from '../../database-service.js';
+import { workbasketSeed } from '../../workbasket-test-fixture.js';
 import { createCashDeskRepository } from './cash-desk.js';
-import { createInvoicePaymentRepository } from './billing-payments.js';
-import { retainAccountingIdentity } from './retention-accounting.js';
-import { invoices } from './schema/billing.js';
+import { createInvoicePaymentRepository } from '../billing-payments.js';
+import { retainAccountingIdentity } from '../../retention-accounting.js';
+import { invoices } from '../../schema/billing.js';
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('cash station', () => {
   beforeAll(async () => {

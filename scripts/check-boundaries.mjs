@@ -3,6 +3,27 @@ import { spawnSync } from 'node:child_process';
 
 const probes = [
   {
+    path: 'packages/core/src/payments/__boundary_probe__.ts',
+    source: "import * as tickets from '../tickets.js';\nvoid tickets;\n",
+    rule: 'core-payments-only-context-and-pricing',
+  },
+  {
+    path: 'packages/core/src/payments/cash/__boundary_probe__.ts',
+    source: "import * as payments from '../payments.js';\nvoid payments;\n",
+    rule: 'core-cash-only-context-and-cash',
+  },
+  {
+    path: 'packages/adapter-postgres/src/payments/__boundary_probe__.ts',
+    source: "import * as tickets from '../tickets.js';\nvoid tickets;\n",
+    rule: 'postgres-payments-only-existing-support',
+  },
+  {
+    path: 'packages/adapter-postgres/src/payments/cash/__boundary_probe__.ts',
+    source:
+      "import * as refunds from '../payment-refunds.js';\nvoid refunds;\n",
+    rule: 'postgres-cash-only-ledger-and-session-support',
+  },
+  {
     path: 'packages/app/src/__boundary_probe__.ts',
     source:
       "import { organizationId } from '../../core/src/index.js';\nvoid organizationId;\n",
@@ -10,7 +31,7 @@ const probes = [
   },
   {
     path: 'packages/core/src/payments/bank/__boundary_probe__.ts',
-    source: "import * as payments from '../../payments.js';\nvoid payments;\n",
+    source: "import * as payments from '../payments.js';\nvoid payments;\n",
     rule: 'core-bank-only-context-and-bank',
   },
   {

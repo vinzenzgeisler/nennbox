@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { createRequestContext, organizationId } from '@nennbox/core';
-import { createDatabase, migrate } from './database-service.js';
+import { createDatabase, migrate } from '../database-service.js';
 import { createInvoicePaymentRepository } from './billing-payments.js';
 import { createCheckoutRepository } from './payment-checkouts.js';
 import { createPaymentRefundRepository } from './payment-refunds.js';
-import { loadInvoiceSummaries } from './entry-admin-invoice.js';
-import { organizations, events } from './schema/organization.js';
-import { people, registrationGroups } from './schema/entries.js';
-import { invoices, invoicePayments } from './schema/billing.js';
+import { loadInvoiceSummaries } from '../entry-admin-invoice.js';
+import { organizations, events } from '../schema/organization.js';
+import { people, registrationGroups } from '../schema/entries.js';
+import { invoices, invoicePayments } from '../schema/billing.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 
@@ -221,7 +221,7 @@ describe.skipIf(!url)('invoice paid timestamps', () => {
       );
       await client.query(
         readFileSync(
-          new URL('../migrations/0041_invoice_paid_at.sql', import.meta.url),
+          new URL('../../migrations/0041_invoice_paid_at.sql', import.meta.url),
           'utf8',
         ),
       );
