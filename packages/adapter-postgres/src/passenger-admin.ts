@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq, sql } from 'drizzle-orm';
 import {
@@ -112,7 +113,7 @@ export function createPassengerAdminRepository(
         email: input.email?.trim() || null,
         emailNormalized: input.email ? normalizeEmail(input.email) : null,
         dateOfBirth: input.dateOfBirth ?? null,
-        language: entry.locale.toLowerCase().startsWith('en') ? 'en' : 'de',
+        language: resolveParticipantLocale(entry.locale),
         source: 'admin',
         createdBy: actor,
       })

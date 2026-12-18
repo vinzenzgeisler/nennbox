@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { loadParticipantNotificationTemplate } from './participant-notification-settings.js';
 import {
   mintParticipantMailLink,
@@ -77,7 +78,7 @@ async function queueGroupNotification(
     )
     .limit(1);
   if (!recipient?.email) return;
-  const locale = recipient.locale === 'en' ? 'en' : 'de';
+  const locale = resolveParticipantLocale(recipient.locale);
   if (
     !(
       await loadParticipantNotificationTemplate(

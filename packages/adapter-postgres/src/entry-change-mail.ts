@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   changeFieldLabels,
@@ -76,8 +77,8 @@ export async function queueChangeDecisionMail(
     )
     .limit(1);
   if (!recipient?.email) return;
-  const locale = recipient.locale === 'en' ? 'en' : 'de';
-  const label = changeFieldLabels[change.fieldKey][locale];
+  const locale = resolveParticipantLocale(recipient.locale);
+  const label = changeFieldLabels[change.fieldKey][locale === 'en' ? 'en' : 'de'];
   await enqueueMailOutbox(
     tx as never,
     organizationId,

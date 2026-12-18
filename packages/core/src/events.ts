@@ -1,3 +1,4 @@
+import type { ParticipantLocale, AuthorTranslations, EventContentTranslations } from '@nennbox/contracts';
 import { validateEventInput } from './event-validation.js';
 export { validateEventInput } from './event-validation.js';
 import { assertEventWritable } from './event-archive.js';
@@ -57,6 +58,8 @@ export interface Event {
   organizerAddress?: string | null;
   arrivalNotes?: string | null;
   paddockNotes?: string | null;
+  languages?: ParticipantLocale[] | undefined;
+  translations?: EventContentTranslations | undefined;
   startsOn: string;
   endsOn: string;
   status: EventStatus;
@@ -78,6 +81,8 @@ export interface EventInput {
   organizerAddress?: string | null;
   arrivalNotes?: string | null;
   paddockNotes?: string | null;
+  languages?: ParticipantLocale[] | undefined;
+  translations?: EventContentTranslations | undefined;
   startsOn: string;
   endsOn: string;
   registrationOpensAt?: string | null;
@@ -93,6 +98,7 @@ export interface EventClass {
   organizationId: OrganizationId;
   eventId: string;
   name: string;
+  translations?: AuthorTranslations | undefined;
   code: string;
   vehicleType: VehicleType;
   sortOrder: number;

@@ -21,8 +21,11 @@ export function templateDraft(source: SetupDraft): SetupDraft {
     arrivalNotes: source.arrivalNotes,
     paddockNotes: source.paddockNotes,
     terms: source.terms,
+    ...(source.languages ? { languages: source.languages } : {}),
+    ...(source.translations ? { translations: source.translations } : {}),
     classes: source.classes.map((item) => ({
       name: item.name,
+      ...(item.translations ? { translations: item.translations } : {}),
       code: item.code,
       fee: item.fee,
       vehicleType: item.vehicleType,

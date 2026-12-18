@@ -40,7 +40,7 @@ export function renderMailLayout(input: {
   subject: string;
   text: string;
   html: string;
-  locale?: 'de' | 'en';
+  locale?: import('@nennbox/contracts').ParticipantLocale;
   branding?: MailBranding;
   facts?: ReadonlyArray<readonly [string, string]>;
   notice?: string;

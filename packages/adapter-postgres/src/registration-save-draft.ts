@@ -1,3 +1,5 @@
+import { hasRequiredLegalTranslations } from '@nennbox/contracts';
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { registrationLegalTerms } from './legal-texts.js';
 import type { RequestContext } from '@nennbox/core';
 import { randomBytes } from 'node:crypto';
@@ -23,7 +25,7 @@ export function createRegistrationSaveDraftMethods(
       ctx: RequestContext,
       eventSlug: string,
       email: string,
-      language: 'de' | 'en',
+      language: ParticipantLocale,
       draftData: Record<string, unknown>,
     ) => {
       const origin = await resolveCanonicalOrigin(canonicalOrigin, ctx);
@@ -51,6 +53,8 @@ export function createRegistrationSaveDraftMethods(
           (event.registrationClosesAt && event.registrationClosesAt <= now)
         )
           throw new RegistrationUnavailable('registration-closed');
+        const legalTerms = await registrationLegalTerms(tx, ctx.organizationId, event.consentTerms);
+        if (!event.languages.includes(language) || !hasRequiredLegalTranslations(legalTerms, language)) throw new RegistrationUnavailable('terms-required');
         // Draft JSON is long-lived and must never retain an upload bearer token.
         // Validate each file reference against the tenant/event/field-scoped
         // upload row, then persist only its opaque object id. resumeDraft

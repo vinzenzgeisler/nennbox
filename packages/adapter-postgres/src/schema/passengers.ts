@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import {
   pgTable,
   boolean,
@@ -33,7 +34,7 @@ export const entryPassengers = pgTable(
     city: text('city'),
     emergencyContactName: text('emergency_contact_name'),
     emergencyContactPhone: text('emergency_contact_phone'),
-    language: text('language').$type<'de' | 'en'>().notNull().default('de'),
+    language: text('language').$type<ParticipantLocale>().notNull().default('de'),
     source: text('source').$type<'registration' | 'admin'>().notNull(),
     createdBy: text('created_by').notNull(),
     completedAt: timestamp('completed_at', { withTimezone: true }),
@@ -52,7 +53,7 @@ export const entryPassengers = pgTable(
       foreignColumns: [entries.organizationId, entries.eventId, entries.id],
       name: 'entry_passenger_entry_fk',
     }).onDelete('cascade'),
-    check('entry_passenger_language_check', sql`${t.language} in ('de','en')`),
+    check('entry_passenger_language_check', sql`${t.language} in ('de','en','cs','pl')`),
     check(
       'entry_passenger_source_check',
       sql`${t.source} in ('registration','admin')`,

@@ -1,3 +1,5 @@
+import { hasRequiredLegalTranslations } from '@nennbox/contracts';
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { RequestContext } from './context.js';
 import type { ClassPriceRule, EventClassPricingRepository } from './pricing.js';
 import { assertEventTransition, transitionEvent } from './events.js';
@@ -17,7 +19,8 @@ export type EventOpenReadinessIssue =
 export function evaluateEventOpenReadiness(input: {
   classes: readonly Pick<EventClass, 'id' | 'closed'>[];
   prices: readonly Pick<ClassPriceRule, 'classId'>[];
-  terms: readonly { key: string; text: string }[];
+  terms: readonly { key: string; text: string; language?: string; required?: boolean }[];
+  languages?: readonly ParticipantLocale[];
   /** Whether at least one payment method is usable; left out where payments are not checked. */
   paymentMethodAvailable?: boolean;
 }): { ready: boolean; issues: EventOpenReadinessIssue[] } {
@@ -36,6 +39,7 @@ export function evaluateEventOpenReadiness(input: {
     )
   )
     issues.push('participation-terms-required');
+  if (input.languages?.some((language) => !hasRequiredLegalTranslations(input.terms, language)) && !issues.includes('participation-terms-required')) issues.push('participation-terms-required');
   if (input.paymentMethodAvailable === false)
     issues.push('payment-method-required');
   return { ready: issues.length === 0, issues };
@@ -44,7 +48,7 @@ export function evaluateEventOpenReadiness(input: {
 export type EventConsentTerm = {
   key: string;
   version: string;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   text: string;
   hash: string;
 };
@@ -93,6 +97,7 @@ export async function openEvent(
     classes,
     prices,
     terms: terms ?? [],
+    ...(current.languages ? { languages: current.languages } : {}),
     ...(deps.paymentMethodAvailable
       ? {
           paymentMethodAvailable: await deps.paymentMethodAvailable(

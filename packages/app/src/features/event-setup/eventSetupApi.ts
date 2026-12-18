@@ -1,3 +1,4 @@
+import { EventLanguagesSchema, EventContentTranslationsSchema, AuthorTranslationsSchema, type ParticipantLocale, type EventContentTranslations, type AuthorTranslations } from '@nennbox/contracts';
 import { registrationWindow } from './registrationWindow.js';
 import { adminFetch } from '../../auth.js';
 import { z } from 'zod';
@@ -5,6 +6,8 @@ import { z } from 'zod';
 export type SetupEvent = {
   id: string;
   name: string;
+  languages?: ParticipantLocale[];
+  translations?: EventContentTranslations;
   slug: string;
   startsOn: string;
   endsOn: string;
@@ -20,6 +23,7 @@ export type SetupEvent = {
 export type SetupClass = {
   id: string;
   name: string;
+  translations?: AuthorTranslations;
   code: string;
   vehicleType: VehicleType;
   sortOrder: number;
@@ -39,7 +43,7 @@ export type SetupPriceRule = {
 export type SetupConsent = {
   key: string;
   version: string;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   text: string;
   hash: string;
   required: boolean;
@@ -47,6 +51,7 @@ export type SetupConsent = {
 export type SetupClassDraft = {
   id?: string;
   name: string;
+  translations?: AuthorTranslations;
   code: string;
   fee: string;
   vehicleType: VehicleType;
@@ -67,6 +72,8 @@ export type SetupDraft = {
   registrationOpensAt?: string;
   registrationClosesAt?: string;
   name: string;
+  languages?: ParticipantLocale[];
+  translations?: EventContentTranslations;
   slug: string;
   startsOn: string;
   endsOn: string;
@@ -87,6 +94,8 @@ export type EventOption = Pick<SetupEvent, 'id' | 'name' | 'slug' | 'status'>;
 const SetupEventSchema = z.object({
   id: z.string(),
   name: z.string(),
+  languages: EventLanguagesSchema.optional(),
+  translations: EventContentTranslationsSchema.optional(),
   slug: z.string(),
   startsOn: z.string(),
   endsOn: z.string(),
@@ -107,6 +116,7 @@ const EventOptionSchema = SetupEventSchema.pick({
 const SetupClassSchema = z.object({
   id: z.string(),
   name: z.string(),
+  translations: AuthorTranslationsSchema.optional(),
   code: z.string(),
   vehicleType: z.enum(['car', 'motorcycle', 'kart', 'other']),
   sortOrder: z.number(),
@@ -182,6 +192,8 @@ export const saveEvent = (draft: SetupDraft) =>
           body: JSON.stringify({
             ...registrationWindow(draft),
             name: draft.name.trim(),
+            ...(draft.languages ? { languages: draft.languages } : {}),
+            ...(draft.translations ? { translations: draft.translations } : {}),
             slug: draft.slug.trim(),
             startsOn: draft.startsOn,
             endsOn: draft.endsOn,
@@ -197,6 +209,8 @@ export const saveEvent = (draft: SetupDraft) =>
         body: JSON.stringify({
           ...registrationWindow(draft),
           name: draft.name.trim(),
+          ...(draft.languages ? { languages: draft.languages } : {}),
+          ...(draft.translations ? { translations: draft.translations } : {}),
           slug: draft.slug.trim(),
           startsOn: draft.startsOn,
           endsOn: draft.endsOn,

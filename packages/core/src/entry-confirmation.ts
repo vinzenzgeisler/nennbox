@@ -2,6 +2,7 @@ import type { RequestContext } from './context.js';
 import type { PriceSnapshot } from './pricing.js';
 
 export interface EntryConfirmationData {
+  readonly language?: import('@nennbox/contracts').ParticipantLocale;
   readonly eventId: string;
   readonly eventName: string;
   readonly eventStartsOn: string;

@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import {
   pgTable,
   uuid,
@@ -119,6 +120,8 @@ export const events = pgTable(
       .references(() => organizations.id),
     slug: text('slug').notNull(),
     orgaCodePrefix: text('orga_code_prefix'),
+    languages: jsonb('languages').$type<ParticipantLocale[]>().notNull().default(['de', 'en']),
+    translations: jsonb('translations').$type<import('@nennbox/contracts').EventContentTranslations>().notNull().default({}),
     name: text('name').notNull(),
     organizerName: text('organizer_name'),
     organizerAddress: text('organizer_address'),
@@ -141,7 +144,7 @@ export const events = pgTable(
         Array<{
           key: string;
           version: string;
-          language: 'de' | 'en';
+          language: ParticipantLocale;
           text: string;
           hash: string;
           required?: boolean;
@@ -177,6 +180,7 @@ export const eventClasses = pgTable(
     organizationId: uuid('organization_id').notNull(),
     eventId: uuid('event_id').notNull(),
     name: text('name').notNull(),
+    translations: jsonb('translations').$type<import('@nennbox/contracts').AuthorTranslations>().notNull().default({}),
     code: text('code').notNull(),
     vehicleType: text('vehicle_type').notNull(),
     sortOrder: integer('sort_order').notNull().default(0),

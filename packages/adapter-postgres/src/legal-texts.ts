@@ -25,15 +25,16 @@ export interface LegalTextRuntimeContext {
 }
 const adoptedView = (row: typeof organizationLegalTexts.$inferSelect) => ({
   id: row.id,
+  language: row.language,
   templateVersion: row.templateVersion,
   text: row.text,
   createdAt: row.createdAt.toISOString(),
 });
-export async function activeLegalTexts(db: Executor, organizationId: string) {
+export async function activeLegalTexts(db: Executor, organizationId: string, language: import('@nennbox/contracts').ParticipantLocale = 'de') {
   const rows = await db
     .select()
     .from(organizationLegalTexts)
-    .where(eq(organizationLegalTexts.organizationId, organizationId))
+    .where(and(eq(organizationLegalTexts.organizationId, organizationId), eq(organizationLegalTexts.language, language)))
     .orderBy(desc(organizationLegalTexts.sequence));
   return legalTextKinds.flatMap((kind) => {
     const row = rows.find((row) => row.kind === kind);
@@ -47,24 +48,22 @@ export async function registrationLegalTerms(
   organizationId: string,
   eventTerms: readonly ConsentTerm[],
 ): Promise<ConsentTerm[]> {
-  const adopted = await activeLegalTexts(db, organizationId);
+  const adopted = (await Promise.all((['de', 'en', 'cs', 'pl'] as const).map((language) => activeLegalTexts(db, organizationId, language)))).flat();
   return [
     ...eventTerms,
     ...adopted
       .filter((row) =>
         ['privacy', 'terms', 'health', 'media'].includes(row.kind),
       )
-      .flatMap((row) =>
-        (['de', 'en'] as const).map((language) => ({
+      .map((row) => ({
           // Health must retain its semantic key for the health-data storage guard.
           key: row.kind === 'health' ? 'health' : `organization-${row.kind}`,
           version: `${row.templateVersion}:${row.sequence}`,
-          language,
+          language: row.language,
           text: row.text,
           hash: createHash('sha256').update(row.text).digest('hex'),
           required: row.kind === 'privacy' || row.kind === 'terms',
-        })),
-      ),
+        })), 
   ];
 }
 
@@ -75,7 +74,7 @@ export function createLegalTextRepository(
   const list = async (
     ctx: RequestContext,
     eventId?: string,
-    language: 'de' | 'en' = 'de',
+    language: import('@nennbox/contracts').ParticipantLocale = 'de',
   ) => {
     const [org] = await db
       .select()
@@ -109,7 +108,7 @@ export function createLegalTextRepository(
           }
         : {}),
     };
-    const adopted = await activeLegalTexts(db, ctx.organizationId);
+    const adopted = await activeLegalTexts(db, ctx.organizationId, language);
     return {
       documents: legalTextKinds.map((kind) => {
         const row = adopted.find((row) => row.kind === kind);
@@ -118,7 +117,7 @@ export function createLegalTextRepository(
           templateVersion: legalTemplateVersion,
           suggestedText: renderLegalTemplate(kind, {
             name: org.name,
-            language,
+            language: language === 'en' ? 'en' : 'de',
             ...(org.address ? { address: org.address } : {}),
             ...(org.contactEmail ? { contactEmail: org.contactEmail } : {}),
             ...(org.imprintUrl ? { imprintUrl: org.imprintUrl } : {}),
@@ -148,11 +147,11 @@ export function createLegalTextRepository(
     adopt: async (
       ctx: RequestContext,
       kind: LegalTextKind,
-      input: { templateVersion: string; text: string },
+      input: { templateVersion: string; text: string; language?: import('@nennbox/contracts').ParticipantLocale },
     ) => {
       if (!ctx.permissions.has('organization:update'))
         throw new Error('Forbidden');
-      const previous = (await activeLegalTexts(db, ctx.organizationId)).find(
+      const previous = (await activeLegalTexts(db, ctx.organizationId, input.language ?? 'de')).find(
         (row) => row.kind === kind,
       );
       if (

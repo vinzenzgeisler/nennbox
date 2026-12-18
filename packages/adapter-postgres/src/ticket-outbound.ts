@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { sql } from 'drizzle-orm';
 import type { Database } from './database.js';
 import { enqueueMailOutbox, type MailOutboxExecutor } from './mail-outbox.js';
@@ -62,7 +63,7 @@ export async function enqueueTicketReplyMail(
       registrationGroupId: row.registration_group_id,
       templateKey: 'ticket-message',
       templateVersion: 1,
-      locale: row.locale === 'en' ? 'en' : 'de',
+      locale: resolveParticipantLocale(row.locale),
       recipient: row.participant_email,
       idempotencyKey: 'ticket-message:' + messageId,
       variables: {

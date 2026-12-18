@@ -134,6 +134,7 @@ export function createArtifactTask(deps: {
           if (candidate) paymentRecipient = validatePaymentRecipient(candidate);
         }
         bytes = await createEntryConfirmationPdf({
+          language: data.language ?? 'de',
           eventName: data.eventName,
           eventStartsOn: data.eventStartsOn,
           driverName: data.driverName,

@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { Database } from './database.js';
 
 import type { RequestContext } from '@nennbox/core';
@@ -152,7 +153,7 @@ export interface PublicRegistrationPayload {
   submissionId: string;
   formVersion: '1.0';
   eventSlug: string;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   person: {
     firstName: string;
     lastName: string;

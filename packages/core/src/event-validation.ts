@@ -1,9 +1,12 @@
+import { EventLanguagesSchema, EventContentTranslationsSchema } from '@nennbox/contracts';
 import type { EventInput, EventPatch } from './events.js';
 
 export function validateEventInput(
   input: EventInput | EventPatch,
   partial = false,
 ): void {
+  if (input.languages !== undefined && !EventLanguagesSchema.safeParse(input.languages).success) throw new Error('Invalid event languages');
+  if (input.translations !== undefined && !EventContentTranslationsSchema.safeParse(input.translations).success) throw new Error('Invalid event translations');
   for (const [key, max] of [
     ['organizerName', 160],
     ['organizerAddress', 1000],

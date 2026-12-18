@@ -1,9 +1,10 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { createHash } from 'node:crypto';
 
 export interface ConsentTerm {
   key: string;
   version: string;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   text: string;
   hash: string;
   required?: boolean;
@@ -22,7 +23,7 @@ export interface AcceptedConsent {
 export function matchAcceptedTerms(
   terms: readonly ConsentTerm[],
   accepted: readonly AcceptedConsent[],
-  language: 'de' | 'en',
+  language: ParticipantLocale,
 ): { terms: ConsentTerm[] } | { error: 'terms-mismatch' | 'terms-required' } {
   const selected: ConsentTerm[] = [];
   for (const consent of accepted) {

@@ -20,6 +20,7 @@ export const organizationLegalTexts = pgTable(
       .notNull()
       .references(() => organizations.id),
     kind: text('kind').notNull().$type<LegalTextKind>(),
+    language: text('language').$type<import('@nennbox/contracts').ParticipantLocale>().notNull().default('de'),
     templateVersion: text('template_version').notNull(),
     text: text('text').notNull(),
     actor: text('actor').notNull(),

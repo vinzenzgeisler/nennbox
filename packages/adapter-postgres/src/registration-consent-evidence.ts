@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { consentEvidence } from './schema/forms.js';
 import type { TransactionDatabase } from './database.js';
 import type { ConsentTerm } from './consent-terms.js';
@@ -8,7 +9,7 @@ export async function persistConsentEvidence(
     organizationId: string;
     eventId: string;
     groupId: string;
-    language: 'de' | 'en';
+    language: ParticipantLocale;
     receivedAt: Date;
   },
   terms: readonly ConsentTerm[],

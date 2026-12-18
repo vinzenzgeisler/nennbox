@@ -1,3 +1,4 @@
+import { ParticipantLocaleSchema } from './event-languages.js';
 import { z } from 'zod';
 import { registrationContactShape } from './registration-details.js';
 export { PassengerModeSchema, type PassengerMode } from './passenger-mode.js';
@@ -76,7 +77,7 @@ export const PassengerLinkViewSchema = z
     className: z.string(),
     driverName: z.string(),
     /** The language the driver registered in; the co-driver reads the terms in it. */
-    language: z.enum(['de', 'en']),
+    language: ParticipantLocaleSchema,
     passenger: z
       .object({
         firstName: z.string(),
@@ -97,7 +98,7 @@ export const PassengerLinkViewSchema = z
         .object({
           key: z.string(),
           version: z.string(),
-          language: z.enum(['de', 'en']),
+          language: ParticipantLocaleSchema,
           text: z.string(),
           hash: z.string(),
           required: z.boolean(),
@@ -112,7 +113,7 @@ export type PassengerLinkView = z.infer<typeof PassengerLinkViewSchema>;
 export const PassengerCompletionRequest = z
   .object({
     token: z.string().regex(passengerTokenPattern),
-    language: z.enum(['de', 'en']),
+    language: ParticipantLocaleSchema,
     passenger: z
       .object({
         firstName: name,

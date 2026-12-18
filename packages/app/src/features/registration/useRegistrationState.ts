@@ -104,7 +104,12 @@ export function useRegistrationState({
         const registrationFormConfig = RegistrationFormConfigSchema.parse(
           value.registrationFormConfig ?? defaultRegistrationFormConfig,
         );
-        if (alive) setPayload({ ...value, form, registrationFormConfig });
+        if (alive) {
+          const languages = (value.event.languages ?? ['de', 'en']).filter((language): language is 'de' | 'en' => language === 'de' || language === 'en');
+          if (!languages.length) throw new Error('No supported registration language');
+          setLocale((current) => languages.includes(current) ? current : languages[0]!);
+          setPayload({ ...value, form, registrationFormConfig });
+        }
       })
       .catch(() => {
         if (alive) setLoadError(true);

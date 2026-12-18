@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type {
   EventConsentTerm,
   MessageCampaignCreate,
@@ -103,7 +104,7 @@ export interface PublicRegistrationService {
     context: RequestContext,
     eventSlug: string,
     email: string,
-    language: 'de' | 'en',
+    language: ParticipantLocale,
     draft: Record<string, unknown>,
   ): Promise<{ sent: true }>;
   resumeDraft(context: RequestContext, token: string): Promise<unknown | null>;
@@ -185,7 +186,7 @@ export interface EventConsentService {
     terms: Array<{
       key: string;
       version: string;
-      language: 'de' | 'en';
+      language: ParticipantLocale;
       text: string;
       hash: string;
     }>,
@@ -193,7 +194,7 @@ export interface EventConsentService {
   ): Promise<Array<{
     key: string;
     version: string;
-    language: 'de' | 'en';
+    language: ParticipantLocale;
     text: string;
     hash: string;
   }> | null>;

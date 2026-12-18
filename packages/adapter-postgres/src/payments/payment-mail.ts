@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { loadParticipantNotificationTemplate } from '../participant-notification-settings.js';
 import { notificationLocale } from '../participant-notification-mail.js';
 import {
@@ -123,7 +124,7 @@ export async function queuePaymentReceivedMail(
     event.invoiceId,
   );
   if (!recipient?.email) return;
-  const locale = recipient.locale === 'en' ? 'en' : 'de';
+  const locale = resolveParticipantLocale(recipient.locale);
   if (
     !(
       await loadParticipantNotificationTemplate(
@@ -170,7 +171,7 @@ export async function queueEntryReceivedMail(
     args.invoiceId,
   );
   if (!recipient?.email) return;
-  const locale = recipient.locale === 'en' ? 'en' : 'de';
+  const locale = resolveParticipantLocale(recipient.locale);
   const open = Math.max(0, recipient.totalCents - recipient.paidCents);
   const de = locale === 'de';
   const paymentSummary =

@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { and, eq, inArray } from 'drizzle-orm';
 import type { AdminEntryConsent, RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';
@@ -80,7 +81,7 @@ export function toAdminConsent(row: {
   return {
     key: row.key,
     version: row.version,
-    language: row.language === 'en' ? 'en' : 'de',
+    language: resolveParticipantLocale(row.language),
     acceptedAt: row.acceptedAt.toISOString(),
     text: row.textSnapshot ?? term?.text ?? null,
     required: row.requiredSnapshot ?? (term ? term.required !== false : null),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EventLanguagesSchema, AuthorTranslationsSchema, EventContentTranslationsSchema } from './event-languages.js';
 import { PassengerModeSchema } from './passenger-mode.js';
 
 export const EventStatusSchema = z.enum([
@@ -14,6 +15,7 @@ export const EventClassSchema = z
     organizationId: z.string().uuid(),
     eventId: z.string().uuid(),
     name: z.string(),
+    translations: AuthorTranslationsSchema.optional(),
     code: z.string(),
     vehicleType: z.enum(['car', 'motorcycle', 'kart', 'other']),
     sortOrder: z.number().int(),
@@ -50,6 +52,8 @@ export const EventSchema = z
     organizerAddress: z.string().max(1000).nullable().optional(),
     arrivalNotes: z.string().max(10000).nullable().optional(),
     paddockNotes: z.string().max(10000).nullable().optional(),
+    languages: EventLanguagesSchema.optional(),
+    translations: EventContentTranslationsSchema.optional(),
     startsOn: z.string(),
     endsOn: z.string(),
     status: EventStatusSchema,
@@ -82,6 +86,8 @@ export const CreateEventRequest = z
     organizerAddress: z.string().max(1000).nullable().optional(),
     arrivalNotes: z.string().max(10000).nullable().optional(),
     paddockNotes: z.string().max(10000).nullable().optional(),
+    languages: EventLanguagesSchema.optional(),
+    translations: EventContentTranslationsSchema.optional(),
     startsOn: z.string(),
     endsOn: z.string(),
     registrationOpensAt: z

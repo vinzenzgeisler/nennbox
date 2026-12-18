@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { sql } from 'drizzle-orm';
 import type { Database } from '../database.js';
 import { enqueueMailOutbox } from '../mail-outbox.js';
@@ -39,7 +40,7 @@ export interface ReminderInput {
   providerConfigured: boolean;
 }
 
-const dateFormat = (value: Date, locale: 'de' | 'en') =>
+const dateFormat = (value: Date, locale: import('@nennbox/contracts').ParticipantLocale) =>
   new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'de-DE', {
     dateStyle: 'medium',
     timeZone: 'Europe/Berlin',
@@ -125,7 +126,7 @@ export async function sendPaymentReminder(
       input.invoiceId,
     );
     if (!recipient?.email) return { status: 'skipped', reason: 'no_recipient' };
-    const locale = recipient.locale === 'en' ? 'en' : 'de';
+    const locale = resolveParticipantLocale(recipient.locale);
     const templateKey = `payment-reminder-${input.level}` as const;
     if (
       !(

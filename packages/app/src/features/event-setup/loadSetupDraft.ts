@@ -39,6 +39,8 @@ export async function loadSetupDraft(
     registrationOpensAt: localRegistrationTime(event.registrationOpensAt),
     registrationClosesAt: localRegistrationTime(event.registrationClosesAt),
     name: event.name,
+    ...(event.languages ? { languages: event.languages } : {}),
+    ...(event.translations ? { translations: event.translations } : {}),
     slug: event.slug,
     startsOn: event.startsOn.slice(0, 10),
     endsOn: event.endsOn.slice(0, 10),
@@ -47,6 +49,7 @@ export async function loadSetupDraft(
       return {
         id: item.id,
         name: item.name,
+        ...(item.translations ? { translations: item.translations } : {}),
         code: item.code,
         vehicleType: item.vehicleType,
         maxParticipants: item.maxParticipants,

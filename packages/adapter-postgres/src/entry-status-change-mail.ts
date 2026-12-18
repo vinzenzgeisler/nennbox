@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type { RequestContext } from '@nennbox/core';
 import { entries, people, registrationGroups } from './schema/entries.js';
@@ -88,7 +89,7 @@ export async function queueWorkflowStatusMail(
         registrationGroupId: row.registrationGroupId,
         templateKey: 'status-change',
         templateVersion: 1,
-        locale: recipient.locale === 'en' ? 'en' : 'de',
+        locale: resolveParticipantLocale(recipient.locale),
         recipient: recipient.email,
         idempotencyKey: `entry-status:${id}:${workflow.workflowRevisionId}:${fromStatus}:${toStatus}`,
         correlationId: ctx.correlationId,

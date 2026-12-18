@@ -44,6 +44,7 @@ export type AreaActionResult = { ok: true } | { ok: false; reason: string };
 export interface PaymentReceiptData {
   kind: 'payment' | 'refund';
   receiptNumber: string;
+  language?: import('@nennbox/contracts').ParticipantLocale;
   receivedAt: Date;
   amountCents: number;
   currency: string;

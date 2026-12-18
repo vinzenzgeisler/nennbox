@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { createHash } from 'node:crypto';
 import {
   messageCampaignRecipients,
@@ -6,8 +7,7 @@ import {
 
 export const digestMessage = (value: string): string =>
   createHash('sha256').update(value).digest('hex');
-export const messageLocale = (locale: string): 'de' | 'en' =>
-  locale === 'en' ? 'en' : 'de';
+export const messageLocale = resolveParticipantLocale;
 
 export function messageCampaignResponse(
   campaign: typeof messageCampaigns.$inferSelect,

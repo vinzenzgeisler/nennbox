@@ -36,6 +36,8 @@ function mapEvent(row: typeof events.$inferSelect): Event {
     slug: row.slug,
     orgaCodePrefix: row.orgaCodePrefix,
     name: row.name,
+    languages: row.languages,
+    translations: row.translations,
     ...(row.organizerName !== null ? { organizerName: row.organizerName } : {}),
     ...(row.organizerAddress !== null
       ? { organizerAddress: row.organizerAddress }
@@ -158,6 +160,8 @@ export function createEventRepository(db: Database): EventRepository {
                   : null,
               }
             : {}),
+          ...(patch.languages !== undefined ? { languages: patch.languages } : {}),
+          ...(patch.translations !== undefined ? { translations: patch.translations } : {}),
           updatedAt: new Date(),
         })
         .where(
@@ -259,6 +263,7 @@ export function createEventSetupRepository(db: Database): EventSetupRepository {
               organizationId: ctx.organizationId,
               eventId: row.id,
               name: item.name,
+              translations: item.translations ?? {},
               code: item.code,
               vehicleType: item.vehicleType,
               sortOrder,

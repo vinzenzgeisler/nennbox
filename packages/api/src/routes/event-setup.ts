@@ -3,7 +3,7 @@ import { createEventSetup } from '@nennbox/core';
 import {
   CreateEventRequest,
   EventResponse,
-  PassengerModeSchema,
+  PassengerModeSchema, ParticipantLocaleSchema, AuthorTranslationsSchema,
 } from '@nennbox/contracts';
 import type { ApiRoutesContext } from './context.js';
 
@@ -20,6 +20,7 @@ export function registerEventSetupRoute(apiContext: ApiRoutesContext): void {
             z
               .object({
                 name: z.string(),
+                translations: AuthorTranslationsSchema.optional(),
                 code: z.string(),
                 vehicleType: z.enum(['car', 'motorcycle', 'kart', 'other']),
                 maxParticipants: z
@@ -48,7 +49,7 @@ export function registerEventSetupRoute(apiContext: ApiRoutesContext): void {
             .object({
               key: z.string(),
               version: z.string(),
-              language: z.enum(['de', 'en']),
+              language: ParticipantLocaleSchema,
               text: z.string(),
               hash: z.string(),
               required: z.boolean(),
@@ -64,6 +65,9 @@ export function registerEventSetupRoute(apiContext: ApiRoutesContext): void {
         context,
         {
           event: {
+            ...(parsed.data.event.languages ? { languages: parsed.data.event.languages } : {}),
+            ...(parsed.data.event.translations ? { translations: parsed.data.event.translations } : {}),
+            ...(parsed.data.event.orgaCodePrefix !== undefined ? { orgaCodePrefix: parsed.data.event.orgaCodePrefix } : {}),
             slug: parsed.data.event.slug,
             organizerName: parsed.data.event.organizerName ?? null,
             organizerAddress: parsed.data.event.organizerAddress ?? null,
@@ -82,6 +86,7 @@ export function registerEventSetupRoute(apiContext: ApiRoutesContext): void {
           },
           classes: parsed.data.classes.map((item, index) => ({
             name: item.name,
+            ...(item.translations ? { translations: item.translations } : {}),
             code: item.code,
             vehicleType: item.vehicleType,
             sortOrder: index,

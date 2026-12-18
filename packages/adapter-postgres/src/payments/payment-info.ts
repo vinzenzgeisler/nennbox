@@ -1,7 +1,7 @@
 import type { ActiveMethods } from '@nennbox/contracts';
 
 export interface PaymentInfoInput {
-  locale: 'de' | 'en';
+  locale: import('@nennbox/contracts').ParticipantLocale;
   methods: ActiveMethods;
   recipient: {
     accountName: string;

@@ -62,7 +62,7 @@ export function PassengerLink({ locale: runtimeLocale }: { locale: string }) {
     <PassengerForm
       token={token!}
       view={state.view}
-      onDone={() => setState({ kind: 'done', language: state.view.language })}
+      onDone={() => setState({ kind: 'done', language: state.view.language === 'en' ? 'en' : 'de' })}
     />
   );
 }
@@ -77,7 +77,8 @@ function PassengerForm({
   onDone: () => void;
 }) {
   const language = view.language;
-  const words = passengerWords[language];
+  const uiLanguage = language === 'en' ? 'en' : 'de';
+  const words = passengerWords[uiLanguage];
   const { passenger } = view;
   const [person, setPerson] = useState({
     firstName: passenger.firstName,
@@ -222,7 +223,7 @@ function PassengerForm({
                 />
                 <FormWide>
                   <Field
-                    label={translations[language].phone}
+                    label={translations[uiLanguage].phone}
                     type="tel"
                     maxLength={40}
                     value={contact.phone}
@@ -236,7 +237,7 @@ function PassengerForm({
                 config={defaultRegistrationFormConfig}
                 values={contact}
                 onChange={(patch) => setContact({ ...contact, ...patch })}
-                t={translations[language]}
+                t={translations[uiLanguage]}
               />
               {terms.length > 0 && (
                 <div

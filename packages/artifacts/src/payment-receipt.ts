@@ -3,6 +3,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, rgb } from 'pdf-lib';
 
 export interface PaymentReceiptInput {
+  readonly language?: import('@nennbox/contracts').ParticipantLocale;
   readonly kind: 'payment' | 'refund';
   /** Stable number derived from the ledger row; the same payment always gets the same number. */
   readonly receiptNumber: string;

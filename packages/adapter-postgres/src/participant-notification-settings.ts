@@ -18,7 +18,7 @@ export async function loadParticipantNotificationTemplate(
   executor: Pick<Database, 'select'>,
   organizationId: string,
   key: ParticipantNotificationKey,
-  locale: 'de' | 'en',
+  locale: import('@nennbox/contracts').ParticipantLocale,
 ) {
   const [row] = await executor
     .select({ settings: organizations.participantNotificationSettings })
@@ -28,7 +28,7 @@ export async function loadParticipantNotificationTemplate(
     row?.settings
       ? readParticipantNotificationSettings(row.settings)
       : defaultParticipantNotificationSettings()
-  )[key][locale];
+  )[key][locale === 'en' ? 'en' : 'de'];
 }
 export function createParticipantNotificationSettingsRepository(
   db: Database,

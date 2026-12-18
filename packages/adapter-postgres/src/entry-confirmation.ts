@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import type { Database } from './database.js';
 
 import type { EntryConfirmationRepository } from '@nennbox/core';
@@ -27,6 +28,7 @@ export function createEntryConfirmationRepository(
           eventName: events.name,
           eventStartsOn: events.startsOn,
           groupId: registrationGroups.id,
+          language: registrationGroups.language,
           driverFirst: people.firstName,
           driverLast: people.lastName,
           vehicleMake: vehicles.make,
@@ -107,9 +109,11 @@ export function createEntryConfirmationRepository(
         )
       )
         throw new Error('Registration group price snapshot mismatch');
+      const language = resolveParticipantLocale(rows[0]!.language);
       const reference = rows[0]!.paymentReference ?? '';
       return {
         eventId,
+        language,
         eventName: rows[0]!.eventName,
         eventStartsOn: String(rows[0]!.eventStartsOn),
         registrationGroupId: rows[0]!.groupId,

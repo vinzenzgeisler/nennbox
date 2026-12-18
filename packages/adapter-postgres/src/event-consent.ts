@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { Database } from './database.js';
 import type { RequestContext } from '@nennbox/core';
 import { eq, and } from 'drizzle-orm';
@@ -25,7 +26,7 @@ export function createEventConsentRepository(db: Database) {
       terms: Array<{
         key: string;
         version: string;
-        language: 'de' | 'en';
+        language: ParticipantLocale;
         text: string;
         hash: string;
       }>,

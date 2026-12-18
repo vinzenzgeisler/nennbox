@@ -1,3 +1,4 @@
+import { hasRequiredLegalTranslations } from '@nennbox/contracts';
 import { registrationLegalTerms } from './legal-texts.js';
 import type { RequestContext } from '@nennbox/core';
 import { organizations, events, eventClasses } from './schema/organization.js';
@@ -100,6 +101,7 @@ export function createRegistrationFormMethods(
               features: mergeSection('features'),
             }
           : (eventConfig ?? organizationConfig ?? null);
+      const consents = await registrationLegalTerms(db, ctx.organizationId, event.consentTerms);
       return {
         organization: {
           name: organization?.name ?? '',
@@ -109,6 +111,8 @@ export function createRegistrationFormMethods(
           id: event.id,
           slug: event.slug,
           name: event.name,
+          languages: event.languages.filter((language) => hasRequiredLegalTranslations(consents, language)),
+          translations: event.translations,
           organizerName: event.organizerName,
           organizerAddress: event.organizerAddress,
           arrivalNotes: event.arrivalNotes,
@@ -128,11 +132,7 @@ export function createRegistrationFormMethods(
           earlyBirdDeadline: rule.earlyBirdDeadline?.toISOString() ?? null,
           earlyBirdDiscountCents: rule.earlyBirdDiscountCents,
         })),
-        consents: await registrationLegalTerms(
-          db,
-          ctx.organizationId,
-          event.consentTerms,
-        ),
+        consents,
         registrationSettings: organization?.registrationSettings ?? {
           sharedContactEmail: 'allowed',
           minimumAge: null,

@@ -14,13 +14,13 @@ import {
   EntryStatusInUseError,
   EntryWorkflowConflictError,
 } from '@nennbox/core';
-import { EntryStatusDimensionConfigSchema } from '@nennbox/contracts';
+import { ParticipantLocaleSchema, EntryStatusDimensionConfigSchema } from '@nennbox/contracts';
 
 const consentTerm = z
   .object({
     key: z.string().trim().min(1).max(80),
     version: z.string().trim().min(1).max(40),
-    language: z.enum(['de', 'en']),
+    language: ParticipantLocaleSchema,
     text: z.string().min(1).max(20000),
     hash: z.string().regex(/^[a-f0-9]{64}$/),
     required: z.boolean().default(true),

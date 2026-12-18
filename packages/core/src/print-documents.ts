@@ -35,6 +35,7 @@ export interface PrintEntryFilters extends EntryExportFilters {
 }
 
 export interface PrintDocumentEntry {
+  readonly language?: import('@nennbox/contracts').ParticipantLocale;
   readonly entryId: string;
   readonly driverName: string;
   readonly codriverName: string | null;

@@ -83,7 +83,7 @@ export const mailTemplateContracts = {
   ],
 } as const;
 export type MailTemplateKey = keyof typeof mailTemplateContracts;
-export type MailLocale = 'de' | 'en';
+export type MailLocale = import('@nennbox/contracts').ParticipantLocale;
 export interface MailTemplate {
   readonly enabled?: boolean;
   readonly subject: string;
@@ -380,6 +380,8 @@ export function defaultMailTemplate(
   key: MailTemplateKey,
   locale: MailLocale,
 ): MailTemplate {
+  // b1 transports all participant locales; d1 supplies their actual catalogs.
+  const sourceLocale = locale === 'en' ? 'en' : 'de';
   if (
     key !== 'payment-received' &&
     (participantNotificationKeys as readonly string[]).includes(key)
@@ -387,14 +389,14 @@ export function defaultMailTemplate(
     const settings =
       defaultParticipantNotificationSettings()[
         key as (typeof participantNotificationKeys)[number]
-      ][locale];
+      ][sourceLocale];
     return {
       subject: settings.subject,
       text: settings.text,
       html: participantNotificationHtml(settings.text),
     };
   }
-  return defaultCopy[key as keyof typeof defaultCopy][locale];
+  return defaultCopy[key as keyof typeof defaultCopy][sourceLocale];
 }
 
 export interface MailOutboxRecord {

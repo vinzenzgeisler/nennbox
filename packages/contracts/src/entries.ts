@@ -1,3 +1,4 @@
+import { ParticipantLocaleSchema } from './event-languages.js';
 import { z } from 'zod';
 import { changeRightKeys } from './registration-change-rights.js';
 import { EntryDocumentProjectionSchema } from './documents.js';
@@ -119,7 +120,7 @@ export const EntryResponse = z
               .object({
                 key: z.string(),
                 version: z.string(),
-                language: z.enum(['de', 'en']),
+                language: ParticipantLocaleSchema,
                 acceptedAt: z.string().datetime({ offset: true }),
                 text: z.string().nullable(),
                 required: z.boolean().nullable(),
@@ -151,7 +152,7 @@ export const EntryResponse = z
                 .object({
                   key: z.string(),
                   version: z.string(),
-                  language: z.enum(['de', 'en']),
+                  language: ParticipantLocaleSchema,
                   acceptedAt: z.string().datetime({ offset: true }),
                   text: z.string().nullable(),
                   required: z.boolean().nullable(),

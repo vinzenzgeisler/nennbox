@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { ParticipantLocaleSchema } from '@nennbox/contracts';
 import { request, type SetupConsent } from './eventSetupApi.js';
 const SetupConsentSchema = z.object({
   key: z.string(),
   version: z.string(),
-  language: z.enum(['de', 'en']),
+  language: ParticipantLocaleSchema,
   text: z.string(),
   hash: z.string(),
   required: z.boolean(),

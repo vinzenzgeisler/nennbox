@@ -20,6 +20,7 @@ export async function createEventSetup(draft: SetupDraft): Promise<SetupEvent> {
   const classes = await Promise.all(
     draft.classes.map(async (item) => ({
       name: item.name.trim(),
+      ...(item.translations ? { translations: item.translations } : {}),
       code: item.code.trim().toUpperCase(),
       vehicleType: item.vehicleType,
       maxParticipants: item.maxParticipants ?? null,
@@ -70,6 +71,8 @@ export async function createEventSetup(draft: SetupDraft): Promise<SetupEvent> {
       event: {
         ...registrationWindow(draft),
         name: draft.name.trim(),
+        ...(draft.languages ? { languages: draft.languages } : {}),
+        ...(draft.translations ? { translations: draft.translations } : {}),
         slug: draft.slug.trim(),
         startsOn: draft.startsOn,
         endsOn: draft.endsOn,

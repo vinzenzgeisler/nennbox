@@ -9,6 +9,7 @@ export type FormPayload = {
   form: StandardRegistrationForm;
   event: {
     id: string;
+    languages?: import('@nennbox/contracts').ParticipantLocale[];
     slug: string;
     name: string;
     organizerName: string | null;
@@ -41,7 +42,7 @@ export type FormPayload = {
   consents: Array<{
     key: string;
     version: string;
-    language: 'de' | 'en';
+    language: import('@nennbox/contracts').ParticipantLocale;
     text: string;
     hash: string;
     required?: boolean;

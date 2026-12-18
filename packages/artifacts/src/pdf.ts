@@ -9,6 +9,7 @@ import {
 } from '@nennbox/core';
 
 export interface EntryConfirmationData {
+  readonly language?: import('@nennbox/contracts').ParticipantLocale;
   readonly eventName: string;
   readonly eventStartsOn: string;
   readonly driverName: string;

@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import {
   auditParticipantAccess,
@@ -88,7 +89,7 @@ export async function notifyChallengeLocked(
       registrationGroupId: args.groupId,
       templateKey: 'driver-portal-challenge-lock',
       templateVersion: 1,
-      locale: target.locale === 'en' ? 'en' : 'de',
+      locale: resolveParticipantLocale(target.locale),
       recipient,
       idempotencyKey: `driver-portal-challenge-lock:${lockId}`,
       variables: {

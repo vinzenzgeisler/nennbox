@@ -95,7 +95,7 @@ export function RegistrationHeader({
             role="group"
             aria-label={locale === 'de' ? 'Sprache' : 'Language'}
           >
-            <Button
+            {(payload.event.languages ?? ['de', 'en']).includes('de') && <Button
               type="button"
               variant={locale === 'de' ? 'primary-dark' : 'secondary'}
               aria-label="Deutsch"
@@ -103,8 +103,8 @@ export function RegistrationHeader({
               onClick={() => setLocale('de')}
             >
               DE
-            </Button>
-            <Button
+            </Button>}
+            {(payload.event.languages ?? ['de', 'en']).includes('en') && <Button
               type="button"
               variant={locale === 'en' ? 'primary-dark' : 'secondary'}
               aria-label="English"
@@ -112,7 +112,7 @@ export function RegistrationHeader({
               onClick={() => setLocale('en')}
             >
               EN
-            </Button>
+            </Button>}
           </div>
           <p>
             <span>{locale === 'de' ? 'Startgeld' : 'Entry fee'}</span>

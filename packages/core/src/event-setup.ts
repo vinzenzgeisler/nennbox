@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { RequestContext } from './context.js';
 import type { ClassPriceRule } from './pricing.js';
 import type {
@@ -18,7 +19,7 @@ export interface EventSetupInput {
   terms: Array<{
     key: string;
     version: string;
-    language: 'de' | 'en';
+    language: ParticipantLocale;
     text: string;
     hash: string;
     required: boolean;

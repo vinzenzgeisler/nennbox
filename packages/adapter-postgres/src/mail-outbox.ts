@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { Database } from './database.js';
 import { loadMailBranding } from './mail-branding.js';
 import { loadOutboxMailTemplate } from './mail-templates.js';
@@ -21,7 +22,7 @@ export interface NewMailOutboxMessage {
   templateKey: string;
   templateVersion: number;
   templateVersionId?: string | null;
-  locale: 'de' | 'en';
+  locale: ParticipantLocale;
   recipient: string;
   idempotencyKey: string;
   variables: Record<string, string>;
@@ -106,7 +107,7 @@ export function createMailOutboxRepository(
       | 'change-request-decided'
       | import('@nennbox/core').ParticipantNotificationKey,
     templateVersion: row.templateVersion,
-    locale: row.locale as 'de' | 'en',
+    locale: row.locale as ParticipantLocale,
     recipient: row.recipient,
     idempotencyKey: row.idempotencyKey,
     variables: row.variables,

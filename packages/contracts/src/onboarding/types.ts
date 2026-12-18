@@ -39,7 +39,7 @@ export type StripeTiming = 'now' | 'later';
  * Languages participants can register in. German is always the main language; the
  * registration form and its mails exist in German and English today.
  */
-export const eventLanguages = ['de', 'en'] as const;
+export const eventLanguages = ['de', 'en', 'cs', 'pl'] as const;
 export type EventLanguage = (typeof eventLanguages)[number];
 
 export interface OnboardingClass {

@@ -1,3 +1,4 @@
+import { hasRequiredLegalTranslations } from '@nennbox/contracts';
 import { registrationLegalTerms } from './legal-texts.js';
 import {
   RegistrationUnavailable,
@@ -40,12 +41,10 @@ export async function createRegistrationGroup(args: {
     customFileUploads,
     receivedAt,
   } = args;
+  const legalTerms = await registrationLegalTerms(tx, ctx.organizationId, event.consentTerms ?? []);
+  if (!event.languages.includes(payload.language) || !hasRequiredLegalTranslations(legalTerms, payload.language)) throw new RegistrationUnavailable('terms-required');
   const matched = matchAcceptedTerms(
-    await registrationLegalTerms(
-      tx,
-      ctx.organizationId,
-      event.consentTerms ?? [],
-    ),
+    legalTerms,
     payload.consents,
     payload.language,
   );

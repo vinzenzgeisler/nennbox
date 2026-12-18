@@ -1,9 +1,11 @@
+import { AuthorTranslationsSchema } from '@nennbox/contracts';
 import type { EventClassInput } from './events.js';
 
 export function validateClass(
   input: Partial<EventClassInput>,
   partial = false,
 ): void {
+  if (input.translations !== undefined && !AuthorTranslationsSchema.safeParse(input.translations).success) throw new Error('Invalid class translations');
   if (
     (!partial || 'name' in input) &&
     (!input.name?.trim() || input.name.length > 120)

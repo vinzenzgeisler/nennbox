@@ -170,6 +170,7 @@ export function registerPaymentsAreaRoutes(context: ApiRoutesContext): void {
     const bytes = await createPaymentReceiptPdf({
       kind: data.kind,
       receiptNumber: data.receiptNumber,
+      language: data.language ?? 'de',
       receivedAt: data.receivedAt,
       amountCents: data.amountCents,
       currency: data.currency,

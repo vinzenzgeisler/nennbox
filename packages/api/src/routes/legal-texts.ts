@@ -1,10 +1,12 @@
 import { z } from 'zod';
+import { ParticipantLocaleSchema } from '@nennbox/contracts';
 import { legalTextKinds, legalTemplateVersion } from '@nennbox/core';
 import type { ApiRoutesContext } from './context.js';
 
 const kindSchema = z.enum(legalTextKinds);
 const adoptionSchema = z
   .object({
+    language: ParticipantLocaleSchema.optional(),
     templateVersion: z.string().min(1).max(100),
     text: z
       .string()
@@ -34,7 +36,7 @@ export function registerLegalTextRoutes({
     const result = await repository.list(
       guard.context,
       c.req.query('eventId'),
-      c.req.query('language') === 'en' ? 'en' : 'de',
+      ParticipantLocaleSchema.catch('de').parse(c.req.query('language')),
     );
     return result ? c.json(result) : c.json({ error: 'Not found' }, 404);
   });
@@ -45,7 +47,7 @@ export function registerLegalTextRoutes({
     const body = adoptionSchema.safeParse(await c.req.json().catch(() => null));
     if (!kind.success || !body.success)
       return c.json({ error: 'Invalid legal text' }, 400);
-    const current = await repository.list(guard.context);
+    const current = await repository.list(guard.context, undefined, body.data.language ?? 'de');
     const priorVersion = current?.documents.find(
       (document) => document.kind === kind.data,
     )?.adopted?.templateVersion;
@@ -67,7 +69,7 @@ export function registerLegalTextRoutes({
     const result = await repository.list(
       context,
       c.req.query('eventId'),
-      c.req.query('language') === 'en' ? 'en' : 'de',
+      ParticipantLocaleSchema.catch('de').parse(c.req.query('language')),
     );
     const document = result?.documents.find(
       (document) => document.kind === kind.data,

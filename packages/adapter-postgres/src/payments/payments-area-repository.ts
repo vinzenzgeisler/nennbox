@@ -1,3 +1,4 @@
+import { resolveParticipantLocale } from '@nennbox/contracts';
 import { createBankStatementRepository } from './bank/bank-reconciliation.js';
 import { createCashDeskRepository } from './cash/cash-desk.js';
 import { sql } from 'drizzle-orm';
@@ -173,11 +174,12 @@ export function createPaymentsAreaRepository(
         reference: string;
         event_id: string;
         event_name: string;
+        language: string | null;
         payer: string;
         org_name: string;
       }>(
         await db.execute(sql`select p.id, p.occurred_at, p.amount_cents, p.method, i.currency, i.payment_reference as reference,
-            i.event_id, ev.name as event_name, ${personNameSql('pe')} as payer, o.name as org_name
+            i.event_id, ev.name as event_name, g.language, ${personNameSql('pe')} as payer, o.name as org_name
           from invoice_payment p
           join invoice i on i.organization_id = p.organization_id and i.id = p.invoice_id
           join event ev on ev.organization_id = i.organization_id and ev.id = i.event_id
@@ -195,6 +197,7 @@ export function createPaymentsAreaRepository(
       return {
         kind: row.amount_cents >= 0 ? 'payment' : 'refund',
         receiptNumber: `B-${row.id.slice(0, 8).toUpperCase()}`,
+        language: resolveParticipantLocale(row.language),
         receivedAt: new Date(row.occurred_at),
         amountCents: row.amount_cents,
         currency: row.currency,
