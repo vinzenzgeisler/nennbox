@@ -9,7 +9,10 @@ import {
 import type { Database } from './database.js';
 import { uuidPattern } from './database.js';
 import { withOrganizationTransaction } from './guards/organization-transaction.js';
-import { lockEventShared, lockWritableEvent } from './guards/event-write-guard.js';
+import {
+  lockEventShared,
+  lockWritableEvent,
+} from './guards/event-write-guard.js';
 import {
   audit,
   detail,
