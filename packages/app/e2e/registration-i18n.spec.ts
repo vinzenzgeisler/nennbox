@@ -82,7 +82,9 @@ for (const locale of ['de', 'en'] as const) {
       });
       await page.goto('/events/' + slug + '/register');
       if (locale === 'en')
-        await page.getByRole('button', { name: 'EN', exact: true }).click();
+        await page
+          .getByRole('button', { name: 'English', exact: true })
+          .click();
       const text =
         locale === 'de'
           ? {
@@ -120,7 +122,9 @@ for (const locale of ['de', 'en'] as const) {
       await page
         .getByRole('button', { name: text.vehicles, exact: true })
         .click();
-      await page.getByLabel(text.klass, { exact: true }).selectOption(klass.id);
+      await page
+        .getByRole('combobox', { name: text.klass, exact: true })
+        .selectOption(klass.id);
       await page.getByLabel(text.make, { exact: true }).fill('Opel');
       await page.getByLabel(text.model, { exact: true }).fill('Kadett');
       await page
