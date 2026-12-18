@@ -67,3 +67,21 @@
   letter-spacing: var(--access-label-tracking);
   text-transform: none;
 }
+
+/* Desktop access reuses Variante A controls without changing the card layout. */
+@media (width >= 1024px) {
+  .nb-signin .nb-text-input > span {
+    font: 600 13px/18px var(--nb-font);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .nb-signin .nb-button {
+    justify-content: center;
+    border-radius: 8px;
+  }
+
+  .nb-signin .nb-button-signal {
+    display: none;
+  }
+}

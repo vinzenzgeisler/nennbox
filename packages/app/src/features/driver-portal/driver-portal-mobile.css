@@ -97,3 +97,26 @@
 .driver-portal[data-compact] .nb-button-signal {
   display: none;
 }
+
+/* Only the desktop access form adopts the existing phone controls. */
+@media (width >= 1024px) {
+  .driver-portal-access .nb-field > span {
+    font:
+      600 13px/18px inter,
+      'Helvetica Neue',
+      arial,
+      sans-serif;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .driver-portal-access .nb-button {
+    justify-content: center;
+    border-radius: 8px;
+    min-height: 48px;
+  }
+
+  .driver-portal-access .nb-button-signal {
+    display: none;
+  }
+}
