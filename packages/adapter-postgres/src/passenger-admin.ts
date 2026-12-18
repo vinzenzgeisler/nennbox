@@ -1,4 +1,4 @@
-import { lockWritableEvent } from './event-write-guard.js';
+import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   effectivePassengerMode,

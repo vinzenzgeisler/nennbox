@@ -1,4 +1,4 @@
-import { enableArchiveSystemOp } from './archive-system-op.js';
+import { enableArchiveSystemOp } from './guards/archive-system-op.js';
 import { sql } from 'drizzle-orm';
 import type { TransactionDatabase, Database } from './database.js';
 

@@ -1,5 +1,5 @@
 import { registrationLegalTerms } from './legal-texts.js';
-import { lockEventShared } from './event-write-guard.js';
+import { lockEventShared } from './guards/event-write-guard.js';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import {
   normalizeEmail,

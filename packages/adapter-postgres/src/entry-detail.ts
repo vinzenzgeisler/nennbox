@@ -1,4 +1,4 @@
-import { lockWritableEvent } from './event-write-guard.js';
+import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { EntryDetailRepository, RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';

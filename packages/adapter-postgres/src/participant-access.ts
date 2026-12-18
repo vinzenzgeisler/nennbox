@@ -4,7 +4,7 @@ import {
   type CanonicalOrigin,
   type RequestContext,
 } from '@nennbox/core';
-import { lockEventShared } from './event-write-guard.js';
+import { lockEventShared } from './guards/event-write-guard.js';
 import { hashPersonalLinkToken } from './personal-link-token.js';
 import {
   maskEmail,

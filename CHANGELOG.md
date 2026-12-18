@@ -28,6 +28,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Intern:** Kontoauszug-Abgleich in Core und Postgres nach Fachgebiet geordnet, vorhandene Archiv- und Mandanten-Transaktionshilfen gebündelt. Verhalten und öffentliche Exporte unverändert (#345, Part of #293).
+
 - **Self-Hosting:** Abgeschlossene Setup-Tokens werden entfernt; Diagnose- und Datenbankzugriffe haben Zeitlimits. Mailtests sind vor der Tokenprüfung limitiert, Datenbankpasswörter URL-kodiert und das App-Image hat einen HEALTHCHECK (#334, Closes #268).
 
 - **Backup/Restore:** Bei defekter Datenbank erlaubt ein projektspezifischer Override eine Offline-Sicherung beider Volumes; Rollback, Unterbrechungen und Konfigurationsprüfung sind abgesichert. Image-Versionen sind verpflichtend, CI-Actions unveränderlich gepinnt (#334, Closes #268).

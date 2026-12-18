@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { Database } from './database.js';
-import { enableArchiveSystemOp } from './archive-system-op.js';
+import { enableArchiveSystemOp } from './guards/archive-system-op.js';
 
 /** Advance past every inspected hint, not just deleted sessions. Busy parents
  * must not hide a later free group behind a full skipped window.

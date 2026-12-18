@@ -1,4 +1,4 @@
-import { lockWritableEventOfEntry } from './event-write-guard.js';
+import { lockWritableEventOfEntry } from './guards/event-write-guard.js';
 import { entries } from './schema/entries.js';
 import { entryAuditEvents } from './schema/entry-audit.js';
 import { eq, and } from 'drizzle-orm';

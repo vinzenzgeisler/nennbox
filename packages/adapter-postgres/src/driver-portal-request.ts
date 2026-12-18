@@ -16,7 +16,7 @@ import { enqueueMailOutbox } from './mail-outbox.js';
 import {
   isArchiveReadOnlyError,
   lockEventShared,
-} from './event-write-guard.js';
+} from './guards/event-write-guard.js';
 import type { Database } from './database.js';
 
 /**

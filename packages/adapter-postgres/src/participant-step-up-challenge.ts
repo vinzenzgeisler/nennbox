@@ -13,7 +13,7 @@ import {
   notifyChallengeLocked,
 } from './participant-challenge-lock.js';
 import { registrationGroups, people } from './schema/entries.js';
-import { lockEventShared } from './event-write-guard.js';
+import { lockEventShared } from './guards/event-write-guard.js';
 import { events } from './schema/organization.js';
 import type { Database } from './database.js';
 

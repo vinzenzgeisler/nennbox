@@ -1,4 +1,4 @@
-import { enableArchiveSystemOp } from './archive-system-op.js';
+import { enableArchiveSystemOp } from './guards/archive-system-op.js';
 import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { healthChangeKeys } from '@nennbox/core';

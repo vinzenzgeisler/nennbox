@@ -1,4 +1,4 @@
-import { createBankStatementRepository } from './bank-reconciliation.js';
+import { createBankStatementRepository } from './payments/bank/bank-reconciliation.js';
 import { createCashDeskRepository } from './cash-desk.js';
 import { sql } from 'drizzle-orm';
 import type { PaymentsAreaRepository } from '@nennbox/core';

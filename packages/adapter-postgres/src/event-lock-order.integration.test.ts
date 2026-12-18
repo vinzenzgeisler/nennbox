@@ -4,7 +4,7 @@ import { createDatabase, migrate } from './database-service.js';
 import { createEntryAdminActionsRepository } from './entry-admin-actions.js';
 import { createEntryRepository } from './entry-repository.js';
 import { createEventRetentionRepository } from './event-retention.js';
-import { lockWritableEventOfEntry } from './event-write-guard.js';
+import { lockWritableEventOfEntry } from './guards/event-write-guard.js';
 import { adminContext, memoryFixture } from './participant-memory-fixture.js';
 import { organizations } from './schema/organization.js';
 

@@ -1,4 +1,4 @@
-import { enableArchiveSystemOp } from './archive-system-op.js';
+import { enableArchiveSystemOp } from './guards/archive-system-op.js';
 import { people, vehicles } from './schema/entries.js';
 
 import { organizationId, normalizeEmail } from '@nennbox/core';

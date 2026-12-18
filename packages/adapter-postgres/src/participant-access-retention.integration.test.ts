@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { enableArchiveSystemOp } from './archive-system-op.js';
+import { enableArchiveSystemOp } from './guards/archive-system-op.js';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabase } from './database-service.js';
 import { migrate } from './database-service.js';

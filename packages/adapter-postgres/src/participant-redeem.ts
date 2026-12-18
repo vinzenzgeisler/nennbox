@@ -9,7 +9,7 @@ import {
 } from './participant-access-token.js';
 import { participantMailTokens } from './schema/participant-access.js';
 import { driverPortalSessions } from './schema/driver-portal.js';
-import { lockEventShared } from './event-write-guard.js';
+import { lockEventShared } from './guards/event-write-guard.js';
 import type { Database } from './database.js';
 
 /** The fresh-link step-up: a link no older than 15 minutes vouches for the mailbox. */

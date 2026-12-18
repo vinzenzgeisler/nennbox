@@ -25,7 +25,7 @@ import {
 import { registrationGroups, people } from './schema/entries.js';
 import { events } from './schema/organization.js';
 import { enqueueMailOutbox } from './mail-outbox.js';
-import { lockEventShared } from './event-write-guard.js';
+import { lockEventShared } from './guards/event-write-guard.js';
 import type { Database } from './database.js';
 
 /**

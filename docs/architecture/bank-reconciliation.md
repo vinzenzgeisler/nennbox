@@ -53,7 +53,27 @@ Bestätigung.
    `bank_line_reopened` mit der alten `paymentId`. `already_booked_elsewhere` zählt
    stornierte Buchungen nicht.
 
-## Zuordnungsregeln (`core/src/bank-matching.ts`)
+## Implementierungsablage (R1, Part of #293)
+
+Core-Parser, Normalisierung, Hash, Matching, Repository-Port sowie ihre Tests und
+Testdateien liegen unter `packages/core/src/payments/bank/`. Die drei
+Postgres-Implementierungen und ihre Integrationssuiten mit gemeinsamer Fixture liegen
+unter `packages/adapter-postgres/src/payments/bank/`. Die bisherigen flachen
+Produktionspfade bleiben kompatible Re-Exports; interne Consumer verwenden die neuen
+Pfade. API, Schema, Migrationen und Produkt-Composition bleiben unverändert.
+
+Das Boundaries-Gate erlaubt dem Core-Bankbereich nur den vorhandenen RequestContext
+außerhalb des Fachgebiets. Die Postgres-Implementierungen verwenden weiterhin nur
+Datenbanktypen, vorhandenes Rechnungsledger und Zahlungs-Lesehilfen; Tests/Fixtures
+dürfen bestehende Integrationshilfen verwenden. Negative Grenzproben sichern diese
+kleinen Grenzen. Dies ist kein neuer Zahlungs- oder Modulvertrag.
+
+Vorhandene Archiv-Hilfen und die unveränderte Mandanten-Transaktionsfunktion liegen
+in `adapter-postgres/src/guards/`. Sperren, SQL und Fehler bleiben gleich; fehlende
+Event-zuerst-Writer aus #281 werden dadurch nicht umgestellt. Unterschiedliche
+Akteurformate und Fallbacks werden ausdrücklich nicht vereinheitlicht.
+
+## Zuordnungsregeln (`core/src/payments/bank/bank-matching.ts`)
 
 | Stufe | Bedingung |
 | --- | --- |

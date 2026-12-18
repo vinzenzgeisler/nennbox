@@ -1,4 +1,4 @@
-import { lockEventShared } from './event-write-guard.js';
+import { lockEventShared } from './guards/event-write-guard.js';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
   driverPortalAuditEvents,

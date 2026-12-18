@@ -8,7 +8,7 @@ import type {
   RefundQueue,
 } from '@nennbox/contracts';
 import type { RequestContext } from './context.js';
-import type { BankStatementRepository } from './bank-statements.js';
+import type { BankStatementRepository } from './payments/bank/bank-statements.js';
 
 export interface ReceivablesQuery {
   scope: 'open' | 'paid' | 'all';

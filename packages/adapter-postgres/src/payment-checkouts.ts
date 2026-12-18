@@ -1,4 +1,4 @@
-import { lockWritableInvoiceEvent } from './event-write-guard.js';
+import { lockWritableInvoiceEvent } from './guards/event-write-guard.js';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { CheckoutInvoice, CheckoutRepository } from '@nennbox/core';
 import type { Database } from './database.js';

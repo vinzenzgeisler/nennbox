@@ -92,12 +92,12 @@ export * from './payments-area.js';
 
 export type { CashSession, CashDeskRepository } from './payments-area.js';
 
-export * from './bank-statement-model.js';
-export * from './bank-statement-file.js';
-export * from './bank-line-hash.js';
-export * from './bank-matching.js';
-export * from './bank-statements.js';
-export type { CsvMapping } from './bank-csv.js';
+export * from './payments/bank/bank-statement-model.js';
+export * from './payments/bank/bank-statement-file.js';
+export * from './payments/bank/bank-line-hash.js';
+export * from './payments/bank/bank-matching.js';
+export * from './payments/bank/bank-statements.js';
+export type { CsvMapping } from './payments/bank/bank-csv.js';
 export {
   participantAccessTokenPattern,
   type ParticipantEmailChangeRepository,
