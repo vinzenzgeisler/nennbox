@@ -23,7 +23,7 @@ API-Routen und Produkt-Composition bleiben unverändert.
 
 - [x] PR #345: Kontoauszug / Bankabgleich + kleine bestehende Guard-Hilfen.
 - [x] Zweiter Schnitt: Kasse / Zahlungsbereich, Zahlungsprovider / Rechnungen / Erstattungen (Part of #293).
-- [ ] Teilnehmer-Zugang und Teilnehmergedächtnis.
+- [x] Teilnehmer-Zugang und Teilnehmergedächtnis.
 - [ ] Registrierung / Nennungen / Status / Warteliste.
 - [ ] Tickets / Mail / Dokumente.
 - [ ] Lebenszyklus / Organisation / Auth.
@@ -94,6 +94,30 @@ API-Routen und Produkt-Composition bleiben unverändert.
 - #281 bleibt für späte Zahlungen/Arbeitskorb und restliche Event-zuerst-Writer
   offen. #295 bleibt für Modul-, Job-, Retention- und Sicherheitsverträge offen.
   Die bekannte Core→contracts-Abweichung wird damit nicht legitimiert.
+
+## Dritter Schnitt: Teilnehmer-Zugang und Gedächtnis
+
+- Persönliche Links, Portal, Step-up, E-Mail-Wechsel, öffentlicher
+  Beifahrerzugang und Gruppengesundheitslöschung liegen im Postgres-Adapter
+  unter `participants/access/`. Der bestehende Core-Port für E-Mail-Wechsel
+  liegt ebenfalls dort. Die bisherige Audit-Hilfe und Antwortnormalisierung
+  sind unverändert in eigene kleine Dateien extrahiert.
+- Teilnehmergedächtnis und seine bestehenden Hilfen liegen unter
+  `participants/memory/`; Teilnehmerbenachrichtigungen unter
+  `participants/notifications/`. Die bestehenden Schema-Dateien bleiben
+  bytegleich an ihren bisherigen Orten. Keine Retention- oder Sicherheitsregel
+  wird durch die Ordnerstruktur geändert oder neu legitimiert (#295).
+- Kleine bestehende Tests ziehen mit; größere Tests bleiben an ihren bisherigen
+  Pfaden und ändern nur Imports. Alte Produktions- und Hilfspfade bleiben
+  Re-Exports, öffentliche Paketexporte unverändert. Alle neu angelegten Dateien
+  einschließlich verschobener Tests haben höchstens 300 physische Zeilen.
+- Sechs Fachgrenzen mit Negativproben bilden ausschließlich die vorhandenen
+  Abhängigkeiten ab. Die Zahlungsgrenze folgt den neuen Teilnehmerhilfepfaden.
+  Gemeinsame Ordner verändern weder Event-zuerst-Writer (#281) noch Modul-,
+  Job-, Ereignis-, Retention- oder Sicherheitsverträge (#295).
+- Die bekannte Core→contracts-Abweichung bleibt ausdrücklich offen. Registrierung,
+  Nennungen, Status, Warteliste, Tickets, Mail, Dokumente, Lebenszyklus,
+  Organisation, Auth sowie Module/Zeitnahme sind weitere kleine R1-Schnitte.
 
 ## Ausdrücklich nicht enthalten
 

@@ -1,6 +1,6 @@
-import { cleanupParticipantSessions } from './participant-session-retention.js';
+import { cleanupParticipantSessions } from './participants/access/participant-session-retention.js';
 import { enableArchiveSystemOp } from './guards/archive-system-op.js';
-import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
+import { prepareEventMemoryErasure } from './participants/memory/participant-memory-event-erasure.js';
 import { sql } from 'drizzle-orm';
 import {
   assertParticipantRetentionMonths,
@@ -10,7 +10,7 @@ import {
   type RequestContext,
 } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
-import { eraseGroupHealthData } from './erase-group-health.js';
+import { eraseGroupHealthData } from './participants/access/erase-group-health.js';
 import { eraseEventParticipants } from './event-retention-erase.js';
 
 type Scope = Pick<RequestContext, 'organizationId'>;

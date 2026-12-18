@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { organizationId } from '@nennbox/core';
 import { createDatabase } from './database-service.js';
 import { seedPaths } from './entry-status-path-fixture.js';
-import { createDriverPortalRepository } from './driver-portal.js';
+import { createDriverPortalRepository } from './participants/access/driver-portal.js';
 import { hashPersonalLinkToken } from './personal-link-token.js';
-import { deriveParticipantEmailChangeCode } from './participant-access-key.js';
+import { deriveParticipantEmailChangeCode } from './participants/access/participant-access-key.js';
 import {
   TEST_PARTICIPANT_ACCESS_KEY,
   useTestParticipantAccessKey,
-} from './participant-access-fixture.js';
+} from './participants/access/participant-access-fixture.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 useTestParticipantAccessKey();

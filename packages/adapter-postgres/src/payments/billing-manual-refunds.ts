@@ -1,4 +1,4 @@
-import { queueInvoiceNotification } from '../participant-notification-mail.js';
+import { queueInvoiceNotification } from '../participants/notifications/participant-notification-mail.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { deriveInvoiceStatus, type RequestContext } from '@nennbox/core';
 import type { Database } from '../database.js';

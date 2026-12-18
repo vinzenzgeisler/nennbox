@@ -18,7 +18,7 @@ import { emailOutbox } from './mail-schema.js';
 import { loadPassengerHistory } from './passenger-history.js';
 import { loadChangeRequestHistory } from './entry-change-history.js';
 import { resolveActorNames } from './entry-admin-actors.js';
-import type { ChallengeHistoryItem } from './participant-challenge-history.js';
+import type { ChallengeHistoryItem } from './participants/access/participant-challenge-history.js';
 import type { Database } from './database.js';
 import type { RequestContext } from '@nennbox/core';
 

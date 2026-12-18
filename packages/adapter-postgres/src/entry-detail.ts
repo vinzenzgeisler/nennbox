@@ -10,7 +10,7 @@ import {
 } from './schema/entries.js';
 import { entryDataAuditEvents } from './schema/entry-audit.js';
 import { listEntryMessages } from './entry-messages.js';
-import { revokeParticipantGroupAccess } from './participant-access-token.js';
+import { revokeParticipantGroupAccess } from './participants/access/participant-access-token.js';
 
 type Scalar = string | number | null;
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];

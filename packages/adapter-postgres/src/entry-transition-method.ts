@@ -3,7 +3,7 @@ import { entries } from './schema/entries.js';
 import { entryAuditEvents } from './schema/entry-audit.js';
 import { eq, and } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { queueEntryNotification } from './participant-notification-mail.js';
+import { queueEntryNotification } from './participants/notifications/participant-notification-mail.js';
 import { queueWorkflowStatusMail } from './entry-status-change-mail.js';
 import { projectEntryRows } from './entry-projection.js';
 import type { Database } from './database.js';

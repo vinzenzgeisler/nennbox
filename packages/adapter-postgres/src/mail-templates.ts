@@ -1,4 +1,4 @@
-import { loadParticipantNotificationMailTemplate } from './participant-notification-settings.js';
+import { loadParticipantNotificationMailTemplate } from './participants/notifications/participant-notification-settings.js';
 import type { Database } from './database.js';
 
 import { organizations } from './schema/organization.js';

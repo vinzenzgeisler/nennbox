@@ -1,4 +1,4 @@
-import { queueInvoiceNotification } from '../participant-notification-mail.js';
+import { queueInvoiceNotification } from '../participants/notifications/participant-notification-mail.js';
 import { recordManualRefund } from './billing-manual-refunds.js';
 import type { Database, TransactionDatabase } from '../database.js';
 

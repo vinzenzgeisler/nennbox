@@ -7,7 +7,7 @@ import { enqueueMailOutbox, type MailOutboxExecutor } from './mail-outbox.js';
 import {
   mintParticipantMailLink,
   participantLinkVariables,
-} from './participant-access-token.js';
+} from './participants/access/participant-access-token.js';
 import type { Database } from './database.js';
 
 type WorkflowNotification = {
