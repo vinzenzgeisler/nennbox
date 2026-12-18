@@ -10,7 +10,8 @@
   },
   "packageManager": "npm@11.19.1",
   "scripts": {
-    "lint": "eslint . && node scripts/check-max-lines.mjs && node scripts/check-public-exports.mjs && npm run lint:styles && node scripts/check-native-control-exceptions.mjs && node scripts/check-stylelint-exceptions.mjs",
+    "check:i18n": "tsx scripts/check-i18n.ts",
+    "lint": "npm run check:i18n && eslint . && node scripts/check-max-lines.mjs && node scripts/check-public-exports.mjs && npm run lint:styles && node scripts/check-native-control-exceptions.mjs && node scripts/check-stylelint-exceptions.mjs",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
     "test": "vitest run",

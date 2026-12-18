@@ -1,10 +1,12 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import type { ParticipantLocale } from '@nennbox/contracts';
 import {
   portalDetailTranslations,
   type PortalDetailTranslations,
 } from './portalDetailTranslations.js';
 
-export type PortalLocale = 'de' | 'en';
+// The portal remains DE/EN until its complete participant-language rollout.
+export type PortalLocale = Extract<ParticipantLocale, 'de' | 'en'>;
 const PortalLocaleContext = createContext<{
   locale: PortalLocale;
   t: PortalDetailTranslations;

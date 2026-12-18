@@ -50,11 +50,7 @@ export function createRegistrationActions(
         step === steps.length - 2 &&
         hasMissingRequiredConsent(payload!.consents, accepted, locale)
       ) {
-        setError(
-          locale === 'de'
-            ? 'Bitte bestätige alle erforderlichen Bedingungen.'
-            : 'Please accept all required terms.',
-        );
+        setError(t.requiredConsent);
         return;
       }
       if (formRef.current && !formRef.current.reportValidity()) return;
@@ -80,11 +76,7 @@ export function createRegistrationActions(
       return;
     }
     if (hasMissingRequiredConsent(payload!.consents, accepted, locale)) {
-      setError(
-        locale === 'de'
-          ? 'Bitte bestätige alle erforderlichen Bedingungen.'
-          : 'Please accept all required terms.',
-      );
+      setError(t.requiredConsent);
       return;
     }
     setSubmitting(true);

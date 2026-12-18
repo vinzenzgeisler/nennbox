@@ -103,7 +103,9 @@ Prerequisites: Node.js 24 and npm. Verify the checkout before local agent work w
 `bash scripts/validate-repo-identity.sh` (forks may set `NENNBOX_EXPECTED_REPO`).
 After updating the local stack naming scheme, discard its volumes once with `docker compose -f compose.dev.yaml down -v` and recreate them. Install dependencies with `npm ci`, then use the root commands `npm run lint`,
 `npm run format:check`, `npm run typecheck`, `npm test`, `npm run build`, and
-`npm run check:boundaries`.
+`npm run check:boundaries`. Translation catalogs are checked with
+`npm run check:i18n` (also included in lint and CI); the shared format and gradual
+migration are documented in [Internationalization](docs/architecture/i18n.md).
 
 Package responsibilities, assembly dependencies and the unresolved core/contracts
 deviation ([#293](https://github.com/vinzenzgeisler/nennbox/issues/293)) are documented
