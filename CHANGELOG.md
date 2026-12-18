@@ -28,7 +28,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
-- **Desktop-Anmeldung:** Normale E-Mail-Labels und gefüllte Hauptaktionen ohne Quadrat auch am Computer; Passkey bleibt die Sekundäraktion. Gilt ebenso für den Teilnehmer-Zugang, Handy und Vorschau-Hinweis bleiben unverändert (Closes #342).
+- **Desktop-Anmeldung:** Normale E-Mail-Labels und gefüllte Hauptaktionen ohne Quadrat auch am Computer; Passkey bleibt die Sekundäraktion. Gilt ebenso für den Teilnehmer-Zugang, Handy und Vorschau-Hinweis bleiben unverändert (#346, Closes #342).
 
 - **Intern:** Kontoauszug-Abgleich in Core und Postgres nach Fachgebiet geordnet, vorhandene Archiv- und Mandanten-Transaktionshilfen gebündelt. Verhalten und öffentliche Exporte unverändert (#345, Part of #293).
 
