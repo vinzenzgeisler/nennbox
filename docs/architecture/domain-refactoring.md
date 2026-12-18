@@ -21,7 +21,7 @@ API-Routen und Produkt-Composition bleiben unverändert.
 
 ## Reihenfolge / weitere kleine PRs
 
-- [ ] Dieser PR: Kontoauszug / Bankabgleich + kleine bestehende Guard-Hilfen.
+- [x] PR #345: Kontoauszug / Bankabgleich + kleine bestehende Guard-Hilfen.
 - [ ] Kasse / Zahlungsbereich, danach Zahlungsprovider / Rechnungen / Erstattungen.
 - [ ] Teilnehmer-Zugang und Teilnehmergedächtnis.
 - [ ] Registrierung / Nennungen / Status / Warteliste.
@@ -47,6 +47,29 @@ API-Routen und Produkt-Composition bleiben unverändert.
    komplette isolierte Browser-Suite mit `--workers=1`, nur bei freiem
    `smoke-busy-*`, eigene Sperre `smoke-busy-293` anschließend entfernen.
 7. CI des exakten finalen Heads grün, erst dann ready for review; nicht mergen.
+
+## Umsetzungsstand des ersten Schnitts
+
+- Neun Core-Implementierungen (41–240 physische Zeilen), fünf bestehende
+  Unit-Testdateien und zwölf bytegleiche CSV-/XML-Fixtures sind fachlich abgelegt.
+- Drei Postgres-Implementierungen (120–221 physische Zeilen), neun bestehende
+  Integrationssuiten und ihre Fixture liegen im gleichen Fachgebiet.
+- `event-write-guard.ts` und `archive-system-op.ts` sind unverändert nach
+  `adapter-postgres/src/guards/` verschoben. `withOrganizationTransaction` ist
+  unverändert aus `database-service.ts` nach `guards/organization-transaction.ts`
+  extrahiert; die bisherigen Exporte bleiben bestehen. Interne Consumer verwenden
+  die neuen Pfade. Kein zusätzlicher Archiv-Check und kein Writer ist umgestellt.
+- Akteurformate unterscheiden sich bereits (`|`, `#`, `:` und verschiedene
+  Fallbacks). Sie werden hier nicht vereinheitlicht und bleiben bei ihren
+  Fachgebieten; ein neuer öffentlicher `actorOf`-Vertrag wird nicht eingeführt.
+- Zwei konkrete Bank-Fachgrenzen ergänzen dependency-cruiser, jeweils mit einer
+  negativen Probe. Paketgrenzen und die bekannte Core/contracts-Abweichung bleiben
+  unverändert. Die einzige bestehende Max-Lines-Ausnahme wird nicht erweitert.
+- Baseline: 565 Vitest-Dateien / 3.839 Tests (3.262 bestanden, 577 übersprungen);
+  Postgres-Lauf: 140 Dateien / 576 Tests (570 bestanden, sechs umgebungsbedingt
+  übersprungen). Dieselben Tests sind das Nachher-Gate, keine neuen Erwartungen.
+- Öffentliche Exportliste, Schema, Migrationen, Modul- und Produkt-Composition
+  bleiben unverändert. Vollständige Prüfergebnisse stehen im PR #345.
 
 ## Ausdrücklich nicht enthalten
 

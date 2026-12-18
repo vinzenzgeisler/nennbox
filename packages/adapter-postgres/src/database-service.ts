@@ -1,9 +1,6 @@
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate as drizzleMigrate } from 'drizzle-orm/node-postgres/migrator';
-import { sql } from 'drizzle-orm';
-import type { RequestContext } from '@nennbox/core';
 import type { Pool, PoolClient } from 'pg';
-import type { Database } from './database.js';
 
 /** Fixed key of the session lock that serializes schema migrations of one database. */
 const MIGRATION_LOCK_KEY = '4208150042';
@@ -41,18 +38,7 @@ export async function migrate(
   }
 }
 
-export async function withOrganizationTransaction<T>(
-  db: Database,
-  ctx: RequestContext,
-  fn: (tx: Database) => Promise<T>,
-): Promise<T> {
-  return db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select set_config('app.organization_id', ${ctx.organizationId}, true)`,
-    );
-    return fn(tx as unknown as Database);
-  });
-}
+export { withOrganizationTransaction } from './guards/organization-transaction.js';
 
 export async function createDatabase(databaseUrl: string) {
   const { Pool } = await import('pg');

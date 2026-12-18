@@ -1,4 +1,4 @@
-import { lockEventShared } from './event-write-guard.js';
+import { lockEventShared } from './guards/event-write-guard.js';
 import type { RequestContext } from '@nennbox/core';
 import { groupEmailVerifications } from './schema/public-registration.js';
 import { eq, and } from 'drizzle-orm';

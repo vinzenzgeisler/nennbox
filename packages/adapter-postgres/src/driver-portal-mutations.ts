@@ -1,4 +1,4 @@
-import { lockWritableEvent } from './event-write-guard.js';
+import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { entryStatusCategory } from './entry-status-category.js';
 import { assertWorkflowTransition } from '@nennbox/core';

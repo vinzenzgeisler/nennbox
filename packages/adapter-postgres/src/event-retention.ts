@@ -1,5 +1,5 @@
 import { cleanupParticipantSessions } from './participant-session-retention.js';
-import { enableArchiveSystemOp } from './archive-system-op.js';
+import { enableArchiveSystemOp } from './guards/archive-system-op.js';
 import { prepareEventMemoryErasure } from './participant-memory-event-erasure.js';
 import { sql } from 'drizzle-orm';
 import {

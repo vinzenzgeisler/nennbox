@@ -2,7 +2,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import type { PaymentTimingSettings } from '@nennbox/contracts';
 import type { RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';
-import { lockWritableEvent } from './event-write-guard.js';
+import { lockWritableEvent } from './guards/event-write-guard.js';
 import { eventPaymentAudit, eventPaymentSettings } from './schema/billing.js';
 
 type Row = typeof eventPaymentSettings.$inferSelect;

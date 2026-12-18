@@ -1,4 +1,4 @@
-import { lockWritableEvent } from './event-write-guard.js';
+import { lockWritableEvent } from './guards/event-write-guard.js';
 import { entryHoldsClassSeat } from './entry-occupancy.js';
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import {

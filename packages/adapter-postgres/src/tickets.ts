@@ -8,8 +8,8 @@ import {
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import { uuidPattern } from './database.js';
-import { withOrganizationTransaction } from './database-service.js';
-import { lockEventShared, lockWritableEvent } from './event-write-guard.js';
+import { withOrganizationTransaction } from './guards/organization-transaction.js';
+import { lockEventShared, lockWritableEvent } from './guards/event-write-guard.js';
 import {
   audit,
   detail,

@@ -1,4 +1,4 @@
-import { getMutationEvent } from './event-write-guard.js';
+import { getMutationEvent } from './guards/event-write-guard.js';
 import {
   closeExpiredRegistration,
   transitionPersistedEvent,

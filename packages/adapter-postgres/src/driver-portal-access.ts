@@ -25,7 +25,7 @@ import {
 import {
   isArchiveReadOnlyError,
   lockEventShared,
-} from './event-write-guard.js';
+} from './guards/event-write-guard.js';
 /** Classic single-use link sessions stay short-lived; personal mail link sessions slide for 30 days. */
 const SESSION_TTL = 60 * 60_000;
 /** Sliding renewal writes at most one update per day and session. */

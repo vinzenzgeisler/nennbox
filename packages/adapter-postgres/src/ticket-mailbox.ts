@@ -3,7 +3,7 @@ import type { TicketMailboxRepository, ParkedTicketMail } from '@nennbox/core';
 import type { Database } from './database.js';
 import { office } from './ticket-support.js';
 import { createPostgresTicketRepository } from './tickets.js';
-import { withOrganizationTransaction } from './database-service.js';
+import { withOrganizationTransaction } from './guards/organization-transaction.js';
 
 export function createTicketMailboxRepository(
   db: Database,

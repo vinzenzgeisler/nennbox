@@ -6,7 +6,7 @@ import type {
   EntryDocumentResult,
 } from '@nennbox/core';
 import type { Database } from './database.js';
-import { withOrganizationTransaction } from './database-service.js';
+import { withOrganizationTransaction } from './guards/organization-transaction.js';
 import { entries } from './schema/entries.js';
 import {
   eventEntryDocumentTypes,

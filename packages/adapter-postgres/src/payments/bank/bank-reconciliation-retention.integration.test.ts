@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { bankFixture } from './bank-reconciliation-fixture.js';
-import { expireLegalPersonalData } from './retention-accounting.js';
+import { expireLegalPersonalData } from '../../retention-accounting.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 const ACTIONS = [

@@ -1,6 +1,28 @@
 module.exports = {
   forbidden: [
     {
+      name: 'core-bank-only-context-and-bank',
+      severity: 'error',
+      from: { path: '^packages/core/src/payments/bank/' },
+      to: {
+        path: '^packages/core/src/',
+        pathNot: '^packages/core/src/(payments/bank/|context\\.ts$)',
+      },
+    },
+    {
+      name: 'postgres-bank-only-ledger-and-read-support',
+      severity: 'error',
+      from: {
+        path: '^packages/adapter-postgres/src/payments/bank/',
+        pathNot: '(\\.test\\.ts$|-fixture\\.ts$)',
+      },
+      to: {
+        path: '^packages/adapter-postgres/src/',
+        pathNot:
+          '^packages/adapter-postgres/src/(payments/bank/|database\\.ts$|billing-payments\\.ts$|payments-area-common\\.ts$)',
+      },
+    },
+    {
       name: 'ui-only-imported-by-app',
       severity: 'error',
       from: { path: '^packages/(?!app/|ui/)' },

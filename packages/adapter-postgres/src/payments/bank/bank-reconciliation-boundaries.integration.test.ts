@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { bankLineHashes } from '@nennbox/core';
 import { bankFixture, creditLine } from './bank-reconciliation-fixture.js';
-import { enableArchiveSystemOp } from './archive-system-op.js';
-import { expireLegalPersonalData } from './retention-accounting.js';
-import { eraseEventParticipants } from './event-retention-erase.js';
+import { enableArchiveSystemOp } from '../../guards/archive-system-op.js';
+import { expireLegalPersonalData } from '../../retention-accounting.js';
+import { eraseEventParticipants } from '../../event-retention-erase.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 const all = { bucket: 'certain', limit: 50, offset: 0 } as const;
