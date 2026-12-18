@@ -100,13 +100,15 @@
 
 /* Only the desktop access form adopts the existing phone controls. */
 @media (width >= 1024px) {
+  .driver-portal-access {
+    --access-font: inter, 'Helvetica Neue', arial, sans-serif;
+    --access-label: 600 13px/18px var(--access-font);
+    --access-label-tracking: 0;
+  }
+
   .driver-portal-access .nb-field > span {
-    font:
-      600 13px/18px inter,
-      'Helvetica Neue',
-      arial,
-      sans-serif;
-    letter-spacing: 0;
+    font: var(--access-label);
+    letter-spacing: var(--access-label-tracking);
     text-transform: none;
   }
 
