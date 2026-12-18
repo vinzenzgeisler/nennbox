@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Mehrsprachigkeit:** Gemeinsame Sprachgrundlage mit automatischer Katalogprüfung; Validierungsmeldungen des Nennformulars verwenden einen gemeinsamen DE/EN-Katalog. CS/PL-Meldungen sind für die weitere Umsetzung vorbereitet und warten auf muttersprachliche Prüfung (#348). Noch keine Freischaltung unvollständiger Formularsprachen (Part of #109).
+
 - **Teilnehmerbereich:** Eigene Zahlungs- und Erstattungsbelege als PDF aus der bestehenden Buchhaltung; Nachrück-Angebote mit Frist und ehrlichem Hinweis zur Bestätigung beim Nennbüro. Absage, Rückzug, Veranstaltungsende und Archiv erklären Status und verbleibende Möglichkeiten, ohne Teilnehmerkonto oder Zusammenführung fremder Nenngruppen (Refs #278).
 - **Nennbüro-Freigaben:** Änderungswünsche als Filter/Reiter der Nennungsliste und gemeinsame Freigabesicht, auch im mobilen Listen-/Sheet-Modell; Entscheidungen nutzen weiterhin die bestehende Einzelprüfung mit Begründung bei Ablehnung (Refs #278).
 

@@ -1,15 +1,14 @@
+import { registrationValidationCatalogs } from '@nennbox/contracts';
+
 export const translations = {
   de: {
+    ...registrationValidationCatalogs.de.messages,
     loading: 'Anmeldeformular wird geladen …',
     loadError: 'Das Formular ist momentan nicht verfügbar.',
     previous: 'Zurück',
     next: 'Weiter',
     submit: 'Nennung absenden',
     sending: 'Wird gesendet …',
-    retry: 'Bitte prüfe deine Angaben und versuche es erneut.',
-    minAge: 'Das Mindestalter dieser Organisation ist noch nicht erreicht.',
-    consentUnavailable:
-      'Die Anmeldung ist nicht verfügbar, weil für diese Veranstaltung kein Einwilligungstext hinterlegt ist.',
     submitted:
       'Nennung eingegangen. Bitte bestätige die E-Mail-Adresse über den zugesandten Link.',
     guardianName: 'Name der erziehungsberechtigten Person',
@@ -22,7 +21,6 @@ export const translations = {
     year: 'Baujahr',
     registration: 'Kennzeichen',
     consent: 'Ich stimme zu',
-    emailError: 'Bitte gib eine gültige E-Mail-Adresse ein.',
     phone: 'Telefon',
     bloodGroup: 'Blutgruppe',
     licenseNumber: 'Lizenznummer',
@@ -54,7 +52,6 @@ export const translations = {
     owner: 'Besitzer',
     history: 'Fahrzeughistorie',
     addPassenger: 'Beifahrer hinzufügen',
-    passengerRequired: 'Für diese Klasse ist ein Beifahrer erforderlich.',
     passengerHint:
       'Mit E-Mail-Adresse erhält dein Beifahrer einen persönlichen Link, um seine Daten und Einwilligungen selbst abzuschließen. Der Link wird nach der Bestätigung deiner E-Mail-Adresse versendet.',
     passengerFirstName: 'Vorname Beifahrer',
@@ -70,17 +67,13 @@ export const translations = {
     spareVehicle: 'Ersatzfahrzeug',
   },
   en: {
+    ...registrationValidationCatalogs.en.messages,
     loading: 'Loading registration form …',
     loadError: 'The form is currently unavailable.',
     previous: 'Back',
     next: 'Continue',
     submit: 'Submit registration',
     sending: 'Sending …',
-    retry: 'Check your details and try again.',
-    minAge:
-      'The driver does not meet the organization’s minimum age requirement.',
-    consentUnavailable:
-      'Registration is not available because this event has no published consent text.',
     submitted:
       'Registration received. Please verify your email using the link we sent.',
     guardianName: 'Parent or guardian name',
@@ -93,7 +86,6 @@ export const translations = {
     year: 'Year',
     registration: 'Registration',
     consent: 'I agree',
-    emailError: 'Enter a valid email address.',
     phone: 'Phone',
     bloodGroup: 'Blood group',
     licenseNumber: 'Licence number',
@@ -124,7 +116,6 @@ export const translations = {
     owner: 'Owner',
     history: 'Vehicle history',
     addPassenger: 'Add co-driver',
-    passengerRequired: 'This class requires a co-driver.',
     passengerHint:
       'With an email address your co-driver receives a personal link to complete their own details and consents. The link is sent once your email address is verified.',
     passengerFirstName: 'Co-driver first name',

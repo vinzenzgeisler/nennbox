@@ -30,6 +30,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Check translation catalogs
+        run: npm run check:i18n
       - run: npm run lint
       - run: npm run format:check
 

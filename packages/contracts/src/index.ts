@@ -220,4 +220,8 @@ export * from './participant-notifications.js';
 export * from './payments-area.js';
 export * from './payments-area-actions.js';
 
+export * from './i18n.js';
+export { registrationValidationCatalogs } from './i18n/registration-validation.js';
+export type { RegistrationValidationKey } from './i18n/registration-validation.js';
+
 export { participantAccessTokenPattern } from './participant-access.js';

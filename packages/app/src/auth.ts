@@ -1,9 +1,10 @@
+import type { AdminLocale } from '@nennbox/contracts';
 import { oidcAuthClient } from './auth-oidc.js';
 
 export type AuthIdentity = { name: string; role: string };
 /** `no-access`: verified account without any organization membership. */
 export type AdminSession = 'ready' | 'signed-out' | 'disabled' | 'no-access';
-export type AuthLocale = 'de' | 'en';
+export type AuthLocale = AdminLocale;
 export type EmailCodeResult = 'authenticated' | 'invalid';
 
 /** Email-code proof offered by the built-in session client (ADR 0006). */
