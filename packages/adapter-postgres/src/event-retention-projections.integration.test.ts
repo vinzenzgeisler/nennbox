@@ -3,7 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase, migrate } from './index.js';
 import { createEventRetentionRepository } from './event-retention.js';
 import { createWorkbasketRepository } from './workbasket.js';
-import { adminContext, memoryFixture } from './participant-memory-fixture.js';
+import {
+  adminContext,
+  memoryFixture,
+} from './participants/memory/participant-memory-fixture.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('retention projection effect inventory', () => {

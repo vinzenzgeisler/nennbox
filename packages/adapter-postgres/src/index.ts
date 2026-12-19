@@ -85,15 +85,15 @@ export { createOverviewRepository } from './event-overview.js';
 export { createEntryAdminActionsRepository } from './entry-admin-actions.js';
 export * from './schema/entry-admin.js';
 export { createPassengerAdminRepository } from './passenger-admin.js';
-export { createPassengerPublicRepository } from './passenger-public.js';
+export { createPassengerPublicRepository } from './participants/access/passenger-public.js';
 export { createRegistrationUploadCleanupRepository } from './registration-upload-cleanup.js';
 export type { RegistrationUploadCleanupObject } from './registration-upload-cleanup.js';
 export * from './schema/provider-payments.js';
 
 export { createCheckoutRepository } from './payments/payment-checkouts.js';
 
-export { createDriverPortalRepository } from './driver-portal.js';
-export type { DriverPortalRepository } from './driver-portal.js';
+export { createDriverPortalRepository } from './participants/access/driver-portal.js';
+export type { DriverPortalRepository } from './participants/access/driver-portal.js';
 export * from './schema/driver-portal.js';
 export * from './schema/participant-access.js';
 
@@ -116,11 +116,11 @@ export {
 
 export * from './team-schema.js';
 export * from './participant-memory-schema.js';
-export { createParticipantMemoryRepository } from './participant-memory.js';
-export { createParticipantMemoryCleanup } from './participant-memory-cleanup.js';
-export { createParticipantMemoryRequestProcessor } from './participant-memory-requests.js';
-export { refreshParticipantMemoryForGroup } from './participant-memory-capture.js';
-export { deriveParticipantMemoryToken } from './participant-memory-token.js';
+export { createParticipantMemoryRepository } from './participants/memory/participant-memory.js';
+export { createParticipantMemoryCleanup } from './participants/memory/participant-memory-cleanup.js';
+export { createParticipantMemoryRequestProcessor } from './participants/memory/participant-memory-requests.js';
+export { refreshParticipantMemoryForGroup } from './participants/memory/participant-memory-capture.js';
+export { deriveParticipantMemoryToken } from './participants/memory/participant-memory-token.js';
 export { createTeamRepository } from './team.js';
 
 export { deriveTeamInvitationToken } from './team-token.js';
@@ -130,14 +130,14 @@ export {
   deriveParticipantAccessToken,
   deriveParticipantStepUpCode,
   deriveParticipantEmailChangeCode,
-} from './participant-access-key.js';
+} from './participants/access/participant-access-key.js';
 
 export { createPrintDocumentRepository } from './print-documents.js';
 export * from './schema/print-documents.js';
 export {
   createParticipantNotificationSettingsRepository,
   loadParticipantNotificationTemplate,
-} from './participant-notification-settings.js';
+} from './participants/notifications/participant-notification-settings.js';
 export * from './staff-auth-schema.js';
 export { createStaffAccountRepository } from './staff-accounts.js';
 export { createStaffSessionRepository } from './staff-sessions.js';

@@ -36,7 +36,7 @@ import { groupEmailVerifications } from './schema/public-registration.js';
 import { createRegistrationVerificationMethods } from './registration-verification.js';
 import { emailOutbox } from './mail-schema.js';
 
-import { useTestParticipantAccessKey } from './participant-access-fixture.js';
+import { useTestParticipantAccessKey } from './participants/access/participant-access-fixture.js';
 useTestParticipantAccessKey();
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 

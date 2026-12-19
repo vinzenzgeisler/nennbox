@@ -7,7 +7,7 @@ import type { Database } from './database.js';
 import type { EntryRepository } from '@nennbox/core';
 import { mapEntry } from './entry-projection.js';
 import { withAllocatedOrgaCode } from './orga-code.js';
-import { reconcileParticipantMemory } from './participant-memory-reconcile.js';
+import { reconcileParticipantMemory } from './participants/memory/participant-memory-reconcile.js';
 
 export function createEntryWriteMethods(
   db: Database,

@@ -24,9 +24,9 @@ import {
   adminContext,
   memoryFixture,
   publicContext,
-} from './participant-memory-fixture.js';
-import { participantMemoryEmailHash } from './participant-memory-token.js';
-import { tokenKey } from './participant-memory-context.js';
+} from './participants/memory/participant-memory-fixture.js';
+import { participantMemoryEmailHash } from './participants/memory/participant-memory-token.js';
+import { tokenKey } from './participants/memory/participant-memory-context.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 const version = participantMemoryConsentTerms.version;

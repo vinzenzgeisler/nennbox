@@ -24,7 +24,7 @@ import {
   memoryFixture,
   adminContext,
   publicContext,
-} from './participant-memory-fixture.js';
+} from './participants/memory/participant-memory-fixture.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 describe.skipIf(!url)('event retention PostgreSQL integration', () => {

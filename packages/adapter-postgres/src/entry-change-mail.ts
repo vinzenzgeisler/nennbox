@@ -10,10 +10,10 @@ import { enqueueMailOutbox, type MailOutboxExecutor } from './mail-outbox.js';
 import {
   mintParticipantMailLink,
   participantLinkVariables,
-} from './participant-access-token.js';
+} from './participants/access/participant-access-token.js';
 import { entries, people, registrationGroups } from './schema/entries.js';
 import { events } from './schema/organization.js';
-import { notificationLocale } from './participant-notification-mail.js';
+import { notificationLocale } from './participants/notifications/participant-notification-mail.js';
 
 /**
  * Tells the participant how the office decided on a change request. One mail per request

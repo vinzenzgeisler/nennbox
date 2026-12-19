@@ -1,5 +1,5 @@
 import { mapDocument, mapType } from './entry-document-mapping.js';
-import { queueEntryNotification } from './participant-notification-mail.js';
+import { queueEntryNotification } from './participants/notifications/participant-notification-mail.js';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import type {
   EntryDocumentsRepository,

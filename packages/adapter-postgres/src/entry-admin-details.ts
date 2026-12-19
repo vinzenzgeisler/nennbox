@@ -19,7 +19,7 @@ import { loadConsentEvidence } from './entry-admin-consents.js';
 import { loadDriverContexts } from './entry-admin-driver-context.js';
 import { loadInvoiceSummaries } from './entry-admin-invoice.js';
 import { loadEntryAdminHistory } from './entry-admin-history.js';
-import { loadChallengeHistory } from './participant-challenge-history.js';
+import { loadChallengeHistory } from './participants/access/participant-challenge-history.js';
 import { loadPassengerDetails } from './passenger-detail.js';
 import { customAnswersFor } from './entry-admin-custom-answers.js';
 

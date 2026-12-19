@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { createDatabase } from './database-service.js';
 import { seedPaths } from './entry-status-path-fixture.js';
-import { createDriverPortalRepository } from './driver-portal.js';
+import { createDriverPortalRepository } from './participants/access/driver-portal.js';
 import { hashPersonalLinkToken } from './personal-link-token.js';
 import {
   stepUpCodeOf,
   useTestParticipantAccessKey,
-} from './participant-access-fixture.js';
+} from './participants/access/participant-access-fixture.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 useTestParticipantAccessKey();

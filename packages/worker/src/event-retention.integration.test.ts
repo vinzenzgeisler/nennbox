@@ -14,7 +14,7 @@ import { organizationId, type ObjectStorageProvider } from '@nennbox/core';
 import {
   memoryFixture,
   adminContext,
-} from '../../adapter-postgres/src/participant-memory-fixture.js';
+} from '../../adapter-postgres/src/participants/memory/participant-memory-fixture.js';
 import { createEventRetentionTask } from './event-retention.js';
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;

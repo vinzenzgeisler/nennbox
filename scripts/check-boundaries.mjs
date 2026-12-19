@@ -2,6 +2,21 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
 const probes = [
+  ...['access', 'memory', 'notifications'].flatMap((area) => [
+    {
+      path: 'packages/core/src/participants/' + area + '/__boundary_probe__.ts',
+      source: "import * as tickets from '../../tickets.js';\nvoid tickets;\n",
+      rule: 'core-participants-' + area + '-only-existing-support',
+    },
+    {
+      path:
+        'packages/adapter-postgres/src/participants/' +
+        area +
+        '/__boundary_probe__.ts',
+      source: "import * as tickets from '../../tickets.js';\nvoid tickets;\n",
+      rule: 'postgres-participants-' + area + '-only-existing-support',
+    },
+  ]),
   {
     path: 'packages/core/src/payments/__boundary_probe__.ts',
     source: "import * as tickets from '../tickets.js';\nvoid tickets;\n",
