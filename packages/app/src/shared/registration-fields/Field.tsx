@@ -6,13 +6,18 @@ import { useFieldValidation } from './useFieldValidation.js';
 export type FieldProps = ComponentProps<typeof UIField>;
 
 export function Field({ label, error: externalError, ...props }: FieldProps) {
-  const { id, containerRef, error } = useFieldValidation(
+  const { id, containerRef, error, validateInput } = useFieldValidation(
     props.id,
     externalError,
   );
   const displayLabel = useOptionalLabel(label, props.required);
   return (
-    <div ref={containerRef} className="registration-field">
+    <div
+      onInput={validateInput}
+      onChange={validateInput}
+      ref={containerRef}
+      className="registration-field"
+    >
       <UIField
         {...props}
         id={id}

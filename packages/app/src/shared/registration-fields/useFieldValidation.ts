@@ -57,6 +57,7 @@ export function useFieldValidation(
   const id = explicitId ?? `registration-${generatedId}`;
   const containerRef = useRef<HTMLDivElement>(null);
   const touched = useRef(false);
+  const validateRef = useRef(() => {});
   const [state, setState] = useState({
     revealed: false,
     nativeErrors: { de: '', en: '' },
@@ -89,9 +90,8 @@ export function useFieldValidation(
       touched.current = true;
       validate();
     };
+    validateRef.current = validate;
     control.addEventListener('blur', reveal);
-    control.addEventListener('input', validate);
-    control.addEventListener('change', validate);
     form?.addEventListener(REGISTRATION_VALIDATE_EVENT, reveal);
     // Dependent fields can change required/disabled without receiving input.
     const observer = new MutationObserver(validate);
@@ -111,10 +111,9 @@ export function useFieldValidation(
       ],
     });
     return () => {
+      validateRef.current = () => {};
       observer.disconnect();
       control.removeEventListener('blur', reveal);
-      control.removeEventListener('input', validate);
-      control.removeEventListener('change', validate);
       form?.removeEventListener(REGISTRATION_VALIDATE_EVENT, reveal);
     };
   }, []);
@@ -139,5 +138,10 @@ export function useFieldValidation(
     };
   }, [error, id]);
 
-  return { id, containerRef, error };
+  return {
+    id,
+    containerRef,
+    error,
+    validateInput: () => validateRef.current(),
+  };
 }

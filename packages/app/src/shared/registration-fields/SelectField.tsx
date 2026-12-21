@@ -14,7 +14,7 @@ export function SelectField({
   error: externalError,
   ...props
 }: SelectFieldProps) {
-  const { id, containerRef, error } = useFieldValidation(
+  const { id, containerRef, error, validateInput } = useFieldValidation(
     props.id,
     externalError,
   );
@@ -27,7 +27,12 @@ export function SelectField({
       .filter(Boolean)
       .join(' ') || undefined;
   return (
-    <div ref={containerRef} className="registration-field nb-field">
+    <div
+      onInput={validateInput}
+      onChange={validateInput}
+      ref={containerRef}
+      className="registration-field nb-field"
+    >
       <UISelectField
         {...props}
         id={id}

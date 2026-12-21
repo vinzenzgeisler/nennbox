@@ -14,7 +14,7 @@ export function Checkbox({
   error: externalError,
   ...props
 }: CheckboxProps) {
-  const { id, containerRef, error } = useFieldValidation(
+  const { id, containerRef, error, validateInput } = useFieldValidation(
     props.id,
     externalError,
   );
@@ -27,7 +27,12 @@ export function Checkbox({
       .filter(Boolean)
       .join(' ') || undefined;
   return (
-    <div ref={containerRef} className="registration-field">
+    <div
+      onInput={validateInput}
+      onChange={validateInput}
+      ref={containerRef}
+      className="registration-field"
+    >
       <UICheckbox
         {...props}
         id={id}
