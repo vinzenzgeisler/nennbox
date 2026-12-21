@@ -518,13 +518,19 @@ describe.skipIf(!url)('step-up security question (#291)', () => {
           await portal.confirmStepUpAnswer(s.ctx, token, answer),
         ).toMatchObject({ confirmed: false });
       expect(await stepUpUntil(token)).toBeNull();
-      // The driver's own answer still works, and the view never carries the co-driver's data.
+      // Only a successful driver step-up permits the names needed for live
+      // distinct-person validation; passenger contact and birth data stay private.
+      expect((await portal.view(s.ctx, token))?.entries[0]).not.toHaveProperty(
+        'passengers',
+      );
       expect(
         await portal.confirmStepUpAnswer(s.ctx, token, '70173'),
       ).toMatchObject({ confirmed: true });
-      expect(JSON.stringify(await portal.view(s.ctx, token))).not.toMatch(
-        /80331|Marienplatz|Beifahrer|1990-01-02/,
-      );
+      const view = await portal.view(s.ctx, token);
+      expect(view?.entries[0]?.passengers).toEqual([
+        { firstName: 'Bea', lastName: 'Beifahrer' },
+      ]);
+      expect(JSON.stringify(view)).not.toMatch(/80331|Marienplatz|1990-01-02/);
     } finally {
       await s.cleanup();
       await pool.end();
