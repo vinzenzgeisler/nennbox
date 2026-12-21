@@ -152,7 +152,16 @@ function AdminEntriesView({
     setPage,
     setActionError,
   });
-  const openEntryDetail = useOpenEntryDetail(selected, openEntry, openDetail);
+  const openEntryDetail = useOpenEntryDetail(
+    selected,
+    openEntry,
+    openDetail,
+    autoPreview,
+  );
+  const selectPreview = (id: string) => {
+    if (selected?.id === id && !preview) setSelected(selected);
+    return openEntry(id);
+  };
   const quick = useEntryQuickRequest(openEntryDetail);
   useAutoPreviewEntry({
     autoSelectFirst,
@@ -248,7 +257,7 @@ function AdminEntriesView({
           selected={selected}
           selectedIds={selectedIds}
           setSelection={setSelection}
-          openEntry={autoPreview ? openEntry : openEntryDetail}
+          openEntry={autoPreview ? selectPreview : openEntryDetail}
           openDetail={openEntryDetail}
           onChangeStatus={changeStatus}
           eligibleSelectedItems={eligibleSelectedItems}

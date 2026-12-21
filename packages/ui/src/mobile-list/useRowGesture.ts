@@ -62,8 +62,10 @@ export function useRowGesture({
     close: () => setRevealed(null),
     handlers: {
       onPointerDown(event: PointerEvent) {
-        start.current = null;
+        cancel();
+        suppressUntil.current = 0;
         if (event.pointerType !== 'touch' || event.isPrimary === false) return;
+        event.currentTarget.setPointerCapture?.(event.pointerId);
         if (onLongPress) press.onPointerDown(event);
         if (enabled)
           start.current = {
@@ -100,7 +102,8 @@ export function useRowGesture({
         shieldClick();
       },
       onPointerCancel: cancel,
-      onPointerLeave: cancel,
+      // Captured touch delivery continues outside the row; cancellation is explicit.
+      onLostPointerCapture: cancel,
       onContextMenu: press.onContextMenu,
       onClickCapture(event: React.MouseEvent) {
         if (event.detail > 0 && Date.now() < suppressUntil.current) {

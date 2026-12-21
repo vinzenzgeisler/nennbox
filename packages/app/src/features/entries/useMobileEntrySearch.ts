@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useMobileSearch } from '../shell/MobileShellContext.js';
+import {
+  entrySearchBackSettled,
+  popEntrySearch,
+  preserveEntrySearch,
+} from './entrySearchHistory.js';
 
-/** Inline search is not a modal: outside controls keep their original first-tap action. */
+/** Inline search never consumes the outside control's original first-tap action. */
 export function useMobileEntrySearch(onFinish: () => void) {
   const [searching, setSearching] = useState(false);
   const finishRef = useRef(onFinish);
+  const href = useRef(location.href);
   const id = useId();
   useEffect(() => {
     finishRef.current = onFinish;
+    href.current = location.href;
   });
   const finish = useCallback(() => {
     if (
@@ -18,40 +25,60 @@ export function useMobileEntrySearch(onFinish: () => void) {
     setSearching(false);
     finishRef.current();
   }, []);
-  useMobileSearch(useCallback(() => setSearching((value) => !value), []));
+  useMobileSearch(
+    useCallback(() => {
+      if (searching) finish();
+      else void entrySearchBackSettled().then(() => setSearching(true));
+    }, [searching, finish]),
+  );
   useEffect(() => {
     if (!searching) return;
-    const previous = history.state;
-    history.pushState({ ...previous, nbEntrySearch: id }, '');
+    history.pushState({ ...history.state, nbEntrySearch: id }, '');
     let popped = false;
-    const pop = () => {
+    const pop = (event: PopStateEvent) => {
       popped = true;
+      preserveEntrySearch(event, href.current);
       finish();
     };
+    const outsideTarget = (target: EventTarget | null) =>
+      target instanceof Element &&
+      !target.closest('.nb-number-search, .nb-float-search');
     const outside = (event: MouseEvent) => {
+      if (outsideTarget(event.target)) finish();
+    };
+    let origin: { x: number; y: number; id: number } | null = null;
+    const down = (event: PointerEvent) => {
+      origin =
+        outsideTarget(event.target) && event.isPrimary !== false
+          ? { x: event.clientX, y: event.clientY, id: event.pointerId }
+          : null;
+    };
+    const move = (event: PointerEvent) => {
       if (
-        event.target instanceof Element &&
-        !event.target.closest('.nb-number-search, .nb-float-search')
-      )
+        origin?.id === event.pointerId &&
+        Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10
+      ) {
+        origin = null;
         finish();
+      }
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') finish();
     };
     document.addEventListener('click', outside, true);
+    document.addEventListener('pointerdown', down, true);
+    document.addEventListener('pointermove', move, true);
     document.addEventListener('keydown', escape);
-    window.addEventListener('popstate', pop);
+    window.addEventListener('popstate', pop, true);
     return () => {
       document.removeEventListener('click', outside, true);
+      document.removeEventListener('pointerdown', down, true);
+      document.removeEventListener('pointermove', move, true);
       document.removeEventListener('keydown', escape);
-      window.removeEventListener('popstate', pop);
-      // A filter or a new sheet may own history now. Cleanup must not undo their navigation.
-      if (!popped && history.state?.nbEntrySearch === id) {
-        const state = { ...history.state };
-        delete state.nbEntrySearch;
-        history.replaceState(state, '');
-      }
-      finishRef.current();
+      window.removeEventListener('popstate', pop, true);
+      // A new destination owns history now: never traverse away from its action.
+      if (!popped && history.state?.nbEntrySearch === id)
+        popEntrySearch(location.href);
     };
   }, [searching, id, finish]);
   return { searching, finish };

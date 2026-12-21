@@ -53,10 +53,10 @@ export function useAdminEntryActions({
   }, []);
   useEffect(() => () => invalidateActionRequests(), [invalidateActionRequests]);
   const openEntry = useCallback(
-    (id: string) => {
+    (id: string, reload = false) => {
       // click, click, dblclick share one read. Keep the existing split and preview mounted.
       if (pendingEntry.current?.id === id) return pendingEntry.current.promise;
-      if (selected?.id === id) {
+      if (selected?.id === id && !reload) {
         invalidate(detailGate.current);
         pendingEntry.current = null;
         return Promise.resolve();

@@ -59,6 +59,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Nennungsinteraktionen:** Die sichtbare Vorschau bleibt beim Auswählen stabil; erneuter Klick lädt sie nicht neu, Doppelklick öffnet das Detail ohne Zwischenaufbau. Handy-Wischaktionen respektieren vertikales Scrollen und bleiben per Menü erreichbar. Die Inline-Suche endet auch durch Außentipp, Zurück oder die sofort bedienbare Navigationsleiste (Closes #355).
+
 - **Nennungsliste:** „Nennungen“ wird auf Desktop und Handy nur einmal als Überschrift ausgegeben; die Liste ist für Screenreader mit dem vorhandenen Seitentitel beschriftet (#341).
 
 - Hinweise und Fehlermeldungen im Nennbüro – etwa bei Nennungsdetails, Änderungsanfragen, Warnungen und im Einrichtungsassistenten – erscheinen einheitlich im Büro-Hinweisstil statt mit grünem Hintergrund und rotem Rand (#324).

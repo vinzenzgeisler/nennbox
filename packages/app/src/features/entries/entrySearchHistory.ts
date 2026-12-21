@@ -13,7 +13,9 @@ export function preserveEntrySearch(event: Event, href: string) {
 /** A new search waits for the actual traversal, not a guessed delay. */
 export function popEntrySearch(href: string) {
   let complete!: () => void;
-  pendingBack = new Promise<void>((resolve) => { complete = resolve; });
+  pendingBack = new Promise<void>((resolve) => {
+    complete = resolve;
+  });
   const preserve = (event: PopStateEvent) => {
     window.removeEventListener('popstate', preserve, true);
     preserveEntrySearch(event, href);
