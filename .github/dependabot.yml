@@ -1,7 +1,11 @@
-# Keeps pinned Docker base images (Dockerfile, docker-compose.yml) and GitHub Actions
-# (commit-SHA pins) current. Updates arrive as pull requests; nothing merges itself.
+# Keeps Docker images, GitHub Actions and npm workspaces (including native
+# @node-rs/argon2 packages) current. Updates are PRs; nothing merges itself.
 version: 2
 updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
   - package-ecosystem: docker
     directory: /
     schedule:

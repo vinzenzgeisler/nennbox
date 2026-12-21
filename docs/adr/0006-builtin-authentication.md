@@ -114,8 +114,13 @@ Modules (ADR 0004) contribute permissions through their manifest as today.
 
 ### 6. Abuse protection and audit
 Rate limits per IP and per email address on code request and verification, per
-account on passkey/password attempts; exponential back-off, no lockout of the real
-owner (codes keep working after password lockout). Audit events: sign-in (method,
+account on passkey/password attempts. Email-code verification uses exponential
+back-off. Password sign-in/change/reset deliberately use shared PostgreSQL token
+buckets per normalized email (5 attempts/15 minutes) and client IP (30/15 minutes),
+with separate budgets per operation and continuous refill. This bounds bursts and
+sustained guessing across API instances without extending a lockout on rejected
+attempts; cleanup only removes fully refilled, inactive buckets. No permanent
+account lockout; email-code sign-in/recovery keeps its independent budget. Audit events: sign-in (method,
 success/failure, coarse IP/UA), new passkey, session revoked, invitation redeemed.
 Personal data minimal; retention follows the general audit retention.
 
