@@ -11,6 +11,9 @@ function fixture(overrides: Record<string, unknown> = {}) {
     lastSeenAt: now,
     revokedAt: null,
     provenAt: null,
+    // Genuine sign-in fixture: authentication coincides with cookie issuance.
+    authenticatedAt:
+      'createdAt' in overrides ? overrides.createdAt : ago(60_000),
     ...overrides,
   };
   const locked = vi.fn(async () => [row]);
@@ -49,6 +52,15 @@ it.each([
     expect(locked).toHaveBeenCalledWith('update');
   },
 );
+
+it('does not use a new cookie creation time as an authentication proof', async () => {
+  for (const authenticatedAt of [null, ago(300_000)]) {
+    const { tx } = fixture({ createdAt: now, authenticatedAt });
+    expect(await freshRegistrationSession(tx, 'account', hash, now)).toBe(
+      false,
+    );
+  }
+});
 
 it('rejects malformed session digests and time before querying', async () => {
   const { tx, locked } = fixture();

@@ -8,7 +8,7 @@ import {
   validStaffHash,
   validStaffTime,
 } from './staff-auth-locks.js';
-import { freshRegistrationSession } from './staff-passkey-registration-session.js';
+import { freshRegistrationProof } from './staff-passkey-registration-session.js';
 import { staffPasswords } from './staff-password-schema.js';
 import { insertSession } from './staff-sessions.js';
 import { staffEmailAudit } from './staff-email-code-schema.js';
@@ -76,15 +76,13 @@ export function createStaffPasswordRepository(
           const account = await lockStaffAccount(tx, input.accountId);
           if (account?.status !== 'active') return 'invalid';
           const now = input.now();
-          if (
-            !(await freshRegistrationSession(
-              tx,
-              account.id,
-              input.sessionTokenHash,
-              now,
-            ))
-          )
-            return 'reauthentication_required';
+          const proof = await freshRegistrationProof(
+            tx,
+            account.id,
+            input.sessionTokenHash,
+            now,
+          );
+          if (!proof) return 'reauthentication_required';
           await save(tx, account.id, input.passwordHash, now);
           await revokeStaffSessions(tx, account.id, now);
           await insertSession(
@@ -93,6 +91,7 @@ export function createStaffPasswordRepository(
             input.replacementSessionTokenHash,
             now,
             input.userAgent,
+            proof,
           );
           await audit(tx, 'password-changed', now, account.id);
           return 'updated';

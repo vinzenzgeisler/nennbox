@@ -26,18 +26,30 @@ export async function freshRegistrationSession(
   sessionTokenHash: string,
   now: Date,
 ) {
+  return !!(await freshRegistrationProof(tx, accountId, sessionTokenHash, now));
+}
+
+/** Returns the original proof, so credential-change rotation cannot renew it. */
+export async function freshRegistrationProof(
+  tx: TransactionDatabase,
+  accountId: string,
+  sessionTokenHash: string,
+  now: Date,
+) {
   const session = await activeRegistrationSession(
     tx,
     accountId,
     sessionTokenHash,
     now,
   );
-  return (
-    !!session &&
-    (session.provenAt ?? session.createdAt).getTime() <= now.getTime() &&
-    (session.provenAt ?? session.createdAt).getTime() >
-      now.getTime() - staffPasskeyPolicy.registrationFreshnessMs
-  );
+  // Legacy/rotated sessions without an explicit proof fail closed. createdAt
+  // describes cookie issuance and is never evidence of authentication.
+  const proof = session && (session.provenAt ?? session.authenticatedAt);
+  return proof &&
+    proof.getTime() <= now.getTime() &&
+    proof.getTime() > now.getTime() - staffPasskeyPolicy.registrationFreshnessMs
+    ? proof
+    : null;
 }
 
 /** Caller holds the active account lock; proof and consuming challenge commit together. */

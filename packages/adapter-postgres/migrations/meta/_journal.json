@@ -638,6 +638,13 @@
       "when": 1797838335678,
       "tag": "0090_staff_passwords",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797863072555,
+      "tag": "0091_staff_session_authenticated",
+      "breakpoints": true
     }
   ]
 }

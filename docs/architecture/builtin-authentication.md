@@ -30,8 +30,13 @@ context resolution still needs its separate session integration.
 
 Registration options and completion require a genuine sign-in in the last five
 minutes or an inline email-code/existing-passkey proof for the exact active session.
-The session creation time or separate provenAt is the proof: activity only touches
-lastSeenAt and never extends freshness or the immutable absolute lifetime. Both boundaries
+The explicit authenticatedAt (genuine sign-in/recovery) or separate provenAt
+(session-bound inline proof) is the evidence, never cookie createdAt. Credential
+changes and generic cookie rotation inherit the original proof timestamp and
+cannot extend its five-minute window. Existing sessions without explicit evidence
+fail closed until a new sign-in or inline proof; the migration deliberately does
+not backfill cookie issuance as authentication. Activity only touches lastSeenAt
+and never extends freshness or the immutable absolute lifetime. Both boundaries
 recheck active account, active session, account ownership and freshness under the
 account/session locks; completion rechecks freshness after cryptographic verification.
 The stored registration-challenge token digest is domain-separated and bound to the
