@@ -1,3 +1,4 @@
+import { focusRegistrationError } from './registrationFormErrors.js';
 import { LegalLinks } from '../legal/PublicLegalText.js';
 import { Steps } from '@nennbox/ui';
 import { RegistrationFieldsProvider } from '../../shared/registration-fields/index.js';
@@ -140,7 +141,7 @@ export function RegistrationView({
                           href={'#' + item.id}
                           onClick={(event) => {
                             event.preventDefault();
-                            document.getElementById(item.id)?.focus();
+                            focusRegistrationError(item.id);
                           }}
                         >
                           {item.label}: {item.message}

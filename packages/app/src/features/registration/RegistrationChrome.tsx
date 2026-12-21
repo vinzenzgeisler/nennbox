@@ -86,7 +86,12 @@ export function RegistrationHeader({
               variant={locale === 'de' ? 'primary-dark' : 'secondary'}
               aria-label="Deutsch"
               aria-pressed={locale === 'de'}
-              onClick={() => setLocale('de')}
+              onClick={() => {
+                if (locale !== 'de') {
+                  model.setStep(0);
+                  setLocale('de');
+                }
+              }}
             >
               DE
             </Button>
@@ -95,7 +100,12 @@ export function RegistrationHeader({
               variant={locale === 'en' ? 'primary-dark' : 'secondary'}
               aria-label="English"
               aria-pressed={locale === 'en'}
-              onClick={() => setLocale('en')}
+              onClick={() => {
+                if (locale !== 'en') {
+                  model.setStep(0);
+                  setLocale('en');
+                }
+              }}
             >
               EN
             </Button>

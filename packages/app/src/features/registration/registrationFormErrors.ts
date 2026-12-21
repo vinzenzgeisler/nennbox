@@ -37,3 +37,16 @@ export function collectRegistrationErrors(
       return { id: control.id, label, message };
     });
 }
+
+/** Error links also reveal optional sections the entrant has collapsed. */
+export function focusRegistrationError(id: string) {
+  const control = document.getElementById(id);
+  for (
+    let parent = control?.parentElement;
+    parent;
+    parent = parent.parentElement
+  ) {
+    if (parent instanceof HTMLDetailsElement) parent.open = true;
+  }
+  control?.focus();
+}

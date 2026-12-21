@@ -177,3 +177,19 @@ it('accepts the exact 6 MB boundary and ignores cancelled selections', async () 
     '6 MB',
   );
 });
+
+it('retains the configured required label after restoring an upload', () => {
+  render({ retained: true });
+  expect(container.querySelector('.nb-field > span')?.textContent).toBe(
+    'Vehicle photo',
+  );
+});
+
+it('resets the native file selection so the same file can be retried', async () => {
+  const control = render({
+    upload: vi.fn().mockRejectedValue(new Error('offline')),
+  });
+  const setter = vi.spyOn(control, 'value', 'set');
+  await select(control, new File(['photo'], 'same.png', { type: 'image/png' }));
+  expect(setter).toHaveBeenCalledWith('');
+});

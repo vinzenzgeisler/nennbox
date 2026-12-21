@@ -22,6 +22,7 @@ export function RegistrationUploadField({
     <div>
       <Field
         label={label}
+        labelRequired={required}
         type="file"
         accept="image/png,image/jpeg,image/webp"
         required={required && !retained}
@@ -42,6 +43,8 @@ export function RegistrationUploadField({
         onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           if (!file) return;
+          // A failed upload must allow selecting the same file again.
+          event.currentTarget.value = '';
           setError('');
           if (!file.size || file.size > 6_000_000) {
             setError(
