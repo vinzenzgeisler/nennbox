@@ -96,7 +96,11 @@ export function AdminEntryList(props: AdminEntryListProps) {
     totalPages,
     setPage,
   } = props;
-  const warningState = useEntryWarnings(eventId, undefined, props.warningsRevision ?? items);
+  const warningState = useEntryWarnings(
+    eventId,
+    undefined,
+    props.warningsRevision ?? items,
+  );
   const [warningFilter, setWarningFilter] = useState('all');
   const warnedIds = new Set(
     warningState.warnings.map((warning) => warning.entryId),
