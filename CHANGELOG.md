@@ -59,6 +59,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Nennungsinteraktionen:** Die sichtbare Vorschau bleibt beim Auswählen stabil; erneuter Klick lädt sie nicht neu, Doppelklick öffnet das Detail ohne Zwischenaufbau. Zusammenfassungen beantragter Änderungen bleiben auch für die ausgewählte Nennung beim Handywechsel erhalten. Handy-Wischaktionen respektieren vertikales Scrollen, reagieren direkt auf gültige Touch-Releases ohne Doppelaktivierung und bleiben per Menü erreichbar. Die Inline-Suche endet auch durch Außentipp, Zurück oder die sofort bedienbare Navigationsleiste (#368, Closes #355).
+
 - **Nennformular und Änderungen:** Fahrer, Notfallkontakt und Beifahrer müssen unterschiedliche Personen sein; eine als Fahrer-Telefon angegebene Notfallnummer wird ebenfalls abgelehnt. Konflikte erscheinen am betroffenen Formularfeld; Beifahrerkonflikte im Fahrerportal erst nach dem Speichern, ohne Beifahrerdaten auszuliefern (#366, Closes #364).
 
 - **Nennungsliste:** „Nennungen“ wird auf Desktop und Handy nur einmal als Überschrift ausgegeben; die Liste ist für Screenreader mit dem vorhandenen Seitentitel beschriftet (#341).

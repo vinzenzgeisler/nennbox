@@ -50,6 +50,8 @@ export type AdminEntryListProps = {
   counts: Record<string, number>;
   total: number;
   items: Entry[];
+  /** List revisions only: a preview selection must not invalidate advisory row data. */
+  warningsRevision?: Entry[];
   selected: Entry | null;
   selectedIds: Set<string>;
   setSelection: Dispatch<SetStateAction<Selection>>;
@@ -94,7 +96,11 @@ export function AdminEntryList(props: AdminEntryListProps) {
     totalPages,
     setPage,
   } = props;
-  const warningState = useEntryWarnings(eventId, undefined, items);
+  const warningState = useEntryWarnings(
+    eventId,
+    undefined,
+    props.warningsRevision ?? items,
+  );
   const [warningFilter, setWarningFilter] = useState('all');
   const warnedIds = new Set(
     warningState.warnings.map((warning) => warning.entryId),

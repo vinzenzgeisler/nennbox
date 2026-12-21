@@ -1,5 +1,6 @@
 import { EntryChangeApprovals } from './EntryChangeApprovals.js';
-import { useCallback, useContext, useState } from 'react';
+import { useContext, useState } from 'react';
+import { useMobileEntrySearch } from './useMobileEntrySearch.js';
 import './mobile.css';
 import {
   AppButton,
@@ -8,10 +9,7 @@ import {
   Pagination,
   SelectModeBar,
 } from '@nennbox/ui';
-import {
-  MobileShellContext,
-  useMobileSearch,
-} from '../shell/MobileShellContext.js';
+import { MobileShellContext } from '../shell/MobileShellContext.js';
 import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import { MobileEntryListMenu } from './MobileEntryListMenu.js';
 import type { AdminEntryListProps } from './AdminEntryList.js';
@@ -53,7 +51,9 @@ export function MobileEntryList(
     props;
   const approvals = draft.pendingChanges === 'true';
   const [numeric, setNumeric] = useState(false);
-  const [searching, setSearching] = useState(false);
+  const { searching, finish: finishSearch } = useMobileEntrySearch(() =>
+    setNumeric(false),
+  );
   const [selecting, setSelecting] = useState(false);
   const [sheet, setSheet] = useState<'status' | 'filter' | null>(null);
   const countAll = Object.values(props.counts).reduce((a, b) => a + b, 0);
@@ -74,7 +74,6 @@ export function MobileEntryList(
     setSelecting(false);
     props.clearSelection();
   };
-  useMobileSearch(useCallback(() => setSearching(true), []));
   const { headerSlot, navigate } = useContext(MobileShellContext);
   const filters = activeEntryFilters(draft, props.classes, props.warningFilter);
   const status = props.workflow?.statuses.find(
@@ -174,10 +173,7 @@ export function MobileEntryList(
               <AppButton
                 tone="ghost"
                 className="nb-search-done"
-                onClick={() => {
-                  setSearching(false);
-                  setNumeric(false);
-                }}
+                onClick={finishSearch}
               >
                 Fertig
               </AppButton>

@@ -21,6 +21,7 @@ import { useAutoPreviewEntry } from './useAutoPreviewEntry.js';
 import { useEntryCounts } from './useEntryCounts.js';
 import { useEntryDetailNavigation } from './useEntryDetailNavigation.js';
 import { useEntryFilters } from './useEntryFilters.js';
+import { mergeEntryListSelection } from './mergeEntryListSelection.js';
 export function AdminEntries(props: AdminEntriesProps = {}) {
   return <AdminEntriesView key={props.eventId ?? 'standalone'} {...props} />;
 }
@@ -106,7 +107,7 @@ function AdminEntriesView({
     setActionError,
   });
   const items = useMemo(
-    () => listItems.map((item) => (item.id === selected?.id ? selected : item)),
+    () => mergeEntryListSelection(listItems, selected),
     [listItems, selected],
   );
   useEffect(() => onWorkflowChange?.(workflow), [onWorkflowChange, workflow]);
@@ -152,7 +153,16 @@ function AdminEntriesView({
     setPage,
     setActionError,
   });
-  const openEntryDetail = useOpenEntryDetail(selected, openEntry, openDetail);
+  const openEntryDetail = useOpenEntryDetail(
+    selected,
+    openEntry,
+    openDetail,
+    autoPreview,
+  );
+  const selectPreview = (id: string) => {
+    if (selected?.id === id && !preview) setSelected(selected);
+    return openEntry(id);
+  };
   const quick = useEntryQuickRequest(openEntryDetail);
   useAutoPreviewEntry({
     autoSelectFirst,
@@ -209,7 +219,10 @@ function AdminEntriesView({
     );
   }
   // A reload while the detail is open must not replace it: it would lose open dialogs such as a freshly created link.
-  const waitingForEvents = !events.length && apiState !== 'ready';
+  // A known shell event can mount its inline controls while metadata loads.
+  const initializing = sharedEventId && apiState === 'loading';
+  const waitingForEvents =
+    !events.length && apiState !== 'ready' && !initializing;
   if (waitingForEvents && !(isDetailOpen && selected))
     return <AdminEntriesState state={apiState} />;
   return (
@@ -240,23 +253,17 @@ function AdminEntriesView({
           draft={draft}
           setDraft={setDraft}
           changeSort={changeSort}
-          counts={counts}
-          {...{ classes, workflow }}
-          total={total}
-          items={items}
-          selected={selected}
-          selectedIds={selectedIds}
-          setSelection={setSelection}
-          openEntry={autoPreview ? openEntry : openEntryDetail}
+          {...{ classes, workflow, counts, total, items }}
+          warningsRevision={listItems}
+          {...{ selected, selectedIds, setSelection }}
+          openEntry={autoPreview ? selectPreview : openEntryDetail}
           openDetail={openEntryDetail}
           onChangeStatus={changeStatus}
           eligibleSelectedItems={eligibleSelectedItems}
           busy={busy}
           clearSelection={clearSelection}
           bulkAccept={bulkAccept}
-          page={page}
-          totalPages={totalPages}
-          setPage={setPage}
+          {...{ page, totalPages, setPage }}
         />
       )}
       {isDetailOpen && selected && (
@@ -278,10 +285,7 @@ function AdminEntriesView({
           onMessage={onMessage}
           onChangeStatus={changeStatus}
           onNotice={showNotice}
-          items={items}
-          page={page}
-          pageSize={pageSize}
-          total={total}
+          {...{ items, page, pageSize, total }}
           setSelected={setSelected}
           setRefreshRevision={setRefreshRevision}
         />

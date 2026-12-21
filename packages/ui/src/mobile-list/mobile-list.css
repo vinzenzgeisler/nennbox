@@ -33,7 +33,8 @@
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-  touch-action: manipulation;
+  /* The browser owns vertical scroll and pinch zoom; horizontal intent stays with the row. */
+  touch-action: pan-y pinch-zoom;
 }
 .nb-mrow-main:focus-visible {
   outline: none;

@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { initialQuery, type EntryQuery } from './AdminEntriesModel.js';
 import type { EntryFilters } from '../overview/overviewModel.js';
 import { useEntrySearch } from './useEntrySearch.js';
+import {
+  isEntrySearchDismissal,
+  rememberEntrySearchHref,
+} from './entrySearchHistory.js';
 
 const keys = Object.keys(initialQuery) as Array<keyof EntryQuery>;
 
@@ -74,7 +78,8 @@ export function useEntryFilters(
   }, [initialFilters, onTargetConsumed]);
 
   useEffect(() => {
-    const restore = () => {
+    const restore = (event: PopStateEvent) => {
+      if (isEntrySearchDismissal(event)) return;
       const params = new URLSearchParams(window.location.search);
       if (params.get('eventId') && params.get('eventId') !== eventId) return;
       restoring.current = true;
@@ -102,9 +107,14 @@ export function useEntryFilters(
     else url.searchParams.set('page', String(page));
     if (url.href !== window.location.href) {
       window.history[
-        firstWrite.current || restoring.current ? 'replaceState' : 'pushState'
+        firstWrite.current ||
+        restoring.current ||
+        window.history.state?.nbEntrySearch
+          ? 'replaceState'
+          : 'pushState'
       ](window.history.state, '', url);
     }
+    if (window.history.state?.nbEntrySearch) rememberEntrySearchHref(url.href);
     firstWrite.current = false;
     restoring.current = false;
   }, [eventId, applied, page]);
