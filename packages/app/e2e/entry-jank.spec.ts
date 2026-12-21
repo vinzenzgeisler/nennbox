@@ -1,43 +1,49 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signInAsAdmin } from './support/admin-session.js';
-import { chooseEvent } from './support/phone.js';
+import { chooseEvent, openTab, sheetHistorySettled } from './support/phone.js';
 
+type Metrics = {
+  shifts: number;
+  cls: number;
+  removedPreviews: number;
+  removedRows: number;
+  pointerCancels: number;
+  touches: number;
+  longTasks: number;
+  longestTask: number;
+};
 async function observe(page: Page) {
   await page.evaluate(() => {
-    const data = {
+    const host = window as unknown as { jank: Metrics; stopJank?: () => void };
+    host.stopJank?.();
+    const data: Metrics = {
       shifts: 0,
       cls: 0,
       removedPreviews: 0,
       removedRows: 0,
       pointerCancels: 0,
       touches: 0,
-      sources: [] as unknown[],
+      longTasks: 0,
+      longestTask: 0,
     };
-    Object.assign(window, { jank: data });
-    new PerformanceObserver((list) => {
+    host.jank = data;
+    const performance = new PerformanceObserver((list) => {
       for (const item of list.getEntries()) {
-        const shift = item as PerformanceEntry & {
-          value: number;
-          hadRecentInput: boolean;
-          sources: {
-            node: Element;
-            previousRect: DOMRect;
-            currentRect: DOMRect;
-          }[];
-        };
-        data.sources.push(
-          ...shift.sources.map((source) => ({
-            node: source.node?.className,
-            text: source.node?.textContent?.slice(0, 60),
-            before: source.previousRect,
-            after: source.currentRect,
-          })),
-        );
-        data.shifts += shift.value;
-        if (!shift.hadRecentInput) data.cls += shift.value;
+        if (item.entryType === 'longtask') {
+          data.longTasks++;
+          data.longestTask = Math.max(data.longestTask, item.duration);
+        } else {
+          const shift = item as PerformanceEntry & {
+            value: number;
+            hadRecentInput: boolean;
+          };
+          data.shifts += shift.value;
+          if (!shift.hadRecentInput) data.cls += shift.value;
+        }
       }
-    }).observe({ type: 'layout-shift' });
-    new MutationObserver((records) => {
+    });
+    performance.observe({ entryTypes: ['layout-shift', 'longtask'] });
+    const mutation = new MutationObserver((records) => {
       for (const record of records)
         for (const node of record.removedNodes) {
           if (!(node instanceof Element)) continue;
@@ -48,17 +54,24 @@ async function observe(page: Page) {
             Number(node.matches('.nb-entry-list-row, .nb-mrow')) +
             node.querySelectorAll('.nb-entry-list-row, .nb-mrow').length;
         }
-    }).observe(document.body, { childList: true, subtree: true });
-    document.addEventListener('pointercancel', () => data.pointerCancels++);
-    document.addEventListener('touchstart', () => data.touches++, {
-      passive: true,
     });
+    mutation.observe(document.body, { childList: true, subtree: true });
+    const cancel = () => data.pointerCancels++;
+    const touch = () => data.touches++;
+    document.addEventListener('pointercancel', cancel);
+    document.addEventListener('touchstart', touch, { passive: true });
+    host.stopJank = () => {
+      performance.disconnect();
+      mutation.disconnect();
+      document.removeEventListener('pointercancel', cancel);
+      document.removeEventListener('touchstart', touch);
+    };
   });
 }
 async function metrics(page: Page) {
-  return page.evaluate(() => (window as unknown as { jank: object }).jank);
+  return page.evaluate(() => (window as unknown as { jank: Metrics }).jank);
 }
-async function touch(page: Page, dx: number, dy = 0) {
+async function touch(page: Page, dx: number, dy = 0, steps = 10) {
   const row = page.locator('.nb-mrow-main').first();
   await row.scrollIntoViewIfNeeded();
   const box = (await row.boundingBox())!;
@@ -69,10 +82,10 @@ async function touch(page: Page, dx: number, dy = 0) {
     type: 'touchStart',
     touchPoints: [{ x, y }],
   });
-  for (let step = 1; step <= 10; step++) {
+  for (let step = 1; step <= steps; step++) {
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
-      touchPoints: [{ x: x + (dx * step) / 10, y: y + (dy * step) / 10 }],
+      touchPoints: [{ x: x + (dx * step) / steps, y: y + (dy * step) / steps }],
     });
     await page.waitForTimeout(20);
   }
@@ -82,26 +95,40 @@ async function touch(page: Page, dx: number, dy = 0) {
   });
   await cdp.detach();
 }
-
-test('desktop preview stability measurement', async ({ page }, info) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+async function entries(page: Page) {
   await signInAsAdmin(page);
   await expect(
     page.getByRole('heading', { name: 'Nennungen', exact: true }),
   ).toBeVisible();
   await chooseEvent(page, 'Historischer Bergpreis 2027');
+}
+
+test('desktop preview stability measurement', async ({
+  page,
+  browserName,
+}, info) => {
+  test.skip(
+    browserName !== 'chromium',
+    'CDP performance trace requires Chromium',
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await entries(page);
   const rows = page.locator('.nb-entry-list-row');
   await expect(rows.first()).toBeVisible();
   await rows.first().locator('[data-entry-action]').click();
   await expect(page.locator('.nb-preview-panel')).toBeVisible();
+  // Deliberate observation windows also cover the delayed advisory responses.
   await page.waitForTimeout(800);
+  await page.screenshot({ path: info.outputPath('desktop-1440.png') });
   await page.route(new RegExp('/admin/entries/[^/?]+$'), async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     await route.continue();
   });
-  let requests = 0;
+  let requests = 0,
+    warningRequests = 0;
   page.on('request', (request) => {
     if (new RegExp('/admin/entries/[^/?]+$').test(request.url())) requests++;
+    if (request.url().endsWith('/workbasket')) warningRequests++;
   });
   await observe(page);
   const cdp = await page.context().newCDPSession(page);
@@ -110,39 +137,46 @@ test('desktop preview stability measurement', async ({ page }, info) => {
     transferMode: 'ReturnAsStream',
   });
   const first = await rows.first().boundingBox();
+  const preview = await page.locator('.nb-preview-panel').elementHandle();
   await rows.first().locator('[data-entry-action]').click();
   await page.waitForTimeout(750);
-  console.log(
-    'SAME ROW',
-    JSON.stringify({
-      requests,
-      ...(await metrics(page)),
-      first,
-      after: await rows.first().boundingBox(),
-    }),
-  );
+  const same = { requests, ...(await metrics(page)) };
+  console.log('SAME ROW', JSON.stringify(same));
+  expect(same.requests).toBe(0);
+  expect(same.removedPreviews).toBe(0);
+  expect(same.removedRows).toBe(0);
+  expect(same.shifts).toBe(0);
+  expect(await rows.first().boundingBox()).toEqual(first);
+  expect(await preview!.evaluate((node) => node.isConnected)).toBe(true);
+
   await observe(page);
+  requests = 0;
   await rows.nth(1).locator('[data-entry-action]').click();
   await page.waitForTimeout(750);
-  console.log(
-    'CHANGED ROW',
-    JSON.stringify({
-      requests,
-      ...(await metrics(page)),
-      after: await rows.first().boundingBox(),
-    }),
-  );
+  const changed = { requests, ...(await metrics(page)) };
+  console.log('CHANGED ROW', JSON.stringify(changed));
+  expect(changed.requests).toBe(1);
+  expect(changed.removedPreviews).toBe(0);
+  expect(changed.removedRows).toBe(0);
+  expect(changed.shifts).toBeLessThan(0.001);
+  expect(await rows.first().boundingBox()).toEqual(first);
+  expect(await preview!.evaluate((node) => node.isConnected)).toBe(true);
+  expect(warningRequests).toBe(0);
+
   await observe(page);
+  requests = 0;
+  const rowCount = await rows.count();
   await rows.nth(2).locator('[data-entry-action]').dblclick({ delay: 100 });
+  await expect(page.locator('.nb-entry-page')).toBeVisible();
   await page.waitForTimeout(850);
-  console.log(
-    'DOUBLE CLICK',
-    JSON.stringify({
-      requests,
-      detail: await page.locator('.nb-entry-page').count(),
-      ...(await metrics(page)),
-    }),
-  );
+  const double = { requests, ...(await metrics(page)) };
+  console.log('DOUBLE CLICK', JSON.stringify(double));
+  expect(double.requests).toBe(1);
+  // One unmount is the intended switch to detail, not an intermediate blank split.
+  expect(double.removedPreviews).toBe(1);
+  expect(double.removedRows).toBe(rowCount);
+  expect(double.shifts).toBeLessThan(0.001);
+
   const completed = new Promise<{ stream: string }>((resolve) =>
     cdp.once('Tracing.tracingComplete', resolve),
   );
@@ -159,65 +193,135 @@ test('desktop preview stability measurement', async ({ page }, info) => {
     body: trace,
     contentType: 'application/json',
   });
+  await info.attach('interaction-metrics', {
+    body: JSON.stringify({ same, changed, double }),
+    contentType: 'application/json',
+  });
+
+  await page.getByRole('button', { name: '‹ Nennungen' }).click();
+  await expect(rows.nth(2)).toHaveClass(/is-selected/);
+  requests = 0;
+  await rows.nth(2).locator('[data-entry-action]').dblclick({ delay: 100 });
+  await expect(page.locator('.nb-entry-page')).toBeVisible();
+  expect(requests).toBe(0);
 });
 
-test('phone touch and search measurement', async ({ browser }, info) => {
+test('phone native touch keeps horizontal actions separate from scroll', async ({
+  browser,
+  browserName,
+}, info) => {
+  test.skip(
+    browserName !== 'chromium',
+    'Native touch injection uses Chromium CDP',
+  );
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
   });
   const page = await context.newPage();
-  await signInAsAdmin(page);
-  await expect(
-    page.getByRole('heading', { name: 'Nennungen', exact: true }),
-  ).toBeVisible();
-  await chooseEvent(page, 'Historischer Bergpreis 2027');
+  await entries(page);
   await expect(page.locator('.nb-mrow').first()).toBeVisible();
   await page.waitForTimeout(800);
+  await page.screenshot({ path: info.outputPath('phone-390.png') });
+  const action = page.locator('.nb-mrow-swipe-action').first();
   await observe(page);
   await touch(page, -110);
-  console.log(
-    'TOUCH LEFT',
-    JSON.stringify({
-      action: await page.locator('.nb-mrow-swipe-action').allTextContents(),
-      ...(await metrics(page)),
-    }),
-  );
-  await page.waitForTimeout(500);
-  await page.locator('.nb-float-search').tap();
-  await expect(page.locator('.nb-number-search')).toBeVisible();
-  await page.locator('h1').tap();
-  console.log(
-    'OUTSIDE SEARCH',
-    await page.locator('.nb-number-search').count(),
-  );
-  if (await page.locator('.nb-search-done').count())
-    await page.locator('.nb-search-done').tap();
-  await page.locator('.nb-float-search').tap();
-  console.log(
-    'BAR SEARCH',
-    JSON.stringify({
-      search: await page.locator('.nb-number-search').count(),
-      barVisible: await page.locator('.nb-float-search').isVisible(),
-    }),
-  );
-  if (await page.locator('.nb-search-done').count())
-    await page.locator('.nb-search-done').tap();
-  await page.locator('.nb-float-search').tap();
-  await page.goBack();
-  await page.waitForTimeout(500);
-  console.log(
-    'BACK SEARCH',
-    JSON.stringify({
-      search: await page.locator('.nb-number-search').count(),
-      url: page.url(),
-      ...(await metrics(page)),
-    }),
-  );
-  await info.attach('phone-measurement', {
-    body: JSON.stringify(await metrics(page)),
+  await expect(action).toHaveText('Mehr');
+  const slow = await metrics(page);
+  expect(slow.touches).toBe(1);
+  expect(slow.pointerCancels).toBe(0);
+  expect(slow.cls).toBe(0);
+  // The next real tap must work immediately, not after a click-shield timeout.
+  await action.tap();
+  const sheet = page.getByRole('dialog', { name: /^Aktionen für/ });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Schließen', exact: true }).tap();
+  await sheetHistorySettled(page);
+  await observe(page);
+  await touch(page, -110, 18, 3);
+  await expect(action).toHaveText('Mehr');
+  const fast = await metrics(page);
+  expect(fast.pointerCancels).toBe(0);
+  expect(fast.cls).toBe(0);
+  await page.locator('.nb-mrow-main').first().press('Escape');
+  await expect(action).toHaveCount(0);
+  await observe(page);
+  const scroll = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('*')].reduce(
+        (sum, node) => sum + node.scrollTop,
+        0,
+      ),
+    );
+  const beforeScroll = await scroll();
+  await touch(page, 8, -120);
+  await expect(action).toHaveCount(0);
+  await expect.poll(scroll).toBeGreaterThan(beforeScroll);
+  const vertical = await metrics(page);
+  expect(vertical.pointerCancels).toBeGreaterThan(0);
+  await expect(page.locator('.nb-entry-page')).toHaveCount(0);
+  console.log('PHONE TOUCH', JSON.stringify({ slow, fast, vertical }));
+  await info.attach('touch-metrics', {
+    body: JSON.stringify({ slow, fast, vertical }),
     contentType: 'application/json',
   });
+  await context.close();
+});
+
+test('phone inline search dismisses without Fertig and keeps first-tap controls usable', async ({
+  browser,
+}, info) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await entries(page);
+  const search = page.locator('.nb-number-search');
+  const button = page.locator('.nb-float-search');
+  await button.tap();
+  await expect(search).toBeVisible();
+  await expect(button).toBeVisible();
+  await page.screenshot({ path: info.outputPath('phone-search-390.png') });
+  await page.getByRole('heading', { name: 'Nennungen', exact: true }).tap();
+  await expect(search).toHaveCount(0);
+  await button.tap();
+  await expect(search).toBeVisible();
+  await button.tap();
+  await expect(search).toHaveCount(0);
+  await button.tap();
+  await expect(search).toBeVisible();
+  await openTab(page, 'Zahlungen');
+  await expect(search).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Zahlungen', exact: true }),
+  ).toBeVisible();
+  await openTab(page, 'Nennungen');
+  await button.tap();
+  await search.locator('input').fill('Paul');
+  await expect(page.locator('.nb-mrow')).toHaveCount(1);
+  await expect(page).toHaveURL(/search=Paul/);
+  await page.goBack();
+  await expect(search).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Suche entfernen' }),
+  ).toContainText('Paul');
+  await expect(page).toHaveURL(/search=Paul/);
+  await page.getByRole('button', { name: 'Suche entfernen' }).tap();
+  await expect(page.locator('.nb-mrow').nth(1)).toBeVisible();
+  await button.tap();
+  await search.locator('input').press('Escape');
+  await expect(search).toHaveCount(0);
+  // Every gesture remains reachable without touch, including in WebKit.
+  const menu = page
+    .getByRole('button', { name: /Weitere Aktionen für/ })
+    .first();
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  const sheet = page.getByRole('dialog', { name: /^Aktionen für/ });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole('button', { name: 'Schließen', exact: true }).click();
   await context.close();
 });
