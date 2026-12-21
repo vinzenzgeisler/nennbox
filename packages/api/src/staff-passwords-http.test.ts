@@ -23,6 +23,7 @@ function fixture() {
     recover: vi.fn(async () => true),
     crypto: {
       hash: vi.fn<StaffPasswordCrypto['hash']>(async () => 'encoded'),
+      needsRehash: vi.fn<StaffPasswordCrypto['needsRehash']>(() => false),
       verify: vi.fn<StaffPasswordCrypto['verify']>(async () => false),
     },
     store: {
@@ -166,6 +167,25 @@ describe('staff password HTTP boundary', () => {
     expect(passed.sessionTokenHash).toMatch(/^[a-f0-9]{64}$/);
     expect(await passed.verify('stored')).toBe(false);
     expect(f.passwords.crypto.verify).toHaveBeenCalledWith('stored', password);
+  });
+
+  it('transports a replacement hash only after successful verification of an older policy', async () => {
+    const f = fixture();
+    f.passwords.store.signIn.mockResolvedValue(true);
+    await f.request('/auth/password/sign-in', { email, password });
+    const passed = f.passwords.store.signIn.mock.calls[0]![0];
+    f.passwords.crypto.verify.mockResolvedValue(true);
+    f.passwords.crypto.needsRehash.mockReturnValue(true);
+    expect(await passed.verify('legacy')).toEqual({
+      verified: true,
+      replacementHash: 'encoded',
+    });
+    expect(f.passwords.crypto.hash).toHaveBeenCalledExactlyOnceWith(password);
+    f.passwords.crypto.hash.mockClear();
+    f.passwords.crypto.verify.mockResolvedValue(false);
+    expect(await passed.verify('legacy')).toBe(false);
+    expect(await passed.verify(null)).toBe(false);
+    expect(f.passwords.crypto.hash).not.toHaveBeenCalled();
   });
 
   it.each(['/auth/password/sign-in', '/auth/password', '/auth/password/reset'])(

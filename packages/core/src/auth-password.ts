@@ -52,6 +52,8 @@ export function isAcceptableStaffPassword(value: unknown): value is string {
 
 export interface StaffPasswordCrypto {
   hash(password: string): Promise<string>;
+  /** Whether a supported stored hash differs from the current target policy. */
+  needsRehash(hash: string): boolean;
   /** Includes a same-cost dummy verification when no credential exists. */
   verify(hash: string | null, password: string): Promise<boolean>;
 }
@@ -81,7 +83,10 @@ export interface StaffPasswordStore {
     sessionTokenHash: string;
     userAgent?: string | null;
     now: () => Date;
-    verify: (hash: string | null) => Promise<boolean>;
+    /** Called under the account lock; replacement commits with session issuance. */
+    verify: (
+      hash: string | null,
+    ) => Promise<boolean | { verified: boolean; replacementHash?: string }>;
   }): Promise<boolean>;
   /** Caller has consumed a single-use mail code. Revocation + issuance are atomic. */
   reset(input: {

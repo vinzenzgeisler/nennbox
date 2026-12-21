@@ -139,7 +139,15 @@ export function registerStaffPasswordRoutes(
         sessionTokenHash: digestStaffToken(token),
         userAgent: c.req.header('user-agent') ?? null,
         now: staff.now,
-        verify: (stored) => passwords.crypto.verify(stored, password),
+        verify: async (stored) => {
+          const verified = await passwords.crypto.verify(stored, password);
+          if (!verified || !stored || !passwords.crypto.needsRehash(stored))
+            return verified;
+          return {
+            verified,
+            replacementHash: await passwords.crypto.hash(password),
+          };
+        },
       });
       if (!authenticated) return invalid(c);
       const previous = staffCookieToken(c.req.raw);

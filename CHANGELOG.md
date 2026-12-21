@@ -28,6 +28,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Security
 
+- **Konto-Sicherheit:** Passwortänderungen und Sitzungswechsel verlängern die fünfminütige Bestätigungsfrist nicht. Unterstützte ältere Passwort-Hashes werden bei erfolgreicher Anmeldung sicher aktualisiert, statt die Anmeldung nach Parameterwechseln zu verhindern (#367).
+
 - **Teilnehmer-Link und Löschung:** Link-Anforderungen gleichen normale Antwortlaufzeiten an; parallele Anforderungen und Neuversand erzeugen höchstens eine Mail je Nenngruppe und Minute. Autorisierte Widerrufe bleiben wirksam, unauthentifizierte Anfragen entwerten keine bestehenden Links. Gesundheitslöschung nennt bei Ratenlimit oder vorübergehender Störung eine Wiederholungsmöglichkeit; ein Routentest schützt vor Umgehung durch gefälschte XFF-Header (Refs #278).
 
 ### Changed

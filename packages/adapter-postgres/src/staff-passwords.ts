@@ -121,17 +121,23 @@ export function createStaffPasswordRepository(
                 .where(eq(staffPasswords.accountId, account.id))
             : [];
           // Same-cost verification for unknown, disabled and password-less accounts.
-          const matches = await input.verify(
+          const verification = await input.verify(
             account?.status === 'active'
               ? (credential?.passwordHash ?? null)
               : null,
           );
+          const matches =
+            typeof verification === 'boolean'
+              ? verification
+              : verification.verified;
           const now = input.now();
           if (!validStaffTime(now)) return false;
           if (!matches || account?.status !== 'active') {
             await audit(tx, 'password-rejected', now, account?.id);
             return false;
           }
+          if (typeof verification !== 'boolean' && verification.replacementHash)
+            await save(tx, account.id, verification.replacementHash, now);
           await insertSession(
             tx,
             account.id,

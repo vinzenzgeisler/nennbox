@@ -26,19 +26,60 @@ async function bounded<T>(task: () => Promise<T>): Promise<T> {
 }
 
 let dummy: Promise<string> | undefined;
-const encoded =
-  /^\$argon2id\$v=19\$m=65536,t=3,p=4\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$/;
+// Accepted PHC policy v1: Argon2id v19, bounded costs and encoding lengths.
+// Older policies remain verifiable; only new hashes use staffArgon2Options.
+function parameters(stored: string) {
+  const match =
+    /^\$argon2id\$v=19\$m=([1-9]\d{0,5}),t=([1-9]\d?),p=([1-8])\$([A-Za-z0-9+/]{11,86})\$([A-Za-z0-9+/]{22,86})$/.exec(
+      stored,
+    );
+  if (!match) return null;
+  const [, memory, time, lanes, salt, digest] = match;
+  const m = Number(memory),
+    t = Number(time),
+    p = Number(lanes);
+  if (m < 8 * p || m > 262_144 || t > 10) return null;
+  const saltBytes = Buffer.from(salt!, 'base64');
+  const digestBytes = Buffer.from(digest!, 'base64');
+  if (
+    saltBytes.length < 8 ||
+    saltBytes.length > 64 ||
+    digestBytes.length < 16 ||
+    digestBytes.length > 64 ||
+    saltBytes.toString('base64').replace(/=+$/, '') !== salt ||
+    digestBytes.toString('base64').replace(/=+$/, '') !== digest
+  )
+    return null;
+  return {
+    m,
+    t,
+    p,
+    saltLength: saltBytes.length,
+    outputLength: digestBytes.length,
+  };
+}
 
 export function createStaffPasswordCrypto(): StaffPasswordCrypto {
   return {
     hash: (password) =>
       bounded(() => hash(password.normalize('NFC'), staffArgon2Options)),
+    needsRehash(stored) {
+      const policy = parameters(stored);
+      return (
+        !policy ||
+        policy.m !== staffArgon2Options.memoryCost ||
+        policy.t !== staffArgon2Options.timeCost ||
+        policy.p !== staffArgon2Options.parallelism ||
+        policy.saltLength !== 16 ||
+        policy.outputLength !== staffArgon2Options.outputLen
+      );
+    },
     verify: (stored, password) =>
       bounded(async () => {
         // Generated once from random material; never a usable account credential.
         dummy ??= hash(randomBytes(32), staffArgon2Options);
         const fallback = await dummy;
-        const valid = stored !== null && encoded.test(stored);
+        const valid = stored !== null && parameters(stored) !== null;
         // The library performs the constant-time hash comparison. Never compare
         // password strings or encoded hashes in JavaScript.
         const matches = await verify(

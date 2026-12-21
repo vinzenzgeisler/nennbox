@@ -70,7 +70,10 @@ issuer + subject. One account may hold memberships in several organizations (Clo
   (64 MiB, 3 passes, 4 lanes, random 16-byte salt, 32-byte output) through
   `@node-rs/argon2`; no existing hashing dependency was suitable. Native async
   verification owns the constant-time comparison; missing credentials use a
-  same-cost dummy hash. Minimum 15 Unicode code points (single-factor, NIST SP 800-63B-4), maximum 1024 UTF-16
+  same-cost dummy hash. Supported older Argon2id-v19 PHC parameters are verified
+  within bounded costs (at most 256 MiB, 10 passes, 8 lanes; salt 8–64 bytes,
+  output 16–64 bytes) and rehashed to the target policy after successful sign-in,
+  atomically under the account lock. Minimum 15 Unicode code points (single-factor, NIST SP 800-63B-4), maximum 1024 UTF-16
   units, NFC normalization before hashing and local case-insensitive whole-password
   blocklist comparison; no remote password/breach lookup, composition rules or
   periodic password expiry. Password managers, paste, spaces and Unicode are allowed.
