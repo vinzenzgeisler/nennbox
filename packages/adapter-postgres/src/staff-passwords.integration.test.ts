@@ -90,7 +90,7 @@ describe.skipIf(!url)(
     it('fails closed at five minutes and after session revocation', async () => {
       const f = await fixture();
       await pool.query(
-        "update staff_session set proven_at=now()-interval '5 minutes', created_at=now()-interval '10 minutes' where token_hash=$1",
+        "update staff_session set proven_at=now()-interval '5 minutes', created_at=now()-interval '10 minutes', authenticated_at=now()-interval '10 minutes' where token_hash=$1",
         [f.hash],
       );
       expect(await set(f.account.id, f.hash)).toBe('reauthentication_required');

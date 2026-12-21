@@ -112,7 +112,7 @@ describe.skipIf(!url)(
               accountId: account.id,
               sessionTokenHash: current,
               tokenHash: pending,
-              challenge: 'challenge',
+              challenge: token(),
               now: at(299),
             }),
           ).toBe(true);
@@ -121,7 +121,7 @@ describe.skipIf(!url)(
               accountId: account.id,
               sessionTokenHash: current,
               tokenHash: token(),
-              challenge: 'challenge',
+              challenge: token(),
               now: at(301),
             }),
           ).toBe('reauthentication_required');
@@ -158,7 +158,7 @@ describe.skipIf(!url)(
               accountId: account.id,
               sessionTokenHash: login,
               tokenHash: token(),
-              challenge: 'fresh-login',
+              challenge: token(),
               now: at(302),
             }),
           ).toBe(true);
@@ -199,7 +199,7 @@ describe.skipIf(!url)(
             accountId: account.id,
             sessionTokenHash,
             tokenHash: token(),
-            challenge: 'legacy',
+            challenge: token(),
             now: at(299),
           }),
         ).toBe('reauthentication_required');

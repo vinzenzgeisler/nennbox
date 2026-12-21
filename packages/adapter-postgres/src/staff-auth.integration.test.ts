@@ -247,7 +247,7 @@ describe.skipIf(!url)(
         try {
           if (kind === 'absolute')
             await pool.query(
-              'update staff_session set created_at=$1 where id=$2',
+              'update staff_session set created_at=$1, authenticated_at=$1 where id=$2',
               [
                 new Date(
                   now.getTime() - staffSessionPolicy.absoluteTimeoutMs + 1000,

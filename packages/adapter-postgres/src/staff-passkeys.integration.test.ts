@@ -409,7 +409,7 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     const owner = await account();
     const reg = await registration(owner.id);
     await pool.query(
-      'update staff_session set created_at=$1, last_seen_at=$2 where token_hash=$3',
+      'update staff_session set created_at=$1, authenticated_at=$1, last_seen_at=$2 where token_hash=$3',
       [
         new Date(
           now.getTime() - staffPasskeyPolicy.registrationFreshnessMs - 1,
@@ -499,7 +499,7 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     const owner = await account();
     const reg = await registration(owner.id);
     await pool.query(
-      'update staff_session set created_at=$1 where token_hash=$2',
+      'update staff_session set created_at=$1, authenticated_at=$1 where token_hash=$2',
       [new Date(now.getTime() - 60_000), reg.sessionTokenHash],
     );
     expect(
@@ -535,7 +535,7 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     const owner = await account();
     const reg = await registration(owner.id);
     await pool.query(
-      'update staff_session set created_at=$1 where token_hash=$2',
+      'update staff_session set created_at=$1, authenticated_at=$1 where token_hash=$2',
       [
         new Date(now.getTime() - staffPasskeyPolicy.registrationFreshnessMs),
         reg.sessionTokenHash,

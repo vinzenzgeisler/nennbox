@@ -54,10 +54,10 @@ async function session(page: Page, age = false) {
   const hash = createHash('sha256').update(cookie.value).digest('hex');
   return withDatabase(async (query) => {
     // Real database clock fixture, scoped to this unique account's exact cookie.
-    // Never reset creation time in production: here only simulate a sign-in ten minutes ago.
+    // Test-only: age both cookie creation and its explicit genuine sign-in proof.
     if (age)
       await query(
-        "update staff_session set created_at=now()-interval '10 minutes', proven_at=null, last_seen_at=now() where token_hash=$1",
+        "update staff_session set created_at=now()-interval '10 minutes', authenticated_at=now()-interval '10 minutes', proven_at=null, last_seen_at=now() where token_hash=$1",
         [hash],
       );
     const { rows } = await query(
