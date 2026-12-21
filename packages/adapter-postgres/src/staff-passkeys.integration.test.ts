@@ -163,6 +163,11 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
   it('rejects registration at the exact expiry without invoking verification', async () => {
     const owner = await account();
     const input = await registration(owner.id);
+    // Keep session proof fresh so this specifically exercises challenge expiry.
+    await pool.query(
+      'update staff_session set proven_at=$1 where token_hash=$2',
+      [new Date(now.getTime() + 60_000), input.sessionTokenHash],
+    );
     expect(
       await store.completeRegistration({
         ...input,
@@ -404,7 +409,7 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     const owner = await account();
     const reg = await registration(owner.id);
     await pool.query(
-      'update staff_session set created_at=$1, last_seen_at=$2 where token_hash=$3',
+      'update staff_session set created_at=$1, authenticated_at=$1, last_seen_at=$2 where token_hash=$3',
       [
         new Date(
           now.getTime() - staffPasskeyPolicy.registrationFreshnessMs - 1,
@@ -494,7 +499,7 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     const owner = await account();
     const reg = await registration(owner.id);
     await pool.query(
-      'update staff_session set created_at=$1 where token_hash=$2',
+      'update staff_session set created_at=$1, authenticated_at=$1 where token_hash=$2',
       [new Date(now.getTime() - 60_000), reg.sessionTokenHash],
     );
     expect(
@@ -526,17 +531,19 @@ describe.skipIf(!url)('PostgreSQL passkey persistence boundaries', () => {
     expect(await store.list(owner.id)).toEqual([]);
   });
 
-  it('accepts a genuine recent session including the exact freshness boundary', async () => {
+  it('rejects a session at the exact five-minute boundary', async () => {
     const owner = await account();
     const reg = await registration(owner.id);
     await pool.query(
-      'update staff_session set created_at=$1 where token_hash=$2',
+      'update staff_session set created_at=$1, authenticated_at=$1 where token_hash=$2',
       [
         new Date(now.getTime() - staffPasskeyPolicy.registrationFreshnessMs),
         reg.sessionTokenHash,
       ],
     );
-    expect((await store.completeRegistration(reg)).status).toBe('registered');
-    expect(reg.verify).toHaveBeenCalledOnce();
+    expect((await store.completeRegistration(reg)).status).toBe(
+      'reauthentication_required',
+    );
+    expect(reg.verify).not.toHaveBeenCalled();
   });
 });

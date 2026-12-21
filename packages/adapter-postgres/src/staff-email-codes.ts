@@ -9,6 +9,7 @@ import {
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import { staffAccounts } from './staff-auth-schema.js';
+import { proveRegistrationSession } from './staff-passkey-registration-session.js';
 import {
   asStaffAccount,
   lockStaffAccount,
@@ -40,6 +41,7 @@ const lockId = (key: string) =>
  */
 export function createStaffEmailCodeStore(
   db: Pick<Database, 'transaction'>,
+  proof?: { accountId: string; sessionTokenHash: string; now(): Date },
 ): StaffEmailCodeStore {
   return {
     async transact(input, run) {
@@ -47,7 +49,8 @@ export function createStaffEmailCodeStore(
       if (
         email !== input.email ||
         email.length > 512 ||
-        !validStaffHash(input.clientKey)
+        !validStaffHash(input.clientKey) ||
+        (proof && !validStaffHash(proof.sessionTokenHash))
       )
         throw new ProviderError(
           'invalid_input',
@@ -98,15 +101,27 @@ export function createStaffEmailCodeStore(
                 .from(staffEmailChallenges)
                 .where(eq(staffEmailChallenges.email, email))
                 .for('update');
-              return row ?? null;
+              // Preserve the shared resend cooldown, but never accept another session's proof.
+              return row &&
+                (row.sessionTokenHash ?? null) !==
+                  (proof?.sessionTokenHash ?? null)
+                ? { ...row, consumedAt: row.createdAt }
+                : (row ?? null);
             },
             async putChallenge(value) {
               await tx
                 .insert(staffEmailChallenges)
-                .values({ email, ...value })
+                .values({
+                  email,
+                  ...value,
+                  sessionTokenHash: proof?.sessionTokenHash ?? null,
+                })
                 .onConflictDoUpdate({
                   target: staffEmailChallenges.email,
-                  set: value,
+                  set: {
+                    ...value,
+                    sessionTokenHash: proof?.sessionTokenHash ?? null,
+                  },
                 });
               consumed = value.consumedAt ? value : null;
             },
@@ -149,6 +164,25 @@ export function createStaffEmailCodeStore(
                   'invalid_input',
                   'Email proof required',
                 );
+              if (proof) {
+                const account = await lockStaffAccount(tx, proof.accountId);
+                if (
+                  !account ||
+                  account.status !== 'active' ||
+                  account.email !== email
+                )
+                  return null;
+                if (
+                  !(await proveRegistrationSession(
+                    tx,
+                    account.id,
+                    proof.sessionTokenHash,
+                    proof.now(),
+                  ))
+                )
+                  return null;
+                return asStaffAccount(account);
+              }
               // Concurrent trusted account creation must not overwrite profile/status.
               await tx
                 .insert(staffAccounts)

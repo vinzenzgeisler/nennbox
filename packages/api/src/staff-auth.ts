@@ -5,6 +5,9 @@ import {
   type StaffSessionStore,
   type StaffPasskeyService,
   type StaffPasskeyStore,
+  type StaffPasswordCrypto,
+  type StaffPasswordStore,
+  type StaffPasswordRecovery,
   type createStaffEmailCodeService,
 } from '@nennbox/core';
 import type { RegistrationRateLimiter } from './rate-limit.js';
@@ -14,6 +17,15 @@ export interface StaffEmailCodeHttp {
   canonicalOrigin: string;
   service: ReturnType<typeof createStaffEmailCodeService>;
   sessions: StaffSessionStore;
+  passwords?: {
+    crypto: StaffPasswordCrypto;
+    store: StaffPasswordStore;
+    recover: StaffPasswordRecovery;
+  };
+  stepUpEmail?(
+    accountId: string,
+    sessionTokenHash: string,
+  ): ReturnType<typeof createStaffEmailCodeService>;
   passkeys?: {
     store: StaffPasskeyStore;
     service: StaffPasskeyService;

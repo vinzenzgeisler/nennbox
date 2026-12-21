@@ -16,6 +16,7 @@ import type { Database } from './database.js';
 import { validStaffHash, validStaffTime } from './staff-auth-locks.js';
 import { insertSession } from './staff-sessions.js';
 import { auditStaffAuth } from './staff-session-audit.js';
+import { proveRegistrationSession } from './staff-passkey-registration-session.js';
 import {
   staffPasskeyChallenges,
   staffPasskeys,
@@ -49,10 +50,12 @@ export function createStaffPasskeyRepository(
       if (!validStaffHash(input.tokenHash) || !validStaffTime(input.now))
         throw new ProviderError('invalid_input', 'Invalid challenge');
       await db.transaction(async (tx) => {
+        if (input.stepUp && !(await lockAccount(tx, input.stepUp.accountId)))
+          throw new ProviderError('invalid_input', 'Invalid account');
         await pruneChallenges(tx, input.now);
         await tx.insert(staffPasskeyChallenges).values({
           tokenHash: input.tokenHash,
-          accountId: null,
+          accountId: input.stepUp?.accountId ?? null,
           purpose: 'authenticate',
           challenge: input.challenge,
           createdAt: input.now,
@@ -87,9 +90,12 @@ export function createStaffPasskeyRepository(
           const expectedChallenge = await consumeChallenge(tx, {
             tokenHash: input.tokenHash,
             purpose: 'authenticate',
+            ...(input.stepUp ? { accountId: input.stepUp.accountId } : {}),
             now,
           });
           if (!expectedChallenge || !owner) return { status: 'invalid' };
+          if (input.stepUp && owner.accountId !== input.stepUp.accountId)
+            return { status: 'invalid' };
           if (await passkeyAccountLimited(tx, owner.accountId, now))
             return { status: 'invalid' };
           const [row] = await tx
@@ -125,13 +131,23 @@ export function createStaffPasskeyRepository(
             .update(staffPasskeys)
             .set({ counter, lastUsedAt: now })
             .where(eq(staffPasskeys.id, passkey.id));
-          const session = await insertSession(
-            tx,
-            owner.accountId,
-            input.sessionTokenHash,
-            now,
-            input.userAgent,
-          );
+          let session;
+          if (input.stepUp) {
+            session = await proveRegistrationSession(
+              tx,
+              owner.accountId,
+              input.sessionTokenHash,
+              input.now(),
+            );
+            if (!session) return { status: 'invalid' };
+          } else
+            session = await insertSession(
+              tx,
+              owner.accountId,
+              input.sessionTokenHash,
+              now,
+              input.userAgent,
+            );
           await auditStaffAuth(tx, {
             action: 'passkey-authenticated',
             accountId: owner.accountId,

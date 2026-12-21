@@ -5,6 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { signOut } from '../../auth.js';
 import { SecuritySettings } from './SecuritySettings.js';
 import {
+  requestStepUpEmail,
+  redeemStepUpEmail,
+  confirmStepUpPasskey,
+} from './step-up.js';
+import {
   listPasskeys,
   listStaffSessions,
   registerPasskey,
@@ -15,6 +20,12 @@ import {
 } from '../../passkeys.js';
 
 const capability = vi.hoisted(() => ({ enabled: true }));
+vi.mock('./step-up.js', async (original) => ({
+  ...(await original<typeof import('./step-up.js')>()),
+  requestStepUpEmail: vi.fn(),
+  redeemStepUpEmail: vi.fn(),
+  confirmStepUpPasskey: vi.fn(),
+}));
 vi.mock('../../usePasskeyCapability.js', () => ({
   usePasskeyCapability: () => capability.enabled,
 }));
@@ -213,7 +224,7 @@ describe('SecuritySettings', () => {
     expect(removePasskey).toHaveBeenCalledWith('pk-1');
   });
 
-  it('offers email-code reauthentication when registration requires it', async () => {
+  it('confirms inline by email and automatically retries registration without signing out', async () => {
     vi.mocked(registerPasskey).mockRejectedValueOnce(
       new Error('reauthentication_required'),
     );
@@ -221,10 +232,61 @@ describe('SecuritySettings', () => {
     await flush();
     await act(async () => button('Passkey hinzufügen').click());
     expect(host.textContent).not.toContain('Das hat nicht geklappt');
+    expect(host.textContent).toContain('Du bleibst angemeldet');
+    await act(async () => button('Code per E-Mail senden').click());
+    expect(requestStepUpEmail).toHaveBeenCalledWith('de');
+    expect(button('Code erneut senden').disabled).toBe(true);
+    await act(async () => setInput('123456'));
     await act(async () =>
-      button('Bestätige mit einem Code aus deiner E-Mail').click(),
+      host
+        .querySelector('form')!
+        .dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true }),
+        ),
     );
-    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(redeemStepUpEmail).toHaveBeenCalledWith('123456');
+    expect(registerPasskey).toHaveBeenCalledTimes(2);
+    expect(host.textContent).toContain('Passkey hinzugefügt.');
+    expect(host.textContent).not.toContain('Identität bestätigen');
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('keeps invalid proof inline and resumes using an existing passkey', async () => {
+    vi.mocked(registerPasskey).mockRejectedValueOnce(
+      new Error('expired', { cause: 'reauthentication_required' }),
+    );
+    vi.mocked(redeemStepUpEmail).mockRejectedValueOnce(new Error('invalid'));
+    await act(async () => root.render(<SecuritySettings />));
+    await flush();
+    await act(async () => button('Passkey hinzufügen').click());
+    await act(async () => button('Code per E-Mail senden').click());
+    await act(async () => setInput('000000'));
+    await act(async () =>
+      host
+        .querySelector('form')!
+        .dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true }),
+        ),
+    );
+    expect(host.textContent).toContain('Bestätigung fehlgeschlagen');
+    expect(registerPasskey).toHaveBeenCalledTimes(1);
+    await act(async () => button('Mit vorhandenem Passkey bestätigen').click());
+    expect(confirmStepUpPasskey).toHaveBeenCalledOnce();
+    expect(registerPasskey).toHaveBeenCalledTimes(2);
+    expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('can cancel the interrupted registration without navigation', async () => {
+    vi.mocked(registerPasskey).mockRejectedValueOnce(
+      new Error('reauthentication_required'),
+    );
+    await act(async () => root.render(<SecuritySettings />));
+    await flush();
+    await act(async () => button('Passkey hinzufügen').click());
+    await act(async () => button('Abbrechen').click());
+    expect(host.textContent).not.toContain('Identität bestätigen');
+    expect(registerPasskey).toHaveBeenCalledOnce();
+    expect(signOut).not.toHaveBeenCalled();
   });
 
   it('shows ordinary registration failures without a success notice', async () => {

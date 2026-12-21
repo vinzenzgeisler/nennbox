@@ -223,10 +223,11 @@ Nach der Anmeldung per E-Mail-Code lassen sich unter **Konto → Sicherheit**
 mehrere benannte Passkeys hinzufügen, umbenennen und entfernen. Die Anmeldung
 verwendet WebAuthn über `@simplewebauthn`; unterstützte Browser bieten zusätzlich
 Autofill an. Der E-Mail-Code bleibt als Rückfallweg erhalten. Das Hinzufügen
-benötigt eine echte Anmeldung per E-Mail-Code oder bestehendem Passkey in den
-letzten fünf Minuten, gebunden an genau diese Sitzung. Normale Aktivität oder
+benötigt eine echte Anmeldung in den letzten fünf Minuten oder eine frische
+Bestätigung per E-Mail-Code bzw. vorhandenem Passkey, gebunden an genau diese Sitzung. Normale Aktivität oder
 eine Anmeldung auf einem anderen Gerät verlängern dieses Fenster nicht. Bei
-Ablauf führt die Sicherheitsseite zurück zur Anmeldung; danach erneut hinzufügen.
+Ablauf wird der Code direkt im Sicherheits-Sheet eingegeben oder ein vorhandener
+Passkey verwendet. Danach wird das Hinzufügen ohne Abmeldung und Seitenwechsel fortgesetzt.
 Der automatisch vorgeschlagene Gerätename lässt sich anschließend umbenennen.
 
 `CANONICAL_BASE_URL` bestimmt den erlaubten Origin und dessen Hostname die RP-ID.
@@ -252,5 +253,37 @@ prozesslokale Aggregate im Server-Log (höchstens eine Ausgabe je Minute und Wor
 beim nächsten Versuch). Sie enthalten nur Zähler, keine Credential-IDs, Challenges,
 Sitzungstokens, E-Mails oder User-Agents; sie ersetzen keine persistente Sicherheitsmetrik.
 
-Optionale Passwörter, externer serverseitiger OIDC und vollständige Cloud-Parität
-sind nicht Bestandteil dieses Schnitts und bleiben in #248 offen.
+## Optionales Passwort (Community 1.0)
+
+Unter **Konto → Sicherheit → Passwort** kann jede Person zusätzlich zum
+E-Mail-Code bzw. Passkey ein Passwort festlegen oder ändern. Das ist freiwillig
+pro Konto; bei aktivierter integrierter Anmeldung ist keine weitere
+Umgebungsvariable nötig. Erforderlich sind mindestens 15 Zeichen und ein
+Passwort außerhalb der lokalen häufige-Passwörter-Liste. Lange, einzigartige
+Passphrasen werden empfohlen. Die Mindestlänge folgt NIST SP 800-63B-4 für
+Ein-Faktor-Anmeldung. Unicode wird NFC-normalisiert, nicht beschnitten; es gibt
+keine Pflicht zu Sonderzeichen, Ziffern oder regelmäßigen Änderungen. Einfügen
+und Passwortmanager bleiben erlaubt. Der Server verwendet Argon2id (64 MiB, drei
+Durchläufe, vier Lanes), zufällige Salts und zeitkonstante Bibliotheksprüfung.
+
+Passwortänderungen brauchen eine Anmeldung oder sitzungsgebundene Bestätigung
+in den letzten fünf Minuten. Bei Ablauf kann die Identität direkt im
+Sicherheits-Sheet per Code oder vorhandenem Passkey bestätigt werden. Nach dem
+Speichern werden frühere Sitzungen widerrufen und die aktuelle Sitzung rotiert.
+**Passwort vergessen?** auf der Anmeldeseite
+fordert einen E-Mail-Code an. Nach erfolgreichem Zurücksetzen werden alle
+bisherigen Geräte-Sitzungen dieses Kontos widerrufen; die Person erhält eine
+neue Sitzung. Andere Konten und deren Vereinsmitgliedschaften bleiben unverändert.
+Code-Verbrauch und Änderung erfolgen atomar: Bei einem Speicherfehler bleibt
+der Code für einen erneuten Versuch gültig. Deshalb muss der Mailversand auch
+bei Passwortnutzung funktionieren.
+
+Fehlversuche werden je normalisierter Adresse und IP im gemeinsamen
+PostgreSQL-Ratenlimit begrenzt (fünf bzw. dreißig Versuche je fünfzehn Minuten,
+kontinuierlich aufgefüllt). Unbekannte Adressen, Konten ohne Passwort, falsche
+Passwörter und ausgeschöpfte Budgets liefern dieselbe Fehlantwort. Mail-Code
+und Passkey bleiben unabhängig nutzbar. Es gibt keinen externen Passwort-
+Prüfdienst. Audits speichern keine Passwörter, Passwort-Hashes, Codes oder Tokens.
+
+Externer serverseitiger OIDC ist ausdrücklich nicht im Community-1.0-Umfang.
+Vollständige Cloud-Parität und Cloud-Sitzungskontext bleiben in #248 offen.

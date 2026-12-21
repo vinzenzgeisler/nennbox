@@ -3,6 +3,9 @@ import {
   createStaffEmailCodeStore,
   createStaffSessionRepository,
   createPostgresRegistrationRateLimiter,
+  createStaffPasswordCrypto,
+  createStaffPasswordRepository,
+  createStaffPasswordRecovery,
 } from '@nennbox/adapter-postgres';
 import { createStaffEmailCodeService } from '@nennbox/core';
 import { createStaffPasskeys } from './staff-webauthn.js';
@@ -25,6 +28,21 @@ export function productStaffAuth(
       now,
     }),
     sessions: createStaffSessionRepository(db),
+    passwords: {
+      crypto: createStaffPasswordCrypto(),
+      store: createStaffPasswordRepository(db),
+      recover: createStaffPasswordRecovery(db, crypto, now),
+    },
+    stepUpEmail: (accountId: string, sessionTokenHash: string) =>
+      createStaffEmailCodeService({
+        store: createStaffEmailCodeStore(db, {
+          accountId,
+          sessionTokenHash,
+          now,
+        }),
+        crypto,
+        now,
+      }),
     passkeys: createStaffPasskeys(
       db,
       options.staffEmailCode.canonicalOrigin,

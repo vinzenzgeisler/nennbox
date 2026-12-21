@@ -1,0 +1,5 @@
+ALTER TABLE "staff_email_audit" DROP CONSTRAINT "staff_email_audit_action_check";--> statement-breakpoint
+ALTER TABLE "staff_session" ADD COLUMN "proven_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "staff_email_challenge" ADD COLUMN "session_token_hash" text;--> statement-breakpoint
+ALTER TABLE "staff_session" ADD CONSTRAINT "staff_session_proven_check" CHECK ("staff_session"."proven_at" is null or (isfinite("staff_session"."proven_at") and "staff_session"."proven_at" >= "staff_session"."created_at"));--> statement-breakpoint
+ALTER TABLE "staff_email_audit" ADD CONSTRAINT "staff_email_audit_action_check" CHECK ("staff_email_audit"."action" in ('request','redeem','session-issued','session-revoked','setup-claimed','passkey-registered','passkey-renamed','passkey-removed','passkey-authenticated','passkey-rejected','step-up-proven'));

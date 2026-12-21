@@ -28,15 +28,23 @@ context resolution still needs its separate session integration.
 
 ## Passkey enrollment freshness and host capability
 
-Registration options and completion require a session issued by a genuine email-code
-or existing-passkey sign-in in the last five minutes. Session creation time is the
-proof: activity only touches lastSeenAt, never this timestamp. Both boundaries
+Registration options and completion require a genuine sign-in in the last five
+minutes or an inline email-code/existing-passkey proof for the exact active session.
+The explicit authenticatedAt (genuine sign-in/recovery) or separate provenAt
+(session-bound inline proof) is the evidence, never cookie createdAt. Credential
+changes and generic cookie rotation inherit the original proof timestamp and
+cannot extend its five-minute window. Existing sessions without explicit evidence
+fail closed until a new sign-in or inline proof; the migration deliberately does
+not backfill cookie issuance as authentication. Activity only touches lastSeenAt
+and never extends freshness or the immutable absolute lifetime. Both boundaries
 recheck active account, active session, account ownership and freshness under the
 account/session locks; completion rechecks freshness after cryptographic verification.
 The stored registration-challenge token digest is domain-separated and bound to the
 concrete session digest. Another fresh session cannot redeem it or refresh an older
-one. No raw session token is persisted. The browser offers a new email-code sign-in
-when the server returns reauthentication_required.
+one. No raw session token is persisted. The browser offers inline proof when the server returns reauthentication_required,
+then resumes registration without logout or navigation. `/auth/step-up/email-code/*`
+binds the mailed proof to the requesting session; `/auth/step-up/passkey/*` binds
+the WebAuthn challenge to that account and session. Neither proof issues a new cookie.
 
 GET /auth/passkeys/capabilities reports canonical RP-host suitability without account
 data. IP addresses, public suffixes, malformed hosts and non-local HTTP hosts fail
@@ -159,10 +167,86 @@ HTTP/IP, credential and serialized account budgets limit attempts. Audit stores
 UUID correlations only, never credential keys or challenges. Virtual-authenticator
 unit tests, PostgreSQL integration and CDP WebAuthn browser tests cover these paths.
 
+Community passwords (#343) are optional per account and required for Community 1.0.
+`GET /auth/password` reports only the current cookie account’s configuration;
+`POST /auth/password` sets/changes it with the same transactional five-minute
+freshness check as passkey enrollment, atomically revoking prior sessions and
+issuing a replacement cookie. `POST /auth/password/sign-in` issues a session
+only after native Argon2id verification under the account lock. Unknown, unset,
+disabled, incorrect and rate-limited credentials share a 401 invalid_credentials
+response; missing credentials use a same-cost dummy verification. Shared PostgreSQL
+token buckets allow five attempts per normalized email and thirty per IP over fifteen
+minutes, replenishing continuously. Email-code recovery has independent budgets.
+`POST /auth/password/reset` consumes a mail code, changes the hash, revokes all
+previous sessions and inserts the replacement in one transaction (the existing
+repository transactions become savepoints). Failed issuance rolls back the proof
+as well as credential/session mutations; concurrent redemption succeeds once.
+Session-bound step-up codes cannot be used for reset or ordinary sign-in.
+Credentials are deployment-global; neither method grants a tenant membership.
+
+Passwords require at least 15 NFC-normalized Unicode code points because they
+are a single-factor sign-in method (NIST SP 800-63B-4); the input cap is 1024
+UTF-16 units, comfortably above 64 characters. Whole-password blocklist comparison
+is case-insensitive; no composition restrictions, forced periodic changes or
+trimming are applied. Password-manager autofill and paste remain available.
+
+The maintained `@node-rs/argon2` native library avoids a new handwritten primitive
+and supplies random salts and constant-time verification. Parameters follow RFC 9106’s
+memory-constrained recommendation (Argon2id v19, 65536 KiB, t=3, p=4, 32-byte output).
+No suitable existing password-hashing package was present; Argon2id implements
+the owner/ADR decision instead of introducing a custom hash construction. Lockfile
+entries are the library and its optional platform binaries, not extra application
+dependencies. Native packaging is verified by the normal product Docker build.
+Two concurrent native operations per process bound resource use; overload is a
+generic 503, not an unbounded password queue. The local small denylist covers common
+German/English defaults and sequences; it is not an exhaustive breached-password
+database. Audit contains only action/outcome/time and UUID correlations, never
+passwords, hashes, codes, email addresses, raw IPs or cookies.
+
 Still open: Cloud session-context integration and complete parity evidence (Cloud
-stays fail-closed), optional passwords and server-side OIDC with explicit identity
-linking (then `adapter-oidc` and `OIDC_BOOTSTRAP_*` can go). Password and Google
-controls stay hidden because nothing behind them exists yet. #248 remains open.
+stays fail-closed), and server-side OIDC with explicit identity linking (then
+`adapter-oidc` and `OIDC_BOOTSTRAP_*` can go). External OIDC is outside Community
+1.0; its controls remain hidden. #248 remains open.
+
+## Review proof (2026-12-21, #367)
+
+The targeted real-stack browser run passed password setup, incorrect-password
+feedback, password sign-in, mail-code reset and actual prior-device revocation;
+passkey lifecycle/device revocation; and fresh, inline-email and inline-passkey
+registration proofs. The explicit passkey lifecycle additionally passed three
+consecutive isolated runs. Password reset and inline-email registration each
+also passed three consecutive isolated runs after requiring a newly delivered
+mail ID, excluding every message already present before requesting the new code.
+This prevents the mail-clock tolerance from selecting a consumed sign-in code;
+server-side single-use and resend protections stay unchanged.
+The Vite proxy forwards both `/auth/password` and
+`/auth/step-up`; a real-proxy regression checks every new route. Reset inputs
+keep their short accessible name separate from the policy description.
+
+Browser fixtures own unique invited accounts, never the shared administrator.
+To model elapsed time without waiting, only that account's consumed mail proof
+has all its timestamps shifted together, preserving the ten-minute lifetime and
+resend policy. Existing-passkey proof is followed by enrollment on a second
+virtual authenticator (the first is correctly excluded). Its response wait starts
+only when proof is submitted, not while waiting for mail. Explicit-button lifecycle
+contexts disable conditional mediation to prevent legitimate autofill from racing
+the click; production autofill and its unit coverage remain unchanged.
+
+Rendered Q2Anmelden and Q4Methoden from the binding authentication design handoff
+and directly inspected them alongside actual sign-in and security images at
+1440/390 CSS pixels; the reset view was also inspected at 390. Security is reopened
+through each width's real navigation before capture. No horizontal overflow,
+overlapping actions or new nonfunctional controls remain. Local images stay in
+`.openclaw/evidence/passwords`, with recovery-code content masked.
+
+Remaining design differences are explicit: the existing product wordmark,
+shared input/focus/type styles, desktop dialog and mobile bottom-sheet shell
+are retained rather than recreating the reference showcase. Passkey email/last-used
+hints are not invented without stored data. Google/OIDC and unimplemented help,
+legal and status links are hidden; the actual Community host label and working
+language switch replace the Cloud footer. Q4 reset links are single-use mail
+codes here, and its example seven-character rule is superseded by NIST's fifteen.
+Password visibility toggles from that showcase are not implemented or displayed.
 
 ## Running gates on the development host
 

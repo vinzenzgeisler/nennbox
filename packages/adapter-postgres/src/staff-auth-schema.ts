@@ -49,6 +49,9 @@ export const staffSessions = pgTable(
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     userAgent: text('user_agent'),
+    provenAt: timestamp('proven_at', { withTimezone: true }),
+    // Authentication time, not cookie issuance. Rotations inherit the old proof.
+    authenticatedAt: timestamp('authenticated_at', { withTimezone: true }),
   },
   (t) => [
     index('staff_session_account_idx').on(t.accountId),
@@ -56,6 +59,14 @@ export const staffSessions = pgTable(
     check(
       'staff_session_user_agent_check',
       sql`${t.userAgent} is null or length(${t.userAgent}) between 1 and 300`,
+    ),
+    check(
+      'staff_session_authenticated_check',
+      sql`${t.authenticatedAt} is null or (isfinite(${t.authenticatedAt}) and ${t.authenticatedAt} <= ${t.createdAt})`,
+    ),
+    check(
+      'staff_session_proven_check',
+      sql`${t.provenAt} is null or (isfinite(${t.provenAt}) and ${t.provenAt} >= ${t.createdAt})`,
     ),
     check(
       'staff_session_time_check',

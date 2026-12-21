@@ -57,6 +57,45 @@ const passkeyButton = () =>
   )!;
 
 describe('EmailCodeSignIn passkey entry', () => {
+  it('keeps the email code primary and cancels autofill when switching to passwords', async () => {
+    passkeys.passkeysAutofillSupported.mockResolvedValue(false);
+    await render();
+    expect(container.querySelectorAll('.nb-primary')).toHaveLength(1);
+    expect(container.querySelector('.nb-primary')?.textContent).toContain(
+      'Weiter',
+    );
+    await act(async () =>
+      [...container.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Mit Passwort anmelden')!
+        .click(),
+    );
+    expect(passkeys.cancelPasskeyCeremony).toHaveBeenCalled();
+    expect(container.querySelector('input[type=password]')).toBeTruthy();
+    expect(container.querySelectorAll('.nb-primary')).toHaveLength(1);
+  });
+
+  it.each([false, true])(
+    'does not replace setup or invitation proof with passwords: %s',
+    async (invitation) => {
+      await act(async () =>
+        root.render(
+          <EmailCodeSignIn
+            auth={auth}
+            copy={signInCopy.de}
+            locale="de"
+            allowPasskey={invitation}
+            title={
+              invitation ? signInCopy.de.inviteTitle : signInCopy.de.setupTitle
+            }
+            onAuthenticated={vi.fn()}
+          />,
+        ),
+      );
+      expect(container.textContent).not.toContain('Mit Passwort anmelden');
+      expect(container.querySelector('input[type=email]')).toBeTruthy();
+    },
+  );
+
   it('does not offer passkeys or autofill on an unsuitable canonical host', async () => {
     capability.enabled = false;
     await render();

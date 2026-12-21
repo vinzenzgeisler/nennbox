@@ -126,6 +126,12 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
     locale: 'de-DE',
     viewport: { width: 1440, height: 1000 },
   });
+  // This lifecycle exercises explicit sign-in. Conditional autofill may otherwise
+  // legitimately complete while Playwright is still locating that button.
+  for (const own of [context, otherContext])
+    await own.addInitScript(() => {
+      PublicKeyCredential.isConditionalMediationAvailable = async () => false;
+    });
   const page = await context.newPage();
   const otherPage = await otherContext.newPage();
   const authenticator = await virtualAuthenticator(page);

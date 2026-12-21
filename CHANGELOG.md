@@ -19,12 +19,16 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Passwort-Anmeldung:** Optionales Passwort zusätzlich zu E-Mail-Code und Passkey; Festlegen und Ändern unter Konto → Sicherheit mit frischer Bestätigung. „Passwort vergessen?“ setzt es per Mail-Code zurück und meldet andere Geräte ab. Argon2id, mindestens 15 Zeichen ohne Kompositionsregeln und gemeinsame Konto-/IP-Limits; Änderungen rotieren die aktuelle Sitzung (#367, Closes #343).
+
 - **Mehrsprachigkeit:** Gemeinsame Sprachgrundlage mit automatischer Katalogprüfung; Validierungsmeldungen des Nennformulars verwenden einen gemeinsamen DE/EN-Katalog. CS/PL-Meldungen sind für die weitere Umsetzung vorbereitet und warten auf muttersprachliche Prüfung (#348). Noch keine Freischaltung unvollständiger Formularsprachen (#349, Part of #109).
 
 - **Teilnehmerbereich:** Eigene Zahlungs- und Erstattungsbelege als PDF aus der bestehenden Buchhaltung; Nachrück-Angebote mit Frist und ehrlichem Hinweis zur Bestätigung beim Nennbüro. Absage, Rückzug, Veranstaltungsende und Archiv erklären Status und verbleibende Möglichkeiten, ohne Teilnehmerkonto oder Zusammenführung fremder Nenngruppen (Refs #278).
 - **Nennbüro-Freigaben:** Änderungswünsche als Filter/Reiter der Nennungsliste und gemeinsame Freigabesicht, auch im mobilen Listen-/Sheet-Modell; Entscheidungen nutzen weiterhin die bestehende Einzelprüfung mit Begründung bei Ablehnung (Refs #278).
 
 ### Security
+
+- **Konto-Sicherheit:** Passwortänderungen und Sitzungswechsel verlängern die fünfminütige Bestätigungsfrist nicht. Unterstützte ältere Passwort-Hashes werden bei erfolgreicher Anmeldung sicher aktualisiert, statt die Anmeldung nach Parameterwechseln zu verhindern (#367).
 
 - **Teilnehmer-Link und Löschung:** Link-Anforderungen gleichen normale Antwortlaufzeiten an; parallele Anforderungen und Neuversand erzeugen höchstens eine Mail je Nenngruppe und Minute. Autorisierte Widerrufe bleiben wirksam, unauthentifizierte Anfragen entwerten keine bestehenden Links. Gesundheitslöschung nennt bei Ratenlimit oder vorübergehender Störung eine Wiederholungsmöglichkeit; ein Routentest schützt vor Umgehung durch gefälschte XFF-Header (Refs #278).
 
@@ -58,6 +62,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - Nennbüro sieht fehlgeschlagene Sicherheitsabfragen (Postleitzahl bzw. Geburtsdatum) im Verlauf der Nennung: ein zusammengefasster Eintrag je Sitzung und Zeitfenster, zum Beispiel „Sicherheitsabfrage: 3 falsche Antworten (12.12., 14:02–14:05)“. Ist die Abfrage nach 15 Fehlversuchen gesperrt, zeigt die Nennung das deutlich an, mit dem Hinweis, dass der Teilnehmer die Sperre über den Mail-Code selbst aufhebt. Die eingegebene Antwort, IP-Adresse und Gerät werden nie gespeichert oder angezeigt; sichtbar nur mit Lesezugriff auf die Nennung (#321).
 
 ### Fixed
+
+- **Passkey hinzufügen:** Frische Anmeldung genügt; andernfalls E-Mail-Code oder vorhandenen Passkey direkt im Sicherheits-Sheet bestätigen und ohne Abmeldung fortfahren (#367, Closes #363).
 
 - **Nennungsinteraktionen:** Die sichtbare Vorschau bleibt beim Auswählen stabil; erneuter Klick lädt sie nicht neu, Doppelklick öffnet das Detail ohne Zwischenaufbau. Zusammenfassungen beantragter Änderungen bleiben auch für die ausgewählte Nennung beim Handywechsel erhalten. Handy-Wischaktionen respektieren vertikales Scrollen, reagieren direkt auf gültige Touch-Releases ohne Doppelaktivierung und bleiben per Menü erreichbar. Die Inline-Suche endet auch durch Außentipp, Zurück oder die sofort bedienbare Navigationsleiste (#368, Closes #355).
 

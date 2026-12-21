@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppButton, AppTextInput, AppNotice } from '@nennbox/ui';
-import { signOut } from '../../auth.js';
+import { InlineStepUp } from './InlineStepUp.js';
+import { PasswordSettings } from './PasswordSettings.js';
+import { requiresStepUp } from './step-up.js';
 import { usePasskeyCapability } from '../../usePasskeyCapability.js';
 import { PasskeyActions } from './PasskeyActions.js';
 import type { AuthLocale } from '../../auth.js';
@@ -38,6 +40,10 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
     null,
   );
   const [reauthenticate, setReauthenticate] = useState(false);
+  const pending = useRef<{
+    task: () => Promise<void>;
+    message?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,13 +96,8 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
       if (message) setNotice(message);
       await load();
     } catch (error) {
-      if (
-        error instanceof Error &&
-        (error.message === 'reauthentication_required' ||
-          (error as Error & { code?: string }).code ===
-            'reauthentication_required' ||
-          error.cause === 'reauthentication_required')
-      ) {
+      if (requiresStepUp(error)) {
+        pending.current = { task, ...(message ? { message } : {}) };
         setReauthenticate(true);
       } else setError(copy.actionError);
     } finally {
@@ -116,15 +117,20 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
       )}
       {notice && <AppNotice tone="success">{notice}</AppNotice>}
       {reauthenticate && (
-        <AppNotice tone="warning">
-          <AppButton
-            tone="ghost"
-            disabled={busy}
-            onClick={() => void run(signOut)}
-          >
-            {copy.reauthenticate}
-          </AppButton>
-        </AppNotice>
+        <InlineStepUp
+          locale={locale}
+          passkeyAvailable={supported && passkeys.length > 0}
+          onCancel={() => {
+            pending.current = null;
+            setReauthenticate(false);
+          }}
+          onVerified={async () => {
+            const action = pending.current;
+            pending.current = null;
+            setReauthenticate(false);
+            if (action) await run(action.task, action.message);
+          }}
+        />
       )}
       <section className="nb-security-section" aria-label={copy.passkeys}>
         <h3 className="nb-security-label">{copy.passkeys}</h3>
@@ -218,7 +224,7 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
             </ul>
             <AppButton
               tone="primary"
-              disabled={busy || loading}
+              disabled={busy || loading || reauthenticate}
               onClick={() =>
                 void run(
                   () =>
@@ -236,6 +242,11 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
         )}
       </section>
 
+      <PasswordSettings
+        locale={locale}
+        passkeyAvailable={supported && passkeys.length > 0}
+        onSaved={() => void load()}
+      />
       <section className="nb-security-section" aria-label={copy.devices}>
         <h3 className="nb-security-label">{copy.devices}</h3>
         <p className="nb-security-hint">{copy.devicesHint}</p>

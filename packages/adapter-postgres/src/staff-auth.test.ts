@@ -224,7 +224,13 @@ describe('staff PostgreSQL query/transaction contract (no live database)', () =>
       lockAccount,
       {
         sql: /^insert into "staff_session"/,
-        params: [id, hash, now.toISOString(), now.toISOString()],
+        params: [
+          id,
+          hash,
+          now.toISOString(),
+          now.toISOString(),
+          now.toISOString(),
+        ],
         rows: [[device, id, hash, now.toISOString(), now.toISOString(), null]],
       },
       {

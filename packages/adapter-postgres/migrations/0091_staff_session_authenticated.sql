@@ -1,0 +1,2 @@
+ALTER TABLE "staff_session" ADD COLUMN "authenticated_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "staff_session" ADD CONSTRAINT "staff_session_authenticated_check" CHECK ("staff_session"."authenticated_at" is null or (isfinite("staff_session"."authenticated_at") and "staff_session"."authenticated_at" <= "staff_session"."created_at"));

@@ -25,6 +25,7 @@ export async function insertSession(
   tokenHash: string,
   now: Date,
   userAgent?: string | null,
+  authenticatedAt: Date | null = now,
 ) {
   const [session] = await tx
     .insert(staffSessions)
@@ -35,6 +36,7 @@ export async function insertSession(
         ? {}
         : { userAgent: boundedStaffUserAgent(userAgent) }),
       createdAt: now,
+      authenticatedAt,
       lastSeenAt: now,
     })
     .returning();
@@ -126,8 +128,16 @@ export function createStaffSessionRepository(
           )
             return null;
           await revokeStaffSessions(tx, account.id, input.now, session.id);
-          // A unique-hash failure rolls back revocation too. New sign-in lifetime.
-          return insertSession(tx, account.id, input.tokenHash, input.now);
+          // Cookie lifetime restarts, authentication freshness never does.
+          // A unique-hash failure rolls back revocation too.
+          return insertSession(
+            tx,
+            account.id,
+            input.tokenHash,
+            input.now,
+            undefined,
+            session.provenAt ?? session.authenticatedAt ?? null,
+          );
         },
         { isolationLevel: 'read committed' },
       );
