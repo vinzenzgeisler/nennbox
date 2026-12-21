@@ -1,0 +1,239 @@
+.registration :where(input, select, textarea, button) {
+  font: var(--text-body);
+}
+
+.registration
+  .nb-field
+  :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  min-height: 48px;
+  border-radius: var(--registration-control-radius);
+  border-color: var(--registration-muted);
+  background: var(--registration-panel);
+  color: var(--registration-ink);
+}
+
+.registration :where(h2, h3, h4) {
+  font: var(--text-app-h2);
+}
+
+.registration .registration-form .nb-field > span,
+.registration .registration-form .nb-textarea > span {
+  font: var(--text-body);
+  text-transform: none;
+  letter-spacing: var(--registration-tracking);
+}
+
+.registration :where(small, .registration-draft-status) {
+  font: var(--text-label);
+  text-transform: none;
+  letter-spacing: var(--registration-tracking);
+}
+
+.registration .nb-button {
+  min-height: 48px;
+  height: auto;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--registration-control-radius);
+  justify-content: center;
+  font: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.registration .nb-button-signal {
+  display: none;
+}
+
+.registration .nb-primary {
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+}
+
+.registration .nb-primary::before,
+.registration .registration-language .nb-button::before {
+  background: transparent;
+}
+
+.registration .nb-secondary {
+  border: 1px solid var(--registration-line);
+  background: var(--registration-panel);
+  color: var(--registration-ink);
+}
+
+.registration .registration-language [aria-pressed='true'] {
+  border: 1px solid var(--brand-primary-text);
+  background: var(--brand-primary-text);
+  color: var(--brand-primary);
+}
+
+.registration .registration-language [aria-pressed='false'] {
+  border: 1px solid var(--brand-primary-text);
+  background: transparent;
+  color: var(--brand-primary-text);
+}
+
+.registration .registration-language .nb-button {
+  min-width: 48px;
+  padding: var(--space-2);
+  font: var(--text-label);
+}
+
+.registration .nb-steps.is-registration {
+  gap: var(--space-3);
+  padding: 0 0 var(--space-5);
+  margin: 0 0 var(--space-8);
+}
+
+.registration .nb-steps.is-registration li {
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+  font: var(--text-label);
+}
+
+.registration .nb-steps.is-registration li::after {
+  display: none;
+}
+
+.registration .nb-step-registration-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--registration-muted);
+  border-radius: 50%;
+  color: var(--registration-muted);
+  font: var(--text-label);
+}
+
+.registration .nb-steps.is-registration li[aria-current='step'] {
+  color: var(--brand-link);
+  font-weight: var(--weight-semibold);
+}
+
+.registration
+  .nb-steps.is-registration
+  li[aria-current='step']
+  .nb-step-registration-mark {
+  border-color: var(--brand-primary);
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+}
+
+.registration .nb-steps.is-registration li.is-done .nb-step-registration-mark {
+  color: var(--brand-link);
+}
+
+.registration .registration-footer .registration-actions {
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.registration .registration-footer [type='submit'] {
+  margin-left: auto;
+}
+
+.registration .registration-mobile-progress {
+  display: none;
+}
+
+@media (width <= 760px) {
+  html:has(.registration) {
+    scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  .registration .registration-field {
+    scroll-margin-bottom: var(--space-5);
+  }
+
+  .registration :is(input, select, textarea, [tabindex]) {
+    /* Native focus scrolls the control, not its following inline error. */
+    scroll-margin-bottom: calc(var(--space-5) + var(--space-12));
+  }
+
+  .registration .nb-steps.is-registration {
+    display: block;
+    border: 0;
+    padding: 0;
+    margin-bottom: var(--space-6);
+  }
+
+  .registration .nb-steps.is-registration li {
+    display: none;
+  }
+
+  .registration .nb-steps.is-registration .nb-steps-compact-label {
+    display: block;
+    min-height: 0;
+    padding: 0 0 var(--space-3);
+    color: var(--registration-ink);
+    font: var(--text-label);
+  }
+
+  .registration .registration-mobile-progress {
+    display: block;
+    appearance: none;
+    width: 100%;
+    height: 5px;
+    margin: calc(-1 * var(--space-3)) 0 var(--space-6);
+    border: 0;
+    border-radius: var(--registration-control-radius);
+    overflow: hidden;
+    background: var(--registration-line);
+    color: var(--brand-primary);
+    accent-color: var(--brand-primary);
+  }
+
+  .registration .registration-mobile-progress::-webkit-progress-bar {
+    background: var(--registration-line);
+  }
+
+  .registration .registration-mobile-progress::-webkit-progress-value {
+    background: var(--brand-primary);
+    border-radius: var(--registration-control-radius);
+  }
+
+  .registration .registration-mobile-progress::-moz-progress-bar {
+    background: var(--brand-primary);
+    border-radius: var(--registration-control-radius);
+  }
+
+  .registration .registration-footer .registration-actions {
+    position: fixed;
+    z-index: var(--layer-sheet);
+    inset: auto var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--registration-line);
+    border-radius: 40px;
+    background: var(--registration-panel);
+    box-shadow: 0 8px 24px rgb(24 32 28 / 10%);
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .registration .registration-footer .nb-button {
+    border-radius: 32px;
+    min-width: 0;
+    padding-inline: var(--space-3);
+    white-space: normal;
+  }
+
+  .registration .registration-footer [type='submit'] {
+    flex: 1;
+    margin-left: 0;
+  }
+
+  .registration .registration-footer .nb-secondary {
+    font: var(--text-label);
+  }
+}
+
+.registration .registration-form small {
+  font: var(--text-label);
+}
+
+.registration .registration-form fieldset fieldset > legend {
+  font: var(--text-app-h2);
+}

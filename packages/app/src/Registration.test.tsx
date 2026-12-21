@@ -112,6 +112,7 @@ describe('public registration UI', () => {
         .mockResolvedValue({ ok: true, json: async () => registrationForm }),
     );
     const container = document.createElement('div');
+    document.body.appendChild(container);
     const root = createRoot(container);
     try {
       await act(async () =>
@@ -129,6 +130,19 @@ describe('public registration UI', () => {
       ).toBe('January 1, 2030');
       expect(container.textContent).toContain('Deadline');
       expect(container.textContent).toContain('Club');
+      const classSelect = container.querySelector('select');
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(
+          HTMLSelectElement.prototype,
+          'value',
+        )?.set?.call(classSelect, registrationForm.classes[0]!.id);
+        classSelect?.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await act(async () =>
+        [...container.querySelectorAll('button')]
+          .find((button) => button.textContent?.trim() === 'Continue')
+          ?.click(),
+      );
       expect(
         Array.from(container.querySelectorAll('label')).some((label) =>
           label.textContent?.includes('First name'),
@@ -170,6 +184,7 @@ describe('public registration UI', () => {
       expect(container.querySelector('input[type="email"]')).toBeTruthy();
     } finally {
       root.unmount();
+      container.remove();
     }
   });
 
@@ -196,6 +211,7 @@ describe('public registration UI', () => {
       expect(container.textContent).not.toContain('secret-test-token');
     } finally {
       root.unmount();
+      container.remove();
       window.history.replaceState({}, '', '/');
     }
   });
@@ -221,6 +237,7 @@ describe('public registration UI', () => {
       expect(container.textContent).toContain('E-Mail bestätigt');
     } finally {
       root.unmount();
+      container.remove();
       window.history.replaceState({}, '', '/');
     }
   });

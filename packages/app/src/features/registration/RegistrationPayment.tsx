@@ -102,8 +102,12 @@ export function RegistrationPayment({ model }: { model: RegistrationModel }) {
       {paymentChoice === 'later' && (
         <p className="registration-payment-note">
           {de
-            ? 'Du kannst die Zahlung später über deine Bestätigung und den Zahlungslink abschließen.'
-            : 'You can complete payment later from your confirmation and payment link.'}
+            ? onlineAvailable
+              ? 'Du kannst die Zahlung später über deine Bestätigung und den Zahlungslink abschließen.'
+              : 'Informationen zur späteren Zahlung erhältst du nach dem Absenden.'
+            : onlineAvailable
+              ? 'You can complete payment later from your confirmation and payment link.'
+              : 'You will receive information about paying later after submission.'}
         </p>
       )}
     </section>

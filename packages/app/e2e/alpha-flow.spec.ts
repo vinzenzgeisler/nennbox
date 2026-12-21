@@ -1,3 +1,8 @@
+import {
+  continueRegistration,
+  passOptionalRegistrationSteps,
+  startRegistration,
+} from './support/registration-navigation.js';
 import { expect, test } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import Stripe from 'stripe';
@@ -203,6 +208,7 @@ test('Community registration and admin lifecycle with API setup', async ({
   };
   await page.goto(`/events/${slug}/register`);
   await expect(page.getByRole('heading', { name: event.name })).toBeVisible();
+  await startRegistration(page, cls.id);
   await page.getByLabel('Vorname').fill('Ada');
   await page.getByLabel('Nachname').fill(`Lovelace ${participantSuffix}`);
   await page.getByLabel('Kontakt-E-Mail').fill(participant);
@@ -211,8 +217,6 @@ test('Community registration and admin lifecycle with API setup', async ({
   await expect(page.getByLabel('Ort', { exact: true })).toHaveCount(0);
   await page.getByLabel('Straße und Hausnummer').fill('Musterweg 1');
   await page.getByLabel('PLZ', { exact: true }).fill('01067');
-  await page.getByLabel('Notfallkontakt · Name').fill('Bernd Lovelace');
-  await page.getByLabel('Notfallkontakt · Telefon').fill('+49 351 999');
   await page.getByLabel('Veröffentlichung').selectOption('initials');
   const uploadedPng = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pVQAAAAASUVORK5CYII=',
@@ -225,27 +229,27 @@ test('Community registration and admin lifecycle with API setup', async ({
   });
   await expect(page.getByRole('status')).toContainText('vehicle.png');
   await shots('public-driver-step');
-  await page
-    .getByRole('button', { name: 'Weiter zu Startmeldungen', exact: true })
-    .click();
+  await continueRegistration(page, 'Fahrer');
   // Without the required phone number the form stays on the driver step.
   await expect(page.getByLabel('Telefon', { exact: true })).toBeVisible();
   await page.getByLabel('Telefon', { exact: true }).fill('+49 351 123456');
-  await page
-    .getByRole('button', { name: 'Weiter zu Startmeldungen', exact: true })
-    .click();
-  await page.getByLabel('Klasse').selectOption(cls.id);
+  await continueRegistration(page, 'Fahrer');
   await page.getByLabel('Hersteller').fill('Lotus');
   await page.getByLabel('Modell').fill('Seven');
   await page.getByLabel('Hubraum (cm³)').fill('1600');
+  await page.getByText('Weitere Fahrzeugangaben', { exact: true }).click();
   await page.getByLabel('Zylinder').fill('4');
   await page.getByLabel('Besitzer').fill('Ada Lovelace');
   await page.getByLabel('Fahrzeughistorie').fill('Neuaufbau 2019');
   await shots('public-vehicle-step');
-  await page
-    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
-    .click();
-  await expect(page.getByRole('group', { name: 'Bitte prüfen' })).toBeVisible();
+  await continueRegistration(page, 'Fahrzeug');
+  await passOptionalRegistrationSteps(page, 'Notfall & Gesundheit');
+  await page.getByLabel('Notfallkontakt · Name').fill('Bernd Lovelace');
+  await page.getByLabel('Notfallkontakt · Telefon').fill('+49 351 999');
+  await continueRegistration(page, 'Notfall & Gesundheit');
+  await expect(
+    page.getByRole('group', { name: 'Bestätigungen', exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(consent)).toBeVisible();
   await expect(page.getByRole('checkbox')).toHaveCount(2);
   await expect(page.getByRole('checkbox').first()).toHaveAttribute(
@@ -253,12 +257,14 @@ test('Community registration and admin lifecycle with API setup', async ({
     'true',
   );
   await shots('public-consent-step');
-  await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
+  await continueRegistration(page, 'Bestätigungen');
   await expect(page.getByRole('alert')).toContainText('Bitte bestätige');
   for (const box of await page.getByRole('checkbox').all()) await box.check();
   await shots('public-consent-accepted');
-  await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
-  await expect(page.getByRole('group', { name: 'Bezahlen' })).toBeVisible();
+  await continueRegistration(page, 'Bestätigungen');
+  await expect(
+    page.getByRole('group', { name: 'Zahlung & Übersicht', exact: true }),
+  ).toBeVisible();
   await expect(page.getByLabel('Per Überweisung')).toBeVisible();
   const stripeEnabled = Boolean(
     process.env.STRIPE_SECRET_KEY &&

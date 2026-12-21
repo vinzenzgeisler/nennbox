@@ -1,3 +1,8 @@
+import {
+  continueRegistration,
+  passOptionalRegistrationSteps,
+  startRegistration,
+} from './support/registration-navigation.js';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { openEventSetup, signInAsAdmin } from './support/admin-session.js';
@@ -350,6 +355,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   }
   await page.goto(url);
   await expect(page.getByRole('heading', { name })).toBeVisible();
+  await page.getByText('Veranstaltung & Kontakt', { exact: true }).click();
   await expect(page.getByText(`Anreise Tor ${suffix}`)).toBeVisible();
   await expect(page.getByText('Rennweg 1, 12345 Berlin')).toBeVisible();
   await expect(page.getByText(`Fahrerlager ${suffix}`)).toBeVisible();
@@ -374,6 +380,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
     await page.setViewportSize({ width: 1280, height: 720 });
   }
 
+  await startRegistration(page, { label: 'Motorrad (MOTO)' });
   await page.getByLabel('Vorname').fill(`UI${suffix}`);
   await page.getByLabel('Nachname').fill('Setup');
   await page
@@ -381,22 +388,23 @@ test('admin creates a class, terms and opens its public registration in the UI',
     .fill(`participant-${suffix}@example.test`);
   await page.getByLabel('Geburtsdatum').fill('1990-12-10');
   await page.getByLabel('Telefon', { exact: true }).fill('+49 151 1234567');
-  await expect(page.getByLabel('Blutgruppe')).toHaveAttribute('required', '');
-  await page.getByRole('button', { name: 'Weiter zu Startmeldungen' }).click();
-  await expect(page.getByLabel('Blutgruppe')).toBeVisible();
-  await page.getByLabel('Blutgruppe').selectOption('0-');
-  await page.getByRole('button', { name: 'Weiter zu Startmeldungen' }).click();
-  await page.getByLabel('Klasse').selectOption({ label: 'Motorrad (MOTO)' });
+  await continueRegistration(page, 'Fahrer');
   await expect(page.getByLabel('Wunsch-Startnummer')).toBeVisible();
   await page.getByLabel('Wunsch-Startnummer').fill('11');
   await page.getByLabel('Hersteller').fill('Honda');
   await page.getByLabel('Modell').fill('CB500');
-  await page.getByRole('button', { name: 'Weiter zur Prüfung' }).click();
+  await continueRegistration(page, 'Fahrzeug');
+  await passOptionalRegistrationSteps(page, 'Notfall & Gesundheit');
+  await expect(page.getByLabel('Blutgruppe')).toHaveAttribute('required', '');
+  await continueRegistration(page, 'Notfall & Gesundheit');
+  await expect(page.getByLabel('Blutgruppe')).toBeVisible();
+  await page.getByLabel('Blutgruppe').selectOption('0-');
+  await continueRegistration(page, 'Notfall & Gesundheit');
   await expect(page.getByText(terms)).toBeVisible();
   const consent = page.getByRole('checkbox');
   await expect(consent).toHaveCount(2);
   for (const item of await consent.all()) await item.check();
-  await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
+  await continueRegistration(page, 'Bestätigungen');
   await page.getByLabel('Später bezahlen').check();
   const submission = page.waitForResponse((response) =>
     response.url().includes('/registration/submissions'),

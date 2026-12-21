@@ -1,3 +1,8 @@
+import {
+  continueRegistration,
+  passOptionalRegistrationSteps,
+  startRegistration,
+} from './registration-navigation.js';
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { adminApiHeaders, signInAsAdmin } from './admin-session.js';
@@ -140,6 +145,7 @@ export async function registerAndMailLink(
     status: 'open',
   });
   await page.goto(`/events/${slug}/register`);
+  await startRegistration(page, klass.id);
   await page.getByLabel('Vorname', { exact: true }).fill('Fiona');
   await page.getByLabel('Nachname', { exact: true }).fill(`Link ${suffix}`);
   await page.getByLabel('Kontakt-E-Mail').fill(address);
@@ -149,18 +155,14 @@ export async function registerAndMailLink(
     await page.getByLabel('PLZ').fill('70173');
     await page.getByLabel('Ort', { exact: true }).fill('Stuttgart');
   }
-  await page
-    .getByRole('button', { name: 'Weiter zu Startmeldungen', exact: true })
-    .click();
-  await page.getByLabel('Klasse').selectOption(klass.id);
+  await continueRegistration(page, 'Fahrer');
   await page.getByLabel('Hersteller', { exact: true }).fill('Lancia');
   await page.getByLabel('Modell', { exact: true }).fill('Stratos');
-  await page
-    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
-    .click();
+  await continueRegistration(page, 'Fahrzeug');
+  await passOptionalRegistrationSteps(page, 'Bestätigungen');
   for (const consent of await page.getByRole('checkbox').all())
     await consent.check();
-  await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
+  await continueRegistration(page, 'Bestätigungen');
   await page.getByLabel('Später bezahlen').check();
   const submitted = page.waitForResponse(
     (response) =>

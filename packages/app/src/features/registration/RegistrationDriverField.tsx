@@ -1,4 +1,4 @@
-import { Field } from '@nennbox/ui';
+import { Field } from '../../shared/registration-fields/index.js';
 import type { StandardRegistrationForm } from '@nennbox/contracts';
 import type { RegistrationModel } from './RegistrationModel.js';
 
@@ -9,23 +9,37 @@ export function RegistrationDriverField({
   locale,
   value,
   onChange,
+  error,
 }: {
   field: DriverField;
   locale: 'de' | 'en';
   value: string;
+  error?: string;
   onChange: (value: string) => void;
 }) {
   return (
     <Field
       label={field.label[locale]}
       type={field.type}
-      {...(field.key === 'dateOfBirth' ? { placeholder: 'TT.MM.JJJJ' } : {})}
+      {...(error ? { error } : {})}
+      maxLength={
+        field.type === 'email' ? 254 : field.type === 'text' ? 100 : undefined
+      }
+      autoComplete={
+        field.key === 'firstName'
+          ? 'given-name'
+          : field.key === 'lastName'
+            ? 'family-name'
+            : field.key === 'email'
+              ? 'email'
+              : 'bday'
+      }
       {...(field.key === 'email'
         ? {
             hint:
               locale === 'de'
-                ? 'Bestätigungslink wird gesendet'
-                : 'A confirmation link will be sent',
+                ? 'Nach dem Absenden senden wir hierhin den Bestätigungslink.'
+                : 'We will send the confirmation link here after submission.',
           }
         : {})}
       required={field.required}

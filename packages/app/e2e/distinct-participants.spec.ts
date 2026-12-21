@@ -100,6 +100,9 @@ test('distinct participants: live field errors clear immediately on desktop and 
     status: 'open',
   });
   await page.goto('/events/' + slug + '/register');
+  const next = page.getByRole('button', { name: 'Weiter', exact: true });
+  await page.getByLabel('Klasse', { exact: true }).selectOption(klass.id);
+  await next.click();
   await page.getByLabel('Vorname', { exact: true }).fill('Jörg');
   await page.getByLabel('Nachname', { exact: true }).fill('Müller');
   await page
@@ -107,6 +110,11 @@ test('distinct participants: live field errors clear immediately on desktop and 
     .fill(slug + '@example.test');
   await page.getByLabel('Geburtsdatum', { exact: true }).fill('1990-06-15');
   await page.getByLabel('Telefon', { exact: true }).fill('+49 (171) 234567');
+  await next.click();
+  await page.getByLabel('Hersteller', { exact: true }).fill('Opel');
+  await page.getByLabel('Modell', { exact: true }).fill('Kadett');
+  await next.click();
+  await next.click();
   const emergencyName = page.getByLabel('Notfallkontakt · Name', {
     exact: true,
   });
@@ -115,6 +123,7 @@ test('distinct participants: live field errors clear immediately on desktop and 
   });
   await emergencyName.fill(' JORG  MULLER ');
   await emergencyPhone.fill('0049 171 234567');
+  await emergencyPhone.blur();
   await expect(emergencyName).toHaveAttribute('aria-invalid', 'true');
   await expect(emergencyPhone).toHaveAttribute('aria-invalid', 'true');
   mkdirSync('packages/app/test-results/distinct', { recursive: true });
@@ -134,40 +143,32 @@ test('distinct participants: live field errors clear immediately on desktop and 
   await emergencyName.fill('Anne Beispiel');
   await emergencyPhone.fill('0049 171 234568');
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Weiter zu Startmeldungen', exact: true })
-    .click();
-  await page
-    .getByRole('combobox', { name: 'Klasse', exact: true })
-    .selectOption(klass.id);
-  await page.getByLabel('Hersteller', { exact: true }).fill('Opel');
-  await page.getByLabel('Modell', { exact: true }).fill('Kadett');
+  await page.getByRole('button', { name: 'Zurück', exact: true }).click();
   await page.getByRole('checkbox', { name: /Beifahrer/ }).check();
   await page.getByLabel('Vorname Beifahrer', { exact: true }).fill('Jorg');
   const passengerLast = page.getByLabel('Nachname Beifahrer', { exact: true });
   await passengerLast.fill('Muller');
+  await passengerLast.blur();
   await expect(passengerLast).toHaveAttribute('aria-invalid', 'true');
-  await page
-    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await expect(passengerLast).toBeVisible();
   await page.getByLabel('Vorname Beifahrer', { exact: true }).fill('Anne');
   await passengerLast.fill('Beispiel');
   await expect(passengerLast).toHaveAttribute('aria-invalid', 'true');
   await expect(
-    page.getByText(
-      'Der Beifahrer muss eine andere Person als der Notfallkontakt sein.',
-      { exact: true },
-    ),
+    page
+      .locator('.registration-field')
+      .getByText(
+        'Der Beifahrer muss eine andere Person als der Notfallkontakt sein.',
+        { exact: true },
+      ),
   ).toBeVisible();
   await passengerLast.fill('Anders');
   await page
     .getByLabel('E-Mail Beifahrer', { exact: true })
     .fill(slug + '-passenger@example.test');
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
-  await page
-    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await expect(passengerLast).toBeHidden();
 });
 

@@ -1,12 +1,17 @@
-import { Button, Checkbox } from '@nennbox/ui';
+import { RegistrationReviewDetails } from './RegistrationReviewDetails.js';
+import { Button } from '@nennbox/ui';
+import { Checkbox } from '../../shared/registration-fields/index.js';
 import { entryExtras } from './RegistrationDomain.js';
 import type { RegistrationModel } from './RegistrationModel.js';
+import { formatRegistrationDate } from './formatRegistrationDate.js';
 
 export function RegistrationReview({
   model,
   onEditDriver,
   onEditEntries,
+  section = 'all',
 }: {
+  section?: 'all' | 'consent' | 'review';
   model: RegistrationModel;
   onEditDriver: () => void;
   onEditEntries: () => void;
@@ -20,11 +25,18 @@ export function RegistrationReview({
   const optionalConsents = consents.filter((item) => item.required === false);
   return (
     <div className="registration-review">
-      <section className="registration-review-card">
+      <section
+        hidden={section === 'consent'}
+        className="registration-review-card"
+      >
         <h3>{de ? 'Fahrer' : 'Driver'}</h3>
         <strong>{driverName}</strong>
         <p className="registration-review-detail">
-          {[values.email, values.dateOfBirth, values.phone]
+          {[
+            values.email,
+            formatRegistrationDate(values.dateOfBirth, locale),
+            values.phone,
+          ]
             .filter(Boolean)
             .join(' · ') || '—'}
         </p>
@@ -45,7 +57,10 @@ export function RegistrationReview({
           {de ? 'Ändern' : 'Edit'}
         </Button>
       </section>
-      <section className="registration-review-card">
+      <section
+        hidden={section === 'consent'}
+        className="registration-review-card"
+      >
         <h3>
           {de ? 'Startmeldungen' : 'Entries'} · {vehicles.length}
         </h3>
@@ -76,24 +91,29 @@ export function RegistrationReview({
           {de ? 'Ändern' : 'Edit'}
         </Button>
       </section>
-      {payload.registrationFormConfig.organizerNotice && (
-        <section className="registration-review-card registration-review-wide">
-          <h3>{de ? 'Hinweise des Veranstalters' : 'Organizer notes'}</h3>
-          <p className="registration-organizer-notice">
-            {payload.registrationFormConfig.organizerNotice}
-          </p>
-        </section>
-      )}
-      <section className="registration-review-card registration-review-consents registration-review-wide">
+      {section !== 'consent' && <RegistrationReviewDetails model={model} />}
+      {section !== 'review' &&
+        payload.registrationFormConfig.organizerNotice && (
+          <section className="registration-review-card registration-review-wide">
+            <h3>{de ? 'Hinweise des Veranstalters' : 'Organizer notes'}</h3>
+            <p className="registration-organizer-notice">
+              {payload.registrationFormConfig.organizerNotice}
+            </p>
+          </section>
+        )}
+      <section
+        hidden={section === 'review'}
+        className="registration-review-card registration-review-consents registration-review-wide"
+      >
         <h3>{de ? 'Bestätigungen' : 'Confirmations'}</h3>
         <div className="consent-list">
           {requiredConsents.length > 0 && (
             <section>
-              <h4>{de ? 'Erforderlich' : 'Required'}</h4>
               {requiredConsents.map((term) => (
                 <Checkbox
                   key={`${term.key}:${term.version}:${term.language}`}
                   label={term.text}
+                  required
                   aria-required="true"
                   checked={
                     model.accepted[
@@ -113,7 +133,6 @@ export function RegistrationReview({
           )}
           {optionalConsents.length > 0 && (
             <section>
-              <h4>{de ? 'Freiwillig' : 'Optional'}</h4>
               {optionalConsents.map((term) => (
                 <Checkbox
                   key={`${term.key}:${term.version}:${term.language}`}

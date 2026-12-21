@@ -1,4 +1,6 @@
+import { registrationLocaleStep } from './registrationSteps.js';
 import type { CSSProperties } from 'react';
+import './styles.css';
 import { Button } from '@nennbox/ui';
 import type { RegistrationModel } from './RegistrationModel.js';
 
@@ -15,7 +17,10 @@ function formatEventStartDate(startsOn: string, locale: 'de' | 'en') {
 export function registrationBrandStyle({
   contrastColors,
   payload,
-}: Pick<RegistrationModel, 'contrastColors' | 'payload'>): CSSProperties &
+  step = 0,
+  steps = [],
+}: Pick<RegistrationModel, 'contrastColors' | 'payload'> &
+  Partial<Pick<RegistrationModel, 'step' | 'steps'>>): CSSProperties &
   Record<`--brand-${string}`, string> {
   return {
     '--brand-primary': contrastColors.primarySurface,
@@ -23,6 +28,7 @@ export function registrationBrandStyle({
     '--brand-primary-text': contrastColors.primaryForeground,
     '--brand-accent-text': contrastColors.accentForeground,
     '--brand-link': contrastColors.linkColor,
+    '--brand-progress': `${((step + 1) / Math.max(steps.length, 1)) * 100}%`,
     '--brand-radius':
       payload.registrationFormConfig.branding.corners === 'rounded'
         ? '6px'
@@ -40,10 +46,24 @@ export function RegistrationHeader({
   eventSlug: string;
 }) {
   const { locale, setLocale, payload } = model;
+  const changeLocale = (next: 'de' | 'en') => {
+    if (next === locale) return;
+    model.setStep(
+      model.currentStep
+        ? registrationLocaleStep(
+            model.registrationSourcePayload,
+            model.vehicles,
+            next,
+            model.currentStep.id,
+          )
+        : 0,
+    );
+    setLocale(next);
+  };
   return (
-    <header className="registration-header">
-      <div className="registration-header-inner">
-        <div className="registration-header-copy">
+    <>
+      <header className="registration-header">
+        <div className="registration-header-inner">
           <div className="registration-brand">
             {payload.registrationFormConfig.branding.logoLightObjectId ? (
               <img
@@ -71,25 +91,6 @@ export function RegistrationHeader({
               {payload.organization.name}
             </p>
           </div>
-          {payload.registrationFormConfig.branding.headerImageObjectId && (
-            <img
-              className="registration-header-image"
-              src={`/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration-assets/${encodeURIComponent(payload.registrationFormConfig.branding.headerImageObjectId)}`}
-              alt=""
-            />
-          )}
-          <p className="registration-event-date">
-            {formatEventStartDate(payload.event.startsOn, locale)}
-          </p>
-          <h1 id="registration-title">{payload.event.name}</h1>
-          <p>
-            {payload.registrationFormConfig.welcomeText ||
-              (locale === 'de'
-                ? 'Schön, dass du dabei sein möchtest. Erfasse deine Nennung Schritt für Schritt und prüfe am Ende alles in Ruhe.'
-                : 'We are glad you are joining us. Complete your registration step by step and review everything before submitting.')}
-          </p>
-        </div>
-        <div className="registration-header-meta">
           <div
             className="registration-language"
             role="group"
@@ -100,7 +101,7 @@ export function RegistrationHeader({
               variant={locale === 'de' ? 'primary-dark' : 'secondary'}
               aria-label="Deutsch"
               aria-pressed={locale === 'de'}
-              onClick={() => setLocale('de')}
+              onClick={() => changeLocale('de')}
             >
               DE
             </Button>
@@ -109,70 +110,38 @@ export function RegistrationHeader({
               variant={locale === 'en' ? 'primary-dark' : 'secondary'}
               aria-label="English"
               aria-pressed={locale === 'en'}
-              onClick={() => setLocale('en')}
+              onClick={() => changeLocale('en')}
             >
               EN
             </Button>
           </div>
-          <p>
-            <span>{locale === 'de' ? 'Startgeld' : 'Entry fee'}</span>
-            {model.startingFeeMessage}
-          </p>
-          <p>
-            <span>{locale === 'de' ? 'Nennungsschluss' : 'Deadline'}</span>
-            {model.registrationCloseDate ?? '—'}
-          </p>
-          {payload.organization.contactEmail && (
-            <p>
-              <span>{locale === 'de' ? 'Kontakt' : 'Contact'}</span>
-              <a href={`mailto:${payload.organization.contactEmail}`}>
-                {payload.organization.contactEmail}
-              </a>
-            </p>
-          )}
-          {(payload.event.organizerName || payload.event.organizerAddress) && (
-            <p>
-              <span>{locale === 'de' ? 'Veranstalter' : 'Organizer'}</span>
-              <span className="registration-meta-value">
-                {payload.event.organizerName || payload.organization.name}
-                {payload.event.organizerAddress && (
-                  <>
-                    <br />
-                    {payload.event.organizerAddress}
-                  </>
-                )}
-              </span>
-            </p>
-          )}
-          {payload.event.arrivalNotes && (
-            <p>
-              <span>{locale === 'de' ? 'Anreise' : 'Arrival'}</span>
-              <span className="registration-meta-value">
-                {payload.event.arrivalNotes}
-              </span>
-            </p>
-          )}
-          {payload.event.paddockNotes && (
-            <p>
-              <span>{locale === 'de' ? 'Fahrerlager' : 'Paddock'}</span>
-              <span className="registration-meta-value">
-                {payload.event.paddockNotes}
-              </span>
-            </p>
-          )}
         </div>
+      </header>
+      <div className="registration-event">
+        {payload.registrationFormConfig.branding.headerImageObjectId && (
+          <img
+            className="registration-header-image"
+            src={`/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration-assets/${encodeURIComponent(payload.registrationFormConfig.branding.headerImageObjectId)}`}
+            alt=""
+          />
+        )}
+        <p className="registration-event-date">
+          {formatEventStartDate(payload.event.startsOn, locale)}
+        </p>
+        <h1 id="registration-title">{payload.event.name}</h1>
+        {model.step === 0 && payload.registrationFormConfig.welcomeText && (
+          <p className="registration-welcome">
+            {payload.registrationFormConfig.welcomeText}
+          </p>
+        )}
       </div>
-    </header>
+    </>
   );
 }
+
 export function RegistrationSummary({ model }: { model: RegistrationModel }) {
-  const {
-    locale,
-    vehicles,
-    estimateMessage,
-    registrationCloseDate,
-    draftMessage,
-  } = model;
+  const { locale, vehicles, estimateMessage, registrationCloseDate, payload } =
+    model;
   const deadline =
     registrationCloseDate ?? (locale === 'de' ? 'Nicht festgelegt' : 'Not set');
   const feeSummary = vehicles.some((vehicle) => !vehicle.classId)
@@ -194,6 +163,19 @@ export function RegistrationSummary({ model }: { model: RegistrationModel }) {
           </dd>
         </div>
         <div className="registration-summary-row">
+          <dt>{locale === 'de' ? 'Klasse' : 'Class'}</dt>
+          <dd>
+            {vehicles
+              .map(
+                (vehicle) =>
+                  payload.classes.find((item) => item.id === vehicle.classId)
+                    ?.code,
+              )
+              .filter(Boolean)
+              .join(', ') || '—'}
+          </dd>
+        </div>
+        <div className="registration-summary-row">
           <dt>{locale === 'de' ? 'Startmeldungen' : 'Entries'}</dt>
           <dd>{vehicles.length}</dd>
         </div>
@@ -206,13 +188,45 @@ export function RegistrationSummary({ model }: { model: RegistrationModel }) {
           <dd>{deadline}</dd>
         </div>
       </dl>
-      {draftMessage &&
-        (draftMessage.startsWith('Entwurf gespeichert') ||
-          draftMessage.startsWith('Draft saved')) && (
-          <p className="registration-draft-status" role="status">
-            {draftMessage}
-          </p>
-        )}
+      <details className="registration-event-details">
+        <summary>
+          {locale === 'de' ? 'Veranstaltung & Kontakt' : 'Event & contact'}
+        </summary>
+        <dl>
+          <div>
+            <dt>{locale === 'de' ? 'Veranstalter' : 'Organizer'}</dt>
+            <dd>{payload.event.organizerName || payload.organization.name}</dd>
+          </div>
+          {payload.event.organizerAddress && (
+            <div>
+              <dt>{locale === 'de' ? 'Adresse' : 'Address'}</dt>
+              <dd>{payload.event.organizerAddress}</dd>
+            </div>
+          )}
+          {payload.organization.contactEmail && (
+            <div>
+              <dt>{locale === 'de' ? 'Kontakt' : 'Contact'}</dt>
+              <dd>
+                <a href={`mailto:${payload.organization.contactEmail}`}>
+                  {payload.organization.contactEmail}
+                </a>
+              </dd>
+            </div>
+          )}
+          {payload.event.arrivalNotes && (
+            <div>
+              <dt>{locale === 'de' ? 'Anreise' : 'Arrival'}</dt>
+              <dd>{payload.event.arrivalNotes}</dd>
+            </div>
+          )}
+          {payload.event.paddockNotes && (
+            <div>
+              <dt>{locale === 'de' ? 'Fahrerlager' : 'Paddock'}</dt>
+              <dd>{payload.event.paddockNotes}</dd>
+            </div>
+          )}
+        </dl>
+      </details>
     </aside>
   );
 }

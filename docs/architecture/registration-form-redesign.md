@@ -1,0 +1,33 @@
+# Öffentliches Nennformular – Teil 1 (#365)
+
+Umsetzung der abgenommenen Entwürfe vom 21.12.2026: wiederverwendbare Felder, konfigurationsabhängige Schritte, Fehler am Feld und vollständige Länderauswahl. Vereinsbranding, Rechtstextversionen, Mehrfachstarts, Beifahrer, Uploads, Zwischenspeichern und bestehende Zahlungswege bleiben erhalten. Keine Änderung der Serververträge.
+
+Nicht enthalten: Admin-Seite Formular, neue Vor-Ort-Zahlungsoption und Teilnehmerbereich.
+
+## Wiederverwendung und Validierung
+
+`shared/registration-fields` stellt Field, SelectField, Checkbox, CountryField und den Locale-Provider bereit. Fehler werden nach Blur oder expliziter Formularvalidierung sichtbar; Korrekturen aktualisieren sofort Feld und Zusammenfassung. Die Livevalidierung läuft in Reacts Ereignisverarbeitung, damit native Listener kontrollierte Eingabewerte nicht vor Reacts onChange zurücksetzen. Fehler- und Hilfetext-IDs sind stabil verknüpft.
+
+Landwerte bleiben ISO-3166-Alpha-2-Codes. 249 Codes werden mittels Intl.DisplayNames lokalisiert, DE/AT/CH vorangestellt und die übrigen Namen lokalisiert sortiert.
+
+Die mobile Navigation erhält eine Freizone am Containerende einschließlich Safe-Area-Inset. Scroll-Padding und Feld-Scroll-Margins halten auch Fehlermeldungen oberhalb der Leiste; Fehlerlinks öffnen eingeklappte Abschnitte und scrollen den gesamten Feldblock. Das Geburtsdatum in der Übersicht wird als Kalenderdatum ohne Zeitzonenverschiebung dargestellt (DE: 16.05.1981, EN: 16/05/1981).
+
+Der gezielte Browser-Smoke lädt ein echtes Vereinslogo hoch und konfiguriert eigene Vereinsfarben. Er prüft das geladene Logo und die Kopfzeilenfarbe bei 1440/390 Pixeln und erzeugt zusätzliche Aufnahmen als `formular-branding-*.png`. Bei 390 Pixeln vergleicht er nach Fehlerlink und direktem Feldfokus die Bounding-Boxes von Feld, Fehlermeldung und Navigationsleiste.
+
+Die Schrittfolge entsteht aus tatsächlicher Formular-, Klassen- und Rechtstextkonfiguration. Gesundheit erscheint nur mit passenden sichtbaren Feldern und Health-Rechtstext in der UI-Sprache. Nicht eingewilligte Gesundheitsdaten werden nicht übertragen. Eine teilweise ausgefüllte Notfallkontakt-Paarung blockiert erst den Gesundheitsschritt, nicht den Fahrer bei wiederhergestellten Drafts.
+
+## Verifikation und visuelle Abweichungen
+
+Gezielte isolierte Registrierungs-Browsertests und Screenshots aller sieben Schritte bei 1440 × 1000 und 390 × 1000 Pixeln ergänzen die vollständige CI. `registration-redesign.spec.ts` erzeugt `packages/app/test-results/form-365/formular-*.png` sowie `-gesamt.png`, inklusive Fahrer-, Notfall- und Consentfehlern. Er prüft echte Einreichung, Länderformat, Custom-Answer false, Pflichtbeifahrer, Fehlerlinks und Livekorrektur. Testveranstaltungen besitzen einen eigenen, pro Lauf eindeutigen Namen außerhalb der Demo-Veranstaltungsnamen, damit die vollständige Suite ihre bestehenden Veranstaltungen weiterhin eindeutig auswählt. Testpersonen sind pro Lauf eindeutig, damit die bestehende Identitätsprüfung nicht berechtigt wiederholte Personen mit wechselnden Mailadressen abweist.
+
+Direkter Bildvergleich mit den freigegebenen `review/design-1220/entwurf/`-Vorlagen bei beiden Breiten. Verbleibende Unterschiede:
+
+- Echte Veranstaltungsdaten, Branding, Rechtstexte und konfigurierte Felder statt Beispielinhalt; ohne Logo bleibt der vorhandene Organisationsfallback. Kein erfundener Anmeldeschluss und keine angebotene Onlinezahlung ohne Anbieterfreigabe.
+- Funktionierende DE/EN-Schaltflächen statt Sprachdropdown; vorhandene Projektschrift und stabile Feld-/ARIA-Labels bleiben.
+- Übersetzte Schrittlegenden statt fragender Mustertitel. Klassenwahl bleibt im Fahrzeugeditor zur Korrektur verfügbar; Mehrfachstarts behalten den bestehenden Übernehmen-/Bearbeiten-Ablauf.
+- Fachlich notwendige Hinweise und Zwischenspeichern bleiben funktional sichtbar; optionale Fahrzeug-Zusatzangaben sind eingeklappt, Pflichtangaben automatisch geöffnet.
+- Notfallkontakt und Blutgruppe teilen den Gesundheitsschritt, Fahrerlizenz bleibt bei den persönlichen Angaben.
+- Feldfehler und Zusammenfassung erscheinen schon im jeweiligen Schritt, nicht erst auf einer künstlichen abschließenden Fehlerseite.
+- Weitere Reviewangaben sind vollständig aufklappbar, vorhandene Rechtstexte und Zahlungsarten werden nicht durch Musteroptionen ersetzt.
+
+Alle sichtbaren Steuerelemente sind mit vorhandener Funktion verbunden. Kein inhaltsloser Demo-Button wird angeboten.

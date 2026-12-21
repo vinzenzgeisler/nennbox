@@ -1,4 +1,5 @@
-import { Checkbox, Field, FormGrid, FormWide } from '@nennbox/ui';
+import { FormGrid, FormWide } from '@nennbox/ui';
+import { Checkbox, Field } from '../../shared/registration-fields/index.js';
 import type { PassengerMode } from '@nennbox/contracts';
 import type { VehicleEntry, translations } from './RegistrationDomain.js';
 
@@ -27,20 +28,22 @@ export function RegistrationVehicleExtras({
       {passengerMode !== 'none' && (
         <>
           <FormWide>
-            <Checkbox
-              label={t.addPassenger}
-              checked={passengerShown}
-              disabled={passengerRequired}
-              onChange={(event) =>
-                onChange({ passengerEnabled: event.target.checked })
-              }
-            />
+            {!passengerRequired && (
+              <Checkbox
+                label={t.addPassenger}
+                checked={passengerShown}
+                onChange={(event) =>
+                  onChange({ passengerEnabled: event.target.checked })
+                }
+              />
+            )}
             {passengerRequired && <p>{t.passengerRequired}</p>}
           </FormWide>
           {passengerShown && (
             <>
               <Field
                 label={t.passengerFirstName}
+                autoComplete="section-passenger given-name"
                 required
                 maxLength={100}
                 value={vehicle.passengerFirstName}
@@ -50,6 +53,7 @@ export function RegistrationVehicleExtras({
               />
               <Field
                 label={t.passengerLastName}
+                autoComplete="section-passenger family-name"
                 {...(passengerError ? { error: passengerError } : {})}
                 required
                 maxLength={100}
@@ -61,6 +65,7 @@ export function RegistrationVehicleExtras({
               <FormWide>
                 <Field
                   label={t.passengerEmail}
+                  autoComplete="section-passenger email"
                   type="email"
                   maxLength={254}
                   hint={t.passengerHint}

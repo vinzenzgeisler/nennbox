@@ -1,8 +1,8 @@
+import { createRegistrationDraftActions } from './registrationDraftActions.js';
 import type { FormEvent } from 'react';
 import {
   PublicRegistrationRequestSchema,
   RegistrationContactFieldsSchema,
-  RegistrationDraftSchema,
 } from '@nennbox/contracts';
 import type { RegistrationModel } from './RegistrationModel.js';
 import {
@@ -38,19 +38,22 @@ export function createRegistrationActions(
     guardianRequired,
     customAnswers,
     vehicles,
-    setDraftMessage,
-    setSavingDraft,
-    setCustomAnswers,
-    setUploadedNames,
   } = model;
   const invalidPeopleStep = () =>
-    distinctInvalidStep(values, vehicles, payload!, locale, steps[step]?.id);
+    distinctInvalidStep(
+      values,
+      vehicles,
+      payload!,
+      locale,
+      steps[step]?.id,
+      steps,
+    );
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (model.submitted || model.submitting) return;
     if (step < steps.length - 1) {
       if (
-        step === steps.length - 2 &&
+        steps[step]?.id === 'consent' &&
         hasMissingRequiredConsent(payload!.consents, accepted, locale)
       ) {
         setError(t.requiredConsent);
@@ -60,7 +63,7 @@ export function createRegistrationActions(
       if (
         steps[step]?.id === 'driver' &&
         !RegistrationContactFieldsSchema.safeParse(
-          contactPayload(values, payload!.registrationFormConfig),
+          contactPayload(values, payload!.registrationFormConfig, false),
         ).success
       ) {
         setError(t.retry);
@@ -80,6 +83,7 @@ export function createRegistrationActions(
       payload!.registrationSettings.minimumAge !== null &&
       (!values.dateOfBirth || age < payload!.registrationSettings.minimumAge)
     ) {
+      setStep(steps.findIndex((item) => item.id === 'driver'));
       setError(t.minAge);
       return;
     }
@@ -226,74 +230,10 @@ export function createRegistrationActions(
     }
   }
 
-  async function saveDraft() {
-    const draft = RegistrationDraftSchema.safeParse({
-      ...values,
-      vehicles,
-      accepted,
-      customAnswers,
-    });
-    if (!draft.success || !values.email) {
-      setDraftMessage(t.emailError);
-      return;
-    }
-    setSavingDraft(true);
-    setDraftMessage('');
-    try {
-      const response = await fetch(
-        `/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration/drafts`,
-        {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
-            eventSlug,
-            language: locale,
-            draft: draft.data,
-          }),
-        },
-      );
-      if (!response.ok) throw new Error();
-      const savedAt = new Intl.DateTimeFormat(locale, {
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(new Date());
-      setDraftMessage(
-        locale === 'de'
-          ? `Entwurf gespeichert · ${savedAt}`
-          : `Draft saved · ${savedAt}`,
-      );
-    } catch {
-      setDraftMessage(t.retry);
-    } finally {
-      setSavingDraft(false);
-    }
-  }
-
-  async function uploadCustomField(fieldKey: string, file: File) {
-    const form = new FormData();
-    form.set('file', file);
-    try {
-      const response = await fetch(
-        `/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration/custom-fields/${encodeURIComponent(fieldKey)}/upload`,
-        { method: 'POST', body: form },
-      );
-      if (!response.ok) throw new Error();
-      const uploaded = (await response.json()) as {
-        objectId: string;
-        uploadToken: string;
-      };
-      setCustomAnswers((old) => ({ ...old, [fieldKey]: uploaded }));
-      setUploadedNames((old) => ({ ...old, [fieldKey]: file.name }));
-    } catch {
-      setError(
-        locale === 'de'
-          ? 'Datei konnte nicht sicher hochgeladen werden.'
-          : 'The file could not be uploaded safely.',
-      );
-    }
-  }
-
   const { startPayment } = createPaymentActions(model);
-  return { submit, saveDraft, uploadCustomField };
+  return {
+    submit,
+    ...createRegistrationDraftActions(model, organizationId, eventSlug),
+  };
 }
 export type RegistrationActions = ReturnType<typeof createRegistrationActions>;

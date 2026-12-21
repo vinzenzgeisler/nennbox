@@ -1,7 +1,6 @@
 import { Button } from '@nennbox/ui';
 import type { RegistrationActions } from './RegistrationActions.js';
 import type { RegistrationModel } from './RegistrationModel.js';
-
 export function RegistrationFooter({
   model,
   actions,
@@ -9,72 +8,46 @@ export function RegistrationFooter({
   model: RegistrationModel;
   actions: RegistrationActions;
 }) {
-  const {
-    locale,
-    step,
-    steps,
-    submitting,
-    savingDraft,
-    setStep,
-    t,
-    paymentStepEnabled,
-    paymentChoice,
-    estimatedTotal,
-    payload,
-  } = model;
-  const total =
-    estimatedTotal === null
-      ? ''
-      : new Intl.NumberFormat(locale, {
-          style: 'currency',
-          currency: payload.currency,
-        }).format(estimatedTotal / 100);
-  const reviewStep = paymentStepEnabled ? steps.length - 2 : steps.length - 1;
-  const { saveDraft } = actions;
+  const { locale, step, steps, submitting, savingDraft, setStep, t } = model;
+  const de = locale === 'de';
   return (
     <div className="registration-footer">
-      <div className="registration-actions">
-        {step > 0 && (
-          <Button
-            type="button"
-            variant="text"
-            onClick={() => setStep(step - 1)}
-          >
-            ← {t.previous}
-          </Button>
-        )}
+      <div className="registration-draft-action">
         <Button
           type="button"
-          variant="secondary"
+          variant="text"
           disabled={savingDraft}
-          onClick={() => void saveDraft()}
+          onClick={() => void actions.saveDraft()}
         >
           {savingDraft
-            ? t.sending
-            : locale === 'de'
+            ? de
+              ? 'Entwurf wird gesendet …'
+              : 'Sending draft …'
+            : de
               ? 'Zwischenspeichern'
               : 'Save for later'}
         </Button>
+      </div>
+      <div className="registration-actions">
+        {step > 0 ? (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setStep(step - 1)}
+          >
+            {t.previous}
+          </Button>
+        ) : (
+          <span />
+        )}
         <Button type="submit" form="registration-form" disabled={submitting}>
           {submitting
             ? t.sending
             : step === steps.length - 1
-              ? paymentChoice === 'online'
-                ? locale === 'de'
-                  ? `Jetzt bezahlen · ${total}`
-                  : `Pay now · ${total}`
-                : t.submit
-              : step === reviewStep
-                ? locale === 'de'
-                  ? 'Weiter zur Zahlung'
-                  : 'Continue to payment'
-                : step === reviewStep - 1
-                  ? locale === 'de'
-                    ? 'Weiter zur Prüfung'
-                    : 'Continue to review'
-                  : locale === 'de'
-                    ? 'Weiter zu Startmeldungen'
-                    : 'Continue to entries'}
+              ? t.submit
+              : de
+                ? 'Weiter'
+                : 'Continue'}
         </Button>
       </div>
     </div>

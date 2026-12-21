@@ -1,3 +1,8 @@
+import {
+  continueRegistration,
+  passOptionalRegistrationSteps,
+  startRegistration,
+} from './support/registration-navigation.js';
 import { assertLegalLinks } from './support/legal-links.js';
 import {
   expect,
@@ -197,23 +202,20 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   });
   await page.goto(`/events/${slug}/register`);
   await assertLegalLinks(page, '.registration-site-footer');
+  await startRegistration(page, klass.id);
   await page.getByLabel('Vorname', { exact: true }).fill('Fiona');
   await page.getByLabel('Nachname', { exact: true }).fill(`Fahrerin ${suffix}`);
   await page.getByLabel('Kontakt-E-Mail').fill(address);
   await page.getByLabel('Geburtsdatum').fill('1990-12-10');
-  await page
-    .getByRole('button', { name: 'Weiter zu Startmeldungen', exact: true })
-    .click();
-  await page.getByLabel('Klasse').selectOption(klass.id);
+  await continueRegistration(page, 'Fahrer');
   await page.getByLabel('Hersteller', { exact: true }).fill('Lancia');
   await page.getByLabel('Modell', { exact: true }).fill('Stratos');
-  await page
-    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
-    .click();
+  await continueRegistration(page, 'Fahrzeug');
+  await passOptionalRegistrationSteps(page, 'Bestätigungen');
   for (const consent of await page.getByRole('checkbox').all()) {
     await consent.check();
   }
-  await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
+  await continueRegistration(page, 'Bestätigungen');
   await page.getByLabel('Später bezahlen').check();
   const submitted = page.waitForResponse(
     (response) =>
