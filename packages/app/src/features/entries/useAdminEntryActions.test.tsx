@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, useState } from 'react';
+import { act, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
@@ -21,8 +21,7 @@ const openDetail = vi.fn();
 const error = vi.fn();
 function Harness() {
   const [value, setSelected] = useState<Entry | null>(entry('one'));
-  selected = value;
-  actions = useAdminEntryActions({
+  const current = useAdminEntryActions({
     eventId: 'event',
     items: [],
     workflow: null,
@@ -33,7 +32,12 @@ function Harness() {
     setRefreshRevision: vi.fn(),
     setActionError: error,
   });
-  detail = useOpenEntryDetail(value, actions.openEntry, openDetail);
+  const open = useOpenEntryDetail(value, current.openEntry, openDetail);
+  useEffect(() => {
+    selected = value;
+    actions = current;
+    detail = open;
+  });
   return <p>{value?.id}</p>;
 }
 beforeEach(() => {
