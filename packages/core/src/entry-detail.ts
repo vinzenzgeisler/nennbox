@@ -168,7 +168,8 @@ export interface EntryMessage {
  * - `person_shared`: the change touches name, birth date or country of a person that other
  *   registrations use; nothing was written.
  */
-export type EntryUpdateResult = 'updated' | 'not_found' | 'person_shared';
+export type EntryUpdateResult =
+  'updated' | 'not_found' | 'person_shared' | 'distinct_participants';
 
 /**
  * Admin-side maintenance behind one entry.
@@ -188,7 +189,9 @@ export interface EntryDetailRepository {
     entryId: string,
     patch: EntryVehiclePatch,
     actor: string,
-  ): Promise<Exclude<EntryUpdateResult, 'person_shared'>>;
+  ): Promise<
+    Exclude<EntryUpdateResult, 'person_shared' | 'distinct_participants'>
+  >;
   /**
    * Nennbüro revocation (#291): invalidates every personal mail link, legacy
    * portal link and session of the entry's registration group. True when the

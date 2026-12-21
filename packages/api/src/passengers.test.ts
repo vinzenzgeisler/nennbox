@@ -123,6 +123,72 @@ function appWith(
 }
 
 describe('co-driver routes', () => {
+  it('rejects a passenger completion with their own name as emergency contact', async () => {
+    const calls: unknown[] = [];
+    const app = appWith([], {}, calls);
+    const response = await app.request(
+      '/public/passenger-links/complete',
+      json('POST', {
+        token,
+        language: 'de',
+        consents: [],
+        passenger: {
+          firstName: 'Max',
+          lastName: 'Beifahrer',
+          dateOfBirth: '1988-03-03',
+          emergencyContactName: 'MAX BEIFAHRER',
+          emergencyContactPhone: '+49 1234',
+        },
+      }),
+      env,
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      error: 'distinct_participants',
+      violations: ['passengerMatchesEmergencyContact'],
+    });
+    expect(
+      calls.some((call) => Array.isArray(call) && call[0] === 'complete'),
+    ).toBe(false);
+  });
+  it('rejects adding a co-driver whose name matches the driver or emergency contact', async () => {
+    const calls: unknown[] = [];
+    const app = appWith(
+      ['entry:write'],
+      {
+        detail: {
+          driver: {
+            name: 'Tom Fahrer',
+            firstName: 'Tom',
+            lastName: 'Fahrer',
+            email: null,
+            emailVerified: false,
+            dateOfBirth: null,
+            country: null,
+            emergencyContactName: 'Éva Kontakt',
+            emergencyContactPhone: '555',
+            phone: '123',
+          },
+        },
+      },
+      calls,
+    );
+    for (const [firstName, lastName, violation] of [
+      ['tom', 'fahrer', 'passengerMatchesDriver'],
+      ['Eva', 'Kontakt', 'passengerMatchesEmergencyContact'],
+    ]) {
+      const response = await app.request(
+        '/admin/entries/' + entryId + '/passenger',
+        json('POST', { firstName, lastName }),
+      );
+      expect(response.status).toBe(422);
+      expect(await response.json()).toMatchObject({
+        error: 'distinct_participants',
+        violations: [violation],
+      });
+    }
+    expect(calls).toEqual([]);
+  });
   it('adds a co-driver and creates a link only for entry writers, with the server-side actor', async () => {
     const calls: unknown[] = [];
     const reader = appWith(['entry:read'], {}, calls);

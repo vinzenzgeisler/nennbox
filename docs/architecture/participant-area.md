@@ -132,6 +132,22 @@ jeweils für Lesen, Ändern und Leeren:
 - Gesundheitsdaten (Blutgruppe, Notfallkontakt mit Name und Telefon),
 - Geburtsdatum, Anschrift (Straße, PLZ, Ort), Telefon und Führerscheinnummer.
 
+Bei einer Nennung und bei späteren Änderungen müssen Fahrer, Beifahrer und
+Notfallkontakt unterschiedliche Personen sein (normalisierter vollständiger
+Name); die Notfallnummer darf auch nach Entfernen von Formatierungszeichen
+nicht der Fahrernummer entsprechen. Die Regel gilt ebenfalls für die separate
+Beifahrer-Bestätigung. Ein Konflikt wird vor dem Speichern zurückgewiesen und
+im Formular am betroffenen Feld angezeigt. Die reine Regel liegt wegen der
+Frontend-Paketgrenze in `contracts` und wird vom Kern unverändert exportiert;
+Server und Formulare benutzen dieselbe Implementierung. Fahrer-Patches prüfen
+innerhalb der Transaktion alle aktiven Starts der Nenngruppe. Freie
+Portaländerungen und beantragte Werte werden vor dem Schreiben geprüft; bei
+Freigabe erfolgt die Prüfung erneut gegen den aktuellen Stand. Die separate
+Beifahrer-Bestätigung prüft auch den eigenen Notfallkontakt gegen beide Personen.
+Für Live-Konflikte im Änderungsformular liefert das Portal nach frischem
+Step-up die Vor-/Nachnamen der Beifahrer dieser Nenngruppe, keine ihrer
+Kontakt- oder Gesundheitsdaten. Ohne Step-up fehlt diese Projektion vollständig.
+
 `GET /public/driver-portal` liefert ohne Step-up weder Werte, Rechte noch
 Änderungsanträge dieser Felder; `lockedFields` nennt nur die Namen der
 verdeckten Angaben. `PATCH /public/driver-portal/entries/:id` lehnt einen

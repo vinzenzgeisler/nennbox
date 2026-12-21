@@ -25,6 +25,8 @@ import type {
   PortalChangeActions,
 } from './driverPortalTypes.js';
 import { isHealthField, numericFields } from './portalChangeFields.js';
+import { portalDistinctFieldError } from './portalDistinctErrors.js';
+import { usePortalDistinctErrors } from './usePortalDistinctErrors.js';
 
 export function DriverPortalChanges({
   entry,
@@ -43,7 +45,7 @@ export function DriverPortalChanges({
   healthRevision?: number;
   showHealthDelete?: boolean;
 }) {
-  const { t } = usePortalLocale();
+  const { t, locale } = usePortalLocale();
   const [draft, setDraft] = useState<PortalChanges>({});
   const [error, setError] = useState('');
   const [previousHealthRevision, setPreviousHealthRevision] =
@@ -79,8 +81,19 @@ export function DriverPortalChanges({
       (!isHealthField(change.fieldKey) || view.healthConsent === true),
   );
   const editable = entry.statusCategory !== 'withdrawn';
-  const update = (key: ChangeRightKey, value: ChangeValue) =>
+  const {
+    liveErrors,
+    distinctErrors,
+    clearDistinctError,
+    acceptDistinctResult,
+  } = usePortalDistinctErrors(entry, draft, locale);
+  const relevantChange = Object.keys(changes).some((key) =>
+    ['firstName', 'lastName', 'phone', 'emergencyContact'].includes(key),
+  );
+  const update = (key: ChangeRightKey, value: ChangeValue) => {
+    clearDistinctError(key, value);
     setDraft((previous) => ({ ...previous, [key]: value }));
+  };
   return (
     <>
       {fields.length > 0 && (
@@ -94,6 +107,7 @@ export function DriverPortalChanges({
             onSubmit={(event) => {
               event.preventDefault();
               if (working || !editable || !Object.keys(changes).length) return;
+              if (relevantChange && liveErrors.invalid) return;
               const invalid = Object.entries(changes).find(
                 ([key, value]) =>
                   !parseChangeValue(key as ChangeRightKey, value).ok,
@@ -109,7 +123,7 @@ export function DriverPortalChanges({
               }
               setError('');
               void actions.save(entry.id, changes).then((saved) => {
-                if (saved) setDraft({});
+                if (acceptDistinctResult(saved)) setDraft({});
               });
             }}
           >
@@ -141,6 +155,9 @@ export function DriverPortalChanges({
                       <legend>{label}</legend>
                       <Field
                         label={t.emergencyName}
+                        {...(relevantChange && distinctErrors.emergencyName
+                          ? { error: distinctErrors.emergencyName }
+                          : {})}
                         value={
                           typeof value === 'object' && value
                             ? (value.name ?? '')
@@ -158,6 +175,9 @@ export function DriverPortalChanges({
                       />
                       <Field
                         label={t.emergencyPhone}
+                        {...(relevantChange && distinctErrors.emergencyPhone
+                          ? { error: distinctErrors.emergencyPhone }
+                          : {})}
                         type="tel"
                         value={
                           typeof value === 'object' && value
@@ -205,6 +225,12 @@ export function DriverPortalChanges({
                     <Field
                       label={label}
                       {...props}
+                      {...portalDistinctFieldError(
+                        key,
+                        distinctErrors,
+                        relevantChange,
+                        fields,
+                      )}
                       value={String(value ?? '')}
                       type={
                         numericFields.has(key)

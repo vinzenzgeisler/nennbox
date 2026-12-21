@@ -285,3 +285,59 @@ it('accepts a fresh tap on the revealed action before the compatibility-click ti
   });
   expect(onAction).toHaveBeenCalledOnce();
 });
+
+it('captures touch delivery beyond the row and accepts a fresh row tap immediately', () => {
+  const onOpen = vi.fn();
+  mount(
+    <MobileRow
+      title="Eintrag"
+      onOpen={onOpen}
+      swipeLeft={{ label: 'Mehr', onAction: vi.fn() }}
+    />,
+  );
+  const main = host.querySelector<HTMLButtonElement>('.nb-mrow-main')!;
+  const capture = vi.fn();
+  main.setPointerCapture = capture;
+  gesture('pointerdown', 0);
+  expect(capture).toHaveBeenCalledWith(1);
+  gesture('pointermove', -90);
+  gesture('pointerleave', -90);
+  gesture('pointerup', -90);
+  expect(host.querySelector('.nb-mrow-swipe-action')?.textContent).toBe('Mehr');
+  gesture('pointerdown', 0);
+  gesture('pointerup', 0);
+  act(() =>
+    main.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+    ),
+  );
+  expect(onOpen).toHaveBeenCalledOnce();
+});
+
+it('cancels on lost capture and on a second finger, preserving pinch zoom', () => {
+  mount(
+    <MobileRow
+      title="Eintrag"
+      onOpen={vi.fn()}
+      swipeLeft={{ label: 'Mehr', onAction: vi.fn() }}
+    />,
+  );
+  gesture('pointerdown', 0);
+  gesture('pointermove', -90);
+  gesture('lostpointercapture', -90);
+  gesture('pointerup', -90);
+  expect(host.querySelector('.nb-mrow-swipe-action')).toBeNull();
+  gesture('pointerdown', 0);
+  gesture('pointermove', -90);
+  const second = new Event('pointerdown', { bubbles: true });
+  Object.assign(second, {
+    pointerType: 'touch',
+    pointerId: 2,
+    isPrimary: false,
+    clientX: 20,
+    clientY: 0,
+  });
+  act(() => host.querySelector('.nb-mrow-main')!.dispatchEvent(second));
+  gesture('pointerup', -90);
+  expect(host.querySelector('.nb-mrow-swipe-action')).toBeNull();
+});

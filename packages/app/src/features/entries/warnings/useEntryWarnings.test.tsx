@@ -30,11 +30,13 @@ const response = (data: unknown) =>
 function Harness({
   eventId = 'event',
   entryId,
+  revision,
 }: {
   eventId?: string;
   entryId?: string;
+  revision?: number;
 }) {
-  const state = useEntryWarnings(eventId, entryId);
+  const state = useEntryWarnings(eventId, entryId, revision);
   return (
     <>
       <EntryWarningsStatus status={state.status} retry={state.retry} />
@@ -122,4 +124,26 @@ it('treats malformed responses as unavailable rather than silently showing no wa
   );
   await mount('one');
   expect(host.textContent).toContain('Warnungen konnten nicht geladen werden.');
+});
+it('keeps same-scope warnings during a revision refresh, but never across events', async () => {
+  vi.mocked(request).mockResolvedValue(response({ warnings: [warning] }));
+  await mount('one');
+  let finish!: (value: Response) => void;
+  vi.mocked(request).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  await act(async () => root.render(<Harness entryId="one" revision={1} />));
+  expect(host.textContent).toContain(warning.reason);
+  expect(host.textContent).toContain('Warnungen werden geladen');
+  await act(async () =>
+    finish(response({ warnings: [{ ...warning, reason: 'Aktualisiert' }] })),
+  );
+  expect(host.textContent).toContain('Aktualisiert');
+  vi.mocked(request).mockReturnValueOnce(new Promise(() => {}));
+  await act(async () =>
+    root.render(<Harness eventId="other" entryId="one" revision={1} />),
+  );
+  expect(host.textContent).not.toContain('Aktualisiert');
 });

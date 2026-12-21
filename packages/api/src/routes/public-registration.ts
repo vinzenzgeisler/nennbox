@@ -10,6 +10,7 @@ import {
   createRequestContext,
   ProviderError,
   RegistrationUnavailable,
+  validateDistinctParticipants,
 } from '@nennbox/core';
 import {
   PublicRegistrationRequestSchema,
@@ -77,6 +78,29 @@ export function registerPublicRegistrationRoutes(
       );
       if (!payload.success || payload.data.eventSlug !== eventSlug)
         return c.json({ error: 'Invalid registration' }, 400);
+      const { person, entries } = payload.data;
+      const violations = entries.flatMap((entry) =>
+        validateDistinctParticipants({
+          driver: {
+            firstName: person.firstName,
+            lastName: person.lastName,
+            phone: person.phone ?? null,
+          },
+          emergencyContact: {
+            name: person.emergencyContactName ?? null,
+            phone: person.emergencyContactPhone ?? null,
+          },
+          passenger: entry.passenger ?? null,
+        }),
+      );
+      if (violations.length)
+        return c.json(
+          {
+            error: 'distinct_participants',
+            violations: [...new Set(violations)],
+          },
+          422,
+        );
       const submissionContext = createRequestContext({
         ...context,
         correlationId: payload.data.submissionId,

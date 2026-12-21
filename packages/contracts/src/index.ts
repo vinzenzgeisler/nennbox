@@ -222,6 +222,13 @@ export * from './payments-area-actions.js';
 
 export * from './i18n.js';
 export { registrationValidationCatalogs } from './i18n/registration-validation.js';
+export { distinctParticipantCatalogs } from './i18n/distinct-participants.js';
+export { validateDistinctParticipants } from './distinct-participants.js';
+export type {
+  DistinctParticipantViolation,
+  DistinctParticipantsInput,
+} from './distinct-participants.js';
+export type { DistinctParticipantMessageKey } from './i18n/distinct-participants.js';
 export type { RegistrationValidationKey } from './i18n/registration-validation.js';
 
 export { participantAccessTokenPattern } from './participant-access.js';

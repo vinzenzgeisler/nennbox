@@ -68,7 +68,9 @@ export function useEntryWarnings(
       ? state
       : null;
   return {
-    warnings: current?.warnings ?? [],
+    // Same-event advisory data stays visible until its replacement arrives. An event/path
+    // change still clears it synchronously; actions never derive permission from warnings.
+    warnings: current?.warnings ?? (state?.path === path ? state.warnings : []),
     status: !path
       ? ('idle' as const)
       : (current?.status ?? ('loading' as const)),

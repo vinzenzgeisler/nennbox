@@ -508,6 +508,7 @@ describe.skipIf(!databaseUrl)(
             .select()
             .from(emailOutbox)
             .where(eq(emailOutbox.organizationId, a.id))
+            .orderBy(emailOutbox.id)
         ).map((row) => [row.id, row.status, row.attempts]),
       };
     };

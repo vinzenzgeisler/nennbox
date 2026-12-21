@@ -32,6 +32,7 @@ export {
 } from '@nennbox/contracts';
 export * from './registration-fields.js';
 export * from './registration-submission.js';
+export * from './distinct-participants.js';
 export * from './documents.js';
 export * from './orga-code.js';
 export * from './event-phase.js';

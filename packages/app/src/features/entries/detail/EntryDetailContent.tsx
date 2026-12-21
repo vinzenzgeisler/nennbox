@@ -81,12 +81,6 @@ export function EntryDetailContent({
         )}
       {tab === 'overview' && (
         <>
-          <EntryChangeRequests
-            key={entry.id}
-            entry={entry}
-            busy={busy || api.busy}
-            onUpdated={onUpdated}
-          />
           <div className="nb-entry-overview-columns">
             <EntryDriverSection
               warnings={warnings}
@@ -107,6 +101,13 @@ export function EntryDetailContent({
           <EntryWarnings warnings={warnings} fields={['documentValidUntil']} />
           <EntryPassengerBlocks details={entry.adminDetails!} />
           <EntryCustomAnswers answers={entry.adminDetails!.customAnswers} />
+          {/* This independent read must not move the already usable driver/vehicle fields. */}
+          <EntryChangeRequests
+            key={entry.id}
+            entry={entry}
+            busy={busy || api.busy}
+            onUpdated={onUpdated}
+          />
         </>
       )}
       {tab === 'documents' && (

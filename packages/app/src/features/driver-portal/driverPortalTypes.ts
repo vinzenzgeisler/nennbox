@@ -1,6 +1,7 @@
 import type {
   ChangeRightKey,
   ChangeValue,
+  DistinctParticipantViolation,
   EntryChange,
   FieldChangeRight,
 } from '@nennbox/contracts';
@@ -68,7 +69,10 @@ export type StepUpChallenge = {
 
 export type PortalChanges = Partial<Record<ChangeRightKey, ChangeValue>>;
 export type PortalChangeActions = {
-  save: (entryId: string, changes: PortalChanges) => Promise<boolean>;
+  save: (
+    entryId: string,
+    changes: PortalChanges,
+  ) => Promise<boolean | { violations: DistinctParticipantViolation[] }>;
   withdraw: (entryId: string, changeId: string) => Promise<void>;
   deleteHealth: (entryId: string) => Promise<boolean>;
 };
