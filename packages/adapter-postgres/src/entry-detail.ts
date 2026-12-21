@@ -1,3 +1,5 @@
+import { diff, identityKeys, pick } from './entry-detail-fields.js';
+import { driverPatchMergesParticipants } from './driver-patch-distinct.js';
 import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq, ne, sql } from 'drizzle-orm';
 import type { EntryDetailRepository, RequestContext } from '@nennbox/core';
@@ -54,25 +56,6 @@ async function loadEntry(tx: Tx, ctx: RequestContext, entryId: string) {
     .limit(1);
   return row ?? null;
 }
-
-function diff(current: object, patch: object) {
-  const changes: Record<string, { from: Scalar; to: Scalar }> = {};
-  for (const [key, to] of Object.entries(patch) as Array<
-    [string, Scalar | undefined]
-  >)
-    if (to !== undefined && (current as Record<string, unknown>)[key] !== to)
-      changes[key] = {
-        from: ((current as Record<string, unknown>)[key] as Scalar) ?? null,
-        to,
-      };
-  return changes;
-}
-
-const identityKeys = ['firstName', 'lastName', 'dateOfBirth', 'country'];
-const pick = (source: object, keys: string[], include: boolean) =>
-  Object.fromEntries(
-    Object.entries(source).filter(([key]) => keys.includes(key) === include),
-  );
 
 type Changes = Record<string, { from: Scalar; to: Scalar }>;
 
@@ -136,6 +119,17 @@ export function createEntryDetailRepository(
           .for('update')
           .limit(1);
         if (!group || !person) return 'not_found';
+        if (
+          await driverPatchMergesParticipants(
+            tx,
+            ctx.organizationId,
+            group.id,
+            person,
+            group,
+            patch,
+          )
+        )
+          return 'distinct_participants';
         const identityChanges = diff(person, pick(patch, identityKeys, true));
         const contactChanges = diff(group, pick(patch, identityKeys, false));
         if (

@@ -25,7 +25,10 @@ import type {
   PortalChangeActions,
 } from './driverPortalTypes.js';
 import { isHealthField, numericFields } from './portalChangeFields.js';
-import { portalDistinctErrors } from './portalDistinctErrors.js';
+import {
+  portalDistinctErrors,
+  portalDistinctFieldError,
+} from './portalDistinctErrors.js';
 
 export function DriverPortalChanges({
   entry,
@@ -220,16 +223,12 @@ export function DriverPortalChanges({
                     <Field
                       label={label}
                       {...props}
-                      {...(key === 'phone' &&
-                      distinctErrors.emergencyPhone &&
-                      relevantChange
-                        ? { error: distinctErrors.emergencyPhone }
-                        : (key === 'firstName' || key === 'lastName') &&
-                            distinctErrors.emergencyName &&
-                            relevantChange &&
-                            !fields.includes('emergencyContact')
-                          ? { error: distinctErrors.emergencyName }
-                          : {})}
+                      {...portalDistinctFieldError(
+                        key,
+                        distinctErrors,
+                        relevantChange,
+                        fields,
+                      )}
                       value={String(value ?? '')}
                       type={
                         numericFields.has(key)

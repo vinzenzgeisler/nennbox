@@ -1,3 +1,4 @@
+import { driverPatchMergesParticipants } from './driver-patch-distinct.js';
 import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq } from 'drizzle-orm';
 import {
@@ -131,6 +132,30 @@ export function createDriverPortalChanges(
               accepted.push({ key, value: checked.value });
             }
             if (refused.length) return { result: 'refused', refused };
+            const proposal = Object.assign(
+              {},
+              ...accepted
+                .map(({ key, value }) => patchForChange(key, value))
+                .filter((target) => target.subject === 'driver')
+                .map((target) => target.patch),
+            );
+            if (
+              await driverPatchMergesParticipants(
+                txDb,
+                ctx.organizationId,
+                locked.groupId,
+                source,
+                source,
+                proposal,
+              )
+            )
+              return {
+                result: 'refused',
+                refused: accepted.map(({ key }) => ({
+                  key,
+                  reason: 'invalid' as const,
+                })),
+              };
             const writeCtx: RequestContext = {
               ...ctx,
               permissions: new Set(['entry:write']),
@@ -163,6 +188,14 @@ export function createDriverPortalChanges(
                 actor,
               );
               if (outcome === 'not_found') return { result: 'not_found' };
+              if (outcome === 'distinct_participants')
+                return {
+                  result: 'refused',
+                  refused: freeKeys.map(({ key }) => ({
+                    key,
+                    reason: 'invalid' as const,
+                  })),
+                };
               if (outcome === 'person_shared')
                 return {
                   result: 'refused',

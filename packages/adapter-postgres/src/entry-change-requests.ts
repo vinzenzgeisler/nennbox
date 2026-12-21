@@ -259,6 +259,8 @@ export function createEntryChangeRepository(
                   actor,
                 );
           if (outcome === 'not_found') return { result: 'not_found' as const };
+          if (outcome === 'distinct_participants')
+            return { result: 'stale' as const };
           if (outcome === 'person_shared')
             return { result: 'person_shared' as const };
         }

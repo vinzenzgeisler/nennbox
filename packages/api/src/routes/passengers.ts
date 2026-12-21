@@ -58,6 +58,8 @@ export function registerPassengerAdminRoutes({
     );
     if (result.status === 'not_found')
       return c.json({ error: 'Not found' }, 404);
+    if (result.status === 'distinct_participants')
+      return c.json({ error: 'distinct_participants' }, 422);
     if (result.status === 'exists')
       return c.json({ error: 'Passenger exists' }, 409);
     if (result.status === 'unavailable')

@@ -221,6 +221,8 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
               actor,
             );
       if (result === 'not_found') return c.json({ error: 'Not found' }, 404);
+      if (result === 'distinct_participants')
+        return c.json({ error: 'distinct_participants' }, 422);
       // The person is shared with other registrations; nothing was written.
       if (result === 'person_shared')
         return c.json({ error: 'person_shared' }, 409);

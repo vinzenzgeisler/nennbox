@@ -19,6 +19,8 @@ export type Document = {
 export type Entry = {
   id: string;
   driverName: string;
+  /** Names for group-wide validation, supplied only after a fresh step-up. */
+  passengers?: Array<{ firstName: string; lastName: string }>;
   className: string;
   status: string;
   statusCategory: string;

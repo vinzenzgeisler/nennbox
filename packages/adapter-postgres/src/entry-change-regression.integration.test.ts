@@ -49,6 +49,102 @@ async function fixture() {
 }
 
 describe.skipIf(!url)('change mutation regressions', () => {
+  it('rejects contact conflicts with a passenger on a sibling start without writing data or audit', async () => {
+    const { db, pool, s, entry, portal, configure, consent } = await fixture();
+    await configure({
+      fields: { emergencyContact: { state: 'optional' } },
+      changeRights: { emergencyContact: 'free' },
+    });
+    await consent();
+    const sibling = await s.addEntry('ok-1');
+    await pool.query(
+      "INSERT INTO entry_passenger(organization_id,event_id,entry_id,first_name,last_name,source,created_by) VALUES($1,$2,$3,'Mara','Test','admin','office')",
+      [s.org.id, s.event.id, sibling],
+    );
+    expect((await portal.view(s.ctx, token))?.entries[0]?.passengers).toEqual([
+      { firstName: 'Mara', lastName: 'Test' },
+    ]);
+    await pool.query(
+      "UPDATE driver_portal_session SET step_up_expires_at=now()-interval '1 minute' WHERE registration_group_id=$1",
+      [s.group.id],
+    );
+    expect((await portal.view(s.ctx, token))?.entries[0]).not.toHaveProperty(
+      'passengers',
+    );
+    await pool.query(
+      "UPDATE driver_portal_session SET step_up_expires_at=now()+interval '15 minutes' WHERE registration_group_id=$1",
+      [s.group.id],
+    );
+    const patch = {
+      emergencyContactName: 'Mara Test',
+      emergencyContactPhone: '333',
+    };
+    expect(
+      await createEntryDetailRepository(db).updateDriver(
+        s.ctx,
+        entry,
+        patch,
+        'office',
+      ),
+    ).toBe('distinct_participants');
+    expect(
+      await portal.submitChanges(s.ctx, token, entry, {
+        emergencyContact: { name: 'Mara Test', phone: '333' },
+      }),
+    ).toMatchObject({ result: 'refused' });
+    expect(
+      (
+        await pool.query(
+          'SELECT emergency_contact_name FROM registration_group WHERE id=$1',
+          [s.group.id],
+        )
+      ).rows[0].emergency_contact_name,
+    ).toBeNull();
+    expect(
+      (
+        await pool.query(
+          'SELECT id FROM entry_data_audit_event WHERE entry_id=$1',
+          [entry],
+        )
+      ).rows,
+    ).toEqual([]);
+  });
+
+  it('refuses a conflicting approval at submission and a free subset that conflicts before approval', async () => {
+    const { pool, s, entry, portal, configure, consent } = await fixture();
+    await consent();
+    await configure({
+      fields: { emergencyContact: { state: 'optional' } },
+      changeRights: { phone: 'free', emergencyContact: 'approval' },
+    });
+    await pool.query(
+      "UPDATE registration_group SET emergency_contact_name='Mara Test', emergency_contact_phone='222' WHERE id=$1",
+      [s.group.id],
+    );
+    for (const changes of [
+      { emergencyContact: { name: 'Erika Test', phone: '333' } },
+      { phone: '222', emergencyContact: { name: 'Mara Test', phone: '333' } },
+    ])
+      expect(
+        await portal.submitChanges(s.ctx, token, entry, changes),
+      ).toMatchObject({ result: 'refused' });
+    expect(
+      (
+        await pool.query('SELECT phone FROM registration_group WHERE id=$1', [
+          s.group.id,
+        ])
+      ).rows[0].phone,
+    ).toBe('111');
+    expect(
+      (
+        await pool.query(
+          'SELECT id FROM entry_change_request WHERE entry_id=$1',
+          [entry],
+        )
+      ).rows,
+    ).toEqual([]);
+  });
+
   it('rolls back free data and audit when filing an approval fails', async () => {
     const { db, pool, s, entry } = await fixture();
     const failingDb = new Proxy(db, {

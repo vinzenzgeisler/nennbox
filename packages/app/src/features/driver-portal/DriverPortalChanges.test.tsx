@@ -143,6 +143,35 @@ describe('participant change rights', () => {
     await change('Telefon', '789');
     expect(input('Telefon').getAttribute('aria-invalid')).toBeNull();
   });
+  it('shows group-wide passenger conflicts at the edited fields and clears them live', async () => {
+    current.entries = [
+      {
+        ...entry,
+        values: { ...entry.values, lastName: 'Fahrer' },
+        passengers: [{ firstName: 'Bea', lastName: 'Test' }],
+      },
+    ];
+    current.changeRights = {
+      ...current.changeRights,
+      firstName: 'free',
+      lastName: 'free',
+    };
+    await render();
+    await change('Name Notfallkontakt', 'Bea Test');
+    expect(input('Name Notfallkontakt').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    await change('Name Notfallkontakt', 'Andere Person');
+    expect(
+      input('Name Notfallkontakt').getAttribute('aria-invalid'),
+    ).toBeNull();
+    await change('Vorname', 'Bea');
+    await change('Nachname', 'Test');
+    expect(input('Nachname').getAttribute('aria-invalid')).toBe('true');
+    await change('Nachname', 'Anders');
+    expect(input('Nachname').getAttribute('aria-invalid')).toBeNull();
+  });
+
   it('renders exactly one independent health erasure action in the active portal', async () => {
     await render();
     expect(container.querySelector('.driver-portal-edit')).not.toBeNull();

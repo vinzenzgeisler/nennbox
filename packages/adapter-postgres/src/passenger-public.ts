@@ -1,4 +1,5 @@
 import { registrationLegalTerms } from './legal-texts.js';
+import { lockChangeSource } from './entry-change-context.js';
 import { lockEventShared } from './guards/event-write-guard.js';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import {
@@ -168,6 +169,14 @@ export function createPassengerPublicRepository(
         const [peek] = await openLink(tx, ctx, token).limit(1);
         if (!peek || peek.eventStatus === 'archived') return 'unavailable';
         await lockEventShared(tx, ctx.organizationId, peek.passenger.eventId);
+        if (
+          !(await lockChangeSource(
+            tx,
+            ctx.organizationId,
+            peek.passenger.entryId,
+          ))
+        )
+          return 'unavailable';
         const [row] = await openLink(tx, ctx, token)
           .for('update', { of: [entryPassengerLinks, entryPassengers] })
           .limit(1);
@@ -184,6 +193,18 @@ export function createPassengerPublicRepository(
               phone: row.driverEmergencyContactPhone,
             },
             passenger: details,
+          }).length ||
+          validateDistinctParticipants({
+            driver: {
+              firstName: row.driverFirstName,
+              lastName: row.driverLastName,
+              phone: row.driverPhone,
+            },
+            passenger: details,
+            emergencyContact: {
+              name: details.emergencyContactName,
+              phone: details.emergencyContactPhone,
+            },
           }).length ||
           validateDistinctParticipants({
             driver: details,
