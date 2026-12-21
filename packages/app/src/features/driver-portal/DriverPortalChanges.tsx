@@ -25,6 +25,7 @@ import type {
   PortalChangeActions,
 } from './driverPortalTypes.js';
 import { isHealthField, numericFields } from './portalChangeFields.js';
+import { portalDistinctErrors } from './portalDistinctErrors.js';
 
 export function DriverPortalChanges({
   entry,
@@ -43,7 +44,7 @@ export function DriverPortalChanges({
   healthRevision?: number;
   showHealthDelete?: boolean;
 }) {
-  const { t } = usePortalLocale();
+  const { t, locale } = usePortalLocale();
   const [draft, setDraft] = useState<PortalChanges>({});
   const [error, setError] = useState('');
   const [previousHealthRevision, setPreviousHealthRevision] =
@@ -79,6 +80,13 @@ export function DriverPortalChanges({
       (!isHealthField(change.fieldKey) || view.healthConsent === true),
   );
   const editable = entry.statusCategory !== 'withdrawn';
+  const distinctErrors = portalDistinctErrors(entry, draft, locale);
+  const relevantChange = [
+    'firstName',
+    'lastName',
+    'phone',
+    'emergencyContact',
+  ].some((key) => Object.hasOwn(changes, key));
   const update = (key: ChangeRightKey, value: ChangeValue) =>
     setDraft((previous) => ({ ...previous, [key]: value }));
   return (
@@ -94,6 +102,7 @@ export function DriverPortalChanges({
             onSubmit={(event) => {
               event.preventDefault();
               if (working || !editable || !Object.keys(changes).length) return;
+              if (relevantChange && distinctErrors.invalid) return;
               const invalid = Object.entries(changes).find(
                 ([key, value]) =>
                   !parseChangeValue(key as ChangeRightKey, value).ok,
@@ -141,6 +150,9 @@ export function DriverPortalChanges({
                       <legend>{label}</legend>
                       <Field
                         label={t.emergencyName}
+                        {...(relevantChange && distinctErrors.emergencyName
+                          ? { error: distinctErrors.emergencyName }
+                          : {})}
                         value={
                           typeof value === 'object' && value
                             ? (value.name ?? '')
@@ -158,6 +170,9 @@ export function DriverPortalChanges({
                       />
                       <Field
                         label={t.emergencyPhone}
+                        {...(relevantChange && distinctErrors.emergencyPhone
+                          ? { error: distinctErrors.emergencyPhone }
+                          : {})}
                         type="tel"
                         value={
                           typeof value === 'object' && value
@@ -205,6 +220,16 @@ export function DriverPortalChanges({
                     <Field
                       label={label}
                       {...props}
+                      {...(key === 'phone' &&
+                      distinctErrors.emergencyPhone &&
+                      relevantChange
+                        ? { error: distinctErrors.emergencyPhone }
+                        : (key === 'firstName' || key === 'lastName') &&
+                            distinctErrors.emergencyName &&
+                            relevantChange &&
+                            !fields.includes('emergencyContact')
+                          ? { error: distinctErrors.emergencyName }
+                          : {})}
                       value={String(value ?? '')}
                       type={
                         numericFields.has(key)

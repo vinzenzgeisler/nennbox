@@ -374,6 +374,24 @@ describe.skipIf(!url)('co-driver, personal link and spare vehicle', () => {
         await publicRepo.complete(ctx(a.org.id), token, 'de', details, []),
       ).toBe('terms_required');
       expect(
+        await publicRepo.complete(
+          ctx(a.org.id),
+          token,
+          'de',
+          { ...details, firstName: 'anna', lastName: 'RENNFAHRERIN' },
+          accepted,
+        ),
+      ).toBe('distinct_participants');
+      expect(
+        await publicRepo.complete(
+          ctx(a.org.id),
+          token,
+          'de',
+          { ...details, emergencyContactName: 'Max Beifahrer' },
+          accepted,
+        ),
+      ).toBe('distinct_participants');
+      expect(
         await publicRepo.complete(ctx(a.org.id), token, 'de', details, [
           { key: 'participation', version: '1', hash: 'f'.repeat(64) },
         ]),

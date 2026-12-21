@@ -132,6 +132,13 @@ jeweils für Lesen, Ändern und Leeren:
 - Gesundheitsdaten (Blutgruppe, Notfallkontakt mit Name und Telefon),
 - Geburtsdatum, Anschrift (Straße, PLZ, Ort), Telefon und Führerscheinnummer.
 
+Bei einer Nennung und bei späteren Änderungen müssen Fahrer, Beifahrer und
+Notfallkontakt unterschiedliche Personen sein (normalisierter vollständiger
+Name); die Notfallnummer darf auch nach Entfernen von Formatierungszeichen
+nicht der Fahrernummer entsprechen. Die Regel gilt ebenfalls für die separate
+Beifahrer-Bestätigung. Ein Konflikt wird vor dem Speichern zurückgewiesen und
+im Formular am betroffenen Feld angezeigt.
+
 `GET /public/driver-portal` liefert ohne Step-up weder Werte, Rechte noch
 Änderungsanträge dieser Felder; `lockedFields` nennt nur die Namen der
 verdeckten Angaben. `PATCH /public/driver-portal/entries/:id` lehnt einen

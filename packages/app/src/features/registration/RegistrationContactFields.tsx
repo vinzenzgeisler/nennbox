@@ -21,11 +21,16 @@ export function RegistrationContactFields({
   values,
   onChange,
   t,
+  errors,
 }: {
   config: RegistrationFormConfig;
   values: DriverContact;
   onChange: (patch: Partial<DriverContact>) => void;
   t: Words;
+  errors?: {
+    emergencyName?: string | undefined;
+    emergencyPhone?: string | undefined;
+  };
 }) {
   const state = (key: keyof RegistrationFormConfig['fields']) =>
     fieldState(config, key);
@@ -103,6 +108,9 @@ export function RegistrationContactFields({
             <FormGrid variant="registration">
               <Field
                 label={t.emergencyContactName}
+                {...(errors?.emergencyName
+                  ? { error: errors.emergencyName }
+                  : {})}
                 aria-label={`${t.emergencyContact} · ${t.emergencyContactName}`}
                 required={
                   emergency === 'required' ||
@@ -116,6 +124,9 @@ export function RegistrationContactFields({
               />
               <Field
                 label={t.emergencyContactPhone}
+                {...(errors?.emergencyPhone
+                  ? { error: errors.emergencyPhone }
+                  : {})}
                 aria-label={`${t.emergencyContact} · ${t.emergencyContactPhone}`}
                 type="tel"
                 required={

@@ -176,6 +176,106 @@ describe.skipIf(!url)('change mutation regressions', () => {
     ).toBeNull();
   });
 
+  it.each([
+    'driver-name',
+    'driver-last-name',
+    'driver-phone',
+    'emergency-name',
+    'passenger-name',
+  ] as const)(
+    'refuses a pending %s request when another participant changed meanwhile',
+    async (scenario) => {
+      const { pool, s, entry, portal, changes, configure, consent } =
+        await fixture();
+      await configure({
+        fields: { emergencyContact: { state: 'optional' } },
+        changeRights: {
+          firstName: 'approval',
+          lastName: 'approval',
+          phone: 'approval',
+          emergencyContact: 'approval',
+        },
+      });
+      if (scenario === 'emergency-name') await consent();
+      const request =
+        scenario === 'driver-phone'
+          ? { phone: '222' }
+          : scenario === 'emergency-name'
+            ? { emergencyContact: { name: 'Mara Test', phone: '333' } }
+            : scenario === 'driver-last-name'
+              ? { lastName: 'Mara' }
+              : { firstName: 'Mara' };
+      expect(
+        await portal.submitChanges(s.ctx, token, entry, request),
+      ).toMatchObject({
+        result: 'ok',
+        requested: [
+          scenario === 'driver-phone'
+            ? 'phone'
+            : scenario === 'emergency-name'
+              ? 'emergencyContact'
+              : scenario === 'driver-last-name'
+                ? 'lastName'
+                : 'firstName',
+        ],
+      });
+      const [pending] = await changes.list(s.ctx, {
+        entryId: entry,
+        status: 'pending',
+      });
+      if (scenario === 'driver-name')
+        await pool.query(
+          "UPDATE registration_group SET emergency_contact_name='Mara Test' WHERE id=$1",
+          [s.group.id],
+        );
+      if (scenario === 'driver-last-name')
+        await pool.query(
+          "UPDATE registration_group SET emergency_contact_name='Erika Mara' WHERE id=$1",
+          [s.group.id],
+        );
+      if (scenario === 'driver-phone')
+        await pool.query(
+          "UPDATE registration_group SET emergency_contact_phone='222' WHERE id=$1",
+          [s.group.id],
+        );
+      if (scenario === 'emergency-name')
+        await pool.query("UPDATE person SET first_name='Mara' WHERE id=$1", [
+          s.person.id,
+        ]);
+      if (scenario === 'passenger-name')
+        await pool.query(
+          "INSERT INTO entry_passenger(organization_id,event_id,entry_id,first_name,last_name,source,created_by) VALUES($1,$2,$3,'Mara','Test','admin','office')",
+          [s.org.id, s.event.id, entry],
+        );
+      expect(
+        await changes.decide(s.ctx, pending!.id, { accept: true }, 'office'),
+      ).toEqual({ result: 'stale' });
+      expect(
+        await changes.list(s.ctx, { entryId: entry, status: 'pending' }),
+      ).toHaveLength(1);
+      const unchanged = await pool.query(
+        'SELECT p.first_name, p.last_name, g.phone, g.emergency_contact_name FROM registration_group g JOIN person p ON p.id=g.person_id WHERE g.id=$1',
+        [s.group.id],
+      );
+      if (scenario !== 'emergency-name')
+        expect(unchanged.rows[0].first_name).toBe('Erika');
+      if (scenario === 'driver-last-name')
+        expect(unchanged.rows[0].last_name).toBe('Test');
+      if (scenario === 'driver-phone')
+        expect(unchanged.rows[0].phone).toBe('111');
+      if (scenario === 'emergency-name')
+        expect(unchanged.rows[0].emergency_contact_name).toBeNull();
+      expect(
+        (
+          await pool.query(
+            "SELECT id FROM email_outbox WHERE organization_id=$1 AND template_key='change-request-decided'",
+            [s.org.id],
+          )
+        ).rows,
+      ).toEqual([]);
+    },
+  );
+
   it('erases pending and decided health values, history and stored mails even for deleted sibling entries', async () => {
     const { db, pool, s, entry, portal, changes, configure, consent } =
       await fixture();

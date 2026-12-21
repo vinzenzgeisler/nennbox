@@ -1,5 +1,7 @@
 import { entryActionPermissions } from './entry-action-permissions.js';
 import { z } from 'zod';
+import { validateDistinctParticipants } from '@nennbox/core';
+import { distinctEntryViolations } from '../distinct-participants.js';
 import {
   AdminPassengerCreateRequest,
   AdminPassengerLinkRequest,
@@ -39,6 +41,15 @@ export function registerPassengerAdminRoutes({
     );
     if (!entryId.success || !parsed.success)
       return c.json({ error: 'Invalid request' }, 400);
+    const existing = await deps.entries.getById(guard.context, entryId.data);
+    if (!existing) return c.json({ error: 'Not found' }, 404);
+    if (existing.adminDetails) {
+      const violations = distinctEntryViolations(existing.adminDetails, {
+        passenger: parsed.data,
+      });
+      if (violations.length)
+        return c.json({ error: 'distinct_participants', violations }, 422);
+    }
     const result = await passengers.admin.add(
       guard.context,
       entryId.data,
@@ -65,6 +76,24 @@ export function registerPassengerAdminRoutes({
     );
     if (!entryId.success || !parsed.success)
       return c.json({ error: 'Invalid request' }, 400);
+    if (
+      parsed.data.firstName !== undefined ||
+      parsed.data.lastName !== undefined
+    ) {
+      const existing = await deps.entries.getById(guard.context, entryId.data);
+      if (!existing) return c.json({ error: 'Not found' }, 404);
+      if (existing.adminDetails) {
+        const passenger = existing.adminDetails.passenger;
+        const violations = distinctEntryViolations(existing.adminDetails, {
+          passenger: {
+            firstName: parsed.data.firstName ?? passenger?.firstName,
+            lastName: parsed.data.lastName ?? passenger?.lastName,
+          },
+        });
+        if (violations.length)
+          return c.json({ error: 'distinct_participants', violations }, 422);
+      }
+    }
     const result = await passengers.admin.issueLink(
       guard.context,
       entryId.data,
@@ -152,6 +181,28 @@ export function registerPassengerPublicRoutes(
     );
     if (!parsed.success) return c.json({ error: 'Invalid request' }, 400);
     try {
+      const view = await passengers.public.resolve(context, parsed.data.token);
+      if (!view) return c.json({ error: 'Link unavailable' }, 404);
+      // The public view intentionally abbreviates the driver's surname. The
+      // repository compares against the complete stored identity in its transaction.
+      // Here only check the passenger's own emergency contact before submission.
+      const violations = validateDistinctParticipants({
+        driver: {
+          firstName: parsed.data.passenger.firstName,
+          lastName: parsed.data.passenger.lastName,
+          phone: parsed.data.passenger.phone,
+        },
+        emergencyContact: {
+          name: parsed.data.passenger.emergencyContactName,
+          phone: parsed.data.passenger.emergencyContactPhone,
+        },
+      }).map((violation) =>
+        violation === 'emergencyContactMatchesDriver'
+          ? 'passengerMatchesEmergencyContact'
+          : violation,
+      );
+      if (violations.length)
+        return c.json({ error: 'distinct_participants', violations }, 422);
       const result = await passengers.public.complete(
         context,
         parsed.data.token,
@@ -164,6 +215,8 @@ export function registerPassengerPublicRoutes(
         return c.json({ error: 'Link unavailable' }, 404);
       if (result === 'guardian_required')
         return c.json({ error: 'guardian_required' }, 422);
+      if (result === 'distinct_participants')
+        return c.json({ error: 'distinct_participants' }, 422);
       return c.json({ error: result }, 400);
     } catch {
       return c.json({ error: 'Link unavailable' }, 404);

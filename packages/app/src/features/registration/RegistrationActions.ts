@@ -14,6 +14,7 @@ import { asked, contactPayload } from './RegistrationPayloadFields.js';
 import type { RegistrationSubmissionResult } from './completeRegistrationPayment.js';
 import { createPaymentActions } from './registrationPaymentActions.js';
 import { hasMissingRequiredConsent } from './registrationConsentValidation.js';
+import { distinctInvalidStep } from './distinctParticipantErrors.js';
 
 export function createRegistrationActions(
   model: RegistrationModel,
@@ -42,6 +43,8 @@ export function createRegistrationActions(
     setCustomAnswers,
     setUploadedNames,
   } = model;
+  const invalidPeopleStep = () =>
+    distinctInvalidStep(values, vehicles, payload!, locale, steps[step]?.id);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (model.submitted || model.submitting) return;
@@ -63,6 +66,11 @@ export function createRegistrationActions(
         setError(t.retry);
         return;
       }
+      const invalidStep = invalidPeopleStep();
+      if (invalidStep !== null) {
+        setStep(invalidStep);
+        return;
+      }
       setStep(step + 1);
       setError('');
       return;
@@ -77,6 +85,11 @@ export function createRegistrationActions(
     }
     if (hasMissingRequiredConsent(payload!.consents, accepted, locale)) {
       setError(t.requiredConsent);
+      return;
+    }
+    const invalidStep = invalidPeopleStep();
+    if (invalidStep !== null) {
+      setStep(invalidStep);
       return;
     }
     setSubmitting(true);

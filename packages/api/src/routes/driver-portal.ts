@@ -4,6 +4,7 @@ import { participantAccessTokenPattern } from '@nennbox/contracts';
 import { z } from 'zod';
 import { registerDriverPortalEmailChangeRoutes } from './driver-portal-email-change.js';
 import { assertEventMutationWritable } from '@nennbox/core';
+import { checkPortalDistinctChange } from '../distinct-participants.js';
 import type { RequestContext } from '@nennbox/core';
 import { EntryChangeSubmitRequest } from '@nennbox/contracts';
 import { settleRefundAfterCancellation } from './refund-settlement.js';
@@ -13,7 +14,7 @@ import { registerDriverPortalViewRoute } from './driver-portal-view.js';
 import { registerDriverPortalMailLinkRoutes } from './driver-portal-mail-link.js';
 import {
   portalSessionCookie,
-  portalSessionCookieName,
+  portalSessionCookieToken as cookieToken,
   registerDriverPortalSessionRoutes,
 } from './driver-portal-session.js';
 import type {
@@ -28,16 +29,6 @@ const requestSchema = z
     locale: z.enum(['de', 'en']).default('de'),
   })
   .strict();
-const cookieName = portalSessionCookieName;
-const cookieToken = (request: Request) => {
-  const raw = request.headers
-    .get('cookie')
-    ?.split(';')
-    .map((v) => v.trim())
-    .find((v) => v.startsWith(`${cookieName}=`));
-  const token = raw?.slice(cookieName.length + 1);
-  return token && tokenSchema.safeParse(token).success ? token : null;
-};
 /** Accountless access, always resolved against the verified request tenant. */
 export function registerDriverPortalRoutes(
   routes: ApiRoutesContext,
@@ -150,6 +141,14 @@ export function registerDriverPortalRoutes(
     if (!current || !entryId.success)
       return c.json({ error: 'Not found' }, 404);
     if (!parsed.success) return c.json({ error: 'Invalid request' }, 400);
+    const distinct = await checkPortalDistinctChange(
+      deps,
+      portal,
+      current,
+      entryId.data,
+      parsed.data.changes,
+    );
+    if (distinct) return c.json(distinct.body, distinct.status);
     // The server decides per field: free applies, approval files a request, locked refuses.
     const result = await portal.submitChanges(
       current.context,

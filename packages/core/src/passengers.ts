@@ -160,6 +160,7 @@ export type PassengerCompletionResult =
   | 'unavailable'
   | 'terms_mismatch'
   | 'terms_required'
+  | 'distinct_participants'
   | 'guardian_required'
   | 'invalid';
 

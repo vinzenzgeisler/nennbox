@@ -11,6 +11,7 @@ import {
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import { hasHealthConsent, lockChangeSource } from './entry-change-context.js';
+import { changeWouldMergeParticipants } from './entry-change-distinct.js';
 import { createEntryDetailRepository } from './entry-detail.js';
 import { queueChangeDecisionMail } from './entry-change-mail.js';
 import { entryChangeRequests } from './schema/entry-change.js';
@@ -233,6 +234,17 @@ export function createEntryChangeRepository(
             !(await hasHealthConsent(tx, ctx.organizationId, locked.groupId))
           )
             return { result: 'consent' as const };
+          if (
+            await changeWouldMergeParticipants(
+              tx,
+              ctx.organizationId,
+              row.entryId,
+              key,
+              row.newValue as ChangeValue,
+              locked.source,
+            )
+          )
+            return { result: 'stale' as const };
           // The change goes through the same write path as the office's own edit, in this
           // transaction, so acceptance and the changed data stand or fall together.
           const target = patchForChange(key, row.newValue as ChangeValue);

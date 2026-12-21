@@ -115,6 +115,34 @@ async function submit() {
 }
 
 describe('participant change rights', () => {
+  it('shows distinct-person errors beside the edited contact fields and clears them live', async () => {
+    await render();
+    await change('Name Notfallkontakt', '  test   fahrer ');
+    expect(input('Name Notfallkontakt').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    expect(container.textContent).toContain('andere Person als der Fahrer');
+    await submit();
+    expect(
+      fetchMock.mock.calls.some(([, options]) => options?.method === 'PATCH'),
+    ).toBe(false);
+    await change('Name Notfallkontakt', 'Bea');
+    expect(
+      input('Name Notfallkontakt').getAttribute('aria-invalid'),
+    ).toBeNull();
+    await change('Telefon Notfallkontakt', '1 2 3');
+    expect(input('Telefon Notfallkontakt').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    await change('Telefon Notfallkontakt', '456');
+    expect(
+      input('Telefon Notfallkontakt').getAttribute('aria-invalid'),
+    ).toBeNull();
+    await change('Telefon', '456');
+    expect(input('Telefon').getAttribute('aria-invalid')).toBe('true');
+    await change('Telefon', '789');
+    expect(input('Telefon').getAttribute('aria-invalid')).toBeNull();
+  });
   it('renders exactly one independent health erasure action in the active portal', async () => {
     await render();
     expect(container.querySelector('.driver-portal-edit')).not.toBeNull();

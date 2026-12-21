@@ -58,7 +58,9 @@ Community 1.0 ist die erste produktive Version für einen Verein pro Installatio
 - **Veranstaltung:** Geführtes Onboarding, Klassen, Startgeld, Nennzeitraum,
   Schließen, Wiederöffnen und Abschließen, Formularfelder, Teilnahmebedingungen.
 - **Nennung:** Öffentliches Nennformular mit E-Mail-Bestätigung, Entwürfen,
-  Bild- und Dokument-Upload, Warteliste mit Nachrücken, Fahrerportal.
+  Bild- und Dokument-Upload, Warteliste mit Nachrücken, Fahrerportal. Fahrer,
+  Beifahrer und Notfallkontakt müssen unterschiedliche Personen sein; die
+  Notfallnummer darf nicht die Fahrernummer sein.
 - **Verwaltung:** Dashboard „Heute zu tun“, Nennungsliste mit Filtern und
   Sammelaktionen, Detailansicht mit Status und Verlauf, Prüfung von Unterlagen,
   PDF-Bestätigung, deutscher CSV-Export.

@@ -3,12 +3,13 @@ import { lockEventShared } from './guards/event-write-guard.js';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import {
   normalizeEmail,
+  validateDistinctParticipants,
   type PassengerPublicRepository,
   type RequestContext,
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import { matchAcceptedTerms, type ConsentTerm } from './consent-terms.js';
-import { entries, people } from './schema/entries.js';
+import { entries, people, registrationGroups } from './schema/entries.js';
 import { eventClasses, events, organizations } from './schema/organization.js';
 import {
   entryPassengerConsentEvidence,
@@ -55,6 +56,9 @@ export function createPassengerPublicRepository(
         className: eventClasses.name,
         driverFirstName: people.firstName,
         driverLastName: people.lastName,
+        driverPhone: registrationGroups.phone,
+        driverEmergencyContactName: registrationGroups.emergencyContactName,
+        driverEmergencyContactPhone: registrationGroups.emergencyContactPhone,
         guardianRequiredBelowAge: sql<number>`coalesce((${organizations.registrationSettings}->>'guardianRequiredBelowAge')::int, 18)`,
       })
       .from(entryPassengerLinks)
@@ -96,6 +100,13 @@ export function createPassengerPublicRepository(
         and(
           eq(people.organizationId, entries.organizationId),
           eq(people.id, entries.driverPersonId),
+        ),
+      )
+      .innerJoin(
+        registrationGroups,
+        and(
+          eq(registrationGroups.organizationId, entries.organizationId),
+          eq(registrationGroups.id, entries.registrationGroupId),
         ),
       )
       .innerJoin(organizations, eq(organizations.id, entries.organizationId))
@@ -161,6 +172,28 @@ export function createPassengerPublicRepository(
           .for('update', { of: [entryPassengerLinks, entryPassengers] })
           .limit(1);
         if (!row || row.eventStatus === 'archived') return 'unavailable';
+        if (
+          validateDistinctParticipants({
+            driver: {
+              firstName: row.driverFirstName,
+              lastName: row.driverLastName,
+              phone: row.driverPhone,
+            },
+            emergencyContact: {
+              name: row.driverEmergencyContactName,
+              phone: row.driverEmergencyContactPhone,
+            },
+            passenger: details,
+          }).length ||
+          validateDistinctParticipants({
+            driver: details,
+            emergencyContact: {
+              name: details.emergencyContactName,
+              phone: details.emergencyContactPhone,
+            },
+          }).length
+        )
+          return 'distinct_participants';
         if (
           details.dateOfBirth > now.toISOString().slice(0, 10) ||
           details.dateOfBirth > row.eventStartsOn

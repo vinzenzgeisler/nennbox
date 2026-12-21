@@ -1,4 +1,6 @@
 import { noStore } from './no-store.js';
+import { participantAccessTokenPattern } from '@nennbox/contracts';
+import { z } from 'zod';
 import type { DriverPortalRepository } from '@nennbox/adapter-postgres';
 import type {
   ApiRoutesContext,
@@ -14,6 +16,20 @@ type PortalSessionBudget = (
 ) => Promise<429 | 503 | null>;
 
 export const portalSessionCookieName = 'driver_portal_session';
+const portalSessionTokenSchema = z
+  .string()
+  .regex(participantAccessTokenPattern);
+export const portalSessionCookieToken = (request: Request): string | null => {
+  const raw = request.headers
+    .get('cookie')
+    ?.split(';')
+    .map((value) => value.trim())
+    .find((value) => value.startsWith(portalSessionCookieName + '='));
+  const token = raw?.slice(portalSessionCookieName.length + 1);
+  return token && portalSessionTokenSchema.safeParse(token).success
+    ? token
+    : null;
+};
 /** One place for the session cookie attributes: login, sliding renewal and the clearing cookie all agree. */
 export const portalSessionCookie = (
   token: string,
