@@ -4,4 +4,26 @@ Umsetzung der abgenommenen Entwürfe vom 21.12.2026: wiederverwendbare Felder, k
 
 Nicht enthalten: Admin-Seite Formular, neue Vor-Ort-Zahlungsoption und Teilnehmerbereich.
 
-Gezielte isolierte Registrierungs-Browsertests und Screenshots aller Schritte bei 1440/390 Pixeln ergänzen die vollständige CI.
+## Wiederverwendung und Validierung
+
+`shared/registration-fields` stellt Field, SelectField, Checkbox, CountryField und den Locale-Provider bereit. Fehler werden nach Blur oder expliziter Formularvalidierung sichtbar; Korrekturen aktualisieren sofort Feld und Zusammenfassung. Die Livevalidierung läuft in Reacts Ereignisverarbeitung, damit native Listener kontrollierte Eingabewerte nicht vor Reacts onChange zurücksetzen. Fehler- und Hilfetext-IDs sind stabil verknüpft.
+
+Landwerte bleiben ISO-3166-Alpha-2-Codes. 249 Codes werden mittels Intl.DisplayNames lokalisiert, DE/AT/CH vorangestellt und die übrigen Namen lokalisiert sortiert.
+
+Die Schrittfolge entsteht aus tatsächlicher Formular-, Klassen- und Rechtstextkonfiguration. Gesundheit erscheint nur mit passenden sichtbaren Feldern und Health-Rechtstext in der UI-Sprache. Nicht eingewilligte Gesundheitsdaten werden nicht übertragen. Eine teilweise ausgefüllte Notfallkontakt-Paarung blockiert erst den Gesundheitsschritt, nicht den Fahrer bei wiederhergestellten Drafts.
+
+## Verifikation und visuelle Abweichungen
+
+Gezielte isolierte Registrierungs-Browsertests und Screenshots aller sieben Schritte bei 1440 × 1000 und 390 × 1000 Pixeln ergänzen die vollständige CI. `registration-redesign.spec.ts` erzeugt `packages/app/test-results/form-365/formular-*.png` sowie `-gesamt.png`, inklusive Fahrer-, Notfall- und Consentfehlern. Er prüft echte Einreichung, Länderformat, Custom-Answer false, Pflichtbeifahrer, Fehlerlinks und Livekorrektur. Testpersonen sind pro Lauf eindeutig, damit die bestehende Identitätsprüfung nicht berechtigt wiederholte Personen mit wechselnden Mailadressen abweist.
+
+Direkter Bildvergleich mit den freigegebenen `review/design-1220/entwurf/`-Vorlagen bei beiden Breiten. Verbleibende Unterschiede:
+
+- Echte Veranstaltungsdaten, Branding, Rechtstexte und konfigurierte Felder statt Beispielinhalt; ohne Logo bleibt der vorhandene Organisationsfallback. Kein erfundener Anmeldeschluss und keine angebotene Onlinezahlung ohne Anbieterfreigabe.
+- Funktionierende DE/EN-Schaltflächen statt Sprachdropdown; vorhandene Projektschrift und stabile Feld-/ARIA-Labels bleiben.
+- Übersetzte Schrittlegenden statt fragender Mustertitel. Klassenwahl bleibt im Fahrzeugeditor zur Korrektur verfügbar; Mehrfachstarts behalten den bestehenden Übernehmen-/Bearbeiten-Ablauf.
+- Fachlich notwendige Hinweise und Zwischenspeichern bleiben funktional sichtbar; optionale Fahrzeug-Zusatzangaben sind eingeklappt, Pflichtangaben automatisch geöffnet.
+- Notfallkontakt und Blutgruppe teilen den Gesundheitsschritt, Fahrerlizenz bleibt bei den persönlichen Angaben.
+- Feldfehler und Zusammenfassung erscheinen schon im jeweiligen Schritt, nicht erst auf einer künstlichen abschließenden Fehlerseite.
+- Weitere Reviewangaben sind vollständig aufklappbar, vorhandene Rechtstexte und Zahlungsarten werden nicht durch Musteroptionen ersetzt.
+
+Alle sichtbaren Steuerelemente sind mit vorhandener Funktion verbunden. Kein inhaltsloser Demo-Button wird angeboten.

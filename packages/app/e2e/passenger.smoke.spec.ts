@@ -166,31 +166,29 @@ test('A co-driver completes data and consents through the personal link; the off
   const driverMail = `fahrer-${suffix}@example.test`;
   const passengerMail = `beifahrer-${suffix}@example.test`;
   await page.goto(`/events/${slug}/register`);
+  await page.getByLabel('Klasse', { exact: true }).selectOption(klass.id);
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await page.getByLabel('Vorname', { exact: true }).fill('Fiona');
   await page.getByLabel('Nachname', { exact: true }).fill(`Fahrerin ${suffix}`);
   await page.getByLabel('Kontakt-E-Mail').fill(driverMail);
   await page.getByLabel('Geburtsdatum').fill('1990-12-10');
-  await page
-    .getByRole('button', { name: 'Weiter zu Startmeldungen', exact: true })
-    .click();
-  await page.getByLabel('Klasse').selectOption(klass.id);
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
   await page.getByLabel('Hersteller', { exact: true }).fill('Lancia');
   await page.getByLabel('Modell', { exact: true }).fill('Stratos');
-  await page.getByLabel('Beifahrer hinzufügen').check();
-  await page.getByLabel('Vorname Beifahrer').fill('Bruno');
-  await page.getByLabel('Nachname Beifahrer').fill(`Beifahrer ${suffix}`);
-  await page.getByLabel('E-Mail Beifahrer').fill(passengerMail);
   await page.getByLabel('Ersatzfahrzeug erfassen').check();
   await page.getByLabel('Hersteller Ersatzfahrzeug').fill('Fiat');
   await page.getByLabel('Modell Ersatzfahrzeug').fill('131 Abarth');
   await shoot(page, 'form-startmeldungen');
-  await page
-    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByLabel('Beifahrer hinzufügen').check();
+  await page.getByLabel('Vorname Beifahrer').fill('Bruno');
+  await page.getByLabel('Nachname Beifahrer').fill(`Beifahrer ${suffix}`);
+  await page.getByLabel('E-Mail Beifahrer').fill(passengerMail);
+  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Weiter' }).click();
   await expect(page.getByText(`Bruno Beifahrer ${suffix}`)).toBeVisible();
   await shoot(page, 'form-pruefung');
-  await page.getByRole('checkbox').check();
-  await page.getByRole('button', { name: 'Weiter zur Zahlung' }).click();
   await page.getByLabel('Später bezahlen').check();
   const submitted = page.waitForResponse(
     (response) =>
