@@ -37,7 +37,7 @@ for (const width of [1440, 390])
         'POST',
         {
           slug,
-          name: 'Historischer Bergpreis 2027',
+          name: 'Nennformular-Prüfung ' + slug,
           startsOn: '2027-06-12',
           endsOn: '2027-06-13',
         },

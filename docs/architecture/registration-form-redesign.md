@@ -14,7 +14,7 @@ Die Schrittfolge entsteht aus tatsächlicher Formular-, Klassen- und Rechtstextk
 
 ## Verifikation und visuelle Abweichungen
 
-Gezielte isolierte Registrierungs-Browsertests und Screenshots aller sieben Schritte bei 1440 × 1000 und 390 × 1000 Pixeln ergänzen die vollständige CI. `registration-redesign.spec.ts` erzeugt `packages/app/test-results/form-365/formular-*.png` sowie `-gesamt.png`, inklusive Fahrer-, Notfall- und Consentfehlern. Er prüft echte Einreichung, Länderformat, Custom-Answer false, Pflichtbeifahrer, Fehlerlinks und Livekorrektur. Testpersonen sind pro Lauf eindeutig, damit die bestehende Identitätsprüfung nicht berechtigt wiederholte Personen mit wechselnden Mailadressen abweist.
+Gezielte isolierte Registrierungs-Browsertests und Screenshots aller sieben Schritte bei 1440 × 1000 und 390 × 1000 Pixeln ergänzen die vollständige CI. `registration-redesign.spec.ts` erzeugt `packages/app/test-results/form-365/formular-*.png` sowie `-gesamt.png`, inklusive Fahrer-, Notfall- und Consentfehlern. Er prüft echte Einreichung, Länderformat, Custom-Answer false, Pflichtbeifahrer, Fehlerlinks und Livekorrektur. Testveranstaltungen besitzen einen eigenen, pro Lauf eindeutigen Namen außerhalb der Demo-Veranstaltungsnamen, damit die vollständige Suite ihre bestehenden Veranstaltungen weiterhin eindeutig auswählt. Testpersonen sind pro Lauf eindeutig, damit die bestehende Identitätsprüfung nicht berechtigt wiederholte Personen mit wechselnden Mailadressen abweist.
 
 Direkter Bildvergleich mit den freigegebenen `review/design-1220/entwurf/`-Vorlagen bei beiden Breiten. Verbleibende Unterschiede:
 
