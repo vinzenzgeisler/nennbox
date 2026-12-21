@@ -1,1 +1,4 @@
-/* Public registration styling is owned by @nennbox/ui. */
+@import url('./registration-redesign.css');
+@import url('./registration-redesign-controls.css');
+@import url('./registration-redesign-feedback.css');
+@import url('./registration-redesign-review.css');
