@@ -249,14 +249,9 @@ function AdminEntriesView({
           draft={draft}
           setDraft={setDraft}
           changeSort={changeSort}
-          counts={counts}
-          {...{ classes, workflow }}
-          total={total}
-          items={items}
+          {...{ classes, workflow, counts, total, items }}
           warningsRevision={listItems}
-          selected={selected}
-          selectedIds={selectedIds}
-          setSelection={setSelection}
+          {...{ selected, selectedIds, setSelection }}
           openEntry={autoPreview ? selectPreview : openEntryDetail}
           openDetail={openEntryDetail}
           onChangeStatus={changeStatus}
@@ -264,9 +259,7 @@ function AdminEntriesView({
           busy={busy}
           clearSelection={clearSelection}
           bulkAccept={bulkAccept}
-          page={page}
-          totalPages={totalPages}
-          setPage={setPage}
+          {...{ page, totalPages, setPage }}
         />
       )}
       {isDetailOpen && selected && (

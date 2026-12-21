@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, StrictMode } from 'react';
+import { AppButton, AppField } from '@nennbox/ui';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MobileShellContext } from '../shell/MobileShellContext.js';
@@ -20,14 +21,14 @@ function Search() {
   const { searching, finish: done } = useMobileEntrySearch(finish);
   return (
     <>
-      <button className="nb-float-search" onClick={() => toggle?.()}>
+      <AppButton className="nb-float-search" onClick={() => toggle?.()}>
         Suche
-      </button>
-      <button onClick={navigate}>Leiste</button>
+      </AppButton>
+      <AppButton onClick={navigate}>Leiste</AppButton>
       {searching && (
         <div className="nb-number-search">
-          <input autoFocus />
-          <button onClick={done}>Fertig</button>
+          <AppField aria-label="Suche" autoFocus />
+          <AppButton onClick={done}>Fertig</AppButton>
         </div>
       )}
       <p>Außerhalb</p>
