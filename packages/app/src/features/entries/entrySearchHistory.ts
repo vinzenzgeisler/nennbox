@@ -3,7 +3,7 @@ const dismissals = new WeakSet<Event>();
 let pendingBack: Promise<void> | null = null;
 
 export const isEntrySearchDismissal = (event: Event) => dismissals.has(event);
-export const entrySearchBackSettled = () => pendingBack ?? Promise.resolve();
+export const entrySearchBackSettled = () => pendingBack;
 
 export function preserveEntrySearch(event: Event, href: string) {
   dismissals.add(event);

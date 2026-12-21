@@ -218,7 +218,10 @@ function AdminEntriesView({
     );
   }
   // A reload while the detail is open must not replace it: it would lose open dialogs such as a freshly created link.
-  const waitingForEvents = !events.length && apiState !== 'ready';
+  // A known shell event can mount its inline controls while metadata loads.
+  const initializing = sharedEventId && apiState === 'loading';
+  const waitingForEvents =
+    !events.length && apiState !== 'ready' && !initializing;
   if (waitingForEvents && !(isDetailOpen && selected))
     return <AdminEntriesState state={apiState} />;
   return (
@@ -281,10 +284,7 @@ function AdminEntriesView({
           onMessage={onMessage}
           onChangeStatus={changeStatus}
           onNotice={showNotice}
-          items={items}
-          page={page}
-          pageSize={pageSize}
-          total={total}
+          {...{ items, page, pageSize, total }}
           setSelected={setSelected}
           setRefreshRevision={setRefreshRevision}
         />

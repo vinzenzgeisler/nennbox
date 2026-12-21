@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 import { signInAsAdmin } from './support/admin-session.js';
 import { chooseEvent, openTab, sheetHistorySettled } from './support/phone.js';
 
@@ -189,12 +190,19 @@ test('desktop preview stability measurement', async ({
     if (chunk.eof) break;
   }
   await cdp.send('IO.close', { handle: stream });
+  const tracePath = info.outputPath('performance-trace.json');
+  await writeFile(tracePath, trace);
   await info.attach('performance-trace', {
-    body: trace,
+    path: tracePath,
     contentType: 'application/json',
   });
+  const metricsPath = info.outputPath('interaction-metrics.json');
+  await writeFile(
+    metricsPath,
+    JSON.stringify({ same, changed, double }, null, 2),
+  );
   await info.attach('interaction-metrics', {
-    body: JSON.stringify({ same, changed, double }),
+    path: metricsPath,
     contentType: 'application/json',
   });
 
@@ -234,6 +242,10 @@ test('phone native touch keeps horizontal actions separate from scroll', async (
   expect(slow.cls).toBe(0);
   // The next real tap must work immediately, not after a click-shield timeout.
   await action.tap();
+  console.log(
+    'PHONE ACTION',
+    JSON.stringify(await page.getByRole('dialog').allTextContents()),
+  );
   const sheet = page.getByRole('dialog', { name: /^Aktionen für/ });
   await expect(sheet).toBeVisible();
   await sheet.getByRole('button', { name: 'Schließen', exact: true }).tap();
@@ -298,17 +310,22 @@ test('phone inline search dismisses without Fertig and keeps first-tap controls 
   await expect(
     page.getByRole('heading', { name: 'Zahlungen', exact: true }),
   ).toBeVisible();
+  await page.route('**/admin/events', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
   await openTab(page, 'Nennungen');
   await button.tap();
-  await search.locator('input').fill('Paul');
+  // Paul has two demo nominations (double start); Thomas identifies exactly one row.
+  await search.locator('input').fill('Thomas');
   await expect(page.locator('.nb-mrow')).toHaveCount(1);
-  await expect(page).toHaveURL(/search=Paul/);
+  await expect(page).toHaveURL(/search=Thomas/);
   await page.goBack();
   await expect(search).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Suche entfernen' }),
-  ).toContainText('Paul');
-  await expect(page).toHaveURL(/search=Paul/);
+  ).toContainText('Thomas');
+  await expect(page).toHaveURL(/search=Thomas/);
   await page.getByRole('button', { name: 'Suche entfernen' }).tap();
   await expect(page.locator('.nb-mrow').nth(1)).toBeVisible();
   await button.tap();

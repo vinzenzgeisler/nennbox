@@ -28,7 +28,11 @@ export function useMobileEntrySearch(onFinish: () => void) {
   useMobileSearch(
     useCallback(() => {
       if (searching) finish();
-      else void entrySearchBackSettled().then(() => setSearching(true));
+      else {
+        const pending = entrySearchBackSettled();
+        if (pending) void pending.then(() => setSearching(true));
+        else setSearching(true);
+      }
     }, [searching, finish]),
   );
   useEffect(() => {
