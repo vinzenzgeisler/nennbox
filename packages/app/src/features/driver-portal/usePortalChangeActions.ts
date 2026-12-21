@@ -1,3 +1,4 @@
+import type { DistinctParticipantViolation } from '@nennbox/contracts';
 import { usePortalLocale } from './PortalLocale.js';
 import { HttpError, json, portalUrl } from './useDriverPortalAccess.js';
 import type { NoticeTone, PortalChangeActions } from './driverPortalTypes.js';
@@ -67,6 +68,27 @@ export function usePortalChangeActions({
         return true;
       } catch (error) {
         if (isStepUpRequired(error)) return needStepUp();
+        if (
+          error instanceof HttpError &&
+          error.status === 422 &&
+          error.body &&
+          typeof error.body === 'object' &&
+          'error' in error.body &&
+          error.body.error === 'distinct_participants' &&
+          'violations' in error.body &&
+          Array.isArray(error.body.violations)
+        ) {
+          const violations = error.body.violations.filter(
+            (code): code is DistinctParticipantViolation =>
+              [
+                'passengerMatchesDriver',
+                'passengerMatchesEmergencyContact',
+                'emergencyContactMatchesDriver',
+                'emergencyPhoneMatchesDriver',
+              ].includes(code),
+          );
+          if (violations.length) return { violations };
+        }
         setNotice(t.saveError, 'error');
         return false;
       } finally {

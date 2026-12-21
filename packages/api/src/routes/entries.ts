@@ -15,6 +15,7 @@ import {
   EntryVehicleUpdateRequest,
 } from '@nennbox/contracts';
 import { transitionEntry, type EntryStatusHintKey } from '@nennbox/core';
+import { distinctEntryViolations } from '../distinct-participants.js';
 export function registerEntriesRoutes(context: ApiRoutesContext): void {
   const { app, deps, requireMember } = context;
   registerEntryDocumentRoutes(context);
@@ -190,6 +191,18 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
       ).safeParse(body);
       if (!entryId.success || !parsed.success)
         return c.json({ error: 'Invalid request' }, 400);
+      if (subject === 'driver') {
+        const existing = await deps.entries.getById(context, entryId.data);
+        if (!existing) return c.json({ error: 'Not found' }, 404);
+        if (existing.adminDetails) {
+          const violations = distinctEntryViolations(
+            existing.adminDetails,
+            parsed.data as import('@nennbox/core').EntryDriverPatch,
+          );
+          if (violations.length)
+            return c.json({ error: 'distinct_participants', violations }, 422);
+        }
+      }
       const actor = context.subject
         ? `${context.subject.issuer}#${context.subject.subject}`
         : context.correlationId;
@@ -208,6 +221,8 @@ export function registerEntriesRoutes(context: ApiRoutesContext): void {
               actor,
             );
       if (result === 'not_found') return c.json({ error: 'Not found' }, 404);
+      if (result === 'distinct_participants')
+        return c.json({ error: 'distinct_participants' }, 422);
       // The person is shared with other registrations; nothing was written.
       if (result === 'person_shared')
         return c.json({ error: 'person_shared' }, 409);

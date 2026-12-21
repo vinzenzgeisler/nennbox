@@ -1,8 +1,12 @@
 import { checkCatalogs } from '../packages/contracts/src/i18n/check-catalogs.js';
 import { registrationValidationCatalogs } from '../packages/contracts/src/i18n/registration-validation.js';
+import { distinctParticipantCatalogs } from '../packages/contracts/src/i18n/distinct-participants.js';
 
 // Register every migrated catalog here; legacy dictionaries are migrated view by view.
-const catalogs = { 'registration-validation': registrationValidationCatalogs };
+const catalogs = {
+  'registration-validation': registrationValidationCatalogs,
+  'distinct-participants': distinctParticipantCatalogs,
+};
 const errors = Object.entries(catalogs).flatMap(([name, catalog]) =>
   checkCatalogs(name, catalog),
 );

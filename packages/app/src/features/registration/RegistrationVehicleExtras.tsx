@@ -11,12 +11,14 @@ export function RegistrationVehicleExtras({
   spareVehicle,
   onChange,
   t,
+  passengerError,
 }: {
   vehicle: VehicleEntry;
   passengerMode: PassengerMode;
   spareVehicle: boolean;
   onChange: (patch: Partial<VehicleEntry>) => void;
   t: Words;
+  passengerError?: string;
 }) {
   const passengerRequired = passengerMode === 'required';
   const passengerShown = passengerRequired || vehicle.passengerEnabled;
@@ -48,6 +50,7 @@ export function RegistrationVehicleExtras({
               />
               <Field
                 label={t.passengerLastName}
+                {...(passengerError ? { error: passengerError } : {})}
                 required
                 maxLength={100}
                 value={vehicle.passengerLastName}

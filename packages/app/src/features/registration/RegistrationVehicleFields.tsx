@@ -27,6 +27,7 @@ export function RegistrationVehicleFields({
   organizationId,
   eventSlug,
   validateCurrent,
+  passengerErrors,
 }: {
   field: VehicleField;
   locale: Locale;
@@ -43,6 +44,7 @@ export function RegistrationVehicleFields({
   organizationId: string;
   eventSlug: string;
   validateCurrent: () => boolean;
+  passengerErrors?: (string | undefined)[];
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(
     vehicles.length - 1,
@@ -244,6 +246,9 @@ export function RegistrationVehicleFields({
               />
               <RegistrationVehicleExtras
                 vehicle={item}
+                {...(passengerErrors?.[index]
+                  ? { passengerError: passengerErrors[index] }
+                  : {})}
                 {...extrasFor(item.classId)}
                 onChange={(patch) => setVehicle(index, patch)}
                 t={t}

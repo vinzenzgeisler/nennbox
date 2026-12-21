@@ -1,7 +1,9 @@
+import { lockChangeSource } from './entry-change-context.js';
 import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq, sql } from 'drizzle-orm';
 import {
   effectivePassengerMode,
+  validateDistinctParticipants,
   normalizeEmail,
   registrationFeatureEnabled,
   resolveCanonicalOrigin,
@@ -137,6 +139,19 @@ export function createPassengerAdminRepository(
           )
           .limit(1);
         if (existing) return { status: 'exists' as const };
+        const locked = await lockChangeSource(tx, ctx.organizationId, entryId);
+        if (!locked) return { status: 'not_found' as const };
+        if (
+          validateDistinctParticipants({
+            driver: locked.source,
+            emergencyContact: {
+              name: locked.source.emergencyContactName,
+              phone: locked.source.emergencyContactPhone,
+            },
+            passenger: input,
+          }).length
+        )
+          return { status: 'distinct_participants' as const };
         await insertPassenger(tx, ctx, entry, input, actor);
         return { status: 'created' as const };
       });
@@ -162,6 +177,19 @@ export function createPassengerAdminRepository(
           )
           .for('update')
           .limit(1);
+        const locked = await lockChangeSource(tx, ctx.organizationId, entryId);
+        if (!locked) return { status: 'not_found' as const };
+        if (
+          validateDistinctParticipants({
+            driver: locked.source,
+            emergencyContact: {
+              name: locked.source.emergencyContactName,
+              phone: locked.source.emergencyContactPhone,
+            },
+            passenger: passenger ?? input,
+          }).length
+        )
+          return { status: 'distinct_participants' as const };
         if (!passenger) {
           if (!input.firstName || !input.lastName)
             return { status: 'no_passenger' as const };
