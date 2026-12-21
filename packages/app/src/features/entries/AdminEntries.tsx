@@ -21,6 +21,7 @@ import { useAutoPreviewEntry } from './useAutoPreviewEntry.js';
 import { useEntryCounts } from './useEntryCounts.js';
 import { useEntryDetailNavigation } from './useEntryDetailNavigation.js';
 import { useEntryFilters } from './useEntryFilters.js';
+import { mergeEntryListSelection } from './mergeEntryListSelection.js';
 export function AdminEntries(props: AdminEntriesProps = {}) {
   return <AdminEntriesView key={props.eventId ?? 'standalone'} {...props} />;
 }
@@ -106,7 +107,7 @@ function AdminEntriesView({
     setActionError,
   });
   const items = useMemo(
-    () => listItems.map((item) => (item.id === selected?.id ? selected : item)),
+    () => mergeEntryListSelection(listItems, selected),
     [listItems, selected],
   );
   useEffect(() => onWorkflowChange?.(workflow), [onWorkflowChange, workflow]);

@@ -9,6 +9,8 @@ Closes #355
 - Inline-Suche lässt die Handy-Leiste sichtbar und schließt bei Außentipp, Escape, Zurück oder Leistenaktion, ohne deren ersten Tipp zu konsumieren. Die Liste mountet ihre Bedienelemente schon während des Metadatenladens.
 - Such-History wartet auf tatsächliches popstate statt Timeout. Der URL-Schreiber merkt die angewendete Suche; eine aktive Such-Traversierung wird schon vor der Listener-Ausführung erkannt. Das behebt das reale Parent-/Child-Effect- und Listener-Rennen beim Browser-Zurück.
 
+- Die erste finale CI deckte einen weiteren echten Vorschaufehler auf: Beim Wechsel von Desktop zu Handy ersetzte der ausgewählte Detailrecord den Listenrecord und löschte dessen nur im Batch gelieferte `pendingChangeSummary`. Der Merge behält nun die kanonische Listenzusammenfassung, einschließlich leerer/entfernter Zusammenfassungen nach Refresh. Drei neue Unit-Tests; `participant-rest.spec.ts` und sämtliche bestehenden Erwartungen unverändert. Kein Fixture-Workaround.
+
 ### Messung vor / nach
 Demo-Stack, Chromium, 1440 × 900 und Touch 390 × 844; Detailantworten um 600 ms verzögert. Observer messen auch Shifts nach Eingaben und entfernte DOM-Knoten; CDP-Performance-Trace und strukturierte Metriken sind Playwright-Artefakte.
 
