@@ -8,7 +8,7 @@ describe('staff password policy', () => {
   it.each([
     '',
     '123456789',
-    'uniquebutshort!',
+    'uniquebutshort',
     'passwordpassword',
     'PASSWORD123456789',
     'aaaaaaaaaaaaaaa',
@@ -30,6 +30,7 @@ describe('staff password policy', () => {
       true,
     );
     expect(staffPasswordPolicy.minLength).toBe(15);
+    expect(isAcceptableStaffPassword('uniquebutshort!')).toBe(true);
     expect(isAcceptableStaffPassword('only lowercase words')).toBe(true);
     expect(isAcceptableStaffPassword('8317409562831740')).toBe(true);
   });
