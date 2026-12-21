@@ -11,10 +11,20 @@ export function RegistrationConfirmation({
   organizationId: string;
   eventSlug: string;
 }) {
-  const { payload, t, locale, paymentInstructions } = model;
+  const { t, locale, paymentInstructions } = model;
   return (
-    <section aria-labelledby="registration-success">
-      <h2 id="registration-success">{payload.event.name}</h2>
+    <section
+      className="registration-confirmation"
+      aria-labelledby="registration-success"
+    >
+      <h2 id="registration-success">
+        {locale === 'de'
+          ? 'Deine Nennung ist eingegangen'
+          : 'Your registration has been received'}
+      </h2>
+      <span className="registration-success-mark" aria-hidden="true">
+        ✓
+      </span>
       <p role="status">{t.submitted}</p>
       {model.submissionResult?.entries && (
         <ul aria-label={locale === 'de' ? 'Startmeldungen' : 'Entries'}>
@@ -91,7 +101,10 @@ export function RegistrationConfirmation({
           ? 'Nach Bestätigung deiner E-Mail kannst du deine Nennung jederzeit einsehen.'
           : 'After verifying your email, you can view your entry at any time.'}
       </p>
-      <a href={`/events/${encodeURIComponent(eventSlug)}/my-entry`}>
+      <a
+        className="registration-success-link"
+        href={`/events/${encodeURIComponent(eventSlug)}/my-entry`}
+      >
         {locale === 'de' ? 'Meine Nennung' : 'My entry'}
       </a>
     </section>
