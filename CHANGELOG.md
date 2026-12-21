@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Passwort-Anmeldung:** Optionales Passwort zusätzlich zu E-Mail-Code und Passkey; Festlegen und Ändern unter Konto → Sicherheit mit frischer Bestätigung. „Passwort vergessen?“ setzt es per Mail-Code zurück und meldet andere Geräte ab (Closes #343).
+
 - **Mehrsprachigkeit:** Gemeinsame Sprachgrundlage mit automatischer Katalogprüfung; Validierungsmeldungen des Nennformulars verwenden einen gemeinsamen DE/EN-Katalog. CS/PL-Meldungen sind für die weitere Umsetzung vorbereitet und warten auf muttersprachliche Prüfung (#348). Noch keine Freischaltung unvollständiger Formularsprachen (#349, Part of #109).
 
 - **Teilnehmerbereich:** Eigene Zahlungs- und Erstattungsbelege als PDF aus der bestehenden Buchhaltung; Nachrück-Angebote mit Frist und ehrlichem Hinweis zur Bestätigung beim Nennbüro. Absage, Rückzug, Veranstaltungsende und Archiv erklären Status und verbleibende Möglichkeiten, ohne Teilnehmerkonto oder Zusammenführung fremder Nenngruppen (Refs #278).
@@ -58,6 +60,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - Nennbüro sieht fehlgeschlagene Sicherheitsabfragen (Postleitzahl bzw. Geburtsdatum) im Verlauf der Nennung: ein zusammengefasster Eintrag je Sitzung und Zeitfenster, zum Beispiel „Sicherheitsabfrage: 3 falsche Antworten (12.12., 14:02–14:05)“. Ist die Abfrage nach 15 Fehlversuchen gesperrt, zeigt die Nennung das deutlich an, mit dem Hinweis, dass der Teilnehmer die Sperre über den Mail-Code selbst aufhebt. Die eingegebene Antwort, IP-Adresse und Gerät werden nie gespeichert oder angezeigt; sichtbar nur mit Lesezugriff auf die Nennung (#321).
 
 ### Fixed
+
+- **Passkey hinzufügen:** Frische Anmeldung genügt; andernfalls E-Mail-Code oder vorhandenen Passkey direkt im Sicherheits-Sheet bestätigen und ohne Abmeldung fortfahren (Closes #363).
 
 - **Nennungsliste:** „Nennungen“ wird auf Desktop und Handy nur einmal als Überschrift ausgegeben; die Liste ist für Screenreader mit dem vorhandenen Seitentitel beschriftet (#341).
 

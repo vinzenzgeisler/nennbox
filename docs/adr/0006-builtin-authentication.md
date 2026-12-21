@@ -6,7 +6,7 @@
 - Related: ADR 0001 (editions), ADR 0004 (modules), ADR 0005 (product composition),
   issues #4, #35, #240; skills oidc-admin-bootstrap / community-oidc-browser-login (superseded)
 
-## Implementation status (2026-12-05)
+## Implementation status (2026-12-20)
 
 The owner-authorized replacement is an accepted decision, not a claim that every
 requirement below is implemented. This ADR amends the identity/OIDC requirements
@@ -20,8 +20,15 @@ shared key, canonical origin and working mail.
 Implemented in the Community passkey slice: WebAuthn passkeys, active-device
 management and atomic session revocation on role/membership changes.
 
-Incomplete: Cloud session-context integration, optional passwords, and server-side
-OIDC with explicit linking. Legacy bearer verification remains and takes precedence over cookies.
+Implemented for Community 1.0 (owner decision 2026-12-20, #343): optional
+passwords per account alongside email code and passkeys; Argon2id, shared account/IP
+limits, local common-password rejection and mail-code recovery with session revocation.
+Fresh sign-in or an inline session-bound email/passkey proof authorizes credential
+changes for five minutes (#363), without signing out.
+
+Incomplete: Cloud session-context integration and server-side OIDC with explicit
+linking. External OIDC is not in Community 1.0. Legacy bearer verification remains
+and takes precedence over cookies.
 These are obligations in [#248](https://github.com/vinzenzgeisler/nennbox/issues/248),
 not completed features. See [implementation details and remaining slices](../architecture/builtin-authentication.md).
 The Decision section records the target, including eventual bearer retirement and
@@ -58,9 +65,17 @@ issuer + subject. One account may hold memberships in several organizations (Clo
 - **Passkey** (WebAuthn, recommended after first sign-in): use a maintained library
   (`@simplewebauthn/server` + `/browser`), not hand-written WebAuthn. Several passkeys
   per account, named, revocable. RP ID = the canonical admin host.
-- **Password** (optional, off by default, deployment setting): argon2id, breached/
-  weak-password check by length + common-list, never the only factor for an admin
-  if a policy demands more (later).
+- **Password** (optional per account, required capability for Community 1.0):
+  offered with built-in sessions, with no separate deployment flag. Argon2id v19
+  (64 MiB, 3 passes, 4 lanes, random 16-byte salt, 32-byte output) through
+  `@node-rs/argon2`; no existing hashing dependency was suitable. Native async
+  verification owns the constant-time comparison; missing credentials use a
+  same-cost dummy hash. Minimum 10 Unicode code points, maximum 1024 UTF-16
+  units, local case-insensitive common-password list and repeated-character
+  rejection; no remote password/breach lookup and no arbitrary composition rules.
+  Set/change requires fresh proof for the exact active session. Recovery consumes
+  a mail code, replaces the hash and atomically revokes all previous sessions
+  while issuing a new one. Additional admin-factor policy is a later scope.
 - **External OIDC** (optional, deployment setting): authorization-code flow with PKCE
   run by the server, linking to an account only by (issuer, subject); first link
   requires a verified email matching an invitation or an existing account confirmed

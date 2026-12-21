@@ -28,15 +28,18 @@ context resolution still needs its separate session integration.
 
 ## Passkey enrollment freshness and host capability
 
-Registration options and completion require a session issued by a genuine email-code
-or existing-passkey sign-in in the last five minutes. Session creation time is the
-proof: activity only touches lastSeenAt, never this timestamp. Both boundaries
+Registration options and completion require a genuine sign-in in the last five
+minutes or an inline email-code/existing-passkey proof for the exact active session.
+The session creation time or separate provenAt is the proof: activity only touches
+lastSeenAt and never extends freshness or the immutable absolute lifetime. Both boundaries
 recheck active account, active session, account ownership and freshness under the
 account/session locks; completion rechecks freshness after cryptographic verification.
 The stored registration-challenge token digest is domain-separated and bound to the
 concrete session digest. Another fresh session cannot redeem it or refresh an older
-one. No raw session token is persisted. The browser offers a new email-code sign-in
-when the server returns reauthentication_required.
+one. No raw session token is persisted. The browser offers inline proof when the server returns reauthentication_required,
+then resumes registration without logout or navigation. `/auth/step-up/email-code/*`
+binds the mailed proof to the requesting session; `/auth/step-up/passkey/*` binds
+the WebAuthn challenge to that account and session. Neither proof issues a new cookie.
 
 GET /auth/passkeys/capabilities reports canonical RP-host suitability without account
 data. IP addresses, public suffixes, malformed hosts and non-local HTTP hosts fail
@@ -159,10 +162,32 @@ HTTP/IP, credential and serialized account budgets limit attempts. Audit stores
 UUID correlations only, never credential keys or challenges. Virtual-authenticator
 unit tests, PostgreSQL integration and CDP WebAuthn browser tests cover these paths.
 
+Community passwords (#343) are optional per account and required for Community 1.0.
+`GET /auth/password` reports only the current cookie account’s configuration;
+`POST /auth/password` sets/changes it with the same transactional five-minute
+freshness check as passkey enrollment. `POST /auth/password/sign-in` issues a session
+only after native Argon2id verification under the account lock. Unknown, unset,
+disabled, incorrect and rate-limited credentials share a 401 invalid_credentials
+response; missing credentials use a same-cost dummy verification. Shared PostgreSQL
+token buckets allow five attempts per normalized email and thirty per IP over fifteen
+minutes, replenishing continuously. Email-code recovery has independent budgets.
+`POST /auth/password/reset` consumes a mail code, then changes the hash, revokes all
+previous sessions and inserts the replacement in one account-locked transaction.
+Credentials are deployment-global; neither method grants a tenant membership.
+
+The maintained `@node-rs/argon2` native library avoids a new handwritten primitive
+and supplies random salts and constant-time verification. Parameters follow RFC 9106’s
+memory-constrained recommendation (Argon2id v19, 65536 KiB, t=3, p=4, 32-byte output).
+Two concurrent native operations per process bound resource use; overload is a
+generic 503, not an unbounded password queue. The local small denylist covers common
+German/English defaults and sequences; it is not an exhaustive breached-password
+database. Audit contains only action/outcome/time and UUID correlations, never
+passwords, hashes, codes, email addresses, raw IPs or cookies.
+
 Still open: Cloud session-context integration and complete parity evidence (Cloud
-stays fail-closed), optional passwords and server-side OIDC with explicit identity
-linking (then `adapter-oidc` and `OIDC_BOOTSTRAP_*` can go). Password and Google
-controls stay hidden because nothing behind them exists yet. #248 remains open.
+stays fail-closed), and server-side OIDC with explicit identity linking (then
+`adapter-oidc` and `OIDC_BOOTSTRAP_*` can go). External OIDC is outside Community
+1.0; its controls remain hidden. #248 remains open.
 
 ## Running gates on the development host
 

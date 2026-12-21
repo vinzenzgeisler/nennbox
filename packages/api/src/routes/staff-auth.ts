@@ -19,6 +19,7 @@ import type { ApiRoutesContext } from './context.js';
 import { registerStaffSetupRoute } from './staff-setup.js';
 import { registerStaffPasskeyRoutes } from './staff-passkeys.js';
 import { registerStaffSessionRoutes } from './staff-sessions.js';
+import { registerStaffStepUpRoutes } from './staff-step-up.js';
 
 /** Opt-in Community routes; no account, challenge or limit details leave this boundary. */
 export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
@@ -29,6 +30,7 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
   app.use('*', async (c, next) => {
     const isAuthPath =
       c.req.path.startsWith('/auth/email-code/') ||
+      c.req.path.startsWith('/auth/step-up/') ||
       c.req.path === '/auth/setup' ||
       c.req.path.startsWith('/auth/setup/') ||
       c.req.path === '/auth/logout' ||
@@ -67,6 +69,7 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
   registerStaffSetupRoute({ app, deps, ...rest }, staff, trusted);
   registerStaffPasskeyRoutes({ app, deps, ...rest }, staff, trusted);
   registerStaffSessionRoutes({ app, deps, ...rest }, staff);
+  registerStaffStepUpRoutes({ app, deps, ...rest }, staff, trusted);
   app.use(
     '/auth/email-code/*',
     bodyLimit({

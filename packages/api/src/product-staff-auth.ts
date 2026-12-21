@@ -25,6 +25,16 @@ export function productStaffAuth(
       now,
     }),
     sessions: createStaffSessionRepository(db),
+    stepUpEmail: (accountId: string, sessionTokenHash: string) =>
+      createStaffEmailCodeService({
+        store: createStaffEmailCodeStore(db, {
+          accountId,
+          sessionTokenHash,
+          now,
+        }),
+        crypto,
+        now,
+      }),
     passkeys: createStaffPasskeys(
       db,
       options.staffEmailCode.canonicalOrigin,

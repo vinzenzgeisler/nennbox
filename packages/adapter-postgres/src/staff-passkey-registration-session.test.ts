@@ -1,0 +1,62 @@
+import { expect, it, vi } from 'vitest';
+import type { TransactionDatabase } from './database.js';
+import { freshRegistrationSession } from './staff-passkey-registration-session.js';
+
+const now = new Date('2026-12-20T18:00:00Z');
+const ago = (milliseconds: number) => new Date(now.getTime() - milliseconds);
+const hash = 'a'.repeat(64);
+function fixture(overrides: Record<string, unknown> = {}) {
+  const row = {
+    createdAt: ago(60_000),
+    lastSeenAt: now,
+    revokedAt: null,
+    provenAt: null,
+    ...overrides,
+  };
+  const locked = vi.fn(async () => [row]);
+  const tx = {
+    select: () => ({ from: () => ({ where: () => ({ for: locked }) }) }),
+  } as unknown as TransactionDatabase;
+  return { tx, locked };
+}
+
+it.each([
+  [{}, true],
+  [{ createdAt: ago(299_999) }, true],
+  [{ createdAt: ago(300_000) }, false],
+  [{ createdAt: ago(360_000) }, false],
+  [{ createdAt: ago(360_000), provenAt: ago(1_000) }, true],
+  [{ createdAt: ago(360_000), provenAt: ago(300_000) }, false],
+  [{ createdAt: ago(360_000), provenAt: ago(-1) }, false],
+  [{ createdAt: ago(-1) }, false],
+  [{ revokedAt: now }, false],
+  [{ createdAt: ago(31 * 86400_000), provenAt: now }, false],
+  [
+    {
+      createdAt: ago(86400_000),
+      lastSeenAt: ago(13 * 3600_000),
+      provenAt: now,
+    },
+    false,
+  ],
+])(
+  'checks sign-in or session-specific proof without extending timeouts: %j',
+  async (changes, expected) => {
+    const { tx, locked } = fixture(changes);
+    expect(await freshRegistrationSession(tx, 'account', hash, now)).toBe(
+      expected,
+    );
+    expect(locked).toHaveBeenCalledWith('update');
+  },
+);
+
+it('rejects malformed session digests and time before querying', async () => {
+  const { tx, locked } = fixture();
+  expect(
+    await freshRegistrationSession(tx, 'account', 'raw-session', now),
+  ).toBe(false);
+  expect(
+    await freshRegistrationSession(tx, 'account', hash, new Date(NaN)),
+  ).toBe(false);
+  expect(locked).not.toHaveBeenCalled();
+});

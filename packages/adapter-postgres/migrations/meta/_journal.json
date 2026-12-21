@@ -624,6 +624,13 @@
       "when": 1797159203107,
       "tag": "0088_staff_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797793089237,
+      "tag": "0089_staff_session_step_up",
+      "breakpoints": true
     }
   ]
 }

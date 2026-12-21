@@ -14,6 +14,10 @@ export interface StaffEmailCodeHttp {
   canonicalOrigin: string;
   service: ReturnType<typeof createStaffEmailCodeService>;
   sessions: StaffSessionStore;
+  stepUpEmail?(
+    accountId: string,
+    sessionTokenHash: string,
+  ): ReturnType<typeof createStaffEmailCodeService>;
   passkeys?: {
     store: StaffPasskeyStore;
     service: StaffPasskeyService;

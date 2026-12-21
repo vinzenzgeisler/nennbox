@@ -24,6 +24,7 @@ export const staffEmailChallenges = pgTable(
     attempts: integer('attempts').notNull(),
     consumedAt: timestamp('consumed_at', { withTimezone: true }),
     nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }),
+    sessionTokenHash: text('session_token_hash'),
   },
   (t) => [
     index('staff_email_challenge_expiry_idx').on(t.expiresAt),
@@ -129,6 +130,7 @@ export const staffEmailAudit = pgTable(
     action: text('action')
       .$type<
         | 'request'
+        | 'step-up-proven'
         | 'redeem'
         | 'session-issued'
         | 'session-revoked'
@@ -152,7 +154,7 @@ export const staffEmailAudit = pgTable(
     index('staff_email_audit_time_idx').on(t.occurredAt),
     check(
       'staff_email_audit_action_check',
-      sql`${t.action} in ('request','redeem','session-issued','session-revoked','setup-claimed','passkey-registered','passkey-renamed','passkey-removed','passkey-authenticated','passkey-rejected')`,
+      sql`${t.action} in ('request','redeem','session-issued','session-revoked','setup-claimed','passkey-registered','passkey-renamed','passkey-removed','passkey-authenticated','passkey-rejected','step-up-proven')`,
     ),
     check(
       'staff_email_audit_outcome_check',

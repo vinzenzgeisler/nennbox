@@ -56,7 +56,7 @@ function memoryStore() {
     },
     async createAuthenticationChallenge(input) {
       challenges.set(input.tokenHash, {
-        accountId: null,
+        accountId: input.stepUp?.accountId ?? null,
         purpose: 'authenticate',
         challenge: input.challenge,
         expiresAt: input.now.getTime() + staffPasskeyPolicy.challengeTimeoutMs,
@@ -103,6 +103,7 @@ function memoryStore() {
         !entry ||
         entry.consumed ||
         entry.purpose !== 'authenticate' ||
+        entry.accountId !== (input.stepUp?.accountId ?? null) ||
         entry.expiresAt <= now.getTime()
       )
         return { status: 'invalid' };
@@ -111,6 +112,8 @@ function memoryStore() {
         (row) => row.credentialId === input.credentialId,
       );
       if (!passkey) return { status: 'invalid' };
+      if (input.stepUp && passkey.accountId !== input.stepUp.accountId)
+        return { status: 'invalid' };
       const verified = await input.verify(passkey, entry.challenge);
       const counter = verified.newCounter;
       if (
@@ -180,6 +183,58 @@ async function registrationOptions(
 }
 
 describe('staff WebAuthn verification (@simplewebauthn/server)', () => {
+  it('domain-separates real passkey step-up from sign-in and other sessions', async () => {
+    const { service } = setup();
+    const authenticator = createVirtualPasskey(origin, rpID);
+    const reg = await registrationOptions(service);
+    expect(
+      (
+        await service.verifyRegistration({
+          sessionTokenHash: 'b'.repeat(64),
+          account,
+          challengeToken: reg!.challengeToken,
+          response: authenticator.register(reg!.options.challenge),
+          name: 'Existing',
+        })
+      ).status,
+    ).toBe('registered');
+    const sessionTokenHash = 'a'.repeat(64);
+    const auth = await service.authenticationOptions({
+      accountId: account.id,
+      sessionTokenHash,
+    });
+    const proof = {
+      challengeToken: auth.challengeToken,
+      response: authenticator.authenticate(auth.options.challenge),
+      sessionTokenHash,
+    };
+    expect((await service.verifyAuthentication(proof)).status).toBe('invalid');
+    expect(
+      (
+        await service.verifyAuthentication({
+          ...proof,
+          sessionTokenHash: 'c'.repeat(64),
+          stepUp: { accountId: account.id },
+        })
+      ).status,
+    ).toBe('invalid');
+    expect(
+      (
+        await service.verifyAuthentication({
+          ...proof,
+          stepUp: { accountId: account.id },
+        })
+      ).status,
+    ).toBe('authenticated');
+    expect(
+      (
+        await service.verifyAuthentication({
+          ...proof,
+          stepUp: { accountId: account.id },
+        })
+      ).status,
+    ).toBe('invalid');
+  });
   it('issues unpredictable distinct server-side challenges', async () => {
     const { service } = setup();
     const first = await registrationOptions(service);

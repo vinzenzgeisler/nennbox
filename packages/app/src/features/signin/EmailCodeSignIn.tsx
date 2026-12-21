@@ -10,8 +10,10 @@ import {
   requestPasskeySignIn,
 } from '../../passkeys.js';
 import type { SignInCopy } from './signin-copy.js';
+import { PasswordSignIn } from './PasswordSignIn.js';
+import { passwordCopy } from '../security/password-copy.js';
 
-type Step = 'email' | 'code';
+type Step = 'email' | 'code' | 'password';
 
 /** Email address, then the six-digit code. Answers never depend on whether an account exists. */
 export function EmailCodeSignIn({
@@ -22,6 +24,7 @@ export function EmailCodeSignIn({
   subtitle,
   emailHint,
   allowPasskey = true,
+  allowPassword = allowPasskey && !title,
   onAuthenticated,
   onPasskeyAuthenticated,
 }: {
@@ -32,6 +35,7 @@ export function EmailCodeSignIn({
   subtitle?: string;
   emailHint?: string;
   allowPasskey?: boolean;
+  allowPassword?: boolean;
   onAuthenticated: (email: string) => void;
   onPasskeyAuthenticated?: () => void;
 }) {
@@ -133,6 +137,17 @@ export function EmailCodeSignIn({
       setError(copy.codeInvalid);
     });
 
+  if (step === 'password')
+    return (
+      <PasswordSignIn
+        auth={auth}
+        locale={locale}
+        initialEmail={email}
+        onBack={() => setStep('email')}
+        onAuthenticated={onAuthenticated}
+      />
+    );
+
   if (step === 'email')
     return (
       <form onSubmit={submitEmail} noValidate className="nb-signin-form">
@@ -174,6 +189,21 @@ export function EmailCodeSignIn({
         >
           {busy && !supported ? copy.sending : copy.next}
         </Button>
+        {allowPassword && (
+          <Button
+            type="button"
+            variant="text"
+            size={32}
+            disabled={busy}
+            onClick={() => {
+              cancelPasskeyCeremony();
+              setError(null);
+              setStep('password');
+            }}
+          >
+            {passwordCopy[locale].signIn}
+          </Button>
+        )}
       </form>
     );
 

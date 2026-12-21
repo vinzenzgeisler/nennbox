@@ -6,6 +6,7 @@ export async function auditStaffAuth(
   tx: TransactionDatabase,
   input: {
     action:
+      | 'step-up-proven'
       | 'session-issued'
       | 'session-revoked'
       | 'setup-claimed'
