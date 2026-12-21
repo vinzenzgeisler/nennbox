@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { initialQuery, type EntryQuery } from './AdminEntriesModel.js';
 import type { EntryFilters } from '../overview/overviewModel.js';
 import { useEntrySearch } from './useEntrySearch.js';
-import { isEntrySearchDismissal } from './entrySearchHistory.js';
+import {
+  isEntrySearchDismissal,
+  rememberEntrySearchHref,
+} from './entrySearchHistory.js';
 
 const keys = Object.keys(initialQuery) as Array<keyof EntryQuery>;
 
@@ -111,6 +114,7 @@ export function useEntryFilters(
           : 'pushState'
       ](window.history.state, '', url);
     }
+    if (window.history.state?.nbEntrySearch) rememberEntrySearchHref(url.href);
     firstWrite.current = false;
     restoring.current = false;
   }, [eventId, applied, page]);

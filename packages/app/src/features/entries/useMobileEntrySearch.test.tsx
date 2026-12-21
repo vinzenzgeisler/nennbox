@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, StrictMode } from 'react';
+import { act, StrictMode, useEffect } from 'react';
+import { useEntryFilters } from './useEntryFilters.js';
+import { initialQuery } from './AdminEntriesModel.js';
+import {
+  isEntrySearchDismissal,
+  rememberEntrySearchHref,
+} from './entrySearchHistory.js';
 import { AppButton, AppField } from '@nennbox/ui';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -96,6 +102,8 @@ it('pushes only one history entry under StrictMode and removes it on explicit fi
 it('closes on browser Back without changing the current query', async () => {
   await open();
   history.replaceState(history.state, '', '/app?eventId=event&search=Paul');
+  // Mirror the filter URL writer; renders alone cannot safely track a native Back.
+  rememberEntrySearchHref(location.href);
   // Re-render as the real list does after applying its debounced query.
   await act(async () =>
     root.render(
@@ -135,6 +143,52 @@ it('closes on Escape or a swipe outside, without canceling the pointer event', a
   expect(host.querySelector('input')).toBeNull();
   expect(move.defaultPrevented).toBe(false);
 });
+it('preserves the query written by the parent filter effect after the search effect', async () => {
+  let filters!: ReturnType<typeof useEntryFilters>;
+  function FilteredSearch() {
+    const current = useEntryFilters('event', {}, 0, navigate);
+    useEffect(() => {
+      filters = current;
+    });
+    return <Search />;
+  }
+  await act(async () =>
+    root.render(
+      <MobileShellContext.Provider value={value}>
+        <FilteredSearch />
+      </MobileShellContext.Provider>,
+    ),
+  );
+  let ownedBeforeSearchListener = false;
+  window.addEventListener(
+    'popstate',
+    (event) => {
+      ownedBeforeSearchListener = isEntrySearchDismissal(event);
+    },
+    { capture: true, once: true },
+  );
+  await open();
+  await act(async () => {
+    const query = { ...initialQuery, search: 'Thomas' };
+    filters.setDraft(query);
+    filters.setApplied(query);
+  });
+  expect(location.search).toContain('search=Thomas');
+  // Native traversal restores the URL before popstate; focus restoration may render meanwhile.
+  history.replaceState(null, '', '/app?eventId=event');
+  await act(async () =>
+    root.render(
+      <MobileShellContext.Provider value={value}>
+        <FilteredSearch />
+      </MobileShellContext.Provider>,
+    ),
+  );
+  await act(async () => history.back());
+  expect(ownedBeforeSearchListener).toBe(true);
+  expect(host.querySelector('input')).toBeNull();
+  expect(location.search).toContain('search=Thomas');
+});
+
 it('does not undo a new navigation started by the outside control', async () => {
   await open();
   navigate.mockImplementationOnce(() =>

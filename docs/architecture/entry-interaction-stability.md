@@ -8,7 +8,7 @@ Playwright/Chromium, echter Demo-Stack, Desktop 1440 × 900 und Touch 390 × 844
 | --- | ---: | ---: | ---: | ---: |
 | dieselbe Vorschauzeile | 1 | 1 | 0,015434 | 0,017628 |
 | andere Vorschauzeile | 1 | 1 | 0,015413 | 0,017607 |
-| Doppelklick andere Zeile | 3 | 2 | 0,018064 | 0,020257 |
+| Doppelklick andere Zeile | 3 | 2 | 0,017956 | 0,020149 |
 
 Ursache für 1–3: `openEntry` setzt die Auswahl vor jedem Request auf null. Die Shell entfernt damit Vorschau und Split-Spalte und baut sie nach der Antwort wieder auf. Zwei Klicks und dblclick starten jeweils einen Detailrequest. Kein zusätzlicher wechselnder Preview-Key; der Event-Key ist eine bewusste Mandanten-/Veranstaltungsgrenze und wird beibehalten.
 
@@ -16,4 +16,36 @@ Mobile Baseline: echter CDP-Touch-Wisch nach links öffnet bei langsamem horizon
 
 Ursache für 5: Suchmodus hat nur einen Fertig-Handler, keinen Outside-/Back-Handler. Zusätzlich versteckt eine :has-Regel die komplette Floating-Leiste während `.is-searching`. Außentipp lässt den Suchmodus bestehen (1 Suchfeld); die Leiste ist nicht sichtbar.
 
-Nachher-Messung, Touch-/WebKit-Grenzen und Verifikation werden im selben Dokument ergänzt.
+Die übernommene Baseline (`.openclaw/baseline.log`) zählt Requests kumulativ als 1 / 2 / 5; die Tabelle zeigt die Differenzen pro Interaktion (1 / 1 / 3), keine geänderten Erwartungen. Unterschiedliche Baseline-Läufe variieren beim Detail-Shift geringfügig.
+
+## Messung nach Änderungen
+
+Gleicher Demo-Stack, Viewports und 600-ms-Netzwerkverzögerung; Messlauf vom 21.12.2026 nach dem einmaligen main-Merge. Die Messfenster erfassen ausdrücklich auch Shifts nach Benutzereingaben, nicht nur den oft beschönigenden CLS.
+
+| Ablauf | Requests | Vorschau entfernt | CLS | alle Layout-Shifts |
+| --- | ---: | ---: | ---: | ---: |
+| dieselbe Vorschauzeile | 0 | 0 | 0 | 0 |
+| andere Vorschauzeile | 1 | 0 | 0,000065 | 0,000065 |
+| Doppelklick andere Zeile | 1 | 1 | 0,000022 | 0,000022 |
+
+Beim Wechsel ins Detail wird die Vorschau einmal absichtlich entfernt; vorher verschwinden keine Zeilen. Beim Auswahlwechsel bleiben Vorschau-DOM und Zeilenposition bestehen. Advisory-Warnungen werden nicht wegen einer Vorschauauswahl nachgeladen. Die unabhängige Änderungsanfragen-Abfrage steht unter den bereits bedienbaren Fahrer-/Fahrzeugfeldern und verschiebt diese nicht mehr nachträglich. Keine zusätzlichen Produktions-Timeouts, um Ladeprobleme zu verdecken.
+
+Der Chromium-Trace erfasst im Detailwechsel noch einen Long Task von 138 ms (im vorherigen Lauf 106 ms) (gleiche Zeile / Auswahlwechsel: keiner). Das ist keine Behauptung vollständiger Jank-Freiheit; eine vergleichbare Long-Task-Baseline fehlt. CDP-Trace und strukturierte Interaktionsmetriken werden als Playwright-Testartefakte erzeugt.
+
+## Touch und Suchnavigation
+
+390 × 844, mobile Chromium-Kontext, echte CDP-Touch-Sequenzen: langsamer horizontaler Wisch und schneller leicht diagonaler Wisch jeweils 1 touchstart, 0 pointercancel, CLS 0; vertikaler Wisch scrollt tatsächlich und erzeugt erwartungsgemäß 1 pointercancel, ohne Detail oder Aktion zu öffnen. Die absichtliche Aktionsfreigabe verändert die Zeilenaufteilung innerhalb des Eingabefensters (Shift 0,000793), nicht den CLS. Ein unmittelbar folgender neuer Aktionstipp öffnet das Sheet.
+
+`pan-y pinch-zoom` überlässt Scrollen/Zoomen dem Browser. Pointer-Capture hält den Kontakt auch außerhalb der Zeile; Capture-Verlust, zweite Finger und Abbruch verwerfen die Geste. Menü und Tastatur bleiben gleichwertige Alternativen, Escape schließt die freigegebene Aktion.
+
+Suchabschluss verwendet echten History-Abschluss statt geschätzter Wartezeit. Der URL-Schreiber merkt sich den zuletzt angewendeten Filter, damit ein Browser-Zurück nicht die URL vor dem Debounce wiederherstellt. Hooktests prüfen diese Parent-/Child-Effect-Reihenfolge und einen bereits vorher registrierten popstate-Listener separat. Der Suchmodus beansprucht seine History-Traversierung bereits vor der Listener-Ausführung; dadurch kann ein früherer Filter-Listener nicht während eines React-Flush die Such-URL zurücksetzen.
+
+## Verifikation und Grenzen
+
+Bestehende Testerwartungen wurden nicht abgeschwächt. Der neue Such-Hook-Testharness meldet einen simulierten URL-Write nun explizit wie der Produktions-Filterwriter; die vorhandenen Paul-/URL-/Back-Erwartungen bleiben unverändert. Neue Tests prüfen zusätzliche No-op-, Request-Race-, Warnungs-, Pointer- und Suchnavigationseigenschaften. Messpausen und künstliche Netzlatenz existieren nur im E2E-Test.
+
+Die Screenshots bei 1440 und 390 px werden direkt als Bilder verglichen; dies ist eine Stabilitätskorrektur, keine Neugestaltung. Playwright-WebKit ist ein Engine-Test, keine Freigabe auf einem echten iPhone. Auch mobiler Chromium/CDP ersetzt kein physisches Android-Gerät. Der gezielte Playwright-WebKit-Versuch ist bereits an der HTTP-Smoke-Anmeldung blockiert: Trace zeigt `/auth/identity` ohne Cookie-Header mit Status 401, bevor irgendeine #355-Interaktion ausgeführt wird. Dafür wird weder die Sitzungsabsicherung gelockert noch ein bestandener WebKit-Lauf behauptet.
+
+Die Geräteabfrage am 21.12.2026 liefert nur zwei nicht verbundene iOS-Nodes, keinen verbundenen Android-Node. Diese Geräteprüfung bleibt als ausdrücklich benannte Grenze bestehen.
+
+Direkter Vorher-/Nachher-Bildvergleich: Desktop und normale Handyliste behalten ihre Geometrie; im Suchmodus bleibt nun die Floating-Leiste sichtbar. Keine neu eingeführten funktionslosen Controls. Die kurz sichtbare native Tipp-Hervorhebung im Such-Screenshot ist kein neues Layout-Element.

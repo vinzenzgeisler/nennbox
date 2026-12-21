@@ -2,15 +2,29 @@
 
 Closes #355
 
-### Stand (Draft)
-- Übernommene Messung: Auswahl löscht die Vorschau vor jeder Antwort; Doppelklick startet bis zu drei Requests.
-- Vorschau bleibt beim Nachladen bestehen, identische Auswahl ist ein No-op und laufende Detailreads werden geteilt.
-- Warnungen bleiben bei derselben Veranstaltung während einer Aktualisierung sichtbar.
-- Inline-Suche lässt die Handy-Leiste sichtbar und schließt bei Außentipp bzw. Zurück.
+### Ursachen und Änderungen
+- Der Detailread hat die bestehende Auswahl zuerst gelöscht: Vorschau und Split wurden entfernt und neu aufgebaut. Auswahl bleibt jetzt sichtbar; identische Auswahl ist ein No-op, click/click/dblclick teilen einen laufenden Read. Fehler und überholte Antworten lassen die aktuelle Vorschau stehen.
+- Vorschaudaten haben die Warnungsabfrage der gesamten Liste invalidiert. Advisory-Warnungen bleiben beim Refresh im selben Veranstaltungsscope sichtbar; die unabhängige Änderungsanfragen-Abfrage steht unter den bereits nutzbaren Fahrer-/Fahrzeugfeldern.
+- Touch verwendet `pan-y pinch-zoom` und Pointer-Capture statt Abbruch beim Verlassen der Zeile. Vertikales Scrollen, Capture-Verlust und zweite Finger brechen sicher ab; der nächste echte Tipp funktioniert sofort. Menü-/Tastaturalternativen bleiben erhalten.
+- Inline-Suche lässt die Handy-Leiste sichtbar und schließt bei Außentipp, Escape, Zurück oder Leistenaktion, ohne deren ersten Tipp zu konsumieren. Die Liste mountet ihre Bedienelemente schon während des Metadatenladens.
+- Such-History wartet auf tatsächliches popstate statt Timeout. Der URL-Schreiber merkt die angewendete Suche; eine aktive Such-Traversierung wird schon vor der Listener-Ausführung erkannt. Das behebt das reale Parent-/Child-Effect- und Listener-Rennen beim Browser-Zurück.
 
-### Noch in Prüfung
-- Robustheit der Pointer-Gesten, Scroll-Konflikte und Suchabschluss beim Wischen.
-- Verbleibende Layout-Shifts im Detail, gezielte E2E, Performance-Trace und Bilder bei 1440/390 px.
-- CHANGELOG und endgültiger Vorher/Nachher-Nachweis.
+### Messung vor / nach
+Demo-Stack, Chromium, 1440 × 900 und Touch 390 × 844; Detailantworten um 600 ms verzögert. Observer messen auch Shifts nach Eingaben und entfernte DOM-Knoten; CDP-Performance-Trace und strukturierte Metriken sind Playwright-Artefakte.
 
-Keine Timeouts zur Verdeckung von Ladefehlern; keine abgeschwächten Testerwartungen.
+| Ablauf | Requests vorher → nachher | Vorschau entfernt | CLS vorher → nachher | alle Shifts vorher → nachher |
+| --- | --- | --- | --- | --- |
+| gleiche Zeile | 1 → 0 | 1 → 0 | 0,015434 → 0 | 0,017628 → 0 |
+| andere Zeile | 1 → 1 | 1 → 0 | 0,015413 → 0,000065 | 0,017607 → 0,000065 |
+| Doppelklick | 3 → 1 | 2 → 1 (Detailwechsel) | 0,017956 → 0,000022 | 0,020149 → 0,000022 |
+
+Echte CDP-Touch-Sequenzen: langsamer/schneller horizontaler Wisch jeweils 0 pointercancel, CLS 0; vertikaler Wisch scrollt tatsächlich und erzeugt erwartungsgemäß 1 pointercancel, ohne Aktion/Detail. Direkter Bildvergleich vor/nach bei 1440/390 px: gleiche Listengeometrie, Suchleiste jetzt mit sichtbarer Navigation. Keine neu eingeführten funktionslosen Controls. Keine zusätzlichen Produktions-Timeouts zum Verstecken von Ladefehlern.
+
+### Tests und Erwartungen
+- Gezielte Unit-Tests für Request-Races, Warnungs-Scopes, Pointer-Gesten, Suchabschluss und URL-/Listener-Reihenfolge.
+- Gefilterte isolierte Browserläufe nur für `entry-jank.spec.ts`; Desktop/Toucheingabe und Suchnavigation separat nach jeweiliger Korrektur geprüft. WebKit separat versucht, aber bereits vor dem Einstieg blockiert: am HTTP-Localhost-Smoke-Origin wird kein Sitzungs-Cookie gesendet, `/auth/identity` liefert 401. Kein bestandener WebKit-Interaktionstest behauptet.
+- Build, Pre-push-Gates und CI siehe Checks; keine Hooks umgangen. `origin/main` einmal gemergt. CHANGELOG aktualisiert.
+- **Keine Testerwartungen abgeschwächt.** Neue Regressionen hinzugefügt. Der Such-Hook-Harness meldet simulierte URL-Writes wie der reale Filterwriter; bestehende Paul-/URL-/Back-Erwartungen unverändert. Die geerbte Baseline zählte Requests kumulativ 1/2/5; die Tabelle normalisiert dies zu 1/1/3 pro Interaktion. Der lokale Lintblocker war eine ignorierte überlange Repro-Datei; als Textartefakt gesichert, keine Lintregel gelockert.
+
+### Grenzen
+Ein Detail-Render hat im letzten Trace noch einen Long Task von 138 ms (zuvor 106 ms); keine Behauptung vollständiger Jank-Freiheit, keine vergleichbare Long-Task-Baseline. Playwright-WebKit ist keine echte iPhone-Freigabe, CDP kein physisches Android-Gerät. Geräteabfrage: nur getrennte iOS-Nodes, keine verbundenen Mobilgeräte. Physischer iOS-/Android-Check bleibt offen. Details: `docs/architecture/entry-interaction-stability.md`.

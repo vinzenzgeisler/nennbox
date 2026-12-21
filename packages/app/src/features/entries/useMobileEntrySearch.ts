@@ -4,6 +4,7 @@ import {
   entrySearchBackSettled,
   popEntrySearch,
   preserveEntrySearch,
+  trackEntrySearch,
 } from './entrySearchHistory.js';
 
 /** Inline search never consumes the outside control's original first-tap action. */
@@ -38,6 +39,7 @@ export function useMobileEntrySearch(onFinish: () => void) {
   useEffect(() => {
     if (!searching) return;
     history.pushState({ ...history.state, nbEntrySearch: id }, '');
+    const stopTracking = trackEntrySearch(location.href);
     let popped = false;
     const pop = (event: PopStateEvent) => {
       popped = true;
@@ -75,6 +77,7 @@ export function useMobileEntrySearch(onFinish: () => void) {
     document.addEventListener('keydown', escape);
     window.addEventListener('popstate', pop, true);
     return () => {
+      stopTracking();
       document.removeEventListener('click', outside, true);
       document.removeEventListener('pointerdown', down, true);
       document.removeEventListener('pointermove', move, true);
