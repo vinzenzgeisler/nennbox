@@ -34,7 +34,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
-- **Öffentliches Nennformular:** Klassenwahl zuerst, konfigurationsabhängige Schritte, einheitliche Felder mit freiwilligen Angaben, Fehler direkt am Feld und verlinkter Zusammenfassung sowie vollständige lokalisierte Länderauswahl. Auf dem Handy bleiben Zurück/Weiter erreichbar; Vereinsbranding, Entwürfe und Zahlungswege bleiben erhalten (Part of #365).
+- **Öffentliches Nennformular:** Klassenwahl zuerst, konfigurationsabhängige Schritte, einheitliche Felder mit freiwilligen Angaben, Fehler direkt am Feld und verlinkter Zusammenfassung sowie vollständige lokalisierte Länderauswahl. Auf dem Handy bleiben Zurück/Weiter erreichbar; Vereinsbranding, Entwürfe und Zahlungswege bleiben erhalten (#374, Part of #365).
 
 - **Desktop-Anmeldung:** Normale E-Mail-Labels und gefüllte Hauptaktionen ohne Quadrat auch am Computer; Passkey bleibt die Sekundäraktion. Gilt ebenso für den Teilnehmer-Zugang, Handy und Vorschau-Hinweis bleiben unverändert (#346, Closes #342).
 
