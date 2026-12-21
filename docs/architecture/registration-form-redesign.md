@@ -10,6 +10,10 @@ Nicht enthalten: Admin-Seite Formular, neue Vor-Ort-Zahlungsoption und Teilnehme
 
 Landwerte bleiben ISO-3166-Alpha-2-Codes. 249 Codes werden mittels Intl.DisplayNames lokalisiert, DE/AT/CH vorangestellt und die übrigen Namen lokalisiert sortiert.
 
+Die mobile Navigation erhält eine Freizone am Containerende einschließlich Safe-Area-Inset. Scroll-Padding und Feld-Scroll-Margins halten auch Fehlermeldungen oberhalb der Leiste; Fehlerlinks öffnen eingeklappte Abschnitte und scrollen den gesamten Feldblock. Das Geburtsdatum in der Übersicht wird als Kalenderdatum ohne Zeitzonenverschiebung dargestellt (DE: 16.05.1981, EN: 16/05/1981).
+
+Der gezielte Browser-Smoke lädt ein echtes Vereinslogo hoch und konfiguriert eigene Vereinsfarben. Er prüft das geladene Logo und die Kopfzeilenfarbe bei 1440/390 Pixeln und erzeugt zusätzliche Aufnahmen als `formular-branding-*.png`. Bei 390 Pixeln vergleicht er nach Fehlerlink und direktem Feldfokus die Bounding-Boxes von Feld, Fehlermeldung und Navigationsleiste.
+
 Die Schrittfolge entsteht aus tatsächlicher Formular-, Klassen- und Rechtstextkonfiguration. Gesundheit erscheint nur mit passenden sichtbaren Feldern und Health-Rechtstext in der UI-Sprache. Nicht eingewilligte Gesundheitsdaten werden nicht übertragen. Eine teilweise ausgefüllte Notfallkontakt-Paarung blockiert erst den Gesundheitsschritt, nicht den Fahrer bei wiederhergestellten Drafts.
 
 ## Verifikation und visuelle Abweichungen

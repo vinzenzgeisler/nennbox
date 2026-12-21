@@ -48,5 +48,9 @@ export function focusRegistrationError(id: string) {
   ) {
     if (parent instanceof HTMLDetailsElement) parent.open = true;
   }
-  control?.focus();
+  control?.focus({ preventScroll: true });
+  // Reveal the complete field, including its description/error below the input.
+  (control?.closest('.registration-field') ?? control)?.scrollIntoView?.({
+    block: 'nearest',
+  });
 }

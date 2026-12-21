@@ -138,6 +138,19 @@
 }
 
 @media (width <= 760px) {
+  html:has(.registration) {
+    scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  .registration .registration-field {
+    scroll-margin-bottom: var(--space-5);
+  }
+
+  .registration :is(input, select, textarea, [tabindex]) {
+    /* Native focus scrolls the control, not its following inline error. */
+    scroll-margin-bottom: calc(var(--space-5) + var(--space-12));
+  }
+
   .registration .nb-steps.is-registration {
     display: block;
     border: 0;

@@ -279,6 +279,7 @@
 
   .registration .registration-container {
     padding: var(--space-4) var(--space-5) var(--space-8);
+    padding-bottom: calc(120px + env(safe-area-inset-bottom));
   }
 
   .registration .registration-layout {

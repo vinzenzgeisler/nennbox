@@ -3,6 +3,7 @@ import { Button } from '@nennbox/ui';
 import { Checkbox } from '../../shared/registration-fields/index.js';
 import { entryExtras } from './RegistrationDomain.js';
 import type { RegistrationModel } from './RegistrationModel.js';
+import { formatRegistrationDate } from './formatRegistrationDate.js';
 
 export function RegistrationReview({
   model,
@@ -31,7 +32,11 @@ export function RegistrationReview({
         <h3>{de ? 'Fahrer' : 'Driver'}</h3>
         <strong>{driverName}</strong>
         <p className="registration-review-detail">
-          {[values.email, values.dateOfBirth, values.phone]
+          {[
+            values.email,
+            formatRegistrationDate(values.dateOfBirth, locale),
+            values.phone,
+          ]
             .filter(Boolean)
             .join(' · ') || '—'}
         </p>

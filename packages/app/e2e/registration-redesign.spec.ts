@@ -30,6 +30,24 @@ for (const width of [1440, 390])
         return response.json();
       };
       await ensurePaymentRecipient(call);
+      const upload = await request.post(
+        api + '/admin/organization/registration-assets',
+        {
+          headers,
+          multipart: {
+            kind: 'logoLight',
+            file: {
+              name: 'club-logo.svg',
+              mimeType: 'image/svg+xml',
+              buffer: Buffer.from(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 48"><path d="M4 40 40 4l36 36H58L40 22 22 40Z" fill="#fff"/><path d="M65 40 95 10l30 30h-18L95 28 83 40Z" fill="#f5c518"/><path d="M132 10h24v6h-24zm0 12h24v6h-24zm0 12h24v6h-24z" fill="#fff"/></svg>',
+              ),
+            },
+          },
+        },
+      );
+      expect(upload.status()).toBe(201);
+      const { objectId: logoLightObjectId } = await upload.json();
       const slug = 'redesign-' + randomUUID().slice(0, 8);
       const driverLastName = 'Hagedorn-' + slug.slice(-4);
       const event = await call(
@@ -67,6 +85,15 @@ for (const width of [1440, 390])
         '/admin/events/' + event.id + '/registration-form-config',
         'PUT',
         {
+          branding: {
+            logoLightObjectId,
+            logoDarkObjectId: null,
+            headerImageObjectId: null,
+            primaryColor: '#1F4AA8',
+            accentColor: '#F5C518',
+            headingFont: 'archivo',
+            corners: 'rounded',
+          },
           fields: {
             phone: { state: 'required' },
             country: { state: 'required' },
@@ -119,14 +146,14 @@ for (const width of [1440, 390])
       const legend = page.locator('#registration-form > fieldset > legend');
       const directory = 'packages/app/test-results/form-365';
       mkdirSync(directory, { recursive: true });
-      const snap = async (name: string) => {
+      const snap = async (name: string, resetScroll = true) => {
         await page.evaluate(() => document.fonts.ready);
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         ).toBe(true);
-        await page.evaluate(() => window.scrollTo(0, 0));
+        if (resetScroll) await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({
           path: directory + '/' + name + '-' + width + '-gesamt.png',
           fullPage: true,
@@ -136,6 +163,22 @@ for (const width of [1440, 390])
           fullPage: false,
         });
       };
+      const logo = page.locator('.registration-header .registration-logo');
+      await expect(logo).toBeVisible();
+      await expect(logo).toHaveAttribute(
+        'src',
+        new RegExp('/registration-assets/' + logoLightObjectId + '$'),
+      );
+      await expect
+        .poll(() =>
+          logo.evaluate((image: HTMLImageElement) => image.naturalWidth),
+        )
+        .toBeGreaterThan(0);
+      await expect(page.locator('.registration-header')).toHaveCSS(
+        'background-color',
+        'rgb(31, 74, 168)',
+      );
+      await snap('formular-branding');
       await page.getByLabel('Klasse', { exact: true }).selectOption(klass.id);
       await expect(
         page.getByText('Schritt 1 von 7 · Start & Klasse', { exact: true }),
@@ -212,7 +255,36 @@ for (const width of [1440, 390])
       await emergencyPhone.fill('+49 171 7654321');
       await next.click();
       await expect(page.locator('#registration-errors')).toBeVisible();
-      await snap('formular-fehler-notfall');
+      const emergencyId = await emergencyName.getAttribute('id');
+      await page
+        .locator('#registration-errors a')
+        .filter({ hasText: 'Notfallkontakt · Name' })
+        .click();
+      await expect(emergencyName).toBeFocused();
+      const emergencyError = page.locator('[id="' + emergencyId + '-error"]');
+      const assertAboveActions = async () => {
+        const [field, error, actions] = await Promise.all([
+          emergencyName.boundingBox(),
+          emergencyError.boundingBox(),
+          page.locator('.registration-actions').boundingBox(),
+        ]);
+        expect(field).not.toBeNull();
+        expect(error).not.toBeNull();
+        expect(actions).not.toBeNull();
+        expect(field!.y).toBeGreaterThanOrEqual(0);
+        expect(error!.y).toBeGreaterThanOrEqual(0);
+        expect(field!.y + field!.height).toBeLessThan(actions!.y);
+        expect(error!.y + error!.height).toBeLessThan(actions!.y);
+      };
+      if (width === 390) {
+        await assertAboveActions();
+        // Native/programmatic focus must reserve space for the error too.
+        await emergencyName.blur();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await emergencyName.focus();
+        await assertAboveActions();
+      }
+      await snap('formular-fehler-notfall', false);
       await emergencyName.fill('Anna Hagedorn');
       await expect(emergencyName).not.toHaveAttribute('aria-invalid', 'true');
       await page.getByLabel('Blutgruppe', { exact: true }).selectOption('B+');
@@ -225,9 +297,28 @@ for (const width of [1440, 390])
       for (const checkbox of await page.getByRole('checkbox').all())
         await checkbox.check();
       await expect(page.locator('#registration-errors')).toHaveCount(0);
-      await snap('formular-bestaetigungen');
+      if (width === 390) {
+        const summary = page.getByRole('complementary', {
+          name: 'Deine Nennung',
+        });
+        await summary.evaluate((element) =>
+          element.scrollIntoView({ block: 'end' }),
+        );
+        const summaryBox = await summary.boundingBox();
+        const actionsBox = await page
+          .locator('.registration-actions')
+          .boundingBox();
+        expect(summaryBox).not.toBeNull();
+        expect(actionsBox).not.toBeNull();
+        expect(summaryBox!.y).toBeGreaterThanOrEqual(0);
+        expect(summaryBox!.y + summaryBox!.height).toBeLessThan(actionsBox!.y);
+      }
+      await snap('formular-bestaetigungen', width !== 390);
       await next.click();
       await expect(legend).toHaveText('Zahlung & Übersicht');
+      await expect(
+        page.locator('.registration-review-detail').first(),
+      ).toContainText('16.05.1981');
       await expect(
         page.getByRole('radiogroup', { name: 'Zahlungsart' }),
       ).toBeVisible();
