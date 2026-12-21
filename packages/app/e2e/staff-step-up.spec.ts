@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { provisionPasskeyAccount } from './support/passkey-account.js';
 import {
+  existingSignInMailIds,
   latestSignInCode,
   sessionCookieName,
 } from './support/admin-session.js';
@@ -145,6 +146,7 @@ for (const mode of ['fresh', 'email', 'passkey'] as const) {
         if (mode === 'email') {
           // The aged session fixture also needs its original mail cooldown to have elapsed.
           await expireConsumedStaffCodeCooldown(before.email);
+          const previousMail = await existingSignInMailIds(before.email);
           const since = Date.now();
           await inline
             .getByRole('button', {
@@ -152,7 +154,11 @@ for (const mode of ['fresh', 'email', 'passkey'] as const) {
               exact: true,
             })
             .click();
-          const code = await latestSignInCode(before.email, since);
+          const code = await latestSignInCode(
+            before.email,
+            since,
+            previousMail,
+          );
           await inline.getByLabel('E-Mail-Code', { exact: true }).fill(code);
         }
         const registered = page.waitForResponse(

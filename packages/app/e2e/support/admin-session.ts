@@ -14,22 +14,36 @@ const mailpit = () =>
   'http://localhost:8025';
 export const sessionCookieName = '__Host-nennbox-session';
 
+async function signInMessages(email: string) {
+  const list = (await (
+    await fetch(
+      `${mailpit()}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+    )
+  ).json()) as { messages?: { ID: string; Created: string }[] };
+  return list.messages ?? [];
+}
+
+/** Snapshot before resending, so clock tolerance cannot select a consumed old code. */
+export async function existingSignInMailIds(email: string) {
+  return new Set((await signInMessages(email)).map((item) => item.ID));
+}
+
 /** The newest six-digit sign-in code mailed to `email` after `since` (ms epoch). */
 export async function latestSignInCode(
   email: string,
   since: number,
+  excludedMessageIds: ReadonlySet<string> = new Set(),
 ): Promise<string> {
   let code = '';
   await expect
     .poll(
       async () => {
-        const list = (await (
-          await fetch(
-            `${mailpit()}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`,
+        const fresh = (await signInMessages(email))
+          .filter(
+            (item) =>
+              !excludedMessageIds.has(item.ID) &&
+              Date.parse(item.Created) >= since - 2000,
           )
-        ).json()) as { messages?: { ID: string; Created: string }[] };
-        const fresh = (list.messages ?? [])
-          .filter((item) => Date.parse(item.Created) >= since - 2000)
           .sort((a, b) => Date.parse(b.Created) - Date.parse(a.Created));
         for (const item of fresh) {
           const body = (await (

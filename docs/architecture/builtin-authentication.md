@@ -209,7 +209,12 @@ The targeted real-stack browser run passed password setup, incorrect-password
 feedback, password sign-in, mail-code reset and actual prior-device revocation;
 passkey lifecycle/device revocation; and fresh, inline-email and inline-passkey
 registration proofs. The explicit passkey lifecycle additionally passed three
-consecutive isolated runs. The Vite proxy forwards both `/auth/password` and
+consecutive isolated runs. Password reset and inline-email registration each
+also passed three consecutive isolated runs after requiring a newly delivered
+mail ID, excluding every message already present before requesting the new code.
+This prevents the mail-clock tolerance from selecting a consumed sign-in code;
+server-side single-use and resend protections stay unchanged.
+The Vite proxy forwards both `/auth/password` and
 `/auth/step-up`; a real-proxy regression checks every new route. Reset inputs
 keep their short accessible name separate from the policy description.
 

@@ -2,7 +2,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { provisionPasskeyAccount } from './support/passkey-account.js';
-import { latestSignInCode } from './support/admin-session.js';
+import {
+  existingSignInMailIds,
+  latestSignInCode,
+} from './support/admin-session.js';
 import { expireConsumedStaffCodeCooldown } from './support/database.js';
 
 const evidence = fileURLToPath(
@@ -166,6 +169,7 @@ test('password setup, wrong-password feedback, sign-in and mail-code reset on th
       .click();
     // The setup sign-in just consumed a code; reset tests recovery, not resend cooldown.
     await expireConsumedStaffCodeCooldown(email);
+    const previousMail = await existingSignInMailIds(email);
     const requested = Date.now();
     await page
       .getByRole('button', {
@@ -176,7 +180,7 @@ test('password setup, wrong-password feedback, sign-in and mail-code reset on th
     await expect(page.getByLabel('Sechsstelliger Code')).toBeVisible();
     await page
       .getByLabel('Sechsstelliger Code')
-      .fill(await latestSignInCode(email, requested));
+      .fill(await latestSignInCode(email, requested, previousMail));
     await page.getByLabel('Neues Passwort', { exact: true }).fill(replacement);
     await page.getByLabel('Passwort wiederholen').fill(replacement);
     expect(
