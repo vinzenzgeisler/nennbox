@@ -67,6 +67,7 @@ export function deriveRegistration(
     );
 
   return {
+    registrationSourcePayload: state.payload ?? payload,
     steps,
     currentStep,
     estimatedTotal,

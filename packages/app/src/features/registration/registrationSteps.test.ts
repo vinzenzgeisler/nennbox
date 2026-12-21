@@ -4,7 +4,10 @@ import {
   standardRegistrationForm,
 } from '@nennbox/contracts';
 import { emptyVehicle, type FormPayload } from './RegistrationDomain.js';
-import { registrationSteps } from './registrationSteps.js';
+import {
+  registrationLocaleStep,
+  registrationSteps,
+} from './registrationSteps.js';
 
 const payload = (): FormPayload => ({
   organization: { name: 'Club', contactEmail: null },
@@ -179,4 +182,27 @@ describe('redesigned registration steps', () => {
       }
     },
   );
+});
+
+describe('locale-dependent navigation', () => {
+  it('keeps driver visible when the language changes', () => {
+    expect(registrationLocaleStep(payload(), [vehicle()], 'en', 'driver')).toBe(
+      1,
+    );
+  });
+  it('maps review by ID when a language has no health text', () => {
+    const form = payload();
+    form.consents = form.consents.filter(
+      (term) => term.language !== 'en' || term.key !== 'health',
+    );
+    const next = registrationSteps(form, [vehicle()], 'en');
+    const index = registrationLocaleStep(form, [vehicle()], 'en', 'review');
+    expect(next[index]?.id).toBe('review');
+    expect(index).toBe(next.length - 1);
+  });
+  it('falls back to the start when the active health step no longer exists', () => {
+    const form = payload();
+    form.consents = form.consents.filter((term) => term.key !== 'health');
+    expect(registrationLocaleStep(form, [vehicle()], 'en', 'health')).toBe(0);
+  });
 });

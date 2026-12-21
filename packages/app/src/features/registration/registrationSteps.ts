@@ -68,3 +68,18 @@ export function registrationSteps(
   steps.push(step('review', 'Zahlung & Übersicht', 'Payment & review'));
   return steps;
 }
+
+/** Preserve the active logical step when language-dependent steps move. */
+export function registrationLocaleStep(
+  payload: FormPayload,
+  vehicles: VehicleEntry[],
+  locale: 'de' | 'en',
+  currentId: string,
+): number {
+  return Math.max(
+    0,
+    registrationSteps(payload, vehicles, locale).findIndex(
+      (step) => step.id === currentId,
+    ),
+  );
+}

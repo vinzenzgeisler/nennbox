@@ -1,3 +1,4 @@
+import { registrationLocaleStep } from './registrationSteps.js';
 import type { CSSProperties } from 'react';
 import './styles.css';
 import { Button } from '@nennbox/ui';
@@ -45,6 +46,20 @@ export function RegistrationHeader({
   eventSlug: string;
 }) {
   const { locale, setLocale, payload } = model;
+  const changeLocale = (next: 'de' | 'en') => {
+    if (next === locale) return;
+    model.setStep(
+      model.currentStep
+        ? registrationLocaleStep(
+            model.registrationSourcePayload,
+            model.vehicles,
+            next,
+            model.currentStep.id,
+          )
+        : 0,
+    );
+    setLocale(next);
+  };
   return (
     <>
       <header className="registration-header">
@@ -86,12 +101,7 @@ export function RegistrationHeader({
               variant={locale === 'de' ? 'primary-dark' : 'secondary'}
               aria-label="Deutsch"
               aria-pressed={locale === 'de'}
-              onClick={() => {
-                if (locale !== 'de') {
-                  model.setStep(0);
-                  setLocale('de');
-                }
-              }}
+              onClick={() => changeLocale('de')}
             >
               DE
             </Button>
@@ -100,12 +110,7 @@ export function RegistrationHeader({
               variant={locale === 'en' ? 'primary-dark' : 'secondary'}
               aria-label="English"
               aria-pressed={locale === 'en'}
-              onClick={() => {
-                if (locale !== 'en') {
-                  model.setStep(0);
-                  setLocale('en');
-                }
-              }}
+              onClick={() => changeLocale('en')}
             >
               EN
             </Button>
