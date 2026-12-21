@@ -31,7 +31,8 @@ const encoded =
 
 export function createStaffPasswordCrypto(): StaffPasswordCrypto {
   return {
-    hash: (password) => bounded(() => hash(password, staffArgon2Options)),
+    hash: (password) =>
+      bounded(() => hash(password.normalize('NFC'), staffArgon2Options)),
     verify: (stored, password) =>
       bounded(async () => {
         // Generated once from random material; never a usable account credential.
@@ -40,7 +41,10 @@ export function createStaffPasswordCrypto(): StaffPasswordCrypto {
         const valid = stored !== null && encoded.test(stored);
         // The library performs the constant-time hash comparison. Never compare
         // password strings or encoded hashes in JavaScript.
-        const matches = await verify(valid ? stored : fallback, password);
+        const matches = await verify(
+          valid ? stored : fallback,
+          password.normalize('NFC'),
+        );
         return valid && matches;
       }),
   };

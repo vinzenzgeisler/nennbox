@@ -1,6 +1,6 @@
 /** Optional deployment-wide credential; authorization remains membership-scoped. */
 export const staffPasswordPolicy = Object.freeze({
-  minLength: 10,
+  minLength: 15,
   maxLength: 1024,
   accountAttempts: 5,
   ipAttempts: 30,
@@ -12,6 +12,11 @@ const commonPasswords = new Set(
   (
     'password password1 password12 password123 password1234 password12345 ' +
     'password123456 passwordpassword password! password123! password1234! ' +
+    'password12345678 password123456789 password1234567890 password123456789! ' +
+    'passwort12345678 passwort123456789 passwort1234567890 ' +
+    '1234567890123456 12345678901234567 123456789012345678 1234567890123456789 ' +
+    '12345678901234567890 aaaaaaaaaaaaaaa aaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaa ' +
+    '111111111111111 1111111111111111 000000000000000 0000000000000000 ' +
     '1234567890 12345678910 12345678901 123456789012 123456789123 ' +
     '123456789012345 0123456789 0987654321 1111111111 2222222222 3333333333 ' +
     '4444444444 5555555555 6666666666 7777777777 8888888888 9999999999 0000000000 ' +
@@ -39,9 +44,9 @@ export function isAcceptableStaffPassword(value: unknown): value is string {
   if (typeof value !== 'string' || value.length > staffPasswordPolicy.maxLength)
     return false;
   return (
-    Array.from(value).length >= staffPasswordPolicy.minLength &&
-    !commonPasswords.has(value.normalize('NFKC').toLowerCase()) &&
-    !/^(.)\1+$/u.test(value)
+    Array.from(value.normalize('NFC')).length >=
+      staffPasswordPolicy.minLength &&
+    !commonPasswords.has(value.normalize('NFKC').toLowerCase())
   );
 }
 
@@ -51,11 +56,23 @@ export interface StaffPasswordCrypto {
   verify(hash: string | null, password: string): Promise<boolean>;
 }
 
+/** Email proof consumption and credential/session changes commit together. */
+export type StaffPasswordRecovery = (input: {
+  email: string;
+  code: string;
+  clientKey: string;
+  passwordHash: string;
+  sessionTokenHash: string;
+  userAgent?: string | null;
+}) => Promise<boolean>;
+
 export interface StaffPasswordStore {
   configured(accountId: string): Promise<boolean>;
   set(input: {
     accountId: string;
     sessionTokenHash: string;
+    replacementSessionTokenHash: string;
+    userAgent?: string | null;
     passwordHash: string;
     now: () => Date;
   }): Promise<'updated' | 'reauthentication_required' | 'invalid'>;

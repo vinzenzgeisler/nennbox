@@ -165,19 +165,33 @@ unit tests, PostgreSQL integration and CDP WebAuthn browser tests cover these pa
 Community passwords (#343) are optional per account and required for Community 1.0.
 `GET /auth/password` reports only the current cookie account’s configuration;
 `POST /auth/password` sets/changes it with the same transactional five-minute
-freshness check as passkey enrollment. `POST /auth/password/sign-in` issues a session
+freshness check as passkey enrollment, atomically revoking prior sessions and
+issuing a replacement cookie. `POST /auth/password/sign-in` issues a session
 only after native Argon2id verification under the account lock. Unknown, unset,
 disabled, incorrect and rate-limited credentials share a 401 invalid_credentials
 response; missing credentials use a same-cost dummy verification. Shared PostgreSQL
 token buckets allow five attempts per normalized email and thirty per IP over fifteen
 minutes, replenishing continuously. Email-code recovery has independent budgets.
-`POST /auth/password/reset` consumes a mail code, then changes the hash, revokes all
-previous sessions and inserts the replacement in one account-locked transaction.
+`POST /auth/password/reset` consumes a mail code, changes the hash, revokes all
+previous sessions and inserts the replacement in one transaction (the existing
+repository transactions become savepoints). Failed issuance rolls back the proof
+as well as credential/session mutations; concurrent redemption succeeds once.
+Session-bound step-up codes cannot be used for reset or ordinary sign-in.
 Credentials are deployment-global; neither method grants a tenant membership.
+
+Passwords require at least 15 NFC-normalized Unicode code points because they
+are a single-factor sign-in method (NIST SP 800-63B-4); the input cap is 1024
+UTF-16 units, comfortably above 64 characters. Whole-password blocklist comparison
+is case-insensitive; no composition restrictions, forced periodic changes or
+trimming are applied. Password-manager autofill and paste remain available.
 
 The maintained `@node-rs/argon2` native library avoids a new handwritten primitive
 and supplies random salts and constant-time verification. Parameters follow RFC 9106’s
 memory-constrained recommendation (Argon2id v19, 65536 KiB, t=3, p=4, 32-byte output).
+No suitable existing password-hashing package was present; Argon2id implements
+the owner/ADR decision instead of introducing a custom hash construction. Lockfile
+entries are the library and its optional platform binaries, not extra application
+dependencies. Native packaging is verified by the normal product Docker build.
 Two concurrent native operations per process bound resource use; overload is a
 generic 503, not an unbounded password queue. The local small denylist covers common
 German/English defaults and sequences; it is not an exhaustive breached-password

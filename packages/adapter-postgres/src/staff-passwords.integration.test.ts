@@ -65,6 +65,7 @@ describe.skipIf(!url)(
       store().set({
         accountId: id,
         sessionTokenHash: hash,
+        replacementSessionTokenHash: tokenHash(),
         passwordHash: encoded,
         now: () => new Date(),
       });
@@ -201,6 +202,12 @@ describe.skipIf(!url)(
       const f = await fixture();
       const other = await fixture();
       await set(f.account.id, f.hash);
+      const active = tokenHash();
+      await sessions().create({
+        accountId: f.account.id,
+        tokenHash: active,
+        now: new Date(),
+      });
       const changed = await crypto.hash('Noch ein neuer sicherer Zugang');
       await expect(
         store().reset({
@@ -210,7 +217,7 @@ describe.skipIf(!url)(
           now: () => new Date(),
         }),
       ).rejects.toThrow();
-      expect((await authenticate(f.hash))?.id).toBe(f.account.id);
+      expect((await authenticate(active))?.id).toBe(f.account.id);
       expect(
         await store().signIn({
           email: f.account.email,
@@ -219,6 +226,44 @@ describe.skipIf(!url)(
           verify: (hash) => crypto.verify(hash, password),
         }),
       ).toBe(true);
+    });
+
+    it('rotates on change, revokes old devices and rolls back a colliding replacement', async () => {
+      const f = await fixture();
+      const other = await fixture();
+      const replacement = tokenHash();
+      await expect(
+        store().set({
+          accountId: f.account.id,
+          sessionTokenHash: f.hash,
+          replacementSessionTokenHash: other.hash,
+          passwordHash: encoded,
+          now: () => new Date(),
+        }),
+      ).rejects.toThrow();
+      expect(await store().configured(f.account.id)).toBe(false);
+      expect((await authenticate(f.hash))?.id).toBe(f.account.id);
+      expect(
+        await store().set({
+          accountId: f.account.id,
+          sessionTokenHash: f.hash,
+          replacementSessionTokenHash: replacement,
+          passwordHash: encoded,
+          now: () => new Date(),
+        }),
+      ).toBe('updated');
+      expect(await authenticate(f.hash)).toBeNull();
+      expect((await authenticate(replacement))?.id).toBe(f.account.id);
+      expect((await authenticate(other.hash))?.id).toBe(other.account.id);
+      expect(
+        await store().set({
+          accountId: f.account.id,
+          sessionTokenHash: f.hash,
+          replacementSessionTokenHash: tokenHash(),
+          passwordHash: encoded,
+          now: () => new Date(),
+        }),
+      ).toBe('reauthentication_required');
     });
 
     it('does not re-enable disabled accounts through password sign-in or reset', async () => {

@@ -137,7 +137,7 @@ export function registerStaffPasswordRoutes(
       const authenticated = await passwords.store.signIn({
         email,
         sessionTokenHash: digestStaffToken(token),
-        userAgent: c.req.header('user-agent'),
+        userAgent: c.req.header('user-agent') ?? null,
         now: staff.now,
         verify: (stored) => passwords.crypto.verify(stored, password),
       });
@@ -171,15 +171,19 @@ export function registerStaffPasswordRoutes(
       if (!isAcceptableStaffPassword(data.password))
         return c.json({ status: 'weak_password' }, 400);
       const passwordHash = await passwords.crypto.hash(data.password);
+      const replacement = randomBytes(32).toString('base64url');
       const result = await passwords.store.set({
         accountId: identity.subject,
         sessionTokenHash: digestStaffToken(token),
+        replacementSessionTokenHash: digestStaffToken(replacement),
+        userAgent: c.req.header('user-agent') ?? null,
         passwordHash,
         now: staff.now,
       });
       if (result === 'reauthentication_required')
         return c.json({ status: result }, 403);
       if (result !== 'updated') return c.json({ error: 'Unauthorized' }, 401);
+      cookie(c, replacement);
       return c.body(null, 204);
     } catch {
       return unavailable(c);
@@ -197,20 +201,15 @@ export function registerStaffPasswordRoutes(
         return c.json({ status: 'weak_password' }, 400);
       // Hash before consuming the single-use mail proof: overload cannot lose it.
       const passwordHash = await passwords.crypto.hash(data.password);
-      const result = await staff.service.redeem({
-        email,
-        code: typeof data.code === 'string' ? data.code : '',
-        clientKey: allowed.clientKey,
-      });
-      if (result.status !== 'authenticated') return resetInvalid(c);
       const token = randomBytes(32).toString('base64url');
       if (
-        !(await passwords.store.reset({
-          accountId: result.account.id,
+        !(await passwords.recover({
+          email,
+          code: typeof data.code === 'string' ? data.code : '',
+          clientKey: allowed.clientKey,
           passwordHash,
           sessionTokenHash: digestStaffToken(token),
-          userAgent: c.req.header('user-agent'),
-          now: staff.now,
+          userAgent: c.req.header('user-agent') ?? null,
         }))
       )
         return resetInvalid(c);

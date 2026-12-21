@@ -258,18 +258,25 @@ Sitzungstokens, E-Mails oder User-Agents; sie ersetzen keine persistente Sicherh
 Unter **Konto → Sicherheit → Passwort** kann jede Person zusätzlich zum
 E-Mail-Code bzw. Passkey ein Passwort festlegen oder ändern. Das ist freiwillig
 pro Konto; bei aktivierter integrierter Anmeldung ist keine weitere
-Umgebungsvariable nötig. Erforderlich sind mindestens zehn Zeichen und ein
+Umgebungsvariable nötig. Erforderlich sind mindestens 15 Zeichen und ein
 Passwort außerhalb der lokalen häufige-Passwörter-Liste. Lange, einzigartige
-Passphrasen werden empfohlen. Der Server verwendet Argon2id (64 MiB, drei
+Passphrasen werden empfohlen. Die Mindestlänge folgt NIST SP 800-63B-4 für
+Ein-Faktor-Anmeldung. Unicode wird NFC-normalisiert, nicht beschnitten; es gibt
+keine Pflicht zu Sonderzeichen, Ziffern oder regelmäßigen Änderungen. Einfügen
+und Passwortmanager bleiben erlaubt. Der Server verwendet Argon2id (64 MiB, drei
 Durchläufe, vier Lanes), zufällige Salts und zeitkonstante Bibliotheksprüfung.
 
 Passwortänderungen brauchen eine Anmeldung oder sitzungsgebundene Bestätigung
 in den letzten fünf Minuten. Bei Ablauf kann die Identität direkt im
-Sicherheits-Sheet bestätigt werden. **Passwort vergessen?** auf der Anmeldeseite
+Sicherheits-Sheet per Code oder vorhandenem Passkey bestätigt werden. Nach dem
+Speichern werden frühere Sitzungen widerrufen und die aktuelle Sitzung rotiert.
+**Passwort vergessen?** auf der Anmeldeseite
 fordert einen E-Mail-Code an. Nach erfolgreichem Zurücksetzen werden alle
 bisherigen Geräte-Sitzungen dieses Kontos widerrufen; die Person erhält eine
 neue Sitzung. Andere Konten und deren Vereinsmitgliedschaften bleiben unverändert.
-Deshalb muss der Mailversand auch bei Passwortnutzung funktionieren.
+Code-Verbrauch und Änderung erfolgen atomar: Bei einem Speicherfehler bleibt
+der Code für einen erneuten Versuch gültig. Deshalb muss der Mailversand auch
+bei Passwortnutzung funktionieren.
 
 Fehlversuche werden je normalisierter Adresse und IP im gemeinsamen
 PostgreSQL-Ratenlimit begrenzt (fünf bzw. dreißig Versuche je fünfzehn Minuten,

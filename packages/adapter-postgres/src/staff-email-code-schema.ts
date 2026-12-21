@@ -131,6 +131,10 @@ export const staffEmailAudit = pgTable(
       .$type<
         | 'request'
         | 'step-up-proven'
+        | 'password-authenticated'
+        | 'password-rejected'
+        | 'password-changed'
+        | 'password-reset'
         | 'redeem'
         | 'session-issued'
         | 'session-revoked'
@@ -154,7 +158,7 @@ export const staffEmailAudit = pgTable(
     index('staff_email_audit_time_idx').on(t.occurredAt),
     check(
       'staff_email_audit_action_check',
-      sql`${t.action} in ('request','redeem','session-issued','session-revoked','setup-claimed','passkey-registered','passkey-renamed','passkey-removed','passkey-authenticated','passkey-rejected','step-up-proven')`,
+      sql`${t.action} in ('request','redeem','session-issued','session-revoked','setup-claimed','passkey-registered','passkey-renamed','passkey-removed','passkey-authenticated','passkey-rejected','step-up-proven','password-authenticated','password-rejected','password-changed','password-reset')`,
     ),
     check(
       'staff_email_audit_outcome_check',

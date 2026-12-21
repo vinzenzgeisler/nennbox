@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppButton, AppTextInput, AppNotice } from '@nennbox/ui';
 import { InlineStepUp } from './InlineStepUp.js';
+import { PasswordSettings } from './PasswordSettings.js';
 import { requiresStepUp } from './step-up.js';
 import { usePasskeyCapability } from '../../usePasskeyCapability.js';
 import { PasskeyActions } from './PasskeyActions.js';
@@ -241,6 +242,11 @@ export function SecuritySettings({ locale = 'de' }: { locale?: AuthLocale }) {
         )}
       </section>
 
+      <PasswordSettings
+        locale={locale}
+        passkeyAvailable={supported && passkeys.length > 0}
+        onSaved={() => void load()}
+      />
       <section className="nb-security-section" aria-label={copy.devices}>
         <h3 className="nb-security-label">{copy.devices}</h3>
         <p className="nb-security-hint">{copy.devicesHint}</p>

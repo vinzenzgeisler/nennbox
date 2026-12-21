@@ -22,9 +22,10 @@ describe('Argon2id password adapter', () => {
       false,
     );
   });
-  it('does not silently trim or normalize a password', async () => {
+  it('normalizes Unicode to NFC without trimming whitespace', async () => {
     const hash = await crypto.hash('  Öl auf dem grünen See  ');
     expect(await crypto.verify(hash, '  Öl auf dem grünen See  ')).toBe(true);
     expect(await crypto.verify(hash, 'Öl auf dem grünen See')).toBe(false);
+    expect(await crypto.verify(hash, '  Öl auf dem grünen See  ')).toBe(true);
   });
 });

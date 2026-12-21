@@ -23,14 +23,12 @@ async function audit(
   now: Date,
   accountId?: string,
 ) {
-  await tx
-    .insert(staffEmailAudit)
-    .values({
-      action,
-      outcome: action === 'password-rejected' ? 'rejected' : 'accepted',
-      occurredAt: now,
-      accountId: accountId ?? null,
-    });
+  await tx.insert(staffEmailAudit).values({
+    action,
+    outcome: action === 'password-rejected' ? 'rejected' : 'accepted',
+    occurredAt: now,
+    accountId: accountId ?? null,
+  });
 }
 
 async function save(
@@ -68,7 +66,11 @@ export function createStaffPasswordRepository(
       return !!row;
     },
     async set(input) {
-      if (!validStaffHash(input.sessionTokenHash)) return 'invalid';
+      if (
+        !validStaffHash(input.sessionTokenHash) ||
+        !validStaffHash(input.replacementSessionTokenHash)
+      )
+        return 'invalid';
       return db.transaction(
         async (tx) => {
           const account = await lockStaffAccount(tx, input.accountId);
@@ -84,6 +86,14 @@ export function createStaffPasswordRepository(
           )
             return 'reauthentication_required';
           await save(tx, account.id, input.passwordHash, now);
+          await revokeStaffSessions(tx, account.id, now);
+          await insertSession(
+            tx,
+            account.id,
+            input.replacementSessionTokenHash,
+            now,
+            input.userAgent,
+          );
           await audit(tx, 'password-changed', now, account.id);
           return 'updated';
         },

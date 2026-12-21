@@ -19,7 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Passwort-Anmeldung:** Optionales Passwort zusätzlich zu E-Mail-Code und Passkey; Festlegen und Ändern unter Konto → Sicherheit mit frischer Bestätigung. „Passwort vergessen?“ setzt es per Mail-Code zurück und meldet andere Geräte ab (Closes #343).
+- **Passwort-Anmeldung:** Optionales Passwort zusätzlich zu E-Mail-Code und Passkey; Festlegen und Ändern unter Konto → Sicherheit mit frischer Bestätigung. „Passwort vergessen?“ setzt es per Mail-Code zurück und meldet andere Geräte ab. Argon2id, mindestens 15 Zeichen ohne Kompositionsregeln und gemeinsame Konto-/IP-Limits; Änderungen rotieren die aktuelle Sitzung (Closes #343).
+- **Passkey hinzufügen:** Frische Anmeldung genügt; andernfalls direkt im Sicherheitsdialog per Code oder vorhandenem Passkey bestätigen und ohne Abmeldung fortfahren (Closes #363).
 
 - **Mehrsprachigkeit:** Gemeinsame Sprachgrundlage mit automatischer Katalogprüfung; Validierungsmeldungen des Nennformulars verwenden einen gemeinsamen DE/EN-Katalog. CS/PL-Meldungen sind für die weitere Umsetzung vorbereitet und warten auf muttersprachliche Prüfung (#348). Noch keine Freischaltung unvollständiger Formularsprachen (#349, Part of #109).
 

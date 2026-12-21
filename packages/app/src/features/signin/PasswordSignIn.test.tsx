@@ -173,7 +173,7 @@ describe('password reset', () => {
     await fill('password', 'short');
     await fill('confirm', 'short');
     await submit();
-    expect(host.textContent).toContain('10 bis 1024 Zeichen');
+    expect(host.textContent).toContain('15 bis 1024 Zeichen');
     await fill('password', 'a sufficiently long phrase');
     await submit();
     expect(host.textContent).toContain('stimmen nicht überein');

@@ -1,6 +1,6 @@
 /** Mirrors the server's length limits; common-password rejection stays server-side. */
 export const passwordLengthValid = (value: string): boolean =>
-  Array.from(value).length >= 10 && value.length <= 1024;
+  Array.from(value.normalize('NFC')).length >= 15 && value.length <= 1024;
 
 export type PasswordFailure =
   | 'invalid_credentials'

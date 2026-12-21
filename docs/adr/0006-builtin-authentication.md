@@ -6,7 +6,7 @@
 - Related: ADR 0001 (editions), ADR 0004 (modules), ADR 0005 (product composition),
   issues #4, #35, #240; skills oidc-admin-bootstrap / community-oidc-browser-login (superseded)
 
-## Implementation status (2026-12-20)
+## Implementation status (2026-12-21)
 
 The owner-authorized replacement is an accepted decision, not a claim that every
 requirement below is implemented. This ADR amends the identity/OIDC requirements
@@ -70,10 +70,12 @@ issuer + subject. One account may hold memberships in several organizations (Clo
   (64 MiB, 3 passes, 4 lanes, random 16-byte salt, 32-byte output) through
   `@node-rs/argon2`; no existing hashing dependency was suitable. Native async
   verification owns the constant-time comparison; missing credentials use a
-  same-cost dummy hash. Minimum 10 Unicode code points, maximum 1024 UTF-16
-  units, local case-insensitive common-password list and repeated-character
-  rejection; no remote password/breach lookup and no arbitrary composition rules.
-  Set/change requires fresh proof for the exact active session. Recovery consumes
+  same-cost dummy hash. Minimum 15 Unicode code points (single-factor, NIST SP 800-63B-4), maximum 1024 UTF-16
+  units, NFC normalization before hashing and local case-insensitive whole-password
+  blocklist comparison; no remote password/breach lookup, composition rules or
+  periodic password expiry. Password managers, paste, spaces and Unicode are allowed.
+  Set/change requires fresh proof for the exact active session, revokes previous
+  sessions and issues a rotated cookie atomically. Recovery consumes
   a mail code, replaces the hash and atomically revokes all previous sessions
   while issuing a new one. Additional admin-factor policy is a later scope.
 - **External OIDC** (optional, deployment setting): authorization-code flow with PKCE

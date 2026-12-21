@@ -107,9 +107,19 @@ test('password setup, wrong-password feedback, sign-in and mail-code reset on th
       'Passwort gespeichert.',
     );
     mkdirSync(evidence, { recursive: true });
-    await page.screenshot({ path: evidence + '/settings-390.png' });
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await page.screenshot({ path: evidence + '/settings-' + width + '.png' });
+    }
 
     await signOut(page);
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      await page.screenshot({
+        path: evidence + '/entry-' + width + '.png',
+        fullPage: true,
+      });
+    }
     await enterPassword(page, email, 'an incorrect password');
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });

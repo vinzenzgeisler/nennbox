@@ -20,6 +20,7 @@ const account = {
 };
 function fixture() {
   const passwords = {
+    recover: vi.fn(async () => true),
     crypto: {
       hash: vi.fn<StaffPasswordCrypto['hash']>(async () => 'encoded'),
       verify: vi.fn<StaffPasswordCrypto['verify']>(async () => false),
@@ -234,6 +235,8 @@ describe('staff password HTTP boundary', () => {
     expect(f.passwords.store.set).toHaveBeenCalledWith({
       accountId: account.id,
       sessionTokenHash: digestStaffToken(token),
+      replacementSessionTokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      userAgent: null,
       passwordHash: 'encoded',
       now: f.staff.now,
     });
@@ -251,24 +254,21 @@ describe('staff password HTTP boundary', () => {
     expect(response.headers.get('set-cookie')).toContain(
       '__Host-nennbox-session=',
     );
-    expect(f.staff.service.redeem).toHaveBeenCalledWith({
+    expect(f.passwords.recover).toHaveBeenCalledWith({
       email,
       code: '123456',
       clientKey: digestStaffToken('127.0.0.1'),
+      passwordHash: 'encoded',
+      sessionTokenHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      userAgent: null,
     });
-    expect(f.passwords.store.reset).toHaveBeenCalledWith(
-      expect.objectContaining({
-        accountId: account.id,
-        passwordHash: 'encoded',
-      }),
-    );
+    expect(f.staff.service.redeem).not.toHaveBeenCalled();
+    expect(f.passwords.store.reset).not.toHaveBeenCalled();
   });
 
   it('does not mutate any credential or session after invalid mail proof', async () => {
     const f = fixture();
-    vi.mocked(f.staff.service.redeem).mockResolvedValue({
-      status: 'invalid_code',
-    });
+    f.passwords.recover.mockResolvedValue(false);
     for (const address of [email, 'unknown@example.test']) {
       const response = await f.request('/auth/password/reset', {
         email: address,

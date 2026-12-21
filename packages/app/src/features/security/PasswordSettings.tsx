@@ -14,9 +14,13 @@ import { InlineStepUp } from './InlineStepUp.js';
 export function PasswordSettings({
   locale = 'de',
   onReauthenticationRequired,
+  onSaved,
+  passkeyAvailable = false,
 }: {
   locale?: AuthLocale;
   onReauthenticationRequired?: () => Promise<boolean>;
+  onSaved?: () => void;
+  passkeyAvailable?: boolean;
 }) {
   const copy = passwordCopy[locale];
   const [configured, setConfigured] = useState<boolean>();
@@ -63,6 +67,7 @@ export function PasswordSettings({
       setValue('');
       setConfirm('');
       setSaved(true);
+      onSaved?.();
     } catch (cause) {
       if (
         cause instanceof PasswordRequestError &&
@@ -123,6 +128,7 @@ export function PasswordSettings({
           {reauthenticate && !onReauthenticationRequired && (
             <InlineStepUp
               locale={locale}
+              passkeyAvailable={passkeyAvailable}
               onVerified={() => setReauthenticate(false)}
               onCancel={() => setReauthenticate(false)}
             />
@@ -151,7 +157,7 @@ export function PasswordSettings({
               type="password"
               autoComplete="new-password"
               required
-              minLength={10}
+              minLength={15}
               maxLength={1024}
               value={password}
               disabled={busy}

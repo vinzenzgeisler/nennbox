@@ -145,7 +145,7 @@ export function PasswordReset({
             type="password"
             autoComplete="new-password"
             required
-            minLength={10}
+            minLength={15}
             maxLength={1024}
             value={password}
             disabled={busy}

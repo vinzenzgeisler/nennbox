@@ -12,6 +12,7 @@ import {
   createStaffEmailCodeStore,
   createStaffPasswordCrypto,
   createStaffPasswordRepository,
+  createStaffPasswordRecovery,
   createStaffSessionRepository,
   migrate,
 } from '@nennbox/adapter-postgres';
@@ -98,6 +99,7 @@ describe.skipIf(!url)('real password HTTP flow with PostgreSQL', () => {
           passwords: {
             crypto: createStaffPasswordCrypto(),
             store: createStaffPasswordRepository(db),
+            recover: createStaffPasswordRecovery(db, crypto, now),
           },
         },
       }),

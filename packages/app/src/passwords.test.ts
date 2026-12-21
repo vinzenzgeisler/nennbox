@@ -87,10 +87,10 @@ describe('password transport', () => {
     );
   });
   it('matches server length limits, including Unicode code points', () => {
-    expect(passwordLengthValid('123456789')).toBe(false);
-    expect(passwordLengthValid('a'.repeat(10))).toBe(true);
-    expect(passwordLengthValid('😀'.repeat(9))).toBe(false);
-    expect(passwordLengthValid('😀'.repeat(10))).toBe(true);
+    expect(passwordLengthValid('12345678901234')).toBe(false);
+    expect(passwordLengthValid('a'.repeat(15))).toBe(true);
+    expect(passwordLengthValid('😀'.repeat(14))).toBe(false);
+    expect(passwordLengthValid('😀'.repeat(15))).toBe(true);
     expect(passwordLengthValid('a'.repeat(1024))).toBe(true);
     expect(passwordLengthValid('a'.repeat(1025))).toBe(false);
   });

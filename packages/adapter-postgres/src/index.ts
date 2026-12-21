@@ -178,4 +178,7 @@ export { createTicketInboundRepository } from './ticket-inbound.js';
 export { enqueueTicketReplyMail } from './ticket-outbound.js';
 
 export * from './schema/participant-email-change.js';
-export { freshRegistrationSession } from './staff-passkey-registration-session.js';
+export { createStaffPasswordCrypto } from './staff-password-crypto.js';
+export { createStaffPasswordRepository } from './staff-passwords.js';
+export { createStaffPasswordRecovery } from './staff-password-recovery.js';
+export * from './staff-password-schema.js';

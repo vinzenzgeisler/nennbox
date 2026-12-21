@@ -65,6 +65,19 @@ afterEach(async () => {
 });
 
 describe('PasswordSettings', () => {
+  it('offers an existing passkey for inline proof without email or password replay', async () => {
+    vi.mocked(setPassword).mockRejectedValueOnce(
+      new PasswordRequestError('reauthentication_required'),
+    );
+    await act(async () => root.render(<PasswordSettings passkeyAvailable />));
+    await fillPassword();
+    await submit();
+    expect(button('Mit vorhandenem Passkey bestätigen')).toBeTruthy();
+    expect(setPassword).toHaveBeenCalledOnce();
+    expect(
+      [...host.querySelectorAll('input')].every((item) => item.value === ''),
+    ).toBe(true);
+  });
   it('offers the reusable inline step-up when no callback is supplied', async () => {
     vi.mocked(setPassword).mockRejectedValueOnce(
       new PasswordRequestError('reauthentication_required'),
@@ -107,7 +120,7 @@ describe('PasswordSettings', () => {
     await fill('password', 'short');
     await fill('confirm', 'short');
     await submit();
-    expect(host.textContent).toContain('10 bis 1024 Zeichen');
+    expect(host.textContent).toContain('15 bis 1024 Zeichen');
     await fill('password', 'a sufficiently long phrase');
     await submit();
     expect(host.textContent).toContain('stimmen nicht überein');
