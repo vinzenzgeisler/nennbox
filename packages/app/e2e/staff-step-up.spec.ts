@@ -5,21 +5,28 @@ import {
   latestSignInCode,
   sessionCookieName,
 } from './support/admin-session.js';
-import { withDatabase } from './support/database.js';
+import {
+  expireConsumedStaffCodeCooldown,
+  withDatabase,
+} from './support/database.js';
 
 async function authenticator(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
-    options: {
-      protocol: 'ctap2',
-      transport: 'internal',
-      hasResidentKey: true,
-      hasUserVerification: true,
-      isUserVerified: true,
-      automaticPresenceSimulation: true,
+  const { authenticatorId } = await cdp.send(
+    'WebAuthn.addVirtualAuthenticator',
+    {
+      options: {
+        protocol: 'ctap2',
+        transport: 'internal',
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
     },
-  });
+  );
+  return { cdp, authenticatorId };
 }
 async function security(page: Page) {
   const desktop = page.getByTitle('Konto & Sicherheit', { exact: true });
@@ -91,7 +98,7 @@ for (const mode of ['fresh', 'email', 'passkey'] as const) {
     const page = await context.newPage();
     let dispose: (() => Promise<void>) | undefined;
     try {
-      await authenticator(page);
+      const existing = await authenticator(page);
       dispose = await provisionPasskeyAccount(browser, page);
       const sheet = await security(page);
       if (mode === 'passkey') await add(page, sheet);
@@ -122,12 +129,22 @@ for (const mode of ['fresh', 'email', 'passkey'] as const) {
         });
         await expect(inline).toBeVisible();
         await expect(inline).toContainText('Du bleibst angemeldet');
-        const registered = page.waitForResponse(
-          (response) =>
-            new URL(response.url()).pathname ===
-            '/auth/passkeys/register/verify',
-        );
+        if (mode === 'passkey') {
+          // Prove with the existing device, then enroll a different authenticator.
+          // The existing credential is intentionally excluded from registration.
+          await page.route('**/auth/step-up/passkey/verify', async (route) => {
+            const response = await route.fetch();
+            expect(response.status()).toBe(204);
+            await existing.cdp.send('WebAuthn.removeVirtualAuthenticator', {
+              authenticatorId: existing.authenticatorId,
+            });
+            await authenticator(page);
+            await route.fulfill({ response });
+          });
+        }
         if (mode === 'email') {
+          // The aged session fixture also needs its original mail cooldown to have elapsed.
+          await expireConsumedStaffCodeCooldown(before.email);
           const since = Date.now();
           await inline
             .getByRole('button', {
@@ -137,13 +154,20 @@ for (const mode of ['fresh', 'email', 'passkey'] as const) {
             .click();
           const code = await latestSignInCode(before.email, since);
           await inline.getByLabel('E-Mail-Code', { exact: true }).fill(code);
+        }
+        const registered = page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname ===
+            '/auth/passkeys/register/verify',
+        );
+        if (mode === 'email')
           await inline
             .getByRole('button', {
               name: 'Bestätigen und fortfahren',
               exact: true,
             })
             .click();
-        } else
+        else
           await inline
             .getByRole('button', {
               name: 'Mit vorhandenem Passkey bestätigen',

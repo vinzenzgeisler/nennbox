@@ -19,8 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Passwort-Anmeldung:** Optionales Passwort zusätzlich zu E-Mail-Code und Passkey; Festlegen und Ändern unter Konto → Sicherheit mit frischer Bestätigung. „Passwort vergessen?“ setzt es per Mail-Code zurück und meldet andere Geräte ab. Argon2id, mindestens 15 Zeichen ohne Kompositionsregeln und gemeinsame Konto-/IP-Limits; Änderungen rotieren die aktuelle Sitzung (Closes #343).
-- **Passkey hinzufügen:** Frische Anmeldung genügt; andernfalls direkt im Sicherheitsdialog per Code oder vorhandenem Passkey bestätigen und ohne Abmeldung fortfahren (Closes #363).
+- **Passwort-Anmeldung:** Optionales Passwort zusätzlich zu E-Mail-Code und Passkey; Festlegen und Ändern unter Konto → Sicherheit mit frischer Bestätigung. „Passwort vergessen?“ setzt es per Mail-Code zurück und meldet andere Geräte ab. Argon2id, mindestens 15 Zeichen ohne Kompositionsregeln und gemeinsame Konto-/IP-Limits; Änderungen rotieren die aktuelle Sitzung (#367, Closes #343).
 
 - **Mehrsprachigkeit:** Gemeinsame Sprachgrundlage mit automatischer Katalogprüfung; Validierungsmeldungen des Nennformulars verwenden einen gemeinsamen DE/EN-Katalog. CS/PL-Meldungen sind für die weitere Umsetzung vorbereitet und warten auf muttersprachliche Prüfung (#348). Noch keine Freischaltung unvollständiger Formularsprachen (#349, Part of #109).
 
@@ -62,7 +61,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
-- **Passkey hinzufügen:** Frische Anmeldung genügt; andernfalls E-Mail-Code oder vorhandenen Passkey direkt im Sicherheits-Sheet bestätigen und ohne Abmeldung fortfahren (Closes #363).
+- **Passkey hinzufügen:** Frische Anmeldung genügt; andernfalls E-Mail-Code oder vorhandenen Passkey direkt im Sicherheits-Sheet bestätigen und ohne Abmeldung fortfahren (#367, Closes #363).
 
 - **Nennungsliste:** „Nennungen“ wird auf Desktop und Handy nur einmal als Überschrift ausgegeben; die Liste ist für Screenreader mit dem vorhandenen Seitentitel beschriftet (#341).
 

@@ -154,6 +154,15 @@ describe('password reset', () => {
       'de',
     );
     expect(auth.verifyEmailCode).not.toHaveBeenCalled();
+    const password = host.querySelector<HTMLInputElement>(
+      'input[name=password]',
+    )!;
+    expect(password.getAttribute('aria-label')).toBe('Neues Passwort');
+    expect(
+      host.querySelector(
+        '[id="' + password.getAttribute('aria-describedby') + '"]',
+      )?.textContent,
+    ).toContain('Verwende mindestens 15 Zeichen');
     await submit();
     expect(resetPassword).toHaveBeenCalledWith(
       'anna@example.test',

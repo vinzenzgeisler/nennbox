@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { createServer } from 'vite';
 
-describe('Community OIDC login-completion routing', () => {
+describe('Community authentication routing', () => {
   it('forwards the authenticated login POST but serves the OIDC callback as SPA HTML', async () => {
     const received: {
       method: string | undefined;
@@ -69,6 +69,25 @@ describe('Community OIDC login-completion routing', () => {
       expect(callback.status).toBe(200);
       expect(callback.headers.get('content-type')).toContain('text/html');
       expect(received).toHaveLength(2);
+      // Built-in auth must reach the API, never a successful SPA HTML fallback.
+      for (const [method, path] of [
+        ['GET', '/auth/password'],
+        ['POST', '/auth/password'],
+        ['POST', '/auth/password/sign-in'],
+        ['POST', '/auth/password/reset'],
+        ['POST', '/auth/step-up/email-code/request'],
+        ['POST', '/auth/step-up/email-code/redeem'],
+        ['POST', '/auth/step-up/passkey/options'],
+        ['POST', '/auth/step-up/passkey/verify'],
+      ]) {
+        const response = await fetch(origin + path, { method });
+        expect(response.status).toBe(204);
+        expect(received.at(-1)).toEqual({
+          method,
+          url: path,
+          authorization: undefined,
+        });
+      }
     } finally {
       await app?.close();
       api.closeAllConnections();

@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { provisionPasskeyAccount } from './support/passkey-account.js';
 import { latestSignInCode } from './support/admin-session.js';
+import { expireConsumedStaffCodeCooldown } from './support/database.js';
 
 const evidence = fileURLToPath(
   new URL('../../../.openclaw/evidence/passwords/', import.meta.url),
@@ -109,6 +110,15 @@ test('password setup, wrong-password feedback, sign-in and mail-code reset on th
     mkdirSync(evidence, { recursive: true });
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
+      // Changing desktop/phone navigation unmounts its sheet; reopen the real entry.
+      await page.goto('/app');
+      const security = await openSecurity(page);
+      await expect(
+        security.getByRole('region', { name: 'Passwort', exact: true }),
+      ).toContainText('Ein Passwort ist eingerichtet.');
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
       await page.screenshot({ path: evidence + '/settings-' + width + '.png' });
     }
 
@@ -154,6 +164,8 @@ test('password setup, wrong-password feedback, sign-in and mail-code reset on th
     await page
       .getByRole('button', { name: 'Passwort vergessen?', exact: true })
       .click();
+    // The setup sign-in just consumed a code; reset tests recovery, not resend cooldown.
+    await expireConsumedStaffCodeCooldown(email);
     const requested = Date.now();
     await page
       .getByRole('button', {

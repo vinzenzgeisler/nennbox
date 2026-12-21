@@ -10,6 +10,8 @@ const apiRoutes = [
   '/auth/identity',
   '/auth/logout',
   '/auth/passkeys',
+  '/auth/password',
+  '/auth/step-up',
   '/auth/setup',
   '/auth/session',
   '/auth/invitations/redeem',

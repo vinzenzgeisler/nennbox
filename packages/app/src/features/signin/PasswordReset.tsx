@@ -140,6 +140,7 @@ export function PasswordReset({
           <PreviewMailHint ticket={ticket} disabled={busy} onCode={setCode} />
           <TextInput
             label={copy.newPassword}
+            aria-label={copy.newPassword}
             hint={copy.hint}
             name="password"
             type="password"

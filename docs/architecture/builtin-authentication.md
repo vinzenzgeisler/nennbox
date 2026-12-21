@@ -203,6 +203,41 @@ stays fail-closed), and server-side OIDC with explicit identity linking (then
 `adapter-oidc` and `OIDC_BOOTSTRAP_*` can go). External OIDC is outside Community
 1.0; its controls remain hidden. #248 remains open.
 
+## Review proof (2026-12-21, #367)
+
+The targeted real-stack browser run passed password setup, incorrect-password
+feedback, password sign-in, mail-code reset and actual prior-device revocation;
+passkey lifecycle/device revocation; and fresh, inline-email and inline-passkey
+registration proofs. The explicit passkey lifecycle additionally passed three
+consecutive isolated runs. The Vite proxy forwards both `/auth/password` and
+`/auth/step-up`; a real-proxy regression checks every new route. Reset inputs
+keep their short accessible name separate from the policy description.
+
+Browser fixtures own unique invited accounts, never the shared administrator.
+To model elapsed time without waiting, only that account's consumed mail proof
+has all its timestamps shifted together, preserving the ten-minute lifetime and
+resend policy. Existing-passkey proof is followed by enrollment on a second
+virtual authenticator (the first is correctly excluded). Its response wait starts
+only when proof is submitted, not while waiting for mail. Explicit-button lifecycle
+contexts disable conditional mediation to prevent legitimate autofill from racing
+the click; production autofill and its unit coverage remain unchanged.
+
+Rendered Q2Anmelden and Q4Methoden from the binding authentication design handoff
+and directly inspected them alongside actual sign-in and security images at
+1440/390 CSS pixels; the reset view was also inspected at 390. Security is reopened
+through each width's real navigation before capture. No horizontal overflow,
+overlapping actions or new nonfunctional controls remain. Local images stay in
+`.openclaw/evidence/passwords`, with recovery-code content masked.
+
+Remaining design differences are explicit: the existing product wordmark,
+shared input/focus/type styles, desktop dialog and mobile bottom-sheet shell
+are retained rather than recreating the reference showcase. Passkey email/last-used
+hints are not invented without stored data. Google/OIDC and unimplemented help,
+legal and status links are hidden; the actual Community host label and working
+language switch replace the Cloud footer. Q4 reset links are single-use mail
+codes here, and its example seven-character rule is superseded by NIST's fifteen.
+Password visibility toggles from that showcase are not implemented or displayed.
+
 ## Running gates on the development host
 
 Check `free -m` before heavy commands; run one gate/stack at a time.

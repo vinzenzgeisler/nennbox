@@ -19,6 +19,21 @@ export async function withDatabase<T>(
   }
 }
 
+/** Simulate elapsed resend cooldown only for this fixture's consumed sign-in proof. */
+export const expireConsumedStaffCodeCooldown = (email: string) =>
+  withDatabase(async (query) => {
+    const result = await query(
+      `UPDATE staff_email_challenge
+       SET created_at = created_at - interval '2 minutes',
+           expires_at = expires_at - interval '2 minutes',
+           consumed_at = consumed_at - interval '2 minutes'
+       WHERE email = $1 AND consumed_at IS NOT NULL`,
+      [email],
+    );
+    if (result.rowCount !== 1)
+      throw new Error('Expected exactly one consumed fixture mail proof');
+  });
+
 /** Lets the step-up of every portal session of one contact address run out. */
 export const expireStepUp = (contactEmail: string) =>
   withDatabase((query) =>
