@@ -244,6 +244,7 @@ function AdminEntriesView({
           {...{ classes, workflow }}
           total={total}
           items={items}
+          warningsRevision={listItems}
           selected={selected}
           selectedIds={selectedIds}
           setSelection={setSelection}

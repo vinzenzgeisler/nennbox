@@ -26,9 +26,14 @@ export function useOpenEntryDetail(
   }, [selected, openDetail]);
   return useCallback(
     async (id: string) => {
+      if (selected?.id === id) {
+        pendingId.current = null;
+        openDetail();
+        return;
+      }
       pendingId.current = id;
       await openEntry(id);
     },
-    [openEntry],
+    [openEntry, selected?.id, openDetail],
   );
 }

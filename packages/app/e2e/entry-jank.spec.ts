@@ -11,6 +11,7 @@ async function observe(page: Page) {
       removedRows: 0,
       pointerCancels: 0,
       touches: 0,
+      sources: [] as unknown[],
     };
     Object.assign(window, { jank: data });
     new PerformanceObserver((list) => {
@@ -18,7 +19,9 @@ async function observe(page: Page) {
         const shift = item as PerformanceEntry & {
           value: number;
           hadRecentInput: boolean;
+            sources: { node: Element; previousRect: DOMRect; currentRect: DOMRect }[];
         };
+          data.sources.push(...shift.sources.map((source) => ({ node: source.node?.className, text: source.node?.textContent?.slice(0, 60), before: source.previousRect, after: source.currentRect })));
         data.shifts += shift.value;
         if (!shift.hadRecentInput) data.cls += shift.value;
       }

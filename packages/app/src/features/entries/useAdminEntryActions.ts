@@ -42,53 +42,71 @@ export function useAdminEntryActions({
   const clearBulkNotice = useCallback(() => setBulkNotice(null), []);
   const [busy, setBusy] = useState(false);
   const detailGate = useRef<Gate>({ generation: 0, controller: null });
+  const pendingEntry = useRef<{ id: string; promise: Promise<void> } | null>(
+    null,
+  );
   const transitionGate = useRef<Gate>({ generation: 0, controller: null });
   const invalidateActionRequests = useCallback(() => {
     invalidate(detailGate.current);
+    pendingEntry.current = null;
     invalidate(transitionGate.current);
   }, []);
   useEffect(() => () => invalidateActionRequests(), [invalidateActionRequests]);
   const openEntry = useCallback(
-    async (id: string) => {
-      invalidate(transitionGate.current);
-      setBusy(false);
-      const requestedEventId = eventId;
-      const { generation, controller } = begin(detailGate.current);
-      setSelected(null);
-      setReason('');
-      setActionError('');
-      try {
-        const response = await request(
-          `/admin/entries/${encodeURIComponent(id)}`,
-          { signal: controller.signal },
-        );
-        if (!isCurrent(detailGate.current, generation, controller)) return;
-        if (!response.ok) {
-          setActionError(
-            response.status === 401
-              ? 'Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.'
-              : response.status === 403
-                ? 'Du darfst diese Nennung nicht ansehen.'
-                : 'Die Nennung konnte nicht geladen werden.',
-          );
-          return;
-        }
-        const entry = EntryResponse.parse(await response.json());
-        if (
-          isCurrent(detailGate.current, generation, controller) &&
-          eventId === requestedEventId &&
-          entry.eventId === requestedEventId
-        )
-          setSelected(entry);
-      } catch {
-        if (isCurrent(detailGate.current, generation, controller))
-          setActionError('Die Nennung konnte nicht geladen werden.');
-      } finally {
-        if (detailGate.current.controller === controller)
-          detailGate.current.controller = null;
+    (id: string) => {
+      // click, click, dblclick share one read. Keep the existing split and preview mounted.
+      if (pendingEntry.current?.id === id) return pendingEntry.current.promise;
+      if (selected?.id === id) {
+        invalidate(detailGate.current);
+        pendingEntry.current = null;
+        return Promise.resolve();
       }
+      const promise = (async () => {
+        invalidate(transitionGate.current);
+        setBusy(false);
+        const requestedEventId = eventId;
+        const { generation, controller } = begin(detailGate.current);
+        setReason('');
+        setActionError('');
+        try {
+          const response = await request(
+            `/admin/entries/${encodeURIComponent(id)}`,
+            { signal: controller.signal },
+          );
+          if (!isCurrent(detailGate.current, generation, controller)) return;
+          if (!response.ok) {
+            setActionError(
+              response.status === 401
+                ? 'Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.'
+                : response.status === 403
+                  ? 'Du darfst diese Nennung nicht ansehen.'
+                  : 'Die Nennung konnte nicht geladen werden.',
+            );
+            return;
+          }
+          const entry = EntryResponse.parse(await response.json());
+          if (
+            isCurrent(detailGate.current, generation, controller) &&
+            eventId === requestedEventId &&
+            entry.eventId === requestedEventId
+          )
+            setSelected(entry);
+        } catch {
+          if (isCurrent(detailGate.current, generation, controller))
+            setActionError('Die Nennung konnte nicht geladen werden.');
+        } finally {
+          if (detailGate.current.controller === controller)
+            detailGate.current.controller = null;
+        }
+      })();
+      pendingEntry.current = { id, promise };
+      void promise.finally(() => {
+        if (pendingEntry.current?.promise === promise)
+          pendingEntry.current = null;
+      });
+      return promise;
     },
-    [eventId, setActionError, setSelected],
+    [eventId, selected?.id, setActionError, setSelected],
   );
 
   /**
