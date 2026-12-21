@@ -19,9 +19,20 @@ async function observe(page: Page) {
         const shift = item as PerformanceEntry & {
           value: number;
           hadRecentInput: boolean;
-            sources: { node: Element; previousRect: DOMRect; currentRect: DOMRect }[];
+          sources: {
+            node: Element;
+            previousRect: DOMRect;
+            currentRect: DOMRect;
+          }[];
         };
-          data.sources.push(...shift.sources.map((source) => ({ node: source.node?.className, text: source.node?.textContent?.slice(0, 60), before: source.previousRect, after: source.currentRect })));
+        data.sources.push(
+          ...shift.sources.map((source) => ({
+            node: source.node?.className,
+            text: source.node?.textContent?.slice(0, 60),
+            before: source.previousRect,
+            after: source.currentRect,
+          })),
+        );
         data.shifts += shift.value;
         if (!shift.hadRecentInput) data.cls += shift.value;
       }
