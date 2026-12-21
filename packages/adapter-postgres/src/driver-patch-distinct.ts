@@ -2,13 +2,14 @@ import { and, eq, sql } from 'drizzle-orm';
 import {
   validateDistinctParticipants,
   type EntryDriverPatch,
+  type DistinctParticipantViolation,
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import { entries } from './schema/entries.js';
 import { entryPassengers } from './schema/passengers.js';
 
 /** Caller holds the group's write lock; shared contact data affects every live start. */
-export async function driverPatchMergesParticipants(
+export async function driverPatchParticipantViolations(
   db: Pick<Database, 'select'>,
   organizationId: string,
   groupId: string,
@@ -19,7 +20,7 @@ export async function driverPatchMergesParticipants(
     emergencyContactPhone: string | null;
   },
   patch: EntryDriverPatch,
-): Promise<boolean> {
+): Promise<DistinctParticipantViolation[]> {
   if (
     ![
       'firstName',
@@ -29,7 +30,7 @@ export async function driverPatchMergesParticipants(
       'emergencyContactPhone',
     ].some((key) => key in patch)
   )
-    return false;
+    return [];
   const passengers = await db
     .select({
       firstName: entryPassengers.firstName,
@@ -53,24 +54,34 @@ export async function driverPatchMergesParticipants(
       ),
     );
   const prospective = { ...driver, ...contact, ...patch };
-  return (passengers.length ? passengers : [null]).some(
-    (passenger) =>
-      validateDistinctParticipants({
-        driver: prospective,
-        emergencyContact: {
-          name: prospective.emergencyContactName,
-          phone: prospective.emergencyContactPhone,
-        },
-        passenger,
-      }).length > 0 ||
-      (passenger &&
-        validateDistinctParticipants({
+  return [
+    ...new Set(
+      (passengers.length ? passengers : [null]).flatMap((passenger) => [
+        ...validateDistinctParticipants({
           driver: prospective,
           emergencyContact: {
-            name: passenger.emergencyContactName,
-            phone: passenger.emergencyContactPhone,
+            name: prospective.emergencyContactName,
+            phone: prospective.emergencyContactPhone,
           },
           passenger,
-        }).length > 0),
-  );
+        }),
+        ...(passenger
+          ? validateDistinctParticipants({
+              driver: prospective,
+              emergencyContact: {
+                name: passenger.emergencyContactName,
+                phone: passenger.emergencyContactPhone,
+              },
+              passenger,
+            })
+          : []),
+      ]),
+    ),
+  ];
+}
+
+export async function driverPatchMergesParticipants(
+  ...args: Parameters<typeof driverPatchParticipantViolations>
+): Promise<boolean> {
+  return (await driverPatchParticipantViolations(...args)).length > 0;
 }

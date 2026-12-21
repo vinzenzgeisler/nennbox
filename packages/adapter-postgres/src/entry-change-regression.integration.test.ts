@@ -53,7 +53,11 @@ describe.skipIf(!url)('change mutation regressions', () => {
     const { db, pool, s, entry, portal, configure, consent } = await fixture();
     await configure({
       fields: { emergencyContact: { state: 'optional' } },
-      changeRights: { emergencyContact: 'free' },
+      changeRights: {
+        emergencyContact: 'free',
+        firstName: 'free',
+        lastName: 'free',
+      },
     });
     await consent();
     const sibling = await s.addEntry('ok-1');
@@ -61,9 +65,9 @@ describe.skipIf(!url)('change mutation regressions', () => {
       "INSERT INTO entry_passenger(organization_id,event_id,entry_id,first_name,last_name,source,created_by) VALUES($1,$2,$3,'Mara','Test','admin','office')",
       [s.org.id, s.event.id, sibling],
     );
-    expect((await portal.view(s.ctx, token))?.entries[0]?.passengers).toEqual([
-      { firstName: 'Mara', lastName: 'Test' },
-    ]);
+    const view = await portal.view(s.ctx, token);
+    expect(view?.entries[0]).not.toHaveProperty('passengers');
+    expect(JSON.stringify(view)).not.toContain('Mara');
     await pool.query(
       "UPDATE driver_portal_session SET step_up_expires_at=now()-interval '1 minute' WHERE registration_group_id=$1",
       [s.group.id],
@@ -91,7 +95,19 @@ describe.skipIf(!url)('change mutation regressions', () => {
       await portal.submitChanges(s.ctx, token, entry, {
         emergencyContact: { name: 'Mara Test', phone: '333' },
       }),
-    ).toMatchObject({ result: 'refused' });
+    ).toMatchObject({
+      result: 'refused',
+      violations: ['passengerMatchesEmergencyContact'],
+    });
+    const driverConflict = await portal.submitChanges(s.ctx, token, entry, {
+      firstName: 'Mara',
+      lastName: 'Test',
+    });
+    expect(driverConflict).toMatchObject({
+      result: 'refused',
+      violations: ['passengerMatchesDriver'],
+    });
+    expect(JSON.stringify(driverConflict)).not.toContain('Mara');
     expect(
       (
         await pool.query(

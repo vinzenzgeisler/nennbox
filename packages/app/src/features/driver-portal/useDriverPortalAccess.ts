@@ -3,7 +3,10 @@ import type { View } from './driverPortalTypes.js';
 
 export const portalUrl = '/public/driver-portal';
 export class HttpError extends Error {
-  constructor(readonly status: number) {
+  constructor(
+    readonly status: number,
+    readonly body: unknown = null,
+  ) {
     super('Anfrage fehlgeschlagen');
   }
 }
@@ -19,7 +22,11 @@ export async function json(url: string, method = 'GET', body?: unknown) {
           body: JSON.stringify(body),
         }),
   });
-  if (!response.ok) throw new HttpError(response.status);
+  if (!response.ok)
+    throw new HttpError(
+      response.status,
+      await response.json().catch(() => null),
+    );
   return response.json();
 }
 

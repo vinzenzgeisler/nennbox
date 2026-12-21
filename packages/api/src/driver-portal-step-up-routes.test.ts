@@ -108,6 +108,29 @@ describe('driver portal step-up enforcement routes', () => {
     expect(await response.json()).toEqual({ error: 'step_up_required' });
   });
 
+  it('returns only violation codes for transactionally detected sibling passenger conflicts', async () => {
+    const f = fixture();
+    f.submitChanges.mockResolvedValue({
+      result: 'refused',
+      refused: [{ key: 'firstName', reason: 'invalid' }],
+      violations: ['passengerMatchesDriver'],
+    });
+    const response = await f.app.request(
+      path,
+      {
+        method: 'PATCH',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({ changes: { firstName: 'Bea' } }),
+      },
+      remote,
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      error: 'distinct_participants',
+      violations: ['passengerMatchesDriver'],
+    });
+  });
+
   it('keeps ordinary refusals at 422', async () => {
     const f = fixture();
     f.submitChanges.mockResolvedValue({

@@ -1,4 +1,3 @@
-import { loadPortalPassengerNames } from './driver-portal-participant-names.js';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { entryStatusCategory } from './entry-status-category.js';
 import { entryNotes } from './schema/entry-admin.js';
@@ -208,9 +207,6 @@ export function createDriverPortalView(
         rows.map((row) => row.id),
         access.stepUpValid,
       );
-      const passengers = access.stepUpValid
-        ? await loadPortalPassengerNames(db, ctx.organizationId, access.groupId)
-        : undefined;
       return {
         eventName: event.name,
         eventStatus: event.status,
@@ -233,7 +229,6 @@ export function createDriverPortalView(
               createdAt: note.createdAt.toISOString(),
             })),
           values: change.values[row.id] ?? {},
-          ...(passengers ? { passengers } : {}),
           startNumber: row.startNumber,
           requestedStartNumber: row.requestedStartNumber,
           ...projectStartNumber(row),

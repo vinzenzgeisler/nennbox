@@ -1,4 +1,4 @@
-import { driverPatchMergesParticipants } from './driver-patch-distinct.js';
+import { driverPatchParticipantViolations } from './driver-patch-distinct.js';
 import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq } from 'drizzle-orm';
 import {
@@ -139,18 +139,18 @@ export function createDriverPortalChanges(
                 .filter((target) => target.subject === 'driver')
                 .map((target) => target.patch),
             );
-            if (
-              await driverPatchMergesParticipants(
-                txDb,
-                ctx.organizationId,
-                locked.groupId,
-                source,
-                source,
-                proposal,
-              )
-            )
+            const violations = await driverPatchParticipantViolations(
+              txDb,
+              ctx.organizationId,
+              locked.groupId,
+              source,
+              source,
+              proposal,
+            );
+            if (violations.length)
               return {
                 result: 'refused',
+                violations,
                 refused: accepted.map(({ key }) => ({
                   key,
                   reason: 'invalid' as const,

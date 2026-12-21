@@ -171,7 +171,7 @@ test('distinct participants: live field errors clear immediately on desktop and 
   await expect(passengerLast).toBeHidden();
 });
 
-test('distinct participants: participant changes validate passenger and emergency conflicts live', async ({
+test('distinct participants: participant changes validate passenger conflicts on submit and visible contact conflicts live', async ({
   page,
   request,
 }) => {
@@ -222,11 +222,30 @@ test('distinct participants: participant changes validate passenger and emergenc
     };
   });
   await page.goto(link);
+  await expect(page.locator('.driver-portal-edit summary')).toBeVisible();
+  const portalView = await page.request.get('/public/driver-portal');
+  expect(portalView.ok()).toBe(true);
+  const portalBody = await portalView.json();
+  expect(JSON.stringify(portalBody)).not.toContain('Bea');
+  for (const entry of portalBody.entries)
+    expect(entry).not.toHaveProperty('passengers');
   await page.locator('.driver-portal-edit summary').click();
   const contact = page.getByLabel('Name Notfallkontakt', { exact: true });
   await contact.fill(driver.firstName + ' ' + driver.lastName);
   await expect(contact).toHaveAttribute('aria-invalid', 'true');
   await contact.fill('Bea Test');
+  await expect(contact).not.toHaveAttribute('aria-invalid', 'true');
+  const rejectedContact = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PATCH' && response.status() === 422,
+  );
+  await page
+    .getByRole('button', { name: 'Änderungen speichern', exact: true })
+    .click();
+  expect(await (await rejectedContact).json()).toEqual({
+    error: 'distinct_participants',
+    violations: ['passengerMatchesEmergencyContact'],
+  });
   await expect(contact).toHaveAttribute('aria-invalid', 'true');
   await expect(
     page.getByText(
@@ -241,7 +260,7 @@ test('distinct participants: participant changes validate passenger and emergenc
   await page
     .getByRole('button', { name: 'Änderungen speichern', exact: true })
     .click();
-  expect(writes).toEqual([]);
+  await expect.poll(() => writes.length).toBe(1);
   mkdirSync('packages/app/test-results/distinct', { recursive: true });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -262,6 +281,18 @@ test('distinct participants: participant changes validate passenger and emergenc
   const lastName = page.getByLabel('Nachname', { exact: true });
   await firstName.fill('Bea');
   await lastName.fill('Test');
+  await expect(lastName).not.toHaveAttribute('aria-invalid', 'true');
+  const rejectedDriver = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'PATCH' && response.status() === 422,
+  );
+  await page
+    .getByRole('button', { name: 'Änderungen speichern', exact: true })
+    .click();
+  expect(await (await rejectedDriver).json()).toEqual({
+    error: 'distinct_participants',
+    violations: ['passengerMatchesDriver'],
+  });
   await expect(lastName).toHaveAttribute('aria-invalid', 'true');
   await firstName.fill(driver.firstName);
   await lastName.fill(driver.lastName);

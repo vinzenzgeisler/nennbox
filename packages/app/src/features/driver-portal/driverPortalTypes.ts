@@ -1,6 +1,7 @@
 import type {
   ChangeRightKey,
   ChangeValue,
+  DistinctParticipantViolation,
   EntryChange,
   FieldChangeRight,
 } from '@nennbox/contracts';
@@ -19,8 +20,6 @@ export type Document = {
 export type Entry = {
   id: string;
   driverName: string;
-  /** Names for group-wide validation, supplied only after a fresh step-up. */
-  passengers?: Array<{ firstName: string; lastName: string }>;
   className: string;
   status: string;
   statusCategory: string;
@@ -70,7 +69,10 @@ export type StepUpChallenge = {
 
 export type PortalChanges = Partial<Record<ChangeRightKey, ChangeValue>>;
 export type PortalChangeActions = {
-  save: (entryId: string, changes: PortalChanges) => Promise<boolean>;
+  save: (
+    entryId: string,
+    changes: PortalChanges,
+  ) => Promise<boolean | { violations: DistinctParticipantViolation[] }>;
   withdraw: (entryId: string, changeId: string) => Promise<void>;
   deleteHealth: (entryId: string) => Promise<boolean>;
 };

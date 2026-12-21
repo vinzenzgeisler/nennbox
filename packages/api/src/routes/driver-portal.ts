@@ -163,6 +163,11 @@ export function registerDriverPortalRoutes(
       // matter what else was wrong with the request (#291).
       if (result.refused.some(({ reason }) => reason === 'step_up'))
         return c.json({ error: 'step_up_required' }, 403);
+      if (result.violations?.length)
+        return c.json(
+          { error: 'distinct_participants', violations: result.violations },
+          422,
+        );
       return c.json({ error: 'refused', refused: result.refused }, 422);
     }
     return c.json({

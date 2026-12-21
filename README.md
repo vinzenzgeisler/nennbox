@@ -60,7 +60,9 @@ Community 1.0 ist die erste produktive Version für einen Verein pro Installatio
 - **Nennung:** Öffentliches Nennformular mit E-Mail-Bestätigung, Entwürfen,
   Bild- und Dokument-Upload, Warteliste mit Nachrücken, Fahrerportal. Fahrer,
   Beifahrer und Notfallkontakt müssen unterschiedliche Personen sein; die
-  Notfallnummer darf nicht die Fahrernummer sein.
+  Notfallnummer darf nicht die Fahrernummer sein. Im Fahrerportal werden
+  Beifahrerkonflikte erst beim Speichern serverseitig geprüft; Beifahrernamen
+  werden auch nach Step-up nicht an das Portal ausgeliefert.
 - **Verwaltung:** Dashboard „Heute zu tun“, Nennungsliste mit Filtern und
   Sammelaktionen, Detailansicht mit Status und Verlauf, Prüfung von Unterlagen,
   PDF-Bestätigung, deutscher CSV-Export.

@@ -25,10 +25,8 @@ import type {
   PortalChangeActions,
 } from './driverPortalTypes.js';
 import { isHealthField, numericFields } from './portalChangeFields.js';
-import {
-  portalDistinctErrors,
-  portalDistinctFieldError,
-} from './portalDistinctErrors.js';
+import { portalDistinctFieldError } from './portalDistinctErrors.js';
+import { usePortalDistinctErrors } from './usePortalDistinctErrors.js';
 
 export function DriverPortalChanges({
   entry,
@@ -83,15 +81,19 @@ export function DriverPortalChanges({
       (!isHealthField(change.fieldKey) || view.healthConsent === true),
   );
   const editable = entry.statusCategory !== 'withdrawn';
-  const distinctErrors = portalDistinctErrors(entry, draft, locale);
-  const relevantChange = [
-    'firstName',
-    'lastName',
-    'phone',
-    'emergencyContact',
-  ].some((key) => Object.hasOwn(changes, key));
-  const update = (key: ChangeRightKey, value: ChangeValue) =>
+  const {
+    liveErrors,
+    distinctErrors,
+    clearDistinctError,
+    acceptDistinctResult,
+  } = usePortalDistinctErrors(entry, draft, locale);
+  const relevantChange = Object.keys(changes).some((key) =>
+    ['firstName', 'lastName', 'phone', 'emergencyContact'].includes(key),
+  );
+  const update = (key: ChangeRightKey, value: ChangeValue) => {
+    clearDistinctError(key, value);
     setDraft((previous) => ({ ...previous, [key]: value }));
+  };
   return (
     <>
       {fields.length > 0 && (
@@ -105,7 +107,7 @@ export function DriverPortalChanges({
             onSubmit={(event) => {
               event.preventDefault();
               if (working || !editable || !Object.keys(changes).length) return;
-              if (relevantChange && distinctErrors.invalid) return;
+              if (relevantChange && liveErrors.invalid) return;
               const invalid = Object.entries(changes).find(
                 ([key, value]) =>
                   !parseChangeValue(key as ChangeRightKey, value).ok,
@@ -121,7 +123,7 @@ export function DriverPortalChanges({
               }
               setError('');
               void actions.save(entry.id, changes).then((saved) => {
-                if (saved) setDraft({});
+                if (acceptDistinctResult(saved)) setDraft({});
               });
             }}
           >

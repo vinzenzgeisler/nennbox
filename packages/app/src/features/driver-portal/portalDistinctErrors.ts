@@ -1,4 +1,7 @@
-import type { ChangeRightKey } from '@nennbox/contracts';
+import type {
+  ChangeRightKey,
+  DistinctParticipantViolation,
+} from '@nennbox/contracts';
 import type { Entry, PortalChanges } from './driverPortalTypes.js';
 import {
   distinctParticipantErrors,
@@ -9,6 +12,7 @@ export function portalDistinctErrors(
   entry: Entry,
   draft: PortalChanges,
   locale: keyof typeof distinctParticipantMessages,
+  violations: DistinctParticipantViolation[] = [],
 ) {
   const current = { ...entry.values, ...draft };
   const nameParts = entry.driverName.trim().split(/\s+/u);
@@ -28,28 +32,28 @@ export function portalDistinctErrors(
     emergencyContact: contact && typeof contact === 'object' ? contact : null,
   };
   const errors = distinctParticipantErrors(identity, locale);
-  const passengers = (entry.passengers ?? []).map((passenger) =>
-    distinctParticipantErrors({ ...identity, passenger }, locale),
-  );
   const messages = distinctParticipantMessages[locale];
-  const driverName = passengers.some(
-    (item) => item.passengerName === messages.passengerMatchesDriver,
-  )
+  const driverName = violations.includes('passengerMatchesDriver')
     ? messages.passengerMatchesDriver
     : undefined;
   const emergencyName =
     errors.emergencyName ??
-    (passengers.some(
-      (item) =>
-        item.passengerName === messages.passengerMatchesEmergencyContact,
-    )
+    (violations.includes('passengerMatchesEmergencyContact')
       ? messages.passengerMatchesEmergencyContact
+      : violations.includes('emergencyContactMatchesDriver')
+        ? messages.emergencyContactMatchesDriver
+        : undefined);
+  const emergencyPhone =
+    errors.emergencyPhone ??
+    (violations.includes('emergencyPhoneMatchesDriver')
+      ? messages.emergencyPhoneMatchesDriver
       : undefined);
   return {
     ...errors,
     driverName,
     emergencyName,
-    invalid: errors.invalid || passengers.some((item) => item.invalid),
+    emergencyPhone,
+    invalid: errors.invalid || violations.length > 0,
   };
 }
 
