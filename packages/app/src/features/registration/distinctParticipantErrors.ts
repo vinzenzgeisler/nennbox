@@ -106,6 +106,7 @@ export function distinctInvalidStep(
   payload: FormPayload,
   locale: keyof typeof distinctParticipantMessages,
   stepId: string | undefined,
+  steps?: { id: string }[],
 ): number | null {
   const { contactErrors, passengerErrors } = registrationDistinctErrors(
     values,
@@ -113,7 +114,19 @@ export function distinctInvalidStep(
     payload,
     locale,
   );
-  if (contactErrors.invalid) return 0;
-  if (stepId !== 'driver' && passengerErrors.some(Boolean)) return 1;
+  if (
+    contactErrors.invalid &&
+    (!steps || stepId === 'health' || stepId === 'review')
+  )
+    return steps ? steps.findIndex((item) => item.id === 'health') : 0;
+  if (
+    stepId !== 'driver' &&
+    passengerErrors.some(Boolean) &&
+    (!steps ||
+      stepId === 'passenger' ||
+      stepId === 'health' ||
+      stepId === 'review')
+  )
+    return steps ? steps.findIndex((item) => item.id === 'passenger') : 1;
   return null;
 }

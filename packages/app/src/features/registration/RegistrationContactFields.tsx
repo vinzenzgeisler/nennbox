@@ -1,10 +1,11 @@
+import { contactFormatError } from './registrationContactValidation.js';
+import { useRegistrationFieldsLocale } from '../../shared/registration-fields/index.js';
+import { FormGrid, FormSection, FormWide } from '@nennbox/ui';
 import {
   Field,
-  FormGrid,
-  FormSection,
-  FormWide,
   SelectField,
-} from '@nennbox/ui';
+  CountryField,
+} from '../../shared/registration-fields/index.js';
 import { BLOOD_GROUPS } from '@nennbox/contracts';
 import type { RegistrationFormConfig } from '@nennbox/contracts';
 import {
@@ -22,16 +23,19 @@ export function RegistrationContactFields({
   onChange,
   t,
   errors,
+  section = 'all',
 }: {
   config: RegistrationFormConfig;
   values: DriverContact;
   onChange: (patch: Partial<DriverContact>) => void;
   t: Words;
+  section?: 'all' | 'driver' | 'health';
   errors?: {
     emergencyName?: string | undefined;
     emergencyPhone?: string | undefined;
   };
 }) {
+  const locale = useRegistrationFieldsLocale();
   const state = (key: keyof RegistrationFormConfig['fields']) =>
     fieldState(config, key);
   const set = (key: keyof DriverContact) => (value: string) =>
@@ -45,16 +49,24 @@ export function RegistrationContactFields({
       <Field
         label={t[key]}
         type={type}
+        {...(key === 'postalCode' &&
+        contactFormatError(values[key], 'postalCode', locale)
+          ? { error: contactFormatError(values[key], 'postalCode', locale)! }
+          : {})}
         {...(key === 'street'
           ? { placeholder: 'Musterstraße 12' }
           : key === 'postalCode'
             ? { placeholder: '12345' }
             : {})}
-        {...(field === 'phone'
-          ? { hint: t.phoneHint }
-          : field === 'street' || field === 'postalCode' || field === 'city'
-            ? { hint: t.optionalHint }
-            : {})}
+        autoComplete={
+          key === 'street'
+            ? 'street-address'
+            : key === 'postalCode'
+              ? 'postal-code'
+              : key === 'city'
+                ? 'address-level2'
+                : 'off'
+        }
         required={state(field) === 'required'}
         maxLength={key === 'street' ? 200 : key === 'postalCode' ? 20 : 100}
         value={values[key]}
@@ -64,29 +76,28 @@ export function RegistrationContactFields({
   const emergency = state('emergencyContact');
   return (
     <FormGrid variant="registration">
-      <FormWide>
-        <FormSection title={t.address} variant="registration">
-          <FormGrid variant="registration-address">
-            {text('street', 'street')}
-            {text('postalCode', 'postalCode')}
-            {text('city', 'city')}
-            {state('country') !== 'hidden' && (
-              <SelectField
-                label={t.country}
-                required={state('country') === 'required'}
-                value={values.country}
-                onChange={(event) => set('country')(event.target.value)}
-              >
-                <option value="">{t.countryNotGiven}</option>
-                <option value="DE">{t.germany}</option>
-                <option value="AT">{t.austria}</option>
-                <option value="CH">{t.switzerland}</option>
-              </SelectField>
-            )}
-          </FormGrid>
-        </FormSection>
-      </FormWide>
-      {state('bloodGroup') !== 'hidden' && (
+      {section !== 'health' && (
+        <FormWide>
+          <FormSection title={t.address} variant="registration">
+            <FormGrid variant="registration-address">
+              {text('street', 'street')}
+              {text('postalCode', 'postalCode')}
+              {text('city', 'city')}
+              {state('country') !== 'hidden' && (
+                <CountryField
+                  label={t.country}
+                  emptyLabel={t.countryNotGiven}
+                  autoComplete="country"
+                  required={state('country') === 'required'}
+                  value={values.country}
+                  onChange={(event) => set('country')(event.target.value)}
+                />
+              )}
+            </FormGrid>
+          </FormSection>
+        </FormWide>
+      )}
+      {section !== 'driver' && state('bloodGroup') !== 'hidden' && (
         <SelectField
           label={t.bloodGroup}
           required={state('bloodGroup') === 'required'}
@@ -101,8 +112,8 @@ export function RegistrationContactFields({
           ))}
         </SelectField>
       )}
-      {text('licenseNumber', 'licenseNumber')}
-      {emergency !== 'hidden' && (
+      {section !== 'health' && text('licenseNumber', 'licenseNumber')}
+      {section !== 'driver' && emergency !== 'hidden' && (
         <FormWide>
           <FormSection title={t.emergencyContact} variant="registration">
             <FormGrid variant="registration">
@@ -116,6 +127,7 @@ export function RegistrationContactFields({
                   emergency === 'required' ||
                   Boolean(values.emergencyContactPhone)
                 }
+                autoComplete="off"
                 maxLength={200}
                 value={values.emergencyContactName}
                 onChange={(event) =>
@@ -124,8 +136,21 @@ export function RegistrationContactFields({
               />
               <Field
                 label={t.emergencyContactPhone}
-                {...(errors?.emergencyPhone
-                  ? { error: errors.emergencyPhone }
+                {...(errors?.emergencyPhone ||
+                contactFormatError(
+                  values.emergencyContactPhone,
+                  'phone',
+                  locale,
+                )
+                  ? {
+                      error:
+                        errors?.emergencyPhone ||
+                        contactFormatError(
+                          values.emergencyContactPhone,
+                          'phone',
+                          locale,
+                        )!,
+                    }
                   : {})}
                 aria-label={`${t.emergencyContact} · ${t.emergencyContactPhone}`}
                 type="tel"
@@ -133,6 +158,7 @@ export function RegistrationContactFields({
                   emergency === 'required' ||
                   Boolean(values.emergencyContactName)
                 }
+                autoComplete="off"
                 maxLength={40}
                 placeholder="+49 151 0000000"
                 value={values.emergencyContactPhone}
@@ -196,14 +222,19 @@ export function RegistrationPhoneField({
   onChange: (patch: Partial<DriverContact>) => void;
   t: Words;
 }) {
+  const locale = useRegistrationFieldsLocale();
   if (fieldState(config, 'phone') === 'hidden') return null;
   return (
     <Field
       label={t.phone}
       type="tel"
       hint={t.phoneHint}
+      {...(contactFormatError(values.phone, 'phone', locale)
+        ? { error: contactFormatError(values.phone, 'phone', locale)! }
+        : {})}
       required={fieldState(config, 'phone') === 'required'}
-      maxLength={100}
+      autoComplete="tel"
+      maxLength={40}
       value={values.phone}
       onChange={(event) => onChange({ phone: event.target.value })}
     />

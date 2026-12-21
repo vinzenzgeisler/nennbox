@@ -102,6 +102,11 @@ it('renders and clears field-local registration errors when the values change', 
       />,
     ),
   );
+  await act(async () => {
+    container
+      .querySelectorAll('input')
+      .forEach((input) => input.dispatchEvent(new Event('blur')));
+  });
   expect(
     container
       .querySelector<HTMLInputElement>(
@@ -123,7 +128,7 @@ it('renders and clears field-local registration errors when the values change', 
         values={{
           ...values,
           emergencyContactName: 'Grace Hopper',
-          emergencyContactPhone: '999',
+          emergencyContactPhone: '+49 999 123',
           street: '',
           postalCode: '',
           city: '',
@@ -134,7 +139,7 @@ it('renders and clears field-local registration errors when the values change', 
         }}
         onChange={() => {}}
         t={translations.en}
-        errors={errors('Grace Hopper', '999')}
+        errors={errors('Grace Hopper', '+49 999 123')}
       />,
     ),
   );
@@ -156,6 +161,11 @@ it('renders and clears field-local registration errors when the values change', 
       />,
     ),
   );
+  await act(async () => {
+    container
+      .querySelectorAll('input')
+      .forEach((input) => input.dispatchEvent(new Event('blur')));
+  });
   expect(
     container
       .querySelector<HTMLInputElement>(
@@ -192,8 +202,16 @@ it('blocks advancing an entry with a duplicate passenger and advances once corre
     passengerLastName: 'Lovelace',
   };
   const model = {
-    step: 1,
-    steps: [{ id: 'driver' }, { id: 'vehicles' }, { id: 'review' }],
+    step: 3,
+    steps: [
+      { id: 'start' },
+      { id: 'driver' },
+      { id: 'vehicles' },
+      { id: 'passenger' },
+      { id: 'health' },
+      { id: 'consent' },
+      { id: 'review' },
+    ],
     locale: 'en',
     values: {
       firstName: 'Ada',
@@ -222,8 +240,8 @@ it('blocks advancing an entry with a duplicate passenger and advances once corre
     preventDefault: vi.fn(),
   } as unknown as FormEvent<HTMLFormElement>;
   await createRegistrationActions(model, 'org', 'event').submit(event);
-  expect(setStep).toHaveBeenLastCalledWith(1);
+  expect(setStep).toHaveBeenLastCalledWith(3);
   model.vehicles[0]!.passengerLastName = 'Hopper';
   await createRegistrationActions(model, 'org', 'event').submit(event);
-  expect(setStep).toHaveBeenLastCalledWith(2);
+  expect(setStep).toHaveBeenLastCalledWith(4);
 });

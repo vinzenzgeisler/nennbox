@@ -1,4 +1,6 @@
-import { Field, FileUpload, SelectField, Textarea } from '@nennbox/ui';
+import { RegistrationUploadField } from './RegistrationUploadField.js';
+import { Textarea } from '@nennbox/ui';
+import { Field, SelectField } from '../../shared/registration-fields/index.js';
 import type { Dispatch, SetStateAction } from 'react';
 import type { RegistrationCustomField } from '@nennbox/contracts';
 
@@ -96,10 +98,12 @@ export function RegistrationCustomAnswers({
                   : ''
               }
               onChange={(event) =>
-                setCustomAnswers((old) => ({
-                  ...old,
-                  [field.key]: event.target.value === 'yes',
-                }))
+                setCustomAnswers((old) => {
+                  const next = { ...old };
+                  if (event.target.value === '') delete next[field.key];
+                  else next[field.key] = event.target.value === 'yes';
+                  return next;
+                })
               }
             >
               <option value="">
@@ -110,33 +114,16 @@ export function RegistrationCustomAnswers({
             </SelectField>
           )}
           {field.type === 'file' && (
-            <>
-              <FileUpload
-                label={field.label[locale]}
-                accept="image/png,image/jpeg,image/webp"
-                required={
-                  field.required && typeof customAnswers[field.key] !== 'object'
-                }
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  if (file) void uploadCustomField(field.key, file);
-                }}
-              />
-              {uploadedNames[field.key] && (
-                <small role="status">
-                  {uploadedNames[field.key]} ·{' '}
-                  {locale === 'de' ? 'sicher hochgeladen' : 'uploaded securely'}
-                </small>
-              )}
-              {typeof customAnswers[field.key] === 'object' &&
-                !uploadedNames[field.key] && (
-                  <small role="status">
-                    {locale === 'de'
-                      ? 'Datei für Fortsetzung gespeichert'
-                      : 'File retained for continuation'}
-                  </small>
-                )}
-            </>
+            <RegistrationUploadField
+              label={field.label[locale]}
+              required={field.required}
+              retained={typeof customAnswers[field.key] === 'object'}
+              locale={locale}
+              {...(uploadedNames[field.key]
+                ? { uploadedName: uploadedNames[field.key] }
+                : {})}
+              upload={(file) => uploadCustomField(field.key, file)}
+            />
           )}
         </div>
       ))}

@@ -39,7 +39,12 @@ describe('registration validation catalog migration', () => {
         const setSubmitting = vi.fn();
         const model = {
           step,
-          steps: [{}, {}, {}, {}],
+          steps: [
+            { id: 'driver' },
+            { id: 'vehicles' },
+            { id: 'consent' },
+            { id: 'review' },
+          ],
           locale,
           t: translations[locale],
           accepted: {},

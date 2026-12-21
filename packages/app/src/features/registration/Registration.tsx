@@ -43,7 +43,6 @@ export function Registration({
   if (loadError || !payload)
     return (
       <section>
-        <h2>{t.loadError}</h2>
         <p role="alert">{t.loadError}</p>
       </section>
     );

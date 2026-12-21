@@ -118,6 +118,10 @@ async function mount(
       />,
     ),
   );
+  // Start with class selection before inspecting the driver step.
+  if (!initialDraft?.vehicles[0]?.classId)
+    await fill(locale === 'de' ? 'Klasse' : 'Class', classId);
+  await press(locale === 'de' ? 'Weiter' : 'Continue');
   return submissions;
 }
 const control = (label: string) => {
@@ -159,6 +163,18 @@ async function press(text: string) {
       `no "${text}" button; page: ${container.textContent?.slice(0, 300)}`,
     );
   await act(async () => button.click());
+}
+async function advanceTo(title: string, locale: 'de' | 'en' = 'de') {
+  // Stepper labels include inactive steps; inspect only the active fieldset.
+  for (let count = 0; count < 7; count += 1) {
+    if (
+      container.querySelector('.registration-form > fieldset > legend')
+        ?.textContent === title
+    )
+      return;
+    await press(locale === 'de' ? 'Weiter' : 'Continue');
+  }
+  throw new Error('Could not reach ' + title + ': ' + container.textContent);
 }
 const draftWith = (
   patch: Partial<RegistrationDraft> = {},
@@ -223,9 +239,9 @@ describe('public registration contact and vehicle fields', () => {
     expect(control('Straße und Hausnummer')?.required).toBe(false);
     expect(control('Ort')).toBeUndefined();
     expect(control('Veröffentlichung')).toBeTruthy();
-    // Driver step first; the vehicle details follow on the next step.
+    // After class selection, driver details precede vehicle details.
     await fill('Telefon', '+49 351 123456');
-    await press('Weiter zu Startmeldungen');
+    await press('Weiter');
     expect(control('Zylinder')?.required).toBe(true);
     expect(control('Besitzer')).toBeUndefined();
     expect(control('Hubraum (cm³)')).toBeTruthy();
@@ -260,8 +276,8 @@ describe('public registration contact and vehicle fields', () => {
         { entryId: 'entry-b', status: 'waitlisted', waitlistPosition: 3 },
       ],
     });
-    await press('Weiter zu Startmeldungen');
-    await press('Weiter zur Prüfung');
+    await press('Weiter');
+    await advanceTo('Zahlung & Übersicht');
     await press('Nennung absenden');
     expect(container.textContent).toContain('Nennung eingegangen');
     expect(container.textContent).toContain('Auf der Warteliste, Platz 3');
@@ -306,9 +322,8 @@ describe('public registration contact and vehicle fields', () => {
           })
         : original(input, init),
     );
-    await press('Weiter zu Startmeldungen');
-    await press('Weiter zur Prüfung');
-    await press('Weiter zur Zahlung');
+    await press('Weiter');
+    await advanceTo('Zahlung & Übersicht');
     const online = container.querySelector(
       'input[value="online"]',
     ) as HTMLInputElement;
@@ -344,17 +359,18 @@ describe('public registration contact and vehicle fields', () => {
   it('speaks English and keeps an emergency contact together', async () => {
     await mount(
       form({ emergencyContact: { state: 'optional' } }),
-      undefined,
+      draftWith({ accepted: { 'terms:v1:en': true, 'health:v1:en': true } }),
       'en',
     );
     expect(control('Phone')).toBeTruthy();
+    expect(control('Publication')?.tagName).toBe('SELECT');
+    await advanceTo('Emergency & health', 'en');
     expect(control('Emergency contact · Phone')?.required).toBe(false);
     await fill('Emergency contact · Phone', '+49 351 999');
     expect(control('Emergency contact · Name')?.required).toBe(true);
     await fill('Emergency contact · Phone', '');
     await fill('Emergency contact · Name', 'Bernd');
     expect(control('Emergency contact · Phone')?.required).toBe(true);
-    expect(control('Publication')?.tagName).toBe('SELECT');
   });
 
   it('still loads a form whose stored configuration predates the newer fields', async () => {
@@ -386,8 +402,8 @@ describe('public registration contact and vehicle fields', () => {
         ],
       }),
     );
-    await press('Weiter zu Startmeldungen');
-    await press('Weiter zur Prüfung');
+    await press('Weiter');
+    await advanceTo('Zahlung & Übersicht');
     await press('Nennung absenden');
     expect(submissions).toHaveLength(1);
     const body = submissions[0] as {
@@ -413,7 +429,7 @@ describe('public registration contact and vehicle fields', () => {
 
   it('keeps collapsed startmeldungen editable and does not hide an incomplete entry from validation', async () => {
     await mount(form({}), draftWith());
-    await press('Weiter zu Startmeldungen');
+    await press('Weiter');
     await press('Startmeldung übernehmen');
     await press('Weiteres Fahrzeug hinzufügen');
     await press('Startmeldung übernehmen');
@@ -427,7 +443,7 @@ describe('public registration contact and vehicle fields', () => {
     ).toHaveLength(2);
     await press('Bearbeiten');
     expect(control('Hersteller')?.value).toBe('NSU');
-    await press('Weiter zur Prüfung');
+    await advanceTo('Zahlung & Übersicht');
     expect(container.textContent).toContain('Kawasaki');
   });
 
@@ -436,9 +452,11 @@ describe('public registration contact and vehicle fields', () => {
     expect(control('Blutgruppe')).toBeUndefined();
     expect(control('Lizenznummer')).toBeUndefined();
     expect(control('Geburtsdatum')?.required).toBe(true);
-    await press('Weiter zu Startmeldungen');
+    await press('Weiter');
     expect(control('Transponder-Nr.')).toBeUndefined();
     expect(control('Fahrzeugpass-Nr.')).toBeUndefined();
+    await advanceTo('Notfall & Gesundheit');
+    expect(control('Blutgruppe')).toBeUndefined();
   });
 
   it('asks blood group, licence, transponder and vehicle pass as configured, in German and English', async () => {
@@ -451,6 +469,12 @@ describe('public registration contact and vehicle fields', () => {
       }),
       draftWith(),
     );
+    expect(control('Lizenznummer')?.required).toBe(false);
+    await press('Weiter');
+    expect(control('Transponder-Nr.')?.required).toBe(true);
+    expect(control('Fahrzeugpass-Nr.')?.required).toBe(false);
+    await fill('Transponder-Nr.', 'T-9');
+    await advanceTo('Notfall & Gesundheit');
     const blood = control('Blutgruppe') as HTMLSelectElement;
     expect(blood.required).toBe(true);
     expect([...blood.options].map((option) => option.value)).toEqual([
@@ -464,11 +488,7 @@ describe('public registration contact and vehicle fields', () => {
       '0+',
       '0-',
     ]);
-    expect(control('Lizenznummer')?.required).toBe(false);
     await fill('Blutgruppe', '0-');
-    await press('Weiter zu Startmeldungen');
-    expect(control('Transponder-Nr.')?.required).toBe(true);
-    expect(control('Fahrzeugpass-Nr.')?.required).toBe(false);
     act(() => root?.unmount());
     container.remove();
     await mount(
@@ -477,11 +497,12 @@ describe('public registration contact and vehicle fields', () => {
         licenseNumber: { state: 'required' },
         transponderNumber: { state: 'optional' },
       }),
-      undefined,
+      draftWith({ licenseNumber: 'LIC-1' }),
       'en',
     );
-    expect(control('Blood group')?.required).toBe(false);
     expect(control('Licence number')?.required).toBe(true);
+    await advanceTo('Emergency & health', 'en');
+    expect(control('Blood group')?.required).toBe(false);
   });
 
   it('sends the new fields as entered and never when the event hides them', async () => {
@@ -504,8 +525,8 @@ describe('public registration contact and vehicle fields', () => {
         ],
       }),
     );
-    await press('Weiter zu Startmeldungen');
-    await press('Weiter zur Prüfung');
+    await press('Weiter');
+    await advanceTo('Zahlung & Übersicht');
     await press('Nennung absenden');
     const sent = asked[0] as {
       person: Record<string, unknown>;
@@ -536,8 +557,8 @@ describe('public registration contact and vehicle fields', () => {
         ],
       }),
     );
-    await press('Weiter zu Startmeldungen');
-    await press('Weiter zur Prüfung');
+    await press('Weiter');
+    await advanceTo('Zahlung & Übersicht');
     await press('Nennung absenden');
     const sentHidden = hidden[0] as {
       person: Record<string, unknown>;
@@ -563,10 +584,10 @@ describe('public registration contact and vehicle fields', () => {
       'en',
     );
     expect(control('Country')?.required).toBe(true);
-    await press('Continue to entries');
+    await press('Continue');
     expect(control('Country')).toBeDefined();
     await fill('Country', 'DE');
-    await press('Continue to entries');
+    await press('Continue');
     expect(control('Requested number')?.required).toBe(true);
     act(() => root?.unmount());
     container.remove();
@@ -581,9 +602,9 @@ describe('public registration contact and vehicle fields', () => {
       }),
     );
     expect(control('Land')).toBeUndefined();
-    await press('Weiter zu Startmeldungen');
+    await press('Weiter');
     expect(control('Wunsch-Startnummer')).toBeUndefined();
-    await press('Weiter zur Prüfung');
+    await advanceTo('Zahlung & Übersicht');
     await press('Nennung absenden');
     const sent = submissions[0] as {
       person: Record<string, unknown>;
@@ -603,8 +624,8 @@ describe('public registration contact and vehicle fields', () => {
       draftWith({ dateOfBirth: '' }),
     );
     expect(control('Geburtsdatum')).toBeUndefined();
-    await press('Weiter zu Startmeldungen');
-    await press('Weiter zur Prüfung');
+    await press('Weiter');
+    await advanceTo('Zahlung & Übersicht');
     await press('Nennung absenden');
     expect(
       (submissions[0] as { person: Record<string, unknown> }).person

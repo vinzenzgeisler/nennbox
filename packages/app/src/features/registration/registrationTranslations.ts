@@ -26,8 +26,7 @@ export const translations = {
     licenseNumber: 'Lizenznummer',
     transponderNumber: 'Transponder-Nr.',
     vehiclePassNumber: 'Fahrzeugpass-Nr.',
-    phoneHint:
-      'Hilft dem Streckensprecher, dich am Veranstaltungstag zu erreichen.',
+    phoneHint: 'Für organisatorische Rückfragen zur Veranstaltung.',
     optionalHint: 'Optional',
     country: 'Land',
     countryNotGiven: 'Bitte auswählen',
@@ -91,7 +90,7 @@ export const translations = {
     licenseNumber: 'Licence number',
     transponderNumber: 'Transponder number',
     vehiclePassNumber: 'Vehicle passport number',
-    phoneHint: 'Helps the event announcer reach you on the day.',
+    phoneHint: 'For organizational questions about the event.',
     optionalHint: 'Optional',
     country: 'Country',
     countryNotGiven: 'Select country',

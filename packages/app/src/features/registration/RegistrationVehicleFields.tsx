@@ -1,4 +1,6 @@
-import { Button, Field, SelectField } from '@nennbox/ui';
+import { lookupRegistrationNumber } from './registrationNumberLookup.js';
+import { Button } from '@nennbox/ui';
+import { Field, SelectField } from '../../shared/registration-fields/index.js';
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import type { FormPayload, VehicleEntry } from './RegistrationDomain.js';
 import {
@@ -37,9 +39,9 @@ export function RegistrationVehicleFields({
   payload: FormPayload;
   t: Words;
   numberLookupRef: { current: Record<number, string> };
-  numberAvailability: Record<number, boolean | null>;
+  numberAvailability: Record<number, boolean | null | 'error'>;
   setNumberAvailability: Dispatch<
-    SetStateAction<Record<number, boolean | null>>
+    SetStateAction<Record<number, boolean | null | 'error'>>
   >;
   organizationId: string;
   eventSlug: string;
@@ -52,7 +54,7 @@ export function RegistrationVehicleFields({
   const extrasFor = (classId: string) => {
     const extras = vehicleExtras(payload, classId);
     return {
-      passengerMode: extras.passengerMode,
+      passengerMode: 'none' as const,
       spareVehicle: extras.spareVehicle,
     };
   };
@@ -176,38 +178,26 @@ export function RegistrationVehicleFields({
                                 ? locale === 'de'
                                   ? 'Startnummer ist bereits vergeben'
                                   : 'Number is already taken'
-                                : locale === 'de'
-                                  ? 'Startnummer wird geprüft …'
-                                  : 'Checking number …',
+                                : numberAvailability[index] === 'error'
+                                  ? locale === 'de'
+                                    ? 'Startnummer konnte nicht geprüft werden. Bitte erneut eingeben.'
+                                    : 'The number could not be checked. Please enter it again.'
+                                  : locale === 'de'
+                                    ? 'Startnummer wird geprüft …'
+                                    : 'Checking number …',
                         }
                       : {})}
                     onChange={(e) => {
                       const requestedStartNumber = e.target.value;
-                      numberLookupRef.current[index] = requestedStartNumber;
                       setVehicle(index, { requestedStartNumber });
-                      setNumberAvailability((old) => ({
-                        ...old,
-                        [index]: null,
-                      }));
-                      if (requestedStartNumber.trim())
-                        void fetch(
-                          `/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration/start-number?number=${encodeURIComponent(requestedStartNumber)}`,
-                        )
-                          .then((response) =>
-                            response.ok ? response.json() : null,
-                          )
-                          .then((body: { available?: boolean } | null) => {
-                            if (
-                              body &&
-                              numberLookupRef.current[index] ===
-                                requestedStartNumber
-                            )
-                              setNumberAvailability((old) => ({
-                                ...old,
-                                [index]: body.available === true,
-                              }));
-                          })
-                          .catch(() => undefined);
+                      void lookupRegistrationNumber({
+                        value: requestedStartNumber,
+                        index,
+                        lookup: numberLookupRef,
+                        setAvailability: setNumberAvailability,
+                        organizationId,
+                        eventSlug,
+                      });
                     }}
                   />
                 )}
@@ -238,6 +228,23 @@ export function RegistrationVehicleFields({
                   setVehicle(index, { registration: e.target.value })
                 }
               />
+              {payload.registrationFormConfig.fields.displacement.state !==
+                'hidden' && (
+                <Field
+                  label={t.displacement}
+                  type="number"
+                  min="1"
+                  max="20000"
+                  required={
+                    payload.registrationFormConfig.fields.displacement.state ===
+                    'required'
+                  }
+                  value={item.displacementCc}
+                  onChange={(event) =>
+                    setVehicle(index, { displacementCc: event.target.value })
+                  }
+                />
+              )}
               <RegistrationVehicleDetailFields
                 config={payload.registrationFormConfig}
                 vehicle={item}

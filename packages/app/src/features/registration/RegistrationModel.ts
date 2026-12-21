@@ -1,3 +1,4 @@
+import { registrationSteps } from './registrationSteps.js';
 import { deriveAccessibleBrandColors } from '@nennbox/contracts';
 import {
   estimateRegistrationTotal,
@@ -11,32 +12,8 @@ export function deriveRegistration(
   payload: FormPayload,
 ) {
   const { step, values, locale, vehicles, setVehicles } = state;
-  const steps = payload.form.steps.map((step) => ({
-    ...step,
-    fields: step.fields
-      .filter(
-        (field) =>
-          field.key !== 'dateOfBirth' ||
-          payload.registrationFormConfig.fields.dateOfBirth.state !== 'hidden',
-      )
-      .map((field) =>
-        field.key === 'dateOfBirth'
-          ? {
-              ...field,
-              required:
-                payload.registrationFormConfig.fields.dateOfBirth.state ===
-                'required',
-            }
-          : field,
-      ),
-  }));
+  const steps = registrationSteps(payload, vehicles, locale);
   const paymentStepEnabled = payload.pricing.length > 0;
-  if (paymentStepEnabled)
-    steps.push({
-      id: 'payment',
-      title: { de: 'Zahlung', en: 'Payment' },
-      fields: [],
-    });
   const currentStep = steps[step];
   const contrastColors = deriveAccessibleBrandColors(
     payload.registrationFormConfig.branding.primaryColor,
@@ -79,11 +56,11 @@ export function deriveRegistration(
   const startingFeeMessage =
     feeLow === null || feeHigh === null
       ? locale === 'de'
-        ? 'Preis pro Fahrzeug auf Anfrage'
-        : 'Fee per vehicle on request'
+        ? 'Startgeld pro Startmeldung auf Anfrage'
+        : 'Fee per entry on request'
       : feeLow === feeHigh
-        ? `${new Intl.NumberFormat(locale, { style: 'currency', currency: payload.currency }).format(feeLow / 100)} ${locale === 'de' ? 'pro Fahrzeug' : 'per vehicle'}`
-        : `${new Intl.NumberFormat(locale, { style: 'currency', currency: payload.currency }).format(feeLow / 100)}–${new Intl.NumberFormat(locale, { style: 'currency', currency: payload.currency }).format(feeHigh / 100)} ${locale === 'de' ? 'pro Fahrzeug' : 'per vehicle'}`;
+        ? `${new Intl.NumberFormat(locale, { style: 'currency', currency: payload.currency }).format(feeLow / 100)} ${locale === 'de' ? 'pro Startmeldung' : 'per entry'}`
+        : `${new Intl.NumberFormat(locale, { style: 'currency', currency: payload.currency }).format(feeLow / 100)}–${new Intl.NumberFormat(locale, { style: 'currency', currency: payload.currency }).format(feeHigh / 100)} ${locale === 'de' ? 'pro Startmeldung' : 'per entry'}`;
   const setVehicle = (index: number, patch: Partial<VehicleEntry>) =>
     setVehicles((old) =>
       old.map((item, i) => (i === index ? { ...item, ...patch } : item)),

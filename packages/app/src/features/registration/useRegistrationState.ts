@@ -66,7 +66,7 @@ export function useRegistrationState({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [numberAvailability, setNumberAvailability] = useState<
-    Record<number, boolean | null>
+    Record<number, boolean | null | 'error'>
   >({});
   const numberLookup = useRef<Record<number, string>>({});
   const [submitted, setSubmitted] = useState(false);
