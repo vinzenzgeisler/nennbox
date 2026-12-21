@@ -115,6 +115,86 @@ async function submit() {
 }
 
 describe('participant change rights', () => {
+  it('shows distinct-person errors beside the edited contact fields and clears them live', async () => {
+    await render();
+    await change('Name Notfallkontakt', '  test   fahrer ');
+    expect(input('Name Notfallkontakt').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    expect(container.textContent).toContain('andere Person als der Fahrer');
+    await submit();
+    expect(
+      fetchMock.mock.calls.some(([, options]) => options?.method === 'PATCH'),
+    ).toBe(false);
+    await change('Name Notfallkontakt', 'Bea');
+    expect(
+      input('Name Notfallkontakt').getAttribute('aria-invalid'),
+    ).toBeNull();
+    await change('Telefon Notfallkontakt', '1 2 3');
+    expect(input('Telefon Notfallkontakt').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    await change('Telefon Notfallkontakt', '456');
+    expect(
+      input('Telefon Notfallkontakt').getAttribute('aria-invalid'),
+    ).toBeNull();
+    await change('Telefon', '456');
+    expect(input('Telefon').getAttribute('aria-invalid')).toBe('true');
+    await change('Telefon', '789');
+    expect(input('Telefon').getAttribute('aria-invalid')).toBeNull();
+  });
+  it('shows passenger conflict codes only after submission and clears them on field edits', async () => {
+    current.entries = [
+      { ...entry, values: { ...entry.values, lastName: 'Fahrer' } },
+    ];
+    current.changeRights = {
+      ...current.changeRights,
+      firstName: 'free',
+      lastName: 'free',
+    };
+    fetchMock.mockImplementation(async (_url, options) =>
+      options?.method === 'PATCH'
+        ? response(
+            {
+              error: 'distinct_participants',
+              violations: [
+                String(options.body).includes('Bea Test')
+                  ? 'passengerMatchesEmergencyContact'
+                  : 'passengerMatchesDriver',
+              ],
+            },
+            422,
+          )
+        : response(current),
+    );
+    await render();
+    await change('Name Notfallkontakt', 'Bea Test');
+    expect(
+      input('Name Notfallkontakt').getAttribute('aria-invalid'),
+    ).toBeNull();
+    await submit();
+    expect(input('Name Notfallkontakt').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    expect(input('Name Notfallkontakt').value).toBe('Bea Test');
+    await change('Telefon', '789');
+    await change('Telefon Notfallkontakt', '567');
+    expect(input('Name Notfallkontakt').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+    await change('Name Notfallkontakt', 'Andere Person');
+    expect(
+      input('Name Notfallkontakt').getAttribute('aria-invalid'),
+    ).toBeNull();
+    await change('Vorname', 'Bea');
+    await change('Nachname', 'Test');
+    expect(input('Nachname').getAttribute('aria-invalid')).toBeNull();
+    await submit();
+    expect(input('Nachname').getAttribute('aria-invalid')).toBe('true');
+    await change('Nachname', 'Anders');
+    expect(input('Nachname').getAttribute('aria-invalid')).toBeNull();
+  });
+
   it('renders exactly one independent health erasure action in the active portal', async () => {
     await render();
     expect(container.querySelector('.driver-portal-edit')).not.toBeNull();

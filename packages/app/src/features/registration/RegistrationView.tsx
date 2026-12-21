@@ -17,6 +17,7 @@ import {
 } from './RegistrationContactFields.js';
 import { RegistrationReview } from './RegistrationReview.js';
 import { RegistrationFooter } from './RegistrationFooter.js';
+import { registrationDistinctErrors } from './distinctParticipantErrors.js';
 import {
   RegistrationDriverField,
   driverFieldValue,
@@ -83,6 +84,9 @@ export function RegistrationView({
         )
       : currentStep?.fields;
   const brandStyle = registrationBrandStyle(model);
+  const { contactErrors, passengerErrors, invalid } =
+    registrationDistinctErrors(values, vehicles, payload, locale);
+  const distinctValid = () => !invalid;
   return (
     <section
       className="registration"
@@ -174,8 +178,10 @@ export function RegistrationView({
                         organizationId={organizationId}
                         eventSlug={eventSlug}
                         validateCurrent={() =>
-                          formRef.current?.reportValidity() ?? true
+                          (formRef.current?.reportValidity() ?? true) &&
+                          distinctValid()
                         }
+                        passengerErrors={passengerErrors}
                       />
                     );
                   if (field.key === 'consent')
@@ -237,6 +243,7 @@ export function RegistrationView({
                     setValues((old) => ({ ...old, ...patch }))
                   }
                   t={t}
+                  errors={contactErrors}
                 />
               )}
               {currentStep?.id === 'driver' && (

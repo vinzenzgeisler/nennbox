@@ -104,11 +104,21 @@ export interface PassengerConsentInput {
  * - `exists`: the entry already has a co-driver.
  */
 export type PassengerAddResult =
-  { status: 'created' } | { status: 'not_found' | 'unavailable' | 'exists' };
+  | { status: 'created' }
+  | {
+      status: 'not_found' | 'unavailable' | 'exists' | 'distinct_participants';
+    };
 
 export type PassengerLinkResult =
   | { status: 'created'; url: string; expiresAt: string; mailQueued: boolean }
-  | { status: 'not_found' | 'no_passenger' | 'completed' | 'unavailable' };
+  | {
+      status:
+        | 'not_found'
+        | 'no_passenger'
+        | 'completed'
+        | 'unavailable'
+        | 'distinct_participants';
+    };
 
 /** Office-side co-driver maintenance. Every call checks `entry:write` and the caller's organization. */
 export interface PassengerAdminRepository {
@@ -160,6 +170,7 @@ export type PassengerCompletionResult =
   | 'unavailable'
   | 'terms_mismatch'
   | 'terms_required'
+  | 'distinct_participants'
   | 'guardian_required'
   | 'invalid';
 

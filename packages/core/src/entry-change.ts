@@ -5,6 +5,7 @@ import {
   parseChangeValue,
   type ChangeRightKey,
   type ChangeValue,
+  type DistinctParticipantViolation,
   type EntryChange,
   type EntryChangeStatus,
   type FieldChangeRight,
@@ -173,6 +174,7 @@ export type FieldChangeResult =
   /** Nothing was changed: at least one field cannot be changed this way. */
   | {
       result: 'refused';
+      violations?: DistinctParticipantViolation[];
       refused: Array<{ key: ChangeRightKey; reason: ChangeRefusal }>;
     }
   | { result: 'not_found' };

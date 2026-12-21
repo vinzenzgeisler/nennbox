@@ -772,6 +772,75 @@ describe('registration administration and public endpoints', () => {
     );
   });
 
+  it('rejects matching registration participants before submitting', async () => {
+    let submitted = false;
+    const api = deps();
+    api.publicRegistration = testRegistration(
+      {
+        submit: async () => {
+          submitted = true;
+          return { accepted: true };
+        },
+      },
+      { consume: async () => ({ allowed: true, retryAfterMs: 0 }) },
+    );
+    const response = await createApp(api).request(
+      '/public/organizations/' +
+        config.organizationId +
+        '/events/event/registration/submissions',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          submissionId: '10000000-0000-4000-8000-000000000099',
+          formVersion: '1.0',
+          language: 'de',
+          eventSlug: 'event',
+          person: {
+            firstName: 'Anna',
+            lastName: 'Fahrer',
+            email: 'anna@example.test',
+            phone: '+49 1234',
+            emergencyContactName: '  Ánna Fahrer ',
+            emergencyContactPhone: '0049 1234',
+          },
+          entries: [
+            {
+              classId: '20000000-0000-4000-8000-000000000099',
+              vehicle: {
+                make: 'NSU',
+                model: 'TT',
+                year: 1970,
+                registration: null,
+              },
+              passenger: { firstName: 'anna', lastName: 'fahrer' },
+            },
+          ],
+          consents: [
+            {
+              key: 'terms',
+              version: 'v1',
+              hash: 'a'.repeat(64),
+              accepted: true,
+            },
+          ],
+        }),
+      },
+      { incoming: { socket: { remoteAddress: '203.0.113.10' } } },
+    );
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      error: 'distinct_participants',
+      violations: [
+        'emergencyContactMatchesDriver',
+        'emergencyPhoneMatchesDriver',
+        'passengerMatchesDriver',
+        'passengerMatchesEmergencyContact',
+      ],
+    });
+    expect(submitted).toBe(false);
+  });
+
   it('uses forwarded identities only behind a configured trusted proxy', async () => {
     const api = deps();
     api.config = { ...config, TRUSTED_PROXIES: ['10.0.0.0/8'] };

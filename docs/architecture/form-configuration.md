@@ -65,3 +65,11 @@ Automatic event retention uses the same group-health eraser. A completed health
 phase seals further health-value writes transactionally, including approval
 requests and passenger emergency contacts; consent cannot override an elapsed
 retention phase. See [event archives and retention](event-archive-retention.md).
+
+### Distinct participants in the driver portal
+
+The portal validates the driver's visible identity and emergency contact locally.
+Passenger conflicts are checked only on submission, including sibling starts under
+the group write lock. A refusal returns violation codes, never passenger names.
+The UI displays these codes as field errors and clears them when the affected
+field changes. Portal views never include passenger data, even after step-up.

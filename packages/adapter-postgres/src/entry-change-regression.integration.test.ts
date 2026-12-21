@@ -49,6 +49,118 @@ async function fixture() {
 }
 
 describe.skipIf(!url)('change mutation regressions', () => {
+  it('rejects contact conflicts with a passenger on a sibling start without writing data or audit', async () => {
+    const { db, pool, s, entry, portal, configure, consent } = await fixture();
+    await configure({
+      fields: { emergencyContact: { state: 'optional' } },
+      changeRights: {
+        emergencyContact: 'free',
+        firstName: 'free',
+        lastName: 'free',
+      },
+    });
+    await consent();
+    const sibling = await s.addEntry('ok-1');
+    await pool.query(
+      "INSERT INTO entry_passenger(organization_id,event_id,entry_id,first_name,last_name,source,created_by) VALUES($1,$2,$3,'Mara','Test','admin','office')",
+      [s.org.id, s.event.id, sibling],
+    );
+    const view = await portal.view(s.ctx, token);
+    expect(view?.entries[0]).not.toHaveProperty('passengers');
+    expect(JSON.stringify(view)).not.toContain('Mara');
+    await pool.query(
+      "UPDATE driver_portal_session SET step_up_expires_at=now()-interval '1 minute' WHERE registration_group_id=$1",
+      [s.group.id],
+    );
+    expect((await portal.view(s.ctx, token))?.entries[0]).not.toHaveProperty(
+      'passengers',
+    );
+    await pool.query(
+      "UPDATE driver_portal_session SET step_up_expires_at=now()+interval '15 minutes' WHERE registration_group_id=$1",
+      [s.group.id],
+    );
+    const patch = {
+      emergencyContactName: 'Mara Test',
+      emergencyContactPhone: '333',
+    };
+    expect(
+      await createEntryDetailRepository(db).updateDriver(
+        s.ctx,
+        entry,
+        patch,
+        'office',
+      ),
+    ).toBe('distinct_participants');
+    expect(
+      await portal.submitChanges(s.ctx, token, entry, {
+        emergencyContact: { name: 'Mara Test', phone: '333' },
+      }),
+    ).toMatchObject({
+      result: 'refused',
+      violations: ['passengerMatchesEmergencyContact'],
+    });
+    const driverConflict = await portal.submitChanges(s.ctx, token, entry, {
+      firstName: 'Mara',
+      lastName: 'Test',
+    });
+    expect(driverConflict).toMatchObject({
+      result: 'refused',
+      violations: ['passengerMatchesDriver'],
+    });
+    expect(JSON.stringify(driverConflict)).not.toContain('Mara');
+    expect(
+      (
+        await pool.query(
+          'SELECT emergency_contact_name FROM registration_group WHERE id=$1',
+          [s.group.id],
+        )
+      ).rows[0].emergency_contact_name,
+    ).toBeNull();
+    expect(
+      (
+        await pool.query(
+          'SELECT id FROM entry_data_audit_event WHERE entry_id=$1',
+          [entry],
+        )
+      ).rows,
+    ).toEqual([]);
+  });
+
+  it('refuses a conflicting approval at submission and a free subset that conflicts before approval', async () => {
+    const { pool, s, entry, portal, configure, consent } = await fixture();
+    await consent();
+    await configure({
+      fields: { emergencyContact: { state: 'optional' } },
+      changeRights: { phone: 'free', emergencyContact: 'approval' },
+    });
+    await pool.query(
+      "UPDATE registration_group SET emergency_contact_name='Mara Test', emergency_contact_phone='222' WHERE id=$1",
+      [s.group.id],
+    );
+    for (const changes of [
+      { emergencyContact: { name: 'Erika Test', phone: '333' } },
+      { phone: '222', emergencyContact: { name: 'Mara Test', phone: '333' } },
+    ])
+      expect(
+        await portal.submitChanges(s.ctx, token, entry, changes),
+      ).toMatchObject({ result: 'refused' });
+    expect(
+      (
+        await pool.query('SELECT phone FROM registration_group WHERE id=$1', [
+          s.group.id,
+        ])
+      ).rows[0].phone,
+    ).toBe('111');
+    expect(
+      (
+        await pool.query(
+          'SELECT id FROM entry_change_request WHERE entry_id=$1',
+          [entry],
+        )
+      ).rows,
+    ).toEqual([]);
+  });
+
   it('rolls back free data and audit when filing an approval fails', async () => {
     const { db, pool, s, entry } = await fixture();
     const failingDb = new Proxy(db, {
@@ -175,6 +287,106 @@ describe.skipIf(!url)('change mutation regressions', () => {
       ).rows[0].blood_group,
     ).toBeNull();
   });
+
+  it.each([
+    'driver-name',
+    'driver-last-name',
+    'driver-phone',
+    'emergency-name',
+    'passenger-name',
+  ] as const)(
+    'refuses a pending %s request when another participant changed meanwhile',
+    async (scenario) => {
+      const { pool, s, entry, portal, changes, configure, consent } =
+        await fixture();
+      await configure({
+        fields: { emergencyContact: { state: 'optional' } },
+        changeRights: {
+          firstName: 'approval',
+          lastName: 'approval',
+          phone: 'approval',
+          emergencyContact: 'approval',
+        },
+      });
+      if (scenario === 'emergency-name') await consent();
+      const request =
+        scenario === 'driver-phone'
+          ? { phone: '222' }
+          : scenario === 'emergency-name'
+            ? { emergencyContact: { name: 'Mara Test', phone: '333' } }
+            : scenario === 'driver-last-name'
+              ? { lastName: 'Mara' }
+              : { firstName: 'Mara' };
+      expect(
+        await portal.submitChanges(s.ctx, token, entry, request),
+      ).toMatchObject({
+        result: 'ok',
+        requested: [
+          scenario === 'driver-phone'
+            ? 'phone'
+            : scenario === 'emergency-name'
+              ? 'emergencyContact'
+              : scenario === 'driver-last-name'
+                ? 'lastName'
+                : 'firstName',
+        ],
+      });
+      const [pending] = await changes.list(s.ctx, {
+        entryId: entry,
+        status: 'pending',
+      });
+      if (scenario === 'driver-name')
+        await pool.query(
+          "UPDATE registration_group SET emergency_contact_name='Mara Test' WHERE id=$1",
+          [s.group.id],
+        );
+      if (scenario === 'driver-last-name')
+        await pool.query(
+          "UPDATE registration_group SET emergency_contact_name='Erika Mara' WHERE id=$1",
+          [s.group.id],
+        );
+      if (scenario === 'driver-phone')
+        await pool.query(
+          "UPDATE registration_group SET emergency_contact_phone='222' WHERE id=$1",
+          [s.group.id],
+        );
+      if (scenario === 'emergency-name')
+        await pool.query("UPDATE person SET first_name='Mara' WHERE id=$1", [
+          s.person.id,
+        ]);
+      if (scenario === 'passenger-name')
+        await pool.query(
+          "INSERT INTO entry_passenger(organization_id,event_id,entry_id,first_name,last_name,source,created_by) VALUES($1,$2,$3,'Mara','Test','admin','office')",
+          [s.org.id, s.event.id, entry],
+        );
+      expect(
+        await changes.decide(s.ctx, pending!.id, { accept: true }, 'office'),
+      ).toEqual({ result: 'stale' });
+      expect(
+        await changes.list(s.ctx, { entryId: entry, status: 'pending' }),
+      ).toHaveLength(1);
+      const unchanged = await pool.query(
+        'SELECT p.first_name, p.last_name, g.phone, g.emergency_contact_name FROM registration_group g JOIN person p ON p.id=g.person_id WHERE g.id=$1',
+        [s.group.id],
+      );
+      if (scenario !== 'emergency-name')
+        expect(unchanged.rows[0].first_name).toBe('Erika');
+      if (scenario === 'driver-last-name')
+        expect(unchanged.rows[0].last_name).toBe('Test');
+      if (scenario === 'driver-phone')
+        expect(unchanged.rows[0].phone).toBe('111');
+      if (scenario === 'emergency-name')
+        expect(unchanged.rows[0].emergency_contact_name).toBeNull();
+      expect(
+        (
+          await pool.query(
+            "SELECT id FROM email_outbox WHERE organization_id=$1 AND template_key='change-request-decided'",
+            [s.org.id],
+          )
+        ).rows,
+      ).toEqual([]);
+    },
+  );
 
   it('erases pending and decided health values, history and stored mails even for deleted sibling entries', async () => {
     const { db, pool, s, entry, portal, changes, configure, consent } =
