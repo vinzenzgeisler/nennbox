@@ -59,7 +59,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
-- **Nennformular und Änderungen:** Fahrer, Notfallkontakt und Beifahrer müssen unterschiedliche Personen sein; eine als Fahrer-Telefon angegebene Notfallnummer wird ebenfalls abgelehnt. Konflikte erscheinen unmittelbar am betroffenen Formularfeld (Closes #364).
+- **Nennformular und Änderungen:** Fahrer, Notfallkontakt und Beifahrer müssen unterschiedliche Personen sein; eine als Fahrer-Telefon angegebene Notfallnummer wird ebenfalls abgelehnt. Konflikte erscheinen unmittelbar am betroffenen Formularfeld (#366, Closes #364).
 
 - **Nennungsliste:** „Nennungen“ wird auf Desktop und Handy nur einmal als Überschrift ausgegeben; die Liste ist für Screenreader mit dem vorhandenen Seitentitel beschriftet (#341).
 
