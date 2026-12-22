@@ -102,7 +102,7 @@ export function createTicketInboundRepository(db: Database) {
             );
             await tx.execute(sql`insert into ticket_audit (organization_id,event_id,ticket_id,action,actor,changes)
               values (${org}::uuid,${row.event_id}::uuid,${row.id}::uuid,'replied','inbound-mail',
-                ${JSON.stringify({ channel: 'email', messageId })}::jsonb)`);
+                ${JSON.stringify({ channel: 'email', messageId, status: 'open' })}::jsonb)`);
             published = true;
           }
         }

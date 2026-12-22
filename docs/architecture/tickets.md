@@ -12,6 +12,10 @@ resolve membership and its organization on every request. JSON bodies and list
 filters reject unknown fields, including organization spoofing.
 
 - `GET /admin/tickets` returns `{ tickets }`; event, group, entry and status filters.
+  Staff queue filters additionally support `search` (literal, case-insensitive subject/email),
+  `assignee` (`me`, `unassigned`, or a membership identity UUID), `olderThanDays` (1–365,
+  since last update), and `sort` (`updated`, `oldest`, `created`). All are applied before
+  the 200-row limit; `me` resolves the authenticated subject on the server.
 - `POST /admin/tickets` creates an office-authored conversation.
 - `GET /admin/tickets/unread` returns `{ count }`.
 - `GET /admin/tickets/:id` returns the conversation, including office-only notes.

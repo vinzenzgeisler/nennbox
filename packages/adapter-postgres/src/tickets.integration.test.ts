@@ -269,4 +269,80 @@ describe.skipIf(!url)('tickets PostgreSQL integration', () => {
       }),
     ).rejects.toThrow();
   });
+  it('filters the queue before limiting and records automatic status changes', async () => {
+    const a = await seed('tickets-queue');
+    const b = await seed('tickets-queue-foreign');
+    const create = (subject: string) =>
+      a.repo.create(a.ctx, {
+        eventId: a.tenant.past.event.id,
+        subject,
+        body: 'Question',
+        participantEmail: 'queue@example.test',
+        author: 'office',
+      });
+    const old = await create('Fahrerlizenz Original');
+    const latest = await create('Startnummer ändern');
+    await handle.db.execute(
+      sql`update ticket set updated_at=now()-interval '10 days',created_at=now()-interval '11 days' where id=${old.id}`,
+    );
+    expect(
+      (await a.repo.list(a.ctx, { search: 'LIZENZ' })).map((row) => row.id),
+    ).toEqual([old.id]);
+    expect(await a.repo.list(a.ctx, { search: '%' })).toEqual([]);
+    expect(
+      (await a.repo.list(a.ctx, { olderThanDays: 7 })).map((row) => row.id),
+    ).toEqual([old.id]);
+    expect(
+      (await a.repo.list(a.ctx, { sort: 'oldest' })).map((row) => row.id),
+    ).toEqual([old.id, latest.id]);
+    expect(
+      (await a.repo.list(a.ctx, { sort: 'created' })).map((row) => row.id),
+    ).toEqual([latest.id, old.id]);
+    expect(await a.repo.list(b.ctx, { search: 'Fahrerlizenz' })).toEqual([]);
+    const [identity] = await handle.db
+      .insert(userIdentities)
+      .values({ issuer: 'queue-test', subject: crypto.randomUUID() })
+      .returning();
+    try {
+      await handle.db.insert(organizationMemberships).values({
+        organizationId: a.ctx.organizationId,
+        userIdentityId: identity!.id,
+        role: 'office',
+      });
+      await a.repo.update(a.ctx, old.id, { assigneeId: identity!.id });
+      expect(
+        (await a.repo.list(a.ctx, { assignee: 'unassigned' })).map(
+          (row) => row.id,
+        ),
+      ).toEqual([latest.id]);
+      expect(
+        (await a.repo.list(a.ctx, { assignee: identity!.id })).map(
+          (row) => row.id,
+        ),
+      ).toEqual([old.id]);
+      const self = {
+        ...a.ctx,
+        subject: { issuer: identity!.issuer, subject: identity!.subject },
+      };
+      expect(
+        (await a.repo.list(self, { assignee: 'me' })).map((row) => row.id),
+      ).toEqual([old.id]);
+      expect(await a.repo.list(a.ctx, { assignee: 'me' })).toEqual([]);
+      const reply = await a.repo.reply(a.ctx, old.id, {
+        author: 'office',
+        body: 'Bitte Original mitbringen.',
+      });
+      expect(reply!.audit.at(-1)?.changes).toMatchObject({
+        status: 'waiting_participant',
+      });
+    } finally {
+      await a.repo.update(a.ctx, old.id, { assigneeId: null });
+      await handle.db
+        .delete(organizationMemberships)
+        .where(eq(organizationMemberships.userIdentityId, identity!.id));
+      await handle.db
+        .delete(userIdentities)
+        .where(eq(userIdentities.id, identity!.id));
+    }
+  });
 });

@@ -311,3 +311,31 @@ describe('portal ticket scope', () => {
     },
   );
 });
+
+it('passes validated queue filters to the existing repository', async () => {
+  const f = fixture({ role: 'office' });
+  const response = await f.request(
+    '/admin/tickets?search=Lizenz&assignee=me&olderThanDays=3&sort=oldest',
+  );
+  expect(response.status).toBe(200);
+  expect(f.tickets.list).toHaveBeenCalledWith(expect.anything(), {
+    search: 'Lizenz',
+    assignee: 'me',
+    olderThanDays: 3,
+    sort: 'oldest',
+  });
+});
+it.each([
+  'assignee=foreign',
+  'olderThanDays=-1',
+  'olderThanDays=366',
+  'sort=unsupported',
+  'organizationId=spoof',
+])(
+  'rejects invalid queue filter %s before repository access',
+  async (query) => {
+    const f = fixture({ role: 'office' });
+    expect((await f.request('/admin/tickets?' + query)).status).toBe(400);
+    expect(f.tickets.list).not.toHaveBeenCalled();
+  },
+);

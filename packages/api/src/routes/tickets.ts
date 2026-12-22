@@ -34,6 +34,10 @@ const replyInput = z
   .strict();
 const filterInput = z
   .object({
+    search: z.string().trim().max(200).optional(),
+    assignee: z.union([ticketId, z.enum(['me', 'unassigned'])]).optional(),
+    olderThanDays: z.coerce.number().int().min(1).max(365).optional(),
+    sort: z.enum(['updated', 'oldest', 'created']).optional(),
     eventId: ticketId.optional(),
     registrationGroupId: ticketId.optional(),
     entryId: ticketId.optional(),
