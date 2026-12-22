@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSupportAvailable } from './useSupportAvailable.js';
 import { BottomSheet, SheetAction, SheetOptions } from '@nennbox/ui';
 import { getEmailCodeAuth, signOut } from '../../auth.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
@@ -36,6 +37,7 @@ export function MobileAccountSheet({
   onEventChange?: ((id: string) => void) | undefined;
   onNavigate: (id: string) => void;
 }) {
+  const support = useSupportAvailable();
   const english = detectAuthLocale() === 'en';
   const securityLabel = english ? 'Security' : 'Sicherheit';
   const [archived, setArchived] = useState(false);
@@ -65,6 +67,29 @@ export function MobileAccountSheet({
           </div>
         )}
         <div className="nb-sheet-options" role="group" aria-label="Konto">
+          {getEmailCodeAuth() !== null && (
+            <>
+              <SheetAction
+                label={
+                  english
+                    ? 'Account · Name & language'
+                    : 'Konto · Name & Sprache'
+                }
+                chevron
+                onClick={() => go('profile:account')}
+              />
+              <SheetAction
+                label={english ? 'Passkeys & password' : 'Passkeys & Passwort'}
+                chevron
+                onClick={() => go('profile:security')}
+              />
+              <SheetAction
+                label={english ? 'Signed-in devices' : 'Angemeldete Geräte'}
+                chevron
+                onClick={() => go('profile:devices')}
+              />
+            </>
+          )}
           <SheetAction
             label="Veranstaltung wechseln"
             detail={eventName}
@@ -79,17 +104,32 @@ export function MobileAccountSheet({
           />
           {canAdmin && (
             <SheetAction
+              label={english ? 'Team' : 'Team verwalten'}
+              chevron
+              onClick={() => go('account:team')}
+            />
+          )}
+          {canAdmin && (
+            <SheetAction
               label="Einstellungen"
               chevron
               onClick={() => go('account')}
             />
           )}
-          {getEmailCodeAuth() !== null && (
+          <SheetAction
+            label={english ? 'Help' : 'Hilfe öffnen'}
+            chevron
+            onClick={() => go('profile:help')}
+          />
+          {support && (
             <SheetAction
-              label={securityLabel}
+              label={
+                english
+                  ? 'Contact NENNBOX support'
+                  : 'NENNBOX-Support kontaktieren'
+              }
               chevron
-              haspopup
-              onClick={() => setSheet('security')}
+              onClick={() => go('profile:support')}
             />
           )}
         </div>

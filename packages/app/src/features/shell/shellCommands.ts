@@ -1,4 +1,9 @@
 import type { CommandItem, IconName } from '@nennbox/ui';
+import {
+  settingsIndex,
+  settingTarget,
+  type SettingEntry,
+} from '../team/settingsIndex.js';
 
 type NavigationTarget = { id: string; label: string; icon: IconName };
 type EventTarget = { id: string; name: string };
@@ -17,6 +22,13 @@ const SETTING_COMMANDS: Array<{
   detail: string;
   keywords: string[];
 }> = [
+  {
+    id: 'settings-hub',
+    target: 'account',
+    label: 'Alle Einstellungen',
+    detail: 'Verein, Veranstaltung und System',
+    keywords: ['Einstellungen'],
+  },
   {
     id: 'modules',
     target: 'modules',
@@ -40,14 +52,14 @@ const SETTING_COMMANDS: Array<{
   },
   {
     id: 'documents',
-    target: 'account',
+    target: 'account:documents',
     label: 'Nennungsunterlagen bearbeiten',
     detail: 'Einstellungen',
     keywords: ['Unterlagen', 'Dokumente'],
   },
   {
     id: 'registration-form',
-    target: 'account',
+    target: 'account:registration',
     label: 'Nennformular bearbeiten',
     detail: 'Einstellungen',
     keywords: ['Formularfelder', 'Erscheinungsbild', 'Eigene Felder'],
@@ -70,8 +82,10 @@ export function shellCommands({
   activeEvent,
   navigate,
   changeEvent,
+  extraSettings = [],
 }: {
   navigation: NavigationTarget[];
+  extraSettings?: SettingEntry[];
   events: EventTarget[];
   activeEvent: string;
   navigate: (id: string) => void;
@@ -82,17 +96,30 @@ export function shellCommands({
   const available = new Set(navigation.map((item) => item.id));
   const otherEvents = events.filter((event) => event.id !== activeEvent);
   return [
-    ...SETTING_COMMANDS.filter((command) => available.has(command.target)).map(
-      (command): CommandItem => ({
-        id: command.id,
-        label: command.label,
-        detail: command.detail,
-        keywords: command.keywords,
-        icon: iconOf(command.target),
+    ...[...settingsIndex, ...extraSettings]
+      .filter((entry) =>
+        available.has(entry.section === 'modules' ? 'modules' : 'account'),
+      )
+      .map((entry): CommandItem => ({
+        id: 'setting-' + entry.id,
+        label: entry.label,
+        detail: 'Einstellungen',
+        keywords: entry.keywords,
         group: SETTINGS,
-        onSelect: () => navigate(command.target),
-      }),
-    ),
+        icon: iconOf('account'),
+        onSelect: () => navigate(settingTarget(entry)),
+      })),
+    ...SETTING_COMMANDS.filter((command) =>
+      available.has(command.target.split(':')[0]!),
+    ).map((command): CommandItem => ({
+      id: command.id,
+      label: command.label,
+      detail: command.detail,
+      keywords: command.keywords,
+      icon: iconOf(command.target.split(':')[0]!),
+      group: SETTINGS,
+      onSelect: () => navigate(command.target),
+    })),
     ...navigation
       .filter((item) => JUMP_TARGETS.includes(item.id))
       .map((item): CommandItem => ({

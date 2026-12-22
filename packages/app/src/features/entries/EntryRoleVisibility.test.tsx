@@ -98,7 +98,8 @@ describe.each(Object.keys(teamRoles) as TeamRole[])('%s visibility', (role) => {
         <p>App</p>
       </AppShell>,
     );
-    expect(html.includes('aria-label="Einstellungen"')).toBe(role === 'admin');
+    // #357 removes the settings sidebar destination for every role; profile/search retain authorized access.
+    expect(html.includes('aria-label="Einstellungen"')).toBe(false);
     expect(html.includes('aria-label="Nennungsablauf"')).toBe(false);
     expect(html.includes('aria-label="Einrichten"')).toBe(false);
     expect(html.includes('Nachricht schreiben')).toBe(write);

@@ -1,3 +1,4 @@
+import { openProfileEntry, openSettingsCard } from './support/settings.js';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -125,10 +126,8 @@ test('form settings → participant requests a change → office accepts with ma
   await page
     .getByRole('combobox', { name: 'Veranstaltung' })
     .selectOption(event.id);
-  await page
-    .getByRole('button', { name: 'Einstellungen', exact: true })
-    .click();
-  await page.getByRole('link', { name: 'Nennformular', exact: true }).click();
+  await openProfileEntry(page, 'Einstellungen');
+  await openSettingsCard(page, 'Teilnehmerbereich');
   await page
     .getByLabel('Modell · Änderung nach Nennung')
     .selectOption('locked');

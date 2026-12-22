@@ -1,3 +1,4 @@
+import { openProfileEntry, openSettingsCard } from './support/settings.js';
 import {
   expect,
   test,
@@ -7,10 +8,8 @@ import {
 import { signInAsAdmin, signInThroughUi } from './support/admin-session.js';
 
 async function teamSettings(page: Page) {
-  await page
-    .getByRole('button', { name: 'Einstellungen', exact: true })
-    .click();
-  await page.getByRole('link', { name: 'Team', exact: true }).click();
+  await openProfileEntry(page, 'Einstellungen');
+  await openSettingsCard(page, 'Team & Rollen');
   await expect(
     page.getByRole('heading', { name: 'Team', exact: true }),
   ).toBeVisible();

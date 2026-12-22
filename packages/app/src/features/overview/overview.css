@@ -37,3 +37,18 @@
   margin: 0;
   color: var(--nb-fg-secondary);
 }
+
+.nb-overview-greeting {
+  position: absolute;
+  top: var(--nb-row-h);
+  right: var(--nb-space-7);
+  margin: 0;
+  font-size: var(--nb-text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-admin-workspace[data-compact] .nb-overview-greeting {
+  top: var(--nb-space-6);
+  left: var(--nb-space-4);
+  right: auto;
+}

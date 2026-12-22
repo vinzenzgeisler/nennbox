@@ -37,7 +37,7 @@ export function changedOverrides(
   return next;
 }
 
-export function useRegistrationConfig(eventId: string) {
+export function useRegistrationConfig(eventId: string, enabled = true) {
   const [organizationConfig, setOrganizationConfig] =
     useState<RegistrationFormConfig>(defaultRegistrationFormConfig);
   const [overrides, setOverrides] = useState<RegistrationFormConfigPatch>({});
@@ -46,6 +46,7 @@ export function useRegistrationConfig(eventId: string) {
     null,
   );
   useEffect(() => {
+    if (!enabled) return;
     let active = true;
     const load = async () => {
       const org = await adminFetch(
@@ -97,7 +98,7 @@ export function useRegistrationConfig(eventId: string) {
     return () => {
       active = false;
     };
-  }, [eventId]);
+  }, [eventId, enabled]);
   return {
     organizationConfig,
     setOrganizationConfig,

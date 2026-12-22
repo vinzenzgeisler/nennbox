@@ -1,3 +1,4 @@
+import { openProfileEntry, openSettingsCard } from './support/settings.js';
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -49,10 +50,8 @@ test('workflow activation previews first and confirms the exact migration finger
   await page
     .getByRole('combobox', { name: 'Veranstaltung', exact: true })
     .selectOption({ label: eventName });
-  await page
-    .getByRole('button', { name: 'Einstellungen', exact: true })
-    .click();
-  await page.getByRole('button', { name: /^Nennungsablauf / }).click();
+  await openProfileEntry(page, 'Einstellungen');
+  await openSettingsCard(page, 'Nennungsablauf');
   await expect(
     page.getByRole('heading', { name: 'Nennungsstatus', exact: true }),
   ).toBeVisible();

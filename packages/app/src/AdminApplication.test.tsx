@@ -538,6 +538,12 @@ describe('AdminApplication event switch and detail access', () => {
 
   it('keeps workflow inside event settings instead of permanent desktop or mobile navigation', async () => {
     narrow = true;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('pointer: coarse') || query.includes('max-width'),
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
     await mount();
 
     expect(
@@ -545,22 +551,18 @@ describe('AdminApplication event switch and detail access', () => {
         '.nb-admin-nav-group[aria-label="Tägliche Arbeit"]',
       )?.textContent,
     ).not.toContain('Nennungsablauf');
-    const mobile = container.querySelector('.nb-admin-mobile-nav')!;
+    const mobile = container.querySelector('.nb-float-nav nav')!;
     const primary = [...mobile.children]
       .filter((child) => child.tagName === 'BUTTON')
-      .map((child) => child.textContent);
+      .map((child) => child.getAttribute('aria-label'));
     expect(primary).toHaveLength(4);
     expect(primary.join()).not.toContain('Nennungsablauf');
-    expect(
-      mobile.querySelector('.nb-admin-mobile-more-panel')?.textContent,
-    ).not.toContain('Nennungsablauf');
+    expect(container.querySelector('.nb-admin-mobile-more-panel')).toBeNull();
+    // #357 replaces the removed sidebar shortcut with the existing mobile profile sheet.
+    await click((button) => button.getAttribute('aria-label') === 'Konto');
+    await click((button) => button.textContent === 'Einstellungen');
     await click(
-      (button) => button.getAttribute('aria-label') === 'Einstellungen',
-    );
-    await click(
-      (button) =>
-        button.textContent?.startsWith('Eckdaten, Klassen und Gebühren') ??
-        false,
+      (button) => button.textContent?.startsWith('Eckdaten & Klassen') ?? false,
     );
     expect(
       container.querySelector('a[href="#event-setup-workflow"]')?.textContent,

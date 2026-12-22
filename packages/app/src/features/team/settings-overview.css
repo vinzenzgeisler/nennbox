@@ -1,0 +1,47 @@
+.nb-settings-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--nb-space-7) var(--nb-space-6);
+}
+
+.nb-settings-rows {
+  overflow: hidden;
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius-lg);
+  background: var(--nb-bg);
+}
+
+.nb-settings-rows .nb-app-settings-card {
+  width: 100%;
+  height: auto;
+  min-height: 66px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--nb-border-row);
+}
+
+.nb-settings-rows .nb-app-settings-card:last-child {
+  border-bottom: 0;
+}
+
+.nb-settings-rows .nb-app-settings-card-text {
+  flex: 1;
+}
+
+.nb-admin-workspace[data-compact] .nb-settings-groups {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nb-admin-workspace[data-compact] .nb-settings-rows {
+  border: 0;
+  border-radius: var(--nb-radius-lg);
+}
+
+.nb-admin-workspace[data-compact] .nb-settings-rows .nb-app-settings-card {
+  min-height: 76px;
+  padding: var(--nb-space-4);
+}
+
+.nb-admin-workspace[data-compact] .nb-settings-rows .nb-app-pill {
+  display: none;
+}

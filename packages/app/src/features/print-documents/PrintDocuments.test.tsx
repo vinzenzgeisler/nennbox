@@ -175,7 +175,7 @@ it('keeps normalized equivalent selection and filter requests downloadable', asy
 });
 
 it.each(['object storage', 'canonical origin'])(
-  'hides generation without documents.print (missing %s), explains why and keeps settings',
+  'hides generation without documents.print (missing %s), explains why and never offers settings in the list',
   () => {
     // Both provider configurations omit documents.print in runtime bootstrap.
     act(() =>
@@ -186,7 +186,7 @@ it.each(['object storage', 'canonical origin'])(
       ),
     );
     expect(button('Drucken')).toBeUndefined();
-    expect(button('Druckeinstellungen')).toBeDefined();
+    expect(button('Druckeinstellungen')).toBeUndefined();
     expect(host.querySelector('[role="status"]')?.textContent).toContain(
       'Drucken ist derzeit nicht verfügbar',
     );

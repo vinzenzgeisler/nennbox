@@ -11,3 +11,32 @@ Teil 1 von #356, #357, #360 und #361 übernimmt die am 21.12.2026 freigegebenen 
 - Übersicht: ausschließlich lokalisierte persönliche Begrüßung; ohne Namen nur Hallo beziehungsweise Hello.
 
 Nennungsdetails und Tickets gehören nicht zu diesem Teil. Die vollständige Browser-Suite läuft in CI; lokale Browserprüfungen sind auf die geänderten Abläufe beschränkt.
+
+## Umsetzung und Navigation
+
+Der vorhandene Desktop-Avatar bleibt unten in der Seitenleiste: Seine Verlegung nach oben rechts würde die ausdrücklich unveränderliche Kopfzeile verändern. Das Dropdown ist daran verankert, neutral und ohne Overlay. Das mobile Konto-Sheet bleibt bestehen. Alle bisherigen Einstellungseditoren sind über Übersicht und Suche erreichbar; `#settings/<abschnitt>/<kodiertes-feld>` behält die aktive Veranstaltung bei. Alte Rechtstextlinks bleiben gültig. Eigene Formularfelder werden aus der tatsächlichen Konfiguration in beide Suchen aufgenommen.
+
+Zustände werden aus vorhandenen Vereins-, Veranstaltungs- und Formulardaten abgeleitet. Nicht geladene oder nicht vollständig überprüfbare Bereiche heißen „Prüfung offen“ oder „Nicht geprüft“, niemals unbelegt „Eingerichtet“. Kasse vor Ort verwendet unverändert `payments.onSite` (fehlend bedeutet aus); Druck bietet nur vorhandene Haftverzicht- und Stempelkartenoptionen. Die Sicherheitsbestätigung gilt systemseitig fünf Minuten und wird nicht als editierbare Einstellung ausgegeben.
+
+`SUPPORT_EMAIL` aktiviert den Support; ohne Adresse sind Formular und Menüeintrag aus. Versand erfolgt nur für aktive Mitglieder an diese konfigurierte Adresse über die bestehende transaktionale Outbox. Reply-To ist ausschließlich die verifizierte Kontoadresse; das Formular lässt keinen frei wählbaren Absender zu. Kontoänderungen verwenden ausschließlich die eigene eingebaute Sitzung.
+
+## Begründete Testanpassungen
+
+- AppShell: ausschließlich die entfallene Einstellungsgruppe der Seitenleiste.
+- MobileAccountSettings/Sheet: die abgenommenen Gruppen und zusätzlichen funktionalen Profileinstiege; bestehende Editoren behalten ihre Unterseitennavigation.
+- MobileEntryList/PrintDocuments: Druckkonfiguration ist kein Listenmenü/Dialog mehr; Drucken bleibt unverändert.
+- shellCommands: bestehende Befehle plus gemeinsamer vollständiger Einstellungsindex und dessen Deep-Links.
+- E2E club-settings, documents-ui, event-setup, form-configuration, team-lifecycle, workflow-designer und support/admin-session: Seitenleisten-/Registerselektoren durch Profilmenü und Übersichtskarten ersetzen; fachliche Assertions bleiben bestehen.
+- E2E passkeys, passwords und staff-step-up: Sicherheit und Geräte werden über die direkten Profileinstiege geöffnet. support/phone und support/settings bündeln diese Desktop-/Handywege.
+
+## Verifikation und visuelle Grenzen
+
+Eigene Vorher-/Nachherbilder liegen unter `~/Developer/msc/review/admin-1/{before,after}-{uebersicht,profil,einstellungen,zahlungsarten}-{1440,390}.png`; zusätzlich `after-druck-{1440,390}.png`. Freigegebene HTMLs wurden selbst gerendert und als Bilder geprüft. Der vorhandene Seitenrahmen bleibt erhalten; der bisher auf die letzte Gruppe angewandte Auto-Abstand musste für die nun einzige Navigationsgruppe ausgeschlossen werden, damit diese nicht nach unten wandert. Keine funktionslosen neuen Controls.
+
+Bewusste Unterschiede zu den statischen Entwürfen: Avatar bleibt an der vorhandenen Desktopposition; kein farbiger Dropdown-Overlay. Bestehende echte Zahlungs-/Druckoptionen statt erfundener Drucker-/Papier-/Logoschalter. Ungeprüfte Bereiche erhalten ehrliche Status. Der mobile Status steht in der bestehenden Listen-Metazeile. Der Gruß belegt die vorhandene freie Zeile und ordnet keine Übersichtsblöcke um.
+
+Der echte Browserlauf fand die fehlende lokale `/auth/profile`-Weiterleitung und den fehlenden Support-Template-Schlüssel im PostgreSQL-Constraint; beide sind korrigiert (Migration 0092). Zahlungsänderungen behalten ausdrücklich die bestehende Folgenbestätigung. Echter Supportversand über Outbox/Worker/Mailpit einschließlich verifizierter Reply-To-Adresse sowie ausgeblendete deaktivierte Capability sind geprüft.
+
+Zusätzliche begründete Inventaranpassungen: Die Rollenmatrix prüft den neuen Supportschreibendpunkt mit Lese-/Mitgliedsberechtigung. Der Layer-Test erlaubt das neue Menü nur auf der bestehenden Popover-Ebene. Der Shared-Data-Schutz erkennt eigene Kontoprofilmutationen als destruktiven Testtyp. AdminApplication nutzt ein wirklich kompaktes Gerätefixture und prüft weiterhin vier Hauptziele ohne Workflow. EntryRoleVisibility erwartet den entfernten Einstellungslink bei keiner Rolle; Berechtigungen selbst bleiben unverändert.
+
+Lokale Abschlussabnahme: 175 fokussierte UI-Unit-Tests; zusätzlich die reparierten Gate-Dateien und neue Suchregressionen. Vier gezielte echte Browserfälle bestehen (1440/390: sämtliche Einstellungseditoren und Suchsprünge, Kasse/Druck speichern und neu laden; eigenes Konto/Sprache/Begrüßung; Support-Capability und Hilfe/Geräte). Vollständiger Build einschließlich Self-hosted-Fontprüfung besteht. Ausgewählte Rahmenausschnitte der Übersicht sind pixelidentisch vor/nach der Änderung: Desktop Logo/Suche, primäre Navigation und Kopf, mobil der bestehende Veranstaltungs-/Titelbereich. Die einzig entfernte Seitenleistenfläche ist der Einstellungslink.

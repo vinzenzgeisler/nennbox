@@ -67,6 +67,8 @@ it('keeps every in-content layer below the fixed bottom bar', () => {
     '.nb-command-overlay',
     '.nb-entry-status-options',
     '.nb-menu-disclosure',
+    // The avatar-anchored profile dropdown uses the established popover layer.
+    '.nb-profile-menu',
     '.nb-selection',
     '.nb-toast',
   ]);

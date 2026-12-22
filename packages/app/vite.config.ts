@@ -11,6 +11,7 @@ const apiRoutes = [
   '/auth/logout',
   '/auth/passkeys',
   '/auth/password',
+  '/auth/profile',
   '/auth/step-up',
   '/auth/setup',
   '/auth/session',

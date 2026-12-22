@@ -20,6 +20,14 @@ export function useAdminIdentity(): ShellIdentity | null {
   );
   useEffect(() => {
     let active = true;
+    const updateProfile = () =>
+      setIdentity((current) => {
+        const updated = getAdminIdentity();
+        return current && updated
+          ? { ...current, name: updated.name }
+          : current;
+      });
+    window.addEventListener('nennbox:profile-updated', updateProfile);
     void adminFetch('/admin/session', { cache: 'no-store' })
       .then((response) =>
         response.ok
@@ -55,6 +63,7 @@ export function useAdminIdentity(): ShellIdentity | null {
       .catch(() => undefined);
     return () => {
       active = false;
+      window.removeEventListener('nennbox:profile-updated', updateProfile);
     };
   }, []);
   return identity;

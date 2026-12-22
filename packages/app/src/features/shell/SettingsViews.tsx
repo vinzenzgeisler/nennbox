@@ -4,7 +4,9 @@ import {
   MobilePageHeader,
   useCompactTouch,
 } from '@nennbox/ui';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useRef, type ReactNode } from 'react';
+import { readSettingsLocation } from '../team/settingsIndex.js';
+import { useSettingFocus } from '../team/useSettingFocus.js';
 import { AccountSettings } from '../team/AccountSettings.js';
 import { AdminModules } from '../modules/AdminModules.js';
 import { RegistrationFormSettings } from '../registration/RegistrationFormSettings.js';
@@ -35,8 +37,11 @@ function Subpage({
   children: ReactNode;
 }) {
   const compact = useCompactTouch();
+  const content = useRef<HTMLDivElement>(null);
+  const location = readSettingsLocation();
+  useSettingFocus(content, location.field, location.section);
   return (
-    <div className="nb-app-stack">
+    <div className="nb-app-stack" ref={content}>
       {compact ? (
         <MobilePageHeader
           title={title}
@@ -61,8 +66,16 @@ export function SettingsViews(props: Props) {
         title={view === 'workflow' ? 'Nennungsablauf' : 'Veranstaltung'}
       >
         <EventSetup
-          key={view}
-          initialView={view === 'workflow' ? 'workflow' : 'event'}
+          key={view + ':' + readSettingsLocation().field}
+          initialView={
+            view === 'workflow'
+              ? /nummer|warteliste|nachrücken|bestätigungs/i.test(
+                  readSettingsLocation().field,
+                )
+                ? 'numbers'
+                : 'workflow'
+              : 'event'
+          }
           eventId={eventId}
           onNewEvent={props.onNewEvent}
           onCreated={props.onCreated}
@@ -90,13 +103,16 @@ export function SettingsViews(props: Props) {
       eventId={eventId}
       onNavigate={navigate}
       canManageModules={props.canManageModules}
-    >
-      <Fragment key={eventId}>
-        <RegistrationFormSettings eventId={eventId} />
+      documents={
         <EventDocumentSettings
+          key={eventId}
           eventId={eventId}
           onSaved={props.onDocumentsSaved}
         />
+      }
+    >
+      <Fragment key={eventId}>
+        <RegistrationFormSettings eventId={eventId} />
         <RegistrationConsentSettings eventId={eventId} />
       </Fragment>
     </AccountSettings>

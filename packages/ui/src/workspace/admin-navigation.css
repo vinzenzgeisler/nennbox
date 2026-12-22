@@ -105,7 +105,7 @@
   font-weight: 500;
   line-height: 1.45;
 }
-.nb-admin-nav-group:last-child {
+.nb-admin-nav-group:last-child:not(:first-child) {
   margin-top: auto;
   padding-top: 16px;
 }

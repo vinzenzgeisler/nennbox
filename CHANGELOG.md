@@ -19,6 +19,9 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Profil und Support:** Eigenes Konto mit Name und Sprache sowie direkte Einstiege zu Passkeys, Passwort, Geräten und Hilfe. Optionales Supportformular mit Antwort an das angemeldete Konto über die Mail-Outbox; ohne Supportadresse bleibt es ausgeblendet (#375, Closes #360).
+- **Verwaltung:** Gruppierte und feldweise durchsuchbare Einstellungen über Profilmenü und Suche statt Seitenleistenlink. Kasse vor Ort steht bei Zahlungsarten, Druckkonfiguration in Einstellungen; Drucken bleibt in der Liste. Die Übersicht ergänzt ausschließlich die lokalisierte persönliche Begrüßung (#375, Closes #356, Closes #357, Part of #361).
+
 - **Passwort-Anmeldung:** Optionales Passwort zusätzlich zu E-Mail-Code und Passkey; Festlegen und Ändern unter Konto → Sicherheit mit frischer Bestätigung. „Passwort vergessen?“ setzt es per Mail-Code zurück und meldet andere Geräte ab. Argon2id, mindestens 15 Zeichen ohne Kompositionsregeln und gemeinsame Konto-/IP-Limits; Änderungen rotieren die aktuelle Sitzung (#367, Closes #343).
 
 - **Mehrsprachigkeit:** Gemeinsame Sprachgrundlage mit automatischer Katalogprüfung; Validierungsmeldungen des Nennformulars verwenden einen gemeinsamen DE/EN-Katalog. CS/PL-Meldungen sind für die weitere Umsetzung vorbereitet und warten auf muttersprachliche Prüfung (#348). Noch keine Freischaltung unvollständiger Formularsprachen (#349, Part of #109).
