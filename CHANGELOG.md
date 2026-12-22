@@ -37,6 +37,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Nennungsdetail am Desktop:** Fehlende Unterlagen direkt öffnen, Fahrer- und Fahrzeugdaten in bearbeitbaren Karten und gruppierte, klar erkennbare Aktionsknöpfe. Die schlanke Handy-Ansicht bleibt unverändert (Refs #358).
+
 - **Öffentliches Nennformular:** Klassenwahl zuerst, konfigurationsabhängige Schritte, einheitliche Felder mit freiwilligen Angaben, Fehler direkt am Feld und verlinkter Zusammenfassung sowie vollständige lokalisierte Länderauswahl. Auf dem Handy bleiben Zurück/Weiter erreichbar, Fehlerlinks halten Feld und Meldung oberhalb der Leiste sichtbar. Die Übersicht zeigt das Geburtsdatum im gewählten Sprachformat; Vereinsbranding, Entwürfe und Zahlungswege bleiben erhalten (#374, Part of #365).
 
 - **Desktop-Anmeldung:** Normale E-Mail-Labels und gefüllte Hauptaktionen ohne Quadrat auch am Computer; Passkey bleibt die Sekundäraktion. Gilt ebenso für den Teilnehmer-Zugang, Handy und Vorschau-Hinweis bleiben unverändert (#346, Closes #342).

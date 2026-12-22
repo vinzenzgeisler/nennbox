@@ -1,0 +1,114 @@
+/* Only the non-compact entry content opts in. Shell and phone styles stay untouched. */
+.admin-detail-desktop .nb-entry-overview-columns {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.admin-detail-desktop .nb-entry-page-body {
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--nb-space-5);
+}
+
+.admin-detail-desktop .nb-entry-page-sidebar {
+  border: 0;
+  padding: 0;
+}
+
+.admin-detail-desktop .nb-entry-sidebar-actions,
+.admin-detail-desktop .nb-entry-overview-columns > .nb-detail-section,
+.admin-detail-desktop .nb-entry-desktop-missing {
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius-lg);
+  padding: var(--nb-space-4);
+}
+
+.admin-detail-desktop .nb-entry-sidebar-actions {
+  background: var(--nb-bg-subtle);
+  gap: var(--nb-space-4);
+}
+
+.admin-detail-desktop .nb-entry-sidebar-actions .nb-action-group {
+  border-top: 1px solid var(--nb-border-row);
+  padding-top: var(--nb-space-4);
+}
+
+.admin-detail-desktop .nb-entry-sidebar-actions .nb-action-group > div {
+  gap: var(--nb-space-2);
+}
+
+.admin-detail-desktop .nb-entry-sidebar-actions .nb-rail-action {
+  border: 1px solid var(--nb-border);
+  background: var(--nb-bg);
+  color: var(--nb-fg);
+}
+
+.admin-detail-desktop .nb-entry-sidebar-actions .nb-rail-danger {
+  color: var(--nb-danger);
+}
+
+.admin-detail-desktop .nb-entry-sidebar-actions .nb-next-step {
+  padding: 0;
+}
+
+.admin-detail-desktop .nb-entry-sidebar-actions .nb-next-button {
+  justify-content: center;
+  gap: var(--nb-space-2);
+}
+
+.admin-detail-desktop .nb-entry-desktop-missing {
+  background: var(--nb-bg-subtle);
+}
+
+.admin-detail-desktop .nb-entry-desktop-missing h2 {
+  margin: 0 0 var(--nb-space-2);
+  font-size: var(--nb-text-base);
+}
+
+.admin-detail-desktop .nb-entry-desktop-missing ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.admin-detail-desktop .nb-entry-desktop-missing button {
+  width: 100%;
+  height: auto;
+  min-height: var(--nb-control-h-lg);
+  text-align: left;
+  justify-content: flex-start;
+  gap: var(--nb-space-3);
+}
+
+.admin-detail-desktop .nb-entry-desktop-missing button > span {
+  flex: 1;
+  display: grid;
+}
+
+.admin-detail-desktop .nb-entry-desktop-missing small {
+  color: var(--nb-fg-muted);
+  font-weight: var(--weight-regular);
+}
+
+.admin-detail-desktop .nb-entry-identity .nb-entry-identity-image {
+  display: none;
+}
+
+.admin-detail-desktop
+  .nb-entry-overview-columns
+  .nb-detail-section
+  > header
+  button {
+  border: 1px solid var(--nb-border);
+  background: var(--nb-bg);
+}
+
+@media (width < 1100px) {
+  .admin-detail-desktop .nb-entry-page-body {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+}
+
+@media (width < 861px) {
+  .admin-detail-desktop .nb-entry-page-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
