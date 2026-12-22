@@ -11,6 +11,7 @@ import { AppButton, EntryDetailPage, useCompactTouch } from '@nennbox/ui';
 import { EntryMobileActions } from './detail/EntryMobileActions.js';
 import { EntryDesktopActions } from './detail/EntryDesktopActions.js';
 import { EntryDesktopMissing } from './detail/EntryDesktopMissing.js';
+import { EntryAdmissionProgress } from './detail/EntryAdmissionProgress.js';
 import './detail/entry-desktop.css';
 import { entryDetailTabs } from './detail/entryDetailTabs.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
@@ -187,7 +188,9 @@ export function AdminEntryDetail({
           tabs={entryDetailTabs(selected, compact, messages.items?.length)}
           activeTab={tab}
           onTab={setTab}
-          progress={null}
+          progress={
+            compact ? null : <EntryAdmissionProgress entry={selected} />
+          }
           sidebar={
             <>
               {!compact && (
@@ -226,7 +229,6 @@ export function AdminEntryDetail({
                 compact={compact}
                 actions={
                   <EntryDetailActions
-                    compact
                     selected={selected}
                     workflow={workflow}
                     busy={busy || api.busy}
