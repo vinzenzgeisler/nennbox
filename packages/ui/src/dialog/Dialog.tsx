@@ -30,8 +30,11 @@ export function Dialog({
       ref={ref}
       className={appearance === 'app' ? 'nb-app-dialog' : 'nb-dialog'}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

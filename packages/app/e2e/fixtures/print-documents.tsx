@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { configureAuthClient } from '../../src/auth.js';
 import { PrintDocuments } from '../../src/features/print-documents/PrintDocuments.js';
+import { PrintSettingsEditor } from '../../src/features/print-documents/PrintSettingsEditor.js';
 import { EntryWaiver } from '../../src/features/print-documents/EntryWaiver.js';
 import { RuntimeCapabilities } from '../../src/features/shell/RuntimeCapabilities.js';
 import { SessionPermissions } from '../../src/features/shell/SessionPermissions.js';
@@ -55,6 +56,9 @@ function Harness() {
             filters={filters}
             selectedIds={[entry.id]}
           />
+          {permissions.includes('event:write') && (
+            <PrintSettingsEditor eventId={entry.eventId} />
+          )}
           <h2>Thomas Berger · Unterlagen</h2>
           <EntryWaiver entry={entry} onUpdated={setEntry} />
           <PrintDocuments eventId={entry.eventId} entryId={entry.id} />
