@@ -111,6 +111,7 @@ const app = createProductApi({
       }
     : {}),
   db,
+  ...(config.SUPPORT_EMAIL ? { supportEmail: config.SUPPORT_EMAIL } : {}),
   ...(config.STAFF_EMAIL_CODE_ENABLED === 'true'
     ? {
         staffEmailCode: {

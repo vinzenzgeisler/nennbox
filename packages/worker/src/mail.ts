@@ -64,6 +64,7 @@ export const mailTemplateContracts = {
     'portalUrl',
   ],
   'message-campaign': ['subject', 'body'],
+  'support-request': ['subject', 'body', 'replyTo'],
   'ticket-message': ['subject', 'body', 'ticketId', 'portalUrl'],
   'passenger-link': ['recipientName', 'driverName', 'eventName', 'linkUrl'],
   'driver-portal-link': ['recipientName', 'eventName', 'linkUrl'],
@@ -189,6 +190,10 @@ const defaultCopy = {
     },
   },
   'message-campaign': {
+    de: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
+    en: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
+  },
+  'support-request': {
     de: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
     en: { subject: '{{subject}}', text: '{{body}}', html: '<p>{{body}}</p>' },
   },
@@ -483,6 +488,15 @@ export async function processMailOutboxJob(input: {
       return;
     }
     if (!config) throw new Error('Organization mail configuration unavailable');
+    const supportReplyTo =
+      claimed.templateKey === 'support-request'
+        ? claimed.variables.replyTo
+        : undefined;
+    if (
+      claimed.templateKey === 'support-request' &&
+      (!supportReplyTo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportReplyTo))
+    )
+      throw new Error('Support reply address unavailable');
     const branding =
       claimed.templateKey !== 'team-invitation' && deps.repository.branding
         ? await deps.repository.branding(ctx, claimed.eventId)
@@ -501,6 +515,7 @@ export async function processMailOutboxJob(input: {
       to: claimed.recipient,
       from: config.from,
       ...(config.replyTo ? { replyTo: config.replyTo } : {}),
+      ...(supportReplyTo ? { replyTo: supportReplyTo } : {}),
       ...rendered,
       idempotencyKey: claimed.idempotencyKey,
       ...(claimed.attachments?.length

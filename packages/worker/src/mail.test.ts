@@ -80,6 +80,61 @@ function setup(tenantId = 'org-a', overrides: Partial<MailOutboxRecord> = {}) {
   };
 }
 describe('mail outbox worker', () => {
+  it('delivers support to the fixed recipient with the account reply address and escaped content', async () => {
+    const h = setup('org-a', {
+      templateKey: 'support-request',
+      recipient: 'support@example.test',
+      variables: {
+        subject: 'NENNBOX Support: Help',
+        body: '<script>bad</script>\nDetails',
+        replyTo: 'member@example.test',
+      },
+    });
+    h.repo.organizationMailConfig = async () => ({
+      from: 'club@example.test',
+      replyTo: 'office@example.test',
+    });
+    await processMailOutboxJob({
+      ctx,
+      outboxId: 'mail-1',
+      deps: { repository: h.repo, mail: h.mail },
+    });
+    expect(h.mail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'support@example.test',
+        from: 'club@example.test',
+        replyTo: 'member@example.test',
+        subject: 'NENNBOX Support: Help',
+      }),
+    );
+    expect(h.mail.send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        html: expect.stringContaining('&lt;script&gt;'),
+      }),
+    );
+    expect(h.mail.send).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        html: expect.stringContaining('<script>'),
+      }),
+    );
+    expect(h.state().status).toBe('sent');
+  });
+  it.each(['', 'member@example.test\r\nBcc: other@example.test'])(
+    'does not deliver support with invalid reply-to %j',
+    async (replyTo) => {
+      const h = setup('org-a', {
+        templateKey: 'support-request',
+        variables: { subject: 'Help', body: 'Details', replyTo },
+      });
+      await processMailOutboxJob({
+        ctx,
+        outboxId: 'mail-1',
+        deps: { repository: h.repo, mail: h.mail },
+      });
+      expect(h.mail.send).not.toHaveBeenCalled();
+      expect(h.state().status).toBe('pending');
+    },
+  );
   it.each(['de', 'en'] as const)(
     'derives team tokens only in worker memory and binds delivery to the canonical origin in %s',
     async (locale) => {

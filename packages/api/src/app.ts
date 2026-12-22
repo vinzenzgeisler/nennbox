@@ -1,4 +1,5 @@
 import { registerPreviewMailboxRoutes } from './routes/preview-mailbox.js';
+import { registerSupportRoutes } from './routes/support.js';
 import { previewMailboxUrl } from './preview-mailbox.js';
 import { registerLegalTextRoutes } from './routes/legal-texts.js';
 import { ticketFailure } from './routes/ticket-failure.js';
@@ -165,6 +166,7 @@ export function createApp(deps: ApiDeps) {
     }),
   );
   registerOrganizationRoutes(routes);
+  registerSupportRoutes(routes);
   registerLegalTextRoutes(routes);
   registerTicketMailboxRoutes(routes);
   registerSelfHostingRoutes(routes);

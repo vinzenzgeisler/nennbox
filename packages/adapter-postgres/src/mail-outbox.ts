@@ -97,6 +97,7 @@ export function createMailOutboxRepository(
       | 'entry-received'
       | 'status-change'
       | 'message-campaign'
+      | 'support-request'
       | 'ticket-message'
       | 'passenger-link'
       | 'team-invitation'

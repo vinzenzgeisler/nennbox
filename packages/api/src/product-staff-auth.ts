@@ -2,6 +2,7 @@ import {
   createStaffEmailCodeCrypto,
   createStaffEmailCodeStore,
   createStaffSessionRepository,
+  createStaffAccountRepository,
   createPostgresRegistrationRateLimiter,
   createStaffPasswordCrypto,
   createStaffPasswordRepository,
@@ -28,6 +29,7 @@ export function productStaffAuth(
       now,
     }),
     sessions: createStaffSessionRepository(db),
+    profile: createStaffAccountRepository(db),
     passwords: {
       crypto: createStaffPasswordCrypto(),
       store: createStaffPasswordRepository(db),

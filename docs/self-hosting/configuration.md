@@ -83,6 +83,28 @@ Mitgliedschaft in der Datenbank.
 
 ## Mail
 
+### Supportformular (optional)
+
+| Variable | Bedeutung |
+| --- | --- |
+| `SUPPORT_EMAIL` | Optionale feste Empfängeradresse für Supportanfragen angemeldeter Vereinsmitglieder. Ohne Wert ist das Formular deaktiviert. Benötigt aktiviertes SMTP, `CANONICAL_BASE_URL`, die Mailkonfiguration des Vereins und einen laufenden Mail-Worker. Nur in der API erforderlich. |
+
+Die API veröffentlicht unter `GET /admin/support/config` ausschließlich den
+Aktivierungsstatus, nicht die Empfängeradresse. `POST /admin/support/requests`
+nimmt Betreff (1–200 Zeichen, keine Steuerzeichen) und Nachricht (1–10.000 Zeichen)
+entgegen. Antworten gehen über `Reply-To` an die verifizierte E-Mail-Adresse des
+angemeldeten Kontos; Absender bleibt die konfigurierte Vereinsadresse. Empfänger
+und Antwortadresse sind nicht im Formular änderbar. Es gelten drei Anfragen pro
+Minute und Konto/Verein (persistenter Grenzwert). HTTP 202 bestätigt die Aufnahme
+in die bestehende Mail-Outbox, nicht die Zustellung. Inhalt und Antwortadresse
+liegen dort wie andere ausgehende Mails; keine Geheimnisse ins Formular eingeben.
+
+Bei direkter API-Komposition steht `ProductApiOptions.supportEmail` zur Verfügung.
+Containerbetreiber müssen `SUPPORT_EMAIL` explizit in die API-Containerumgebung
+übernehmen; ein Eintrag in einer Compose-`.env` allein reicht nicht aus.
+
+### SMTP
+
 Produktiv nutzt man einen **externen SMTP-Anbieter**, etwa das vorhandene
 Vereinspostfach oder einen Dienst wie Brevo. Ein eigener Mailserver ist nicht
 vorgesehen. **Mailpit** ist nur für die Entwicklung und den lokalen Stack gedacht: Es

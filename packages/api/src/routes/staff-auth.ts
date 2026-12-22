@@ -21,6 +21,7 @@ import { registerStaffPasskeyRoutes } from './staff-passkeys.js';
 import { registerStaffSessionRoutes } from './staff-sessions.js';
 import { registerStaffStepUpRoutes } from './staff-step-up.js';
 import { registerStaffPasswordRoutes } from './staff-passwords.js';
+import { registerStaffProfileRoutes } from './staff-profile.js';
 
 /** Opt-in Community routes; no account, challenge or limit details leave this boundary. */
 export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
@@ -37,6 +38,7 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
       c.req.path === '/auth/setup' ||
       c.req.path.startsWith('/auth/setup/') ||
       c.req.path === '/auth/logout' ||
+      c.req.path === '/auth/profile' ||
       c.req.path.startsWith('/auth/passkeys') ||
       c.req.path.startsWith('/auth/sessions');
     if (isAuthPath) c.header('Cache-Control', 'no-store');
@@ -72,6 +74,7 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
   registerStaffSetupRoute({ app, deps, ...rest }, staff, trusted);
   registerStaffPasskeyRoutes({ app, deps, ...rest }, staff, trusted);
   registerStaffSessionRoutes({ app, deps, ...rest }, staff);
+  registerStaffProfileRoutes({ app, deps, ...rest }, staff);
   registerStaffStepUpRoutes({ app, deps, ...rest }, staff, trusted);
   registerStaffPasswordRoutes({ app, deps, ...rest }, staff, trusted);
   app.use(

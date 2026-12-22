@@ -3,9 +3,10 @@ import {
   ProviderError,
   type StaffAccountRepository,
 } from '@nennbox/core';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from './database.js';
 import { staffAccounts } from './staff-auth-schema.js';
+import { userIdentities } from './schema/organization.js';
 import {
   asStaffAccount,
   lockStaffAccount,
@@ -18,6 +19,43 @@ export function createStaffAccountRepository(
   db: Pick<Database, 'insert' | 'transaction'>,
 ): StaffAccountRepository {
   return {
+    async getProfile(accountId) {
+      return db.transaction(async (tx) => {
+        const account = await lockStaffAccount(tx, accountId);
+        return account?.status === 'active' ? asStaffAccount(account) : null;
+      });
+    },
+    async updateProfile(accountId, profile) {
+      const displayName = profile.displayName.trim();
+      if (
+        !displayName ||
+        displayName.length > 120 ||
+        Array.from(displayName).some(
+          (char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127,
+        ) ||
+        !['de', 'en'].includes(profile.locale)
+      )
+        throw new ProviderError('invalid_input', 'Invalid profile');
+      return db.transaction(async (tx) => {
+        const account = await lockStaffAccount(tx, accountId);
+        if (account?.status !== 'active') return null;
+        const [updated] = await tx
+          .update(staffAccounts)
+          .set({ displayName, locale: profile.locale })
+          .where(eq(staffAccounts.id, accountId))
+          .returning();
+        await tx
+          .update(userIdentities)
+          .set({ displayName, updatedAt: new Date() })
+          .where(
+            and(
+              eq(userIdentities.issuer, 'nennbox'),
+              eq(userIdentities.subject, accountId),
+            ),
+          );
+        return asStaffAccount(updated!);
+      });
+    },
     async createVerified(input) {
       const email = normalizeTeamEmail(input.email);
       const [row] = await db

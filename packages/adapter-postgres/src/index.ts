@@ -182,3 +182,4 @@ export { createStaffPasswordCrypto } from './staff-password-crypto.js';
 export { createStaffPasswordRepository } from './staff-passwords.js';
 export { createStaffPasswordRecovery } from './staff-password-recovery.js';
 export * from './staff-password-schema.js';
+export { createSupportRequestSender } from './support-request.js';
