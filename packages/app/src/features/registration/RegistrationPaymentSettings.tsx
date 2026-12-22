@@ -1,3 +1,4 @@
+import { OnSitePaymentSetting } from '../payments/OnSitePaymentSetting.js';
 import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import {
   AppCheckbox,
@@ -139,6 +140,10 @@ export function RegistrationPaymentSettings({
         onChange={(event) =>
           setPayments({ bankTransfer: event.target.checked })
         }
+      />
+      <OnSitePaymentSetting
+        enabled={config.payments.onSite ?? false}
+        onChange={(onSite) => setPayments({ onSite })}
       />
       <RegistrationRefundSettings
         config={config}

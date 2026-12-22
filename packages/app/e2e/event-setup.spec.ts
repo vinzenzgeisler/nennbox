@@ -1,3 +1,4 @@
+import { openSettingsCard } from './support/settings.js';
 import {
   continueRegistration,
   passOptionalRegistrationSteps,
@@ -64,11 +65,11 @@ test('admin creates a class, terms and opens its public registration in the UI',
     registrationClosesAt: '2027-05-31T16:45:30.000Z',
   });
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
-  // Existing-event terms have one editor in Nennformular, not in Einrichten.
+  // Existing-event terms have one editor in Formular, not in Einrichten.
   await page
     .getByRole('button', { name: 'Alle Einstellungen', exact: true })
     .click();
-  await page.getByRole('link', { name: 'Nennformular', exact: true }).click();
+  await openSettingsCard(page, 'Formular');
   // The event starts with participation terms in both languages; edit the German one.
   await page
     .getByLabel('Text der Einwilligung', { exact: true })
@@ -92,9 +93,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page
     .getByRole('link', { name: 'Alle Einstellungen', exact: true })
     .click();
-  await page
-    .getByRole('button', { name: /^Eckdaten, Klassen und Gebühren/ })
-    .click();
+  await openSettingsCard(page, 'Eckdaten & Klassen');
   await page.getByLabel('Veranstaltername').fill(`MSC ${suffix}`);
   await page
     .getByLabel('Veranstalteranschrift')
@@ -324,7 +323,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page
     .getByRole('button', { name: 'Alle Einstellungen', exact: true })
     .click();
-  await page.getByRole('link', { name: 'Nennformular', exact: true }).click();
+  await openSettingsCard(page, 'Formular');
   await page
     .getByRole('radiogroup', { name: 'Blutgruppe' })
     .getByRole('radio', { name: 'Pflicht' })

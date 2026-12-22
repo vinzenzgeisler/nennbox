@@ -1,3 +1,4 @@
+import { openSettingsCard } from './support/settings.js';
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
@@ -20,12 +21,7 @@ for (const width of [1440, 1024, 390]) {
     const openClub = async () => {
       // On phones the settings entry sits in the account sheet behind the profile button.
       await openAccountEntry(page, 'Einstellungen', width);
-      await page
-        .getByRole(width === 390 ? 'button' : 'link', {
-          name: 'Vereinsdaten',
-          exact: true,
-        })
-        .click();
+      await openSettingsCard(page, 'Vereinsdaten');
       await expect(
         page.getByRole('region', { name: 'Vereinsdaten' }),
       ).toBeVisible();

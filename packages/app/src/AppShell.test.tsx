@@ -21,10 +21,13 @@ describe('AppShell', () => {
         </AppShell>,
       ),
     );
+    // #357: the sole permitted sidebar change removes Einstellungen; it remains a profile/search target.
     expect(APP_NAVIGATION_REGISTRY.map((group) => group.label)).toEqual([
       'Tägliche Arbeit',
-      'Einstellungen',
     ]);
+    expect(
+      container.querySelector('.nb-admin-nav [aria-label="Einstellungen"]'),
+    ).toBeNull();
     expect(
       container.querySelector('[aria-label="Tägliche Arbeit"]'),
     ).toBeTruthy();

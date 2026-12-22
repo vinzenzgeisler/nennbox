@@ -124,17 +124,26 @@ test('bulk filters, all entries, single PDFs, settings, receipt and download', a
   ).toBeVisible();
   expect(requests[2]).toEqual({ kind: 'waiver_pdf', entryId });
   await bulk.getByRole('button', { name: 'Schließen', exact: true }).click();
-  await bulkTrigger
-    .getByRole('button', { name: 'Druckeinstellungen', exact: true })
-    .click();
-  const dialog = page.getByRole('dialog', { name: 'Druckeinstellungen' });
+  // Configuration moved out of the list menu into the settings editor.
+  await expect(
+    bulkTrigger.getByRole('button', {
+      name: 'Druckeinstellungen',
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  const dialog = page.getByRole('region', {
+    name: 'Druckeinstellungen',
+    exact: true,
+  });
   await dialog
     .getByRole('textbox', { name: 'Haftverzichtstext' })
     .fill('Eigener Text des Vereins.');
   await dialog.getByRole('checkbox', { name: 'Transponder' }).uncheck();
   await dialog.getByRole('checkbox', { name: 'Orga-Code' }).uncheck();
-  await dialog.getByRole('button', { name: 'Speichern', exact: true }).click();
-  await expect(dialog).not.toBeVisible();
+  await dialog
+    .getByRole('button', { name: 'Druckeinstellungen speichern', exact: true })
+    .click();
+  await expect(dialog).toContainText('Druckeinstellungen gespeichert.');
   expect(settings.waiverText).toBe('Eigener Text des Vereins.');
   expect(settings.stations).not.toContain('transponder');
   expect(settings.fields).not.toContain('orgaCode');

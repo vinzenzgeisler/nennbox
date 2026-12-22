@@ -232,3 +232,4 @@ export type { DistinctParticipantMessageKey } from './i18n/distinct-participants
 export type { RegistrationValidationKey } from './i18n/registration-validation.js';
 
 export { participantAccessTokenPattern } from './participant-access.js';
+export { SupportRequestSchema, SupportConfigSchema } from './support.js';

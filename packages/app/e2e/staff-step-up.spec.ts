@@ -1,3 +1,4 @@
+import { openProfileEntry } from './support/settings.js';
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { provisionPasskeyAccount } from './support/passkey-account.js';
@@ -30,22 +31,18 @@ async function authenticator(page: Page) {
   return { cdp, authenticatorId };
 }
 async function security(page: Page) {
-  const desktop = page.getByTitle('Konto & Sicherheit', { exact: true });
-  if (await desktop.isVisible()) await desktop.click();
-  else {
-    await page.getByRole('button', { name: 'Konto', exact: true }).click();
-    await page
-      .getByRole('dialog', { name: 'Konto', exact: true })
-      .getByRole('button', { name: 'Sicherheit', exact: true })
-      .click();
-  }
-  const sheet = page.getByRole('dialog', { name: 'Sicherheit', exact: true });
+  await openProfileEntry(page, 'Passkeys & Passwort');
+  const sheet = page.getByRole('dialog', {
+    name: 'Passkeys & Passwort',
+    exact: true,
+  });
   await expect(sheet).toBeVisible();
   await expect(
     sheet.getByRole('button', { name: 'Passkey hinzufügen', exact: true }),
   ).toBeEnabled();
   return sheet;
 }
+
 async function session(page: Page, age = false) {
   const cookie = (await page.context().cookies()).find(
     (item) => item.name === sessionCookieName,

@@ -1,3 +1,4 @@
+import { openProfileEntry } from './support/settings.js';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -39,27 +40,20 @@ async function presence(
   });
 }
 
-async function openSecurity(page: Page) {
-  const account = page.getByRole('button', { name: 'Konto', exact: true });
-  const desktop = page.getByTitle('Konto & Sicherheit', { exact: true });
-  await expect(
-    account.or(desktop).filter({ visible: true }).first(),
-  ).toBeVisible();
+async function openSecurity(
+  page: Page,
+  section: 'security' | 'devices' = 'security',
+) {
   const sessions = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === '/auth/sessions' &&
       response.request().method() === 'GET',
   );
-  if (await account.isVisible()) {
-    await account.click();
-    await page
-      .getByRole('dialog', { name: 'Konto', exact: true })
-      .getByRole('button', { name: 'Sicherheit', exact: true })
-      .click();
-  } else {
-    await desktop.click();
-  }
-  const dialog = page.getByRole('dialog', { name: 'Sicherheit', exact: true });
+  await openProfileEntry(page, 'Angemeldete Geräte');
+  let dialog = page.getByRole('dialog', {
+    name: 'Angemeldete Geräte',
+    exact: true,
+  });
   await expect(dialog).toBeVisible();
   const response = await sessions;
   expect(response.status()).toBe(200);
@@ -69,6 +63,17 @@ async function openSecurity(page: Page) {
       .getByRole('region', { name: 'Angemeldete Geräte' })
       .getByRole('listitem'),
   ).toHaveCount(data.sessions.length);
+  if (section === 'security') {
+    await dialog
+      .getByRole('button', { name: 'Schließen', exact: true })
+      .click();
+    await openProfileEntry(page, 'Passkeys & Passwort');
+    dialog = page.getByRole('dialog', {
+      name: 'Passkeys & Passwort',
+      exact: true,
+    });
+    await expect(dialog).toBeVisible();
+  }
   return { dialog, sessions: data.sessions };
 }
 
@@ -256,7 +261,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
     await presence(otherAuthenticator, false);
     await otherPage.goto('/app');
     await passkeySignIn(otherPage, otherAuthenticator);
-    const second = await openSecurity(otherPage);
+    const second = await openSecurity(otherPage, 'devices');
     const targetIndex = second.sessions.findIndex(
       (session) => session.id === ownSession!.id,
     );
@@ -274,7 +279,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
     });
     await otherPage.setViewportSize({ width: 390, height: 844 });
     await otherPage.goto('/app');
-    const mobile = await openSecurity(otherPage);
+    const mobile = await openSecurity(otherPage, 'devices');
     await expect(
       mobile.dialog.getByRole('button', { name: 'Abmelden', exact: true }),
     ).toBeVisible();
@@ -282,7 +287,11 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
       path: `${evidence}/security-two-sessions-390.png`,
       fullPage: false,
     });
-    const mobileKey = mobile.dialog
+    await mobile.dialog
+      .getByRole('button', { name: 'Schließen', exact: true })
+      .click();
+    const mobilePasskeys = await openSecurity(otherPage);
+    const mobileKey = mobilePasskeys.dialog
       .getByRole('listitem')
       .filter({ has: otherPage.getByText(renamed, { exact: true }) });
     await mobileKey
@@ -324,7 +333,7 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
       .click();
     await otherPage.setViewportSize({ width: 1440, height: 1000 });
     await otherPage.goto('/app');
-    second.dialog = (await openSecurity(otherPage)).dialog;
+    second.dialog = (await openSecurity(otherPage, 'devices')).dialog;
     // Use the exact API list rendered by this dialog to disambiguate identical
     // browser labels. Never click "Alle anderen abmelden" on the shared account.
     const devices = second.dialog.getByRole('region', {
@@ -350,6 +359,10 @@ test('real passkey lifecycle and targeted device-session revocation', async ({
     await page.reload();
     await expect(page.getByLabel('E-Mail-Adresse')).toBeVisible();
 
+    await second.dialog
+      .getByRole('button', { name: 'Schließen', exact: true })
+      .click();
+    second.dialog = (await openSecurity(otherPage)).dialog;
     const renamedRow = second.dialog.getByRole('listitem').filter({
       has: otherPage.getByText(renamed, { exact: true }),
     });

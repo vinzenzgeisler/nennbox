@@ -1,3 +1,4 @@
+import { OverviewGreeting } from './OverviewGreeting.js';
 import { CompactOverviewAnalysis } from './CompactOverviewAnalysis.js';
 import { OverviewFollowups } from './OverviewFollowups.js';
 import { WorkbasketOverview } from '../workbasket/WorkbasketOverview.js';
@@ -17,6 +18,7 @@ import { overviewApi } from './overviewApi.js';
 import { totalEntries, type EntryFilters } from './overviewModel.js';
 
 type Props = {
+  name?: string | undefined;
   eventId: string;
   onOpenPayments?: (() => void) | undefined;
   onOpenTickets?: (() => void) | undefined;
@@ -32,6 +34,7 @@ type Props = {
  * Keyed by event so nothing carries over.
  */
 export function AdminOverview({
+  name,
   eventId,
   onOpenEntries,
   onTotalChange,
@@ -40,19 +43,24 @@ export function AdminOverview({
   onOpenPayments,
   onOpenTickets,
 }: Props) {
-  return eventId ? (
-    <OverviewForEvent
-      key={eventId}
-      eventId={eventId}
-      onOpenPayments={onOpenPayments}
-      onOpenTickets={onOpenTickets}
-      onOpenSettings={onOpenSettings}
-      onOpenEntries={onOpenEntries}
-      onTotalChange={onTotalChange}
-      {...(onOpenEntry ? { onOpenEntry } : {})}
-    />
-  ) : (
-    <NoEventSelected appDesign />
+  return (
+    <>
+      <OverviewGreeting name={name} />
+      {eventId ? (
+        <OverviewForEvent
+          key={eventId}
+          eventId={eventId}
+          onOpenPayments={onOpenPayments}
+          onOpenTickets={onOpenTickets}
+          onOpenSettings={onOpenSettings}
+          onOpenEntries={onOpenEntries}
+          onTotalChange={onTotalChange}
+          {...(onOpenEntry ? { onOpenEntry } : {})}
+        />
+      ) : (
+        <NoEventSelected appDesign />
+      )}
+    </>
   );
 }
 

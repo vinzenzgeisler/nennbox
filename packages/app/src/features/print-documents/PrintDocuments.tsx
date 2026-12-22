@@ -12,7 +12,6 @@ import {
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import type { EntryQuery } from '../entries/AdminEntriesModel.js';
 import { PRINT_LABELS, printRequest, type PrintKind } from './printApi.js';
-import { PrintSettingsDialog } from './PrintSettingsDialog.js';
 import { usePrintDocument } from './usePrintDocument.js';
 import './print-documents.css';
 
@@ -29,8 +28,8 @@ export function PrintDocuments({
   entryId?: string;
   selectedIds?: readonly string[];
   /**
-   * `inline`: Drucken and Druckeinstellungen as buttons (desktop). `menu`: both
-   * as items of one "…" menu, after `menuLead` (phone). `button`: only Drucken.
+   * `inline` and `button`: Drucken as a button. `menu`: Drucken as an item
+   * of one "…" menu, after `menuLead` (phone). Settings live in Einstellungen.
    */
   presentation?: 'inline' | 'menu' | 'button';
   menuLead?: ReactNode;
@@ -38,9 +37,7 @@ export function PrintDocuments({
   const hasPrintPermission = useSessionPermission('entry:print');
   const printAvailable = useRuntimeCapability('documents.print');
   const canPrint = hasPrintPermission && printAvailable;
-  const canConfigure = useSessionPermission('event:write');
   const [open, setOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [kind, setKind] = useState<PrintKind>('waiver_pdf');
   const [scope, setScope] = useState('filtered');
   const print = usePrintDocument(eventId);
@@ -49,13 +46,7 @@ export function PrintDocuments({
     scope === 'filtered' &&
     (filters?.missingDocuments === 'true' ||
       filters?.paymentStatus === 'outstanding');
-  if (
-    !eventId ||
-    (presentation !== 'menu' &&
-      !hasPrintPermission &&
-      (!canConfigure || entryId))
-  )
-    return null;
+  if (!eventId || (presentation !== 'menu' && !hasPrintPermission)) return null;
   const openPrint = () => {
     setScope(selectedIds.length ? 'selection' : 'filtered');
     setOpen(true);
@@ -86,23 +77,12 @@ export function PrintDocuments({
               Drucken
             </MenuItem>
           )}
-          {canConfigure && !entryId && (
-            <MenuItem onClick={() => setSettingsOpen(true)}>
-              <Icon name="settings" />
-              Druckeinstellungen
-            </MenuItem>
-          )}
         </Menu>
       ) : (
         <AppActions>
           {canPrint && (
             <AppButton tone="secondary" onClick={openPrint}>
               Drucken
-            </AppButton>
-          )}
-          {canConfigure && !entryId && presentation === 'inline' && (
-            <AppButton tone="ghost" onClick={() => setSettingsOpen(true)}>
-              Druckeinstellungen
             </AppButton>
           )}
         </AppActions>
@@ -186,12 +166,6 @@ export function PrintDocuments({
             </p>
           )}
         </FormDialog>
-      )}
-      {canConfigure && settingsOpen && (
-        <PrintSettingsDialog
-          eventId={eventId}
-          onClose={() => setSettingsOpen(false)}
-        />
       )}
     </section>
   );

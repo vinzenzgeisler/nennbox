@@ -16,10 +16,12 @@ export function ShellBrand() {
 export function ShellUser({
   identity,
   onOpenSecurity,
+  menuOpen,
 }: {
   identity?:
     { name: string; role: string; organization?: string } | null | undefined;
   onOpenSecurity?: (() => void) | undefined;
+  menuOpen?: boolean;
 }) {
   if (!identity) return undefined;
   const content = (
@@ -45,12 +47,9 @@ export function ShellUser({
       variant="text"
       size={40}
       className="nb-user-identity nb-user-button"
-      aria-haspopup="dialog"
-      title={
-        detectAuthLocale() === 'en'
-          ? 'Account & Security'
-          : 'Konto & Sicherheit'
-      }
+      aria-haspopup="menu"
+      aria-expanded={menuOpen}
+      title={detectAuthLocale() === 'en' ? 'Profile menu' : 'Profilmenü'}
       onClick={onOpenSecurity}
     >
       {content}

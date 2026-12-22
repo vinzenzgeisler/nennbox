@@ -35,21 +35,11 @@ export const APP_NAVIGATION_REGISTRY: Array<{
       { id: 'exports', label: 'Dokumente', icon: 'export', mobile: false },
     ],
   },
-  {
-    label: 'Einstellungen',
-    items: [
-      {
-        id: 'account',
-        label: 'Einstellungen',
-        icon: 'settings',
-        mobile: false,
-      },
-    ],
-  },
 ];
 
 /** Existing editors reachable only through settings and command search. */
 export const APP_SETTINGS_TARGETS: NavItem[] = [
+  { id: 'account', label: 'Einstellungen', icon: 'settings', mobile: false },
   {
     id: 'setup',
     label: 'Veranstaltung einrichten',

@@ -21,6 +21,10 @@ const confirmsCampaign = (source) =>
 const confirmsEventDeletion = (source) =>
   /name:\s*'Endgültig löschen',\s*exact:\s*true/.test(source) &&
   source.includes("getByLabel('Veranstaltungsname zur Bestätigung')");
+// Own-account profile writes also mutate the shared administrator fixture.
+const changesAccountProfile = (source) =>
+  /getByLabel\('Display name'/.test(source) &&
+  /selectOption\('de'\)/.test(source);
 const picksRowByPosition = (source) =>
   /nb-entry-list-row'\)\s*\.(?:first|nth)\(/.test(source);
 
@@ -56,7 +60,8 @@ describe('browser specs and shared demo data', () => {
       expect(
         confirmsDeletion(read(file)) ||
           confirmsCampaign(read(file)) ||
-          confirmsEventDeletion(read(file)),
+          confirmsEventDeletion(read(file)) ||
+          changesAccountProfile(read(file)),
       ).toBe(true);
   });
 });

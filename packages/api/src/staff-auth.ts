@@ -3,6 +3,7 @@ import {
   createStaffSessionIdentityProvider,
   staffSessionCookie,
   type StaffSessionStore,
+  type StaffAccountRepository,
   type StaffPasskeyService,
   type StaffPasskeyStore,
   type StaffPasswordCrypto,
@@ -17,6 +18,7 @@ export interface StaffEmailCodeHttp {
   canonicalOrigin: string;
   service: ReturnType<typeof createStaffEmailCodeService>;
   sessions: StaffSessionStore;
+  profile?: Pick<StaffAccountRepository, 'getProfile' | 'updateProfile'>;
   passwords?: {
     crypto: StaffPasswordCrypto;
     store: StaffPasswordStore;

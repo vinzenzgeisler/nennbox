@@ -3,6 +3,7 @@ import {
   APP_NAVIGATION_REGISTRY,
   APP_SETTINGS_TARGETS,
 } from './navigationRegistry.js';
+import { settingsIndex } from '../team/settingsIndex.js';
 import { entrySearchCommand, shellCommands } from './shellCommands.js';
 
 const navigation = APP_NAVIGATION_REGISTRY.flatMap(
@@ -23,6 +24,10 @@ describe('shellCommands', () => {
       changeEvent: vi.fn(),
     });
     expect(commands.map((item) => [item.group, item.label])).toEqual([
+      ...settingsIndex
+        .filter((entry) => entry.section !== 'modules')
+        .map((entry) => ['Einstellungen', entry.label]),
+      ['Einstellungen', 'Alle Einstellungen'],
       ['Einstellungen', 'Nennungsablauf bearbeiten'],
       ['Einstellungen', 'Veranstaltung einrichten'],
       ['Einstellungen', 'Nennungsunterlagen bearbeiten'],
@@ -47,7 +52,9 @@ describe('shellCommands', () => {
     });
     for (const command of commands) command.onSelect?.();
     const targets = new Set(navigation.map((item) => item.id));
-    expect(navigate.mock.calls.every(([id]) => targets.has(id))).toBe(true);
+    expect(
+      navigate.mock.calls.every(([id]) => targets.has(id.split(':')[0])),
+    ).toBe(true);
     expect(navigate).toHaveBeenCalledWith('account');
     const limited = shellCommands({
       navigation: navigation.filter((item) => item.id !== 'workflow'),
@@ -112,4 +119,36 @@ it('offers module management only when the permitted target is present', () => {
   expect(command.group).toBe('Einstellungen');
   command.onSelect?.();
   expect(navigate).toHaveBeenCalledWith('modules');
+});
+
+it('indexes actual custom fields only for accounts allowed to open settings', () => {
+  const navigate = vi.fn();
+  const options = {
+    navigation,
+    events,
+    activeEvent: 'a',
+    navigate,
+    changeEvent: vi.fn(),
+    extraSettings: [
+      {
+        id: 'custom-transponder',
+        section: 'registration' as const,
+        label: 'Eigener Transponder',
+        keywords: ['Eigene Felder'],
+      },
+    ],
+  };
+  const command = shellCommands(options).find(
+    (item) => item.id === 'setting-custom-transponder',
+  )!;
+  expect(command.label).toBe('Eigener Transponder');
+  command.onSelect?.();
+  expect(navigate).toHaveBeenCalledWith(
+    'account:registration:Eigener%20Transponder',
+  );
+  expect(
+    shellCommands({ ...options, navigation: [] }).some(
+      (item) => item.id === command.id,
+    ),
+  ).toBe(false);
 });

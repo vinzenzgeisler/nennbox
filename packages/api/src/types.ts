@@ -133,6 +133,14 @@ export interface RuntimeBootstrapConfig {
  * need one of them are registered only when it is present.
  */
 export interface EditionApiDeps {
+  /** Operator opt-in; recipient is never accepted from the browser. */
+  support?: {
+    enabled(context: RequestContext): Promise<boolean>;
+    send(
+      context: RequestContext,
+      input: { subject: string; message: string },
+    ): Promise<202 | 403 | 429 | 503>;
+  };
   sendSetupLink?: (context: RequestContext) => Promise<number>;
   ticketMailbox?: import('@nennbox/core').TicketMailboxRepository;
   tickets?: import('@nennbox/core').TicketRepository;

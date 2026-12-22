@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { openProfileEntry } from './settings.js';
 
 /**
  * Phone (390 px, Variante A): the event is chosen in the account sheet behind the profile
@@ -37,7 +38,7 @@ export async function chooseEvent(page: Page, name: string) {
   else await chooseEventOnPhone(page, name);
 }
 
-/** Settings and documents live in the account sheet on the phone, in the navigation elsewhere. */
+/** Phone account sheet; desktop settings use the profile menu, documents the navigation. */
 export async function openAccountEntry(
   page: Page,
   name: 'Einstellungen' | 'Dokumente',
@@ -51,7 +52,8 @@ export async function openAccountEntry(
       .click();
     await expect(page.getByRole('dialog', { name: 'Konto' })).toHaveCount(0);
     await sheetHistorySettled(page);
-  } else await page.getByRole('button', { name, exact: true }).click();
+  } else if (name === 'Einstellungen') await openProfileEntry(page, name);
+  else await page.getByRole('button', { name, exact: true }).click();
 }
 
 /** The active event id: the picker's value on desktop, the `eventId` query parameter on the phone. */

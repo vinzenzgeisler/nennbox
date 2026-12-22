@@ -1,4 +1,5 @@
 import type { Hono } from 'hono';
+import { createSupportRequestSender } from '@nennbox/adapter-postgres';
 import {
   createPostgresTicketRepository,
   createTicketMailboxRepository,
@@ -48,6 +49,7 @@ import {
 } from '@nennbox/adapter-postgres';
 import {
   mailCapabilities,
+  mailDeliveryAvailable,
   setupLinkSender,
 } from './mail-delivery-available.js';
 import { setUpParticipantAccessKey } from './participant-access-key-check.js';
@@ -94,6 +96,7 @@ export interface CloudEdition {
 export type ProductEdition = CommunityEdition | CloudEdition;
 
 export interface ProductApiOptions {
+  readonly supportEmail?: string;
   readonly previewMailbox?: import('./preview-mailbox.js').PreviewMailboxConfig;
   readonly db: Database;
   readonly staffEmailCode?: {
@@ -182,6 +185,15 @@ export function createProductApi(options: ProductApiOptions): Hono {
       : undefined;
   return createApp({
     ...edit,
+    ...(options.supportEmail && mail && canonicalOrigin
+      ? {
+          support: {
+            enabled: (context) =>
+              mailDeliveryAvailable(context, mail, canonicalOrigin),
+            send: createSupportRequestSender(db, options.supportEmail),
+          },
+        }
+      : {}),
     ...(mail && canonicalOrigin
       ? {
           sendSetupLink: setupLinkSender(db, mail, canonicalOrigin),

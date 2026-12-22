@@ -24,6 +24,7 @@ const configSchema = z.object({
   DEPLOYMENT_MODE: z.literal('community'),
   DATABASE_URL: z.string().url(),
   STAFF_EMAIL_CODE_ENABLED: z.enum(['true', 'false']).default('false'),
+  SUPPORT_EMAIL: z.string().trim().email().max(254).optional(),
   /** First-administrator proof; 32–200 URL-safe characters, matching SetupPage. Generated at start when unset. */
   SETUP_TOKEN: z
     .string()

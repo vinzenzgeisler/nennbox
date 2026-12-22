@@ -1,3 +1,4 @@
+import { openProfileEntry } from './support/settings.js';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,22 +16,15 @@ const password = 'Unique meadow lantern password 343!';
 const replacement = 'New orchard lantern password 343!';
 
 async function openSecurity(page: Page) {
-  const account = page.getByRole('button', { name: 'Konto', exact: true });
-  const desktop = page.getByTitle('Konto & Sicherheit', { exact: true });
-  await expect(
-    account.or(desktop).filter({ visible: true }).first(),
-  ).toBeVisible();
-  if (await account.isVisible()) {
-    await account.click();
-    await page
-      .getByRole('dialog', { name: 'Konto', exact: true })
-      .getByRole('button', { name: 'Sicherheit', exact: true })
-      .click();
-  } else await desktop.click();
-  const dialog = page.getByRole('dialog', { name: 'Sicherheit', exact: true });
+  await openProfileEntry(page, 'Passkeys & Passwort');
+  const dialog = page.getByRole('dialog', {
+    name: 'Passkeys & Passwort',
+    exact: true,
+  });
   await expect(dialog).toBeVisible();
   return dialog;
 }
+
 async function signOut(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/app');

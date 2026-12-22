@@ -1,3 +1,4 @@
+import { openProfileEntry, openSettingsCard } from './support/settings.js';
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
@@ -156,10 +157,8 @@ test('Admin configures document activation persistently', async ({ page }) => {
   await expect(
     page.getByRole('complementary', { name: 'Nennungsvorschau' }),
   ).toContainText('Fahrzeugschein');
-  await page
-    .getByRole('button', { name: 'Einstellungen', exact: true })
-    .click();
-  await page.getByRole('link', { name: 'Nennformular', exact: true }).click();
+  await openProfileEntry(page, 'Einstellungen');
+  await openSettingsCard(page, 'Unterlagen');
   const settings = page.getByRole('region', {
     name: 'Nennungsunterlagen',
   });
@@ -185,10 +184,8 @@ test('Admin configures document activation persistently', async ({ page }) => {
   await page
     .getByRole('combobox', { name: 'Veranstaltung' })
     .selectOption({ label: 'Historischer Bergpreis 2027' });
-  await page
-    .getByRole('button', { name: 'Einstellungen', exact: true })
-    .click();
-  await page.getByRole('link', { name: 'Nennformular', exact: true }).click();
+  await openProfileEntry(page, 'Einstellungen');
+  await openSettingsCard(page, 'Unterlagen');
   await expect(settings).toBeVisible();
   await expect(
     settings

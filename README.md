@@ -146,6 +146,11 @@ Der lokale Stack setzt alles selbst.
 
 ### Mail
 
+Optional aktiviert die API-Variable `SUPPORT_EMAIL` ein Supportformular für
+angemeldete Vereinsmitglieder; standardmäßig ist es deaktiviert. Anfragen laufen
+über die Mail-Outbox, Antworten gehen an das angemeldete Konto. Voraussetzungen
+und Grenzen stehen in der [Konfigurationsreferenz](docs/self-hosting/configuration.md#supportformular-optional).
+
 Ohne `MAIL_PROVIDER=smtp` ist der Mailversand aus. **Produktiv** nutzt man einen
 externen SMTP-Anbieter, zum Beispiel das vorhandene Vereinspostfach oder Brevo:
 `MAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_FROM`,

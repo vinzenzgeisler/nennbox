@@ -13,11 +13,11 @@ import {
   PageHeader,
   useCompactTouch,
 } from '@nennbox/ui';
-import { getEmailCodeAuth } from '../../auth.js';
-import { detectAuthLocale } from '../signin/signin-copy.js';
-import { SecurityDialog } from '../security/SecurityDialog.js';
+import { ProfileMenu } from './ProfileMenu.js';
+import { ProfileDialogs, type ProfileDialog } from './ProfileDialogs.js';
+import { writeSettingsLocation } from '../team/settingsIndex.js';
 import { ShellPalette } from './ShellPalette.js';
-import { ShellBrand, ShellUser, nennungsschluss } from './ShellParts.js';
+import { ShellBrand, nennungsschluss } from './ShellParts.js';
 import {
   MobileShellContext,
   useMobileShellState,
@@ -30,6 +30,7 @@ import {
   VIEW_TITLES,
   type View,
 } from './navigationRegistry.js';
+import { canOpenShellView } from './navigationPermissions.js';
 import { useCommandShortcut } from './useCommandShortcut.js';
 export { APP_NAVIGATION_REGISTRY } from './navigationRegistry.js';
 export type ShellModule = {
@@ -60,6 +61,7 @@ export function AppShell({
   onEntrySelect,
 }: AppShellProps) {
   const [commandOpen, setCommandOpen] = useState(false);
+  const [profileDialog, setProfileDialog] = useState<ProfileDialog>(null);
   const compact = useCompactTouch();
   const listSearch = useRef<(() => void) | null>(null);
   const navigateTo = useRef<(id: string) => void>(() => undefined);
@@ -74,9 +76,12 @@ export function AppShell({
   });
   useEffect(() => {
     const openLegal = () => {
-      if (window.location.hash.startsWith('#legal-texts'))
+      if (
+        window.location.hash.startsWith('#legal-texts') ||
+        window.location.hash.startsWith('#settings/')
+      )
         setSelection({
-          view: 'account',
+          view: initialShellView('account'),
           revision: entriesNavigationRevision ?? 0,
         });
     };
@@ -96,17 +101,7 @@ export function AppShell({
   );
   const canAdmin = permissions.includes('role:admin');
   const allowed = (id: View) =>
-    id === 'tickets'
-      ? permissions.includes('ticket:read')
-      : ['account', 'setup', 'workflow'].includes(id)
-        ? canAdmin
-        : id === 'payments'
-          ? canWrite || permissions.includes('payment:write')
-          : id === 'messages'
-            ? canWrite
-            : id === 'modules'
-              ? canManageModules
-              : true;
+    canOpenShellView(id, permissions, canManageModules);
   const currentView = allowed(requestedView) ? requestedView : 'entries';
   const navigationGroups = APP_NAVIGATION_REGISTRY.map((group) => ({
     ...group,
@@ -146,7 +141,16 @@ export function AppShell({
         : [],
     );
   const navigate = (id: string) => {
-    clearLegalHash();
+    if (id.startsWith('profile:')) {
+      setProfileDialog(id.slice(8) as ProfileDialog);
+      return;
+    }
+    const [target, section, field] = id.split(':');
+    id = target!;
+    if (section) {
+      writeSettingsLocation(section, decodeURIComponent(field ?? ''));
+      if (['setup', 'workflow', 'modules'].includes(section)) id = section;
+    } else clearLegalHash();
     if (id === 'tickets') {
       const query = new URLSearchParams(location.search);
       if (activeEvent) query.set('eventId', activeEvent);
@@ -181,8 +185,6 @@ export function AppShell({
     navigateTo.current = navigate;
   });
   const phoneTabs = mobileTabs(allowed);
-  const [securityOpen, setSecurityOpen] = useState(false);
-  const builtInAuth = getEmailCodeAuth() !== null;
   return (
     <MobileShellContext.Provider value={mobileShell}>
       <EntrySelectionProvider>
@@ -219,14 +221,14 @@ export function AppShell({
                     : {}),
                 })),
               }))}
-              current={settingsView ? 'account' : currentView}
+              current={settingsView ? '' : currentView}
               onNavigate={navigate}
               user={
-                <ShellUser
-                  identity={identity}
-                  onOpenSecurity={
-                    builtInAuth ? () => setSecurityOpen(true) : undefined
-                  }
+                <ProfileMenu
+                  {...{ identity, eventName: selectedEvent?.name }}
+                  canAdmin={canAdmin}
+                  onNavigate={navigate}
+                  onEvents={() => setProfileDialog('events')}
                 />
               }
             />
@@ -276,13 +278,15 @@ export function AppShell({
           overlay={
             <>
               {palette}
-              {builtInAuth && (
-                <SecurityDialog
-                  open={securityOpen}
-                  locale={detectAuthLocale()}
-                  onClose={() => setSecurityOpen(false)}
-                />
-              )}
+              <ProfileDialogs
+                mode={profileDialog}
+                onClose={() => setProfileDialog(null)}
+                events={events}
+                activeEvent={activeEvent}
+                canAdmin={canAdmin}
+                onNewEvent={onNewEvent}
+                onEventChange={onEventChange}
+              />
             </>
           }
         >

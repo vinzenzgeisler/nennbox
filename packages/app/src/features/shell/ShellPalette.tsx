@@ -1,3 +1,4 @@
+import { useRegistrationConfig } from '../registration/useRegistrationConfig.js';
 import { CommandPalette, type IconName } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { entrySearchCommand, shellCommands } from './shellCommands.js';
@@ -34,6 +35,10 @@ export function ShellPalette({
 }) {
   const focusHeadingAfterJump = useHeadingFocusAfterPalette(open, view);
   const entryCommands = usePaletteEntries(open, activeEvent, onEntrySelect);
+  const { config, loaded } = useRegistrationConfig(
+    activeEvent,
+    open && navigationItems.some((item) => item.id === 'account'),
+  );
   return (
     <CommandPalette
       open={open}
@@ -41,6 +46,14 @@ export function ShellPalette({
       items={[
         ...shellCommands({
           navigation: navigationItems,
+          extraSettings: loaded
+            ? config.customFields.map((field) => ({
+                id: 'custom-' + field.key,
+                section: 'registration' as const,
+                label: field.label.de || field.key,
+                keywords: [field.label.en, field.key, 'Eigene Felder'],
+              }))
+            : [],
           events,
           activeEvent,
           navigate: (id) => {

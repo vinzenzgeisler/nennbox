@@ -5,6 +5,12 @@ import type {
 } from './auth.js';
 
 export interface StaffAccountRepository {
+  /** Own-account settings; callers authenticate and supply the session owner. */
+  getProfile(accountId: string): Promise<StaffAccount | null>;
+  updateProfile(
+    accountId: string,
+    profile: { displayName: string; locale: 'de' | 'en' },
+  ): Promise<StaffAccount | null>;
   /** Trusted server-only boundary: caller must have proved ownership by email code. */
   createVerified(input: {
     readonly email: string;

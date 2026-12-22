@@ -204,6 +204,7 @@ const storageKey = 'nennbox.auth.locale';
 
 /** Stored choice, then the browser language; German is the default. */
 export function detectAuthLocale(): AuthLocale {
+  if (typeof window === 'undefined') return 'de';
   try {
     const stored = window.localStorage.getItem(storageKey);
     if (stored === 'de' || stored === 'en') return stored;

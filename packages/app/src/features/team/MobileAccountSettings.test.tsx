@@ -2,9 +2,20 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
+import { defaultRegistrationFormConfig } from '@nennbox/contracts';
 import { AccountSettings } from './AccountSettings.js';
 import { MobileShellContext } from '../shell/MobileShellContext.js';
 
+vi.mock('../../auth.js', () => ({
+  adminFetch: vi.fn(async () => new Response('{}', { status: 503 })),
+}));
+vi.mock('../registration/useRegistrationConfig.js', () => ({
+  useRegistrationConfig: () => ({
+    config: defaultRegistrationFormConfig,
+    loaded: true,
+    error: null,
+  }),
+}));
 vi.mock('../legal/LegalTextsSettings.js', () => ({
   LegalTextsSettings: () => <p>Legal editor</p>,
 }));
@@ -68,20 +79,21 @@ function press(label: string) {
   expect(button, label).toBeDefined();
   act(() => button!.click());
 }
-it('uses two compact groups with chevrons, opens editors and returns with the same header', () => {
+// #357 replaces the old two broad groups with the six approved purpose-based groups.
+it('uses six compact groups with chevrons, opens editors and returns with the same header', () => {
   const navigate = mount();
-  expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(2);
+  expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(6);
   expect(host.querySelector('.nb-app-settings-nav')).toBeNull();
-  expect(host.querySelectorAll('.nb-mgroup .nb-mrow-main')).toHaveLength(10);
-  press('Nennformular');
+  expect(host.querySelectorAll('.nb-mgroup .nb-mrow-main')).toHaveLength(14);
+  press('Formular');
   expect(host.textContent).toContain('Registration editor');
-  expect(host.querySelector('h1')?.textContent).toBe('Nennformular');
+  expect(host.querySelector('h1')?.textContent).toBe('Formular');
   press('Alle Einstellungen');
   press('Vereinsdaten');
   expect(host.textContent).toContain('Club editor');
   press('Alle Einstellungen');
   press('Module');
-  expect(navigate).toHaveBeenLastCalledWith('modules');
+  expect(navigate).toHaveBeenLastCalledWith('account:modules:');
   press('Zurück zur Übersicht');
   expect(navigate).toHaveBeenLastCalledWith('overview');
 });
@@ -91,15 +103,22 @@ it('preserves legal-text deep links and clears them when returning to the hub', 
   expect(host.textContent).toContain('Legal editor');
   press('Alle Einstellungen');
   expect(window.location.hash).toBe('');
-  expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(2);
+  expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(6);
 });
 it('hides module management without permission', () => {
   mount(true, false);
   expect(host.textContent).not.toContain('Module');
 });
-it('retains the desktop settings navigation and cards without a mobile header', () => {
+// Approved hub has full-width groups; editor subpages retain their local navigation.
+it('retains desktop editor navigation and cards without a mobile header', () => {
   mount(false);
-  expect(host.querySelector('.nb-app-settings-nav')).not.toBeNull();
+  expect(host.querySelector('.nb-app-settings-nav')).toBeNull();
   expect(host.querySelector('.nb-app-settings-card')).not.toBeNull();
   expect(host.querySelector('.nb-mheader')).toBeNull();
+  const club = [...host.querySelectorAll('button')].find(
+    (item) => item.querySelector('strong')?.textContent === 'Vereinsdaten',
+  )!;
+  act(() => club.click());
+  expect(host.querySelector('.nb-app-settings-nav')).not.toBeNull();
+  expect(host.textContent).toContain('Club editor');
 });

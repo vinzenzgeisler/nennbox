@@ -289,7 +289,8 @@ it('holds filters and sorting in one sheet and shows removable chips', () => {
   );
 });
 
-it('offers print and print settings in the "…" menu instead of buttons above the list', () => {
+// #356 moves configuration to settings; printing itself remains in the list menu.
+it('offers printing but no print configuration in the list menu', () => {
   mount({ permissions: ['entry:print', 'event:write'] });
   const buttons = [
     ...host.querySelectorAll('button:not([role="menuitem"])'),
@@ -301,7 +302,7 @@ it('offers print and print settings in the "…" menu instead of buttons above t
   const labels = [...menu.querySelectorAll('[role="menuitem"]')].map(
     (item) => item.textContent,
   );
-  expect(labels).toEqual(['Auswählen', 'Drucken', 'Druckeinstellungen']);
+  expect(labels).toEqual(['Auswählen', 'Drucken']);
 });
 
 it('puts "Nachricht an die angezeigten Nennungen" in the list menu, never as a permanent button', () => {

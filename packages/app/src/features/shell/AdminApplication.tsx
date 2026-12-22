@@ -195,6 +195,7 @@ export function AdminApplication() {
         {(view, navigate) =>
           view === 'overview' ? (
             <AdminOverview
+              name={identity?.name}
               onOpenPayments={() => navigate('payments')}
               onOpenTickets={() => navigate('tickets')}
               eventId={selectedEvent}

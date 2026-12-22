@@ -72,6 +72,55 @@ const lockSession = {
 };
 
 describe('staff PostgreSQL query/transaction contract (no live database)', () => {
+  it('updates only the active owning account and its membership-facing identity atomically', async () => {
+    const f = fixture([
+      { sql: 'begin' },
+      lockAccount,
+      {
+        sql: /update "staff_account" set "display_name" = .*"locale" = .*where "staff_account"."id" = /,
+        rows: [
+          [
+            id,
+            'staff@example.test',
+            'Sam',
+            'en',
+            'active',
+            created.toISOString(),
+          ],
+        ],
+        params: ['Sam', 'en', id],
+      },
+      { sql: /update "user_identity" set .*where .*"issuer" = .*"subject" = / },
+      commit,
+    ]);
+    expect(
+      await f.accounts.updateProfile(id, {
+        displayName: ' Sam ',
+        locale: 'en',
+      }),
+    ).toMatchObject({ id, displayName: 'Sam', locale: 'en' });
+    f.done();
+  });
+  it('never updates a disabled account', async () => {
+    const disabled = [...account];
+    disabled[4] = 'disabled';
+    const f = fixture([
+      { sql: 'begin' },
+      { ...lockAccount, rows: [disabled] },
+      commit,
+    ]);
+    expect(
+      await f.accounts.updateProfile(id, { displayName: 'Sam', locale: 'en' }),
+    ).toBeNull();
+    f.done();
+  });
+  it('rejects invalid names before starting a transaction', async () => {
+    const f = fixture([]);
+    await expect(
+      f.accounts.updateProfile(id, { displayName: ' ', locale: 'en' }),
+    ).rejects.toThrow();
+    expect(f.query).not.toHaveBeenCalled();
+  });
   it('samples the active-device clock only after taking the account lock', async () => {
     const f = fixture([
       begin,

@@ -11,6 +11,9 @@ vi.mock('../../passkeys.js', () => ({
 }));
 vi.mock('../../auth.js', () => ({
   signOut: vi.fn(),
+  adminFetch: vi.fn(
+    async () => new Response(JSON.stringify({ enabled: false })),
+  ),
   getEmailCodeAuth: vi.fn(() => ({})),
 }));
 
@@ -77,11 +80,16 @@ it('shows name and e-mail-like identity as the head, then event, documents, sett
   const labels = [...dialog.querySelectorAll('.nb-sheet-option')].map((item) =>
     item.firstElementChild!.firstChild!.textContent!.trim(),
   );
+  // #360 adds real self-services before the unchanged event/document entries.
   expect(labels).toEqual([
+    'Konto · Name & Sprache',
+    'Passkeys & Passwort',
+    'Angemeldete Geräte',
     'Veranstaltung wechseln',
     'Dokumente',
+    'Team verwalten',
     'Einstellungen',
-    'Sicherheit',
+    'Hilfe öffnen',
     'Abmelden',
   ]);
   expect(dialog.querySelector('.nb-account-danger .is-danger')).not.toBeNull();
@@ -92,8 +100,10 @@ it('shows name and e-mail-like identity as the head, then event, documents, sett
   expect(onNavigate).toHaveBeenCalledWith('account');
   press(dialog, 'Veranstaltung wechseln');
   expect(setSheet).toHaveBeenCalledWith('events');
-  press(dialog, 'Sicherheit');
-  expect(setSheet).toHaveBeenCalledWith('security');
+  press(dialog, 'Passkeys & Passwort');
+  expect(onNavigate).toHaveBeenCalledWith('profile:security');
+  press(dialog, 'Angemeldete Geräte');
+  expect(onNavigate).toHaveBeenCalledWith('profile:devices');
 });
 
 it('leaves out Einstellungen without the admin role', () => {

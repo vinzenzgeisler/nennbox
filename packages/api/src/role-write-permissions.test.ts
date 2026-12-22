@@ -89,6 +89,13 @@ async function build(role: MembershipRole, withEvent = false) {
   });
   const deps = testDeps({
     config: { deploymentMode: 'community', organizationId: orgId },
+    support: {
+      enabled: async () => true,
+      send: async () => {
+        writes();
+        return 202;
+      },
+    },
     sendSetupLink: async () => {
       writes();
       return 204;
@@ -356,6 +363,10 @@ const route = (
 
 // Expectations are deliberately independent of permissionsForRole and the guards.
 const cases: RouteCase[] = [
+  route('POST', '/admin/support/requests', 'read', {
+    subject: 'Help',
+    message: 'Support request from an active member',
+  }),
   route('POST', '/admin/setup-link', 'admin'),
   route('POST', '/admin/team/invitations', 'admin', {
     email: 'office@example.test',

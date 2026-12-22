@@ -1,3 +1,4 @@
+import { openProfileEntry, openSettingsCard } from './settings.js';
 import {
   expect,
   type Browser,
@@ -145,28 +146,8 @@ export async function adminApiHeaders(
   };
 }
 
-/** Event setup lives in settings since the menu rework: Einstellungen, then "Eckdaten, Klassen und Gebühren". */
+/** Open event setup from the profile menu/account sheet and settings overview. */
 export async function openEventSetup(page: Page): Promise<void> {
-  // Phone (#316): the settings sit in the account sheet behind the profile button.
-  const account = page.getByRole('button', { name: 'Konto', exact: true });
-  const settings = page.getByRole('button', {
-    name: 'Einstellungen',
-    exact: true,
-  });
-  // reload() resolves before React has rendered the navigation. Wait for either
-  // real entry point before choosing a route; absence during boot is not desktop.
-  await expect(account.or(settings).first()).toBeVisible();
-  if (await account.isVisible()) {
-    await account.click();
-    await page
-      .getByRole('dialog', { name: 'Konto' })
-      .getByRole('button', { name: 'Einstellungen', exact: true })
-      .click();
-  } else
-    await page
-      .getByRole('button', { name: 'Einstellungen', exact: true })
-      .click();
-  await page
-    .getByRole('button', { name: 'Eckdaten, Klassen und Gebühren' })
-    .click();
+  await openProfileEntry(page, 'Einstellungen');
+  await openSettingsCard(page, 'Eckdaten & Klassen');
 }
