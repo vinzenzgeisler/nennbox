@@ -85,11 +85,9 @@ export function AdminEntryDetail({
 }) {
   const compact = useCompactTouch();
   const warnings = useEntryWarnings(selected.eventId, selected.id, selected);
-  const fieldWarnings = compact
-    ? warnings.warnings.filter(
-        (warning) => warning.ruleId !== 'duplicatePerson',
-      )
-    : warnings.warnings;
+  const fieldWarnings = warnings.warnings.filter(
+    (warning) => warning.ruleId !== 'duplicatePerson',
+  );
   const [localTab, setLocalTab] = useState('overview');
   const tab = activeTab ?? localTab;
   const setTab = onTab ?? setLocalTab;
@@ -240,7 +238,12 @@ export function AdminEntryDetail({
           }
         >
           {!compact && tab === 'overview' && (
-            <EntryDesktopMissing entry={selected} onTab={setTab} />
+            <EntryDesktopMissing
+              entry={selected}
+              onTab={setTab}
+              warnings={warnings.warnings}
+              onOpenRelated={onOpenRelated}
+            />
           )}
           {compact && tab === 'overview' && (
             <EntryMobileMissing

@@ -1,4 +1,4 @@
-import { Button, SelectField, Textarea } from '@nennbox/ui';
+import { Button, SelectField, Textarea, TabList } from '@nennbox/ui';
 import { TicketAssignee } from './TicketMailbox.js';
 import type { Ticket } from './ticketsApi.js';
 import type { TicketTranslations } from './ticketTranslations.js';
@@ -15,7 +15,9 @@ export function TicketStatusForm({
   assignee,
   onAssignee,
   onSubmit,
+  autosave = false,
 }: {
+  autosave?: boolean;
   t: TicketTranslations;
   locale: 'de' | 'en';
   busy: boolean;
@@ -51,9 +53,11 @@ export function TicketStatusForm({
         onChange={onAssignee}
         locale={locale}
       />
-      <Button type="submit" variant="secondary" disabled={busy}>
-        {t.save}
-      </Button>
+      {!autosave && (
+        <Button type="submit" variant="secondary" disabled={busy}>
+          {t.save}
+        </Button>
+      )}
     </form>
   );
 }
@@ -68,7 +72,9 @@ export function TicketReplyForm({
   body,
   onBody,
   onSubmit,
+  tabs = false,
 }: {
+  tabs?: boolean;
   t: TicketTranslations;
   portal: boolean;
   busy: boolean;
@@ -86,24 +92,35 @@ export function TicketReplyForm({
         if (body.trim()) onSubmit();
       }}
     >
-      {!portal && (
-        <SelectField
-          label={t.kind}
-          value={internal ? 'internal' : 'reply'}
-          disabled={busy}
-          onChange={(event) => onInternal(event.target.value === 'internal')}
-        >
-          <option value="reply">{t.reply}</option>
-          <option value="internal">{t.internal}</option>
-        </SelectField>
-      )}
+      {!portal &&
+        (tabs ? (
+          <TabList
+            label={t.kind}
+            tabs={[
+              { id: 'reply', label: 'Antwort' },
+              { id: 'internal', label: t.internal },
+            ]}
+            selected={internal ? 'internal' : 'reply'}
+            onChange={(value) => onInternal(value === 'internal')}
+          />
+        ) : (
+          <SelectField
+            label={t.kind}
+            value={internal ? 'internal' : 'reply'}
+            disabled={busy}
+            onChange={(event) => onInternal(event.target.value === 'internal')}
+          >
+            <option value="reply">{t.reply}</option>
+            <option value="internal">{t.internal}</option>
+          </SelectField>
+        ))}
       <Textarea
         label={internal && !portal ? t.internal : t.body}
         hint={internal && !portal ? t.internalHint : undefined}
         value={body}
         required
         maxLength={10000}
-        rows={5}
+        rows={tabs ? 3 : 5}
         disabled={busy}
         onChange={(event) => onBody(event.target.value)}
       />

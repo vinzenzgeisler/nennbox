@@ -13,6 +13,10 @@ Die kompakte Handy-Ansicht verwendet weiterhin dieselben Komponenten und
 Stile wie zuvor; die neuen Inhaltsstile werden nur außerhalb der kompakten
 Ansicht aktiviert. Seitenleiste, Kopf und Verwaltungsdesign bleiben unverändert.
 
+Doppelnennungen stehen am Desktop einmalig oben in „Was fehlt“ und öffnen wie
+am Handy die zugehörige Nennung beziehungsweise den Abgleich. Unter den
+Fahrerfeldern werden sie nicht nochmals als Warnkästen ausgegeben.
+
 ## Ticket-Warteschlange
 
 Außerhalb der kompakten Handy-Ansicht öffnen Tickets eine Warteschlange mit
@@ -31,8 +35,8 @@ Verwaltungsvorschauen). „Detailseite öffnen“ setzt `ticket` und
 wie „Zur Warteschlange“. Auf schmaleren Nicht-Handy-Ansichten öffnet ein Klick
 direkt die Detailseite. Handy bleibt Liste → Detail mit den bisherigen Sheets.
 
-Status und Zuständigkeit verwenden die vorhandene PATCH-Operation mit explizitem
-Speichern. Antworten und interne Notizen verwenden unverändert die vorhandenen
+Status und Zuständigkeit verwenden am Desktop die vorhandene PATCH-Operation
+direkt bei der Auswahl. Antworten und interne Notizen verwenden unverändert die vorhandenen
 Nachrichtenverträge. Nicht gespeicherte Texte werden nicht in localStorage gelegt.
 Nur-Lesen blendet alle Mutationsformulare aus. Der Verlauf führt öffentliche
 Nachrichten, interne Notizen sowie vorhandene Audit-Einträge chronologisch
@@ -47,17 +51,14 @@ zeigt keine internen Notizen oder Audit-Einträge.
   Fahrernamen/Startnummern. Die Liste zeigt echte Betreffe und Kontaktadressen,
   keine erfundenen Nummern oder Namen. Verknüpfte Nennungen bleiben über einen
   echten Link erreichbar.
-- Status und Zuständigkeit werden mit „Speichern“ bestätigt, nicht unbemerkt bei
-  jeder Auswahl geändert. Antworten/Notizen verwenden die etablierten Formulare.
 - Anstelle erfundener globaler Zähler werden nur die tatsächlichen Treffer und
-  offenen Tickets der aktuellen Auswahl gezählt. Der vorhandene Rechtstexthinweis
-  bleibt erhalten.
+  offenen Tickets der aktuellen Auswahl gezählt. Rechtstexte werden ausschließlich
+  in den Einstellungen geprüft, nicht in der Ticket-Warteschlange.
 - Die Tabs verwenden die vorhandene segmentierte Verwaltungsdarstellung statt
-  des unterstrichenen Prototyp-Stils. Die Sortierung bleibt als beschriftetes Feld
-  sichtbar; Aktionen sind Textknöpfe statt eines zusätzlichen Listenmenüs.
+  des unterstrichenen Prototyp-Stils.
 - Die Detailseite nutzt die vorhandene breitere Inhaltsfläche. Der Verlauf zeigt
   die vorhandenen Autorenrollen (Teilnehmer/Nennbüro), keine nicht gespeicherten
-  Klarnamen. Der Antworttyp ist ein Auswahlfeld statt zusätzlicher Composer-Tabs.
+  Klarnamen.
 - Es gibt keine funktionslosen Steuerelemente. Unzugeordnete E-Mails verwenden die
   bereits vorhandenen Zuordnungs- und Verwerfungsaktionen.
 
@@ -78,3 +79,12 @@ Listenfilter und Audit-Inhalte sowie deren bisher im Browser fehlende Projektion
 - Nennungsdetail-Smoke bei 1440/390 px; Screenshots von Entwurf und Vorher/Nachher
   wurden als Bilder geprüft. Screenshot-Verzeichnis:
   `/home/openclaw/Developer/msc/review/admin-2/`.
+
+### Desktop-Verfeinerung
+
+Die Filter stehen kompakt in einer Zeile, die Sortierung rechts über der Liste.
+„Neue Frage“ und „Aktualisieren“ liegen im Aktionsmenü neben dem Titel.
+Status und Zuständigkeit speichern bei Auswahl direkt; „Gespeichert“ verschwindet
+nach zwei Sekunden, Fehler bleiben sichtbar. Die Vorschau hält die Tabs „Antwort“
+und „Interne Notiz“ mit dem Eingabefeld unter dem separat scrollbaren Verlauf.
+Die Handy-Formulare bleiben unverändert.

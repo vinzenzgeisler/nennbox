@@ -2,6 +2,8 @@ import { TicketQueueFilters } from './TicketQueueFilters.js';
 import { useEffect, useState } from 'react';
 import {
   AppButton,
+  Menu,
+  MenuItem,
   TabList,
   TabPanel,
   WorkspaceSplit,
@@ -21,6 +23,7 @@ import { TicketCreate } from './TicketCreate.js';
 import { ticketTranslations } from './ticketTranslations.js';
 import { TicketQueueList } from './TicketQueueList.js';
 import './desktop-tickets.css';
+import './desktop-ticket-controls.css';
 
 type Named = { id: string; name: string };
 const initialRoute = () => {
@@ -258,16 +261,12 @@ export function DesktopTicketQueue({
             ? `${items.length} Tickets · ${items.filter((ticket) => ticket.status === 'open').length} offen in dieser Auswahl`
             : 'Ticket-Warteschlange'}
         </p>
-        <div>
+        <Menu label="Aktionen für die Ticketliste">
           {writable && (
-            <AppButton tone="ghost" onClick={() => setCreating(true)}>
-              Neue Frage
-            </AppButton>
+            <MenuItem onClick={() => setCreating(true)}>Neue Frage</MenuItem>
           )}
-          <AppButton tone="ghost" onClick={() => void refresh()}>
-            Aktualisieren
-          </AppButton>
-        </div>
+          <MenuItem onClick={() => void refresh()}>Aktualisieren</MenuItem>
+        </Menu>
       </div>
       <WorkspaceSplit
         previewLabel="Ticket-Vorschau"

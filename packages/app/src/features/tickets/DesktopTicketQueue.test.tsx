@@ -172,3 +172,43 @@ it('restores a detail URL directly and keeps office audit data in the client sch
   expect(host.querySelector('.nb-ticket-detail-page')).not.toBeNull();
   expect(host.textContent).toContain('Zuständig: Lisa');
 });
+it('saves status immediately, hides success after two seconds, and keeps errors visible', async () => {
+  await act(async () =>
+    root.render(<DesktopTicketQueue eventId="event" writable />),
+  );
+  await settle();
+  await click('Fahrerlizenz');
+  const preview = host.querySelector('[aria-label="Ticket-Vorschau"]')!;
+  expect(
+    [...preview.querySelectorAll('button')].some(
+      (button) => button.textContent === 'Speichern',
+    ),
+  ).toBe(false);
+  const status = preview.querySelector('select')!;
+  const setStatus = async (value: string) => {
+    await act(async () => {
+      status.value = value;
+      status.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await settle();
+  };
+  await setStatus('resolved');
+  expect(
+    admin.mock.calls.some(
+      ([, init]) =>
+        init?.method === 'PATCH' && String(init.body).includes('resolved'),
+    ),
+  ).toBe(true);
+  expect(preview.textContent).toContain('Gespeichert.');
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+  });
+  expect(preview.textContent).not.toContain('Gespeichert.');
+  admin.mockImplementationOnce(async () => new Response('{}', { status: 500 }));
+  await setStatus('waiting_participant');
+  expect(preview.textContent).toContain('Änderung fehlgeschlagen.');
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+  });
+  expect(preview.textContent).toContain('Änderung fehlgeschlagen.');
+}, 15_000);

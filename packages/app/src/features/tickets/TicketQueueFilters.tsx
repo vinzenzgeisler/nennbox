@@ -19,7 +19,7 @@ export function TicketQueueFilters({
       <div className="nb-ticket-queue-filters">
         <TextInput
           label="Tickets suchen"
-          placeholder="Betreff oder E-Mail"
+          placeholder="Tickets suchen"
           value={filters.search ?? ''}
           onChange={(event) => onChange('search', event.target.value)}
         />
@@ -28,11 +28,11 @@ export function TicketQueueFilters({
           value={filters.status ?? ''}
           onChange={(event) => onChange('status', event.target.value)}
         >
-          <option value="">Alle</option>
+          <option value="">Status: Alle</option>
           {(['open', 'waiting_participant', 'resolved'] as const).map(
             (value) => (
               <option key={value} value={value}>
-                {ticketTranslations.de[value]}
+                Status: {ticketTranslations.de[value]}
               </option>
             ),
           )}
@@ -43,12 +43,12 @@ export function TicketQueueFilters({
           disabled={mine}
           onChange={(event) => onChange('assignee', event.target.value)}
         >
-          <option value="">Alle</option>
-          <option value="me">Mir zugewiesen</option>
-          <option value="unassigned">Nicht zugewiesen</option>
+          <option value="">Zugewiesen: Alle</option>
+          <option value="me">Zugewiesen: Mir zugewiesen</option>
+          <option value="unassigned">Zugewiesen: Nicht zugewiesen</option>
           {members.map((member) => (
             <option key={member.id} value={member.id}>
-              {member.name}
+              Zugewiesen: {member.name}
             </option>
           ))}
         </SelectField>
@@ -57,10 +57,10 @@ export function TicketQueueFilters({
           value={filters.eventId ?? ''}
           onChange={(event) => onChange('eventId', event.target.value)}
         >
-          <option value="">Alle Veranstaltungen</option>
+          <option value="">Veranstaltung: Alle</option>
           {events.map((event) => (
             <option value={event.id} key={event.id}>
-              {event.name}
+              Veranstaltung: {event.name}
             </option>
           ))}
         </SelectField>
@@ -69,10 +69,10 @@ export function TicketQueueFilters({
           value={filters.olderThanDays ?? ''}
           onChange={(event) => onChange('olderThanDays', event.target.value)}
         >
-          <option value="">Alle</option>
-          <option value="3">Älter als 3 Tage</option>
-          <option value="7">Älter als 7 Tage</option>
-          <option value="30">Älter als 30 Tage</option>
+          <option value="">Alter: Alle</option>
+          <option value="3">Alter: Älter als 3 Tage</option>
+          <option value="7">Alter: Älter als 7 Tage</option>
+          <option value="30">Alter: Älter als 30 Tage</option>
         </SelectField>
       </div>
       <div className="nb-ticket-sort">

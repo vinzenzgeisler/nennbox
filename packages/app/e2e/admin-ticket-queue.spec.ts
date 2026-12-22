@@ -105,6 +105,9 @@ for (const width of [1440, 390]) {
         await preview
           .getByRole('combobox', { name: 'Status', exact: true })
           .selectOption('waiting_participant');
+        await expect(
+          preview.getByText('Gespeichert.', { exact: true }),
+        ).toBeVisible();
         const assignee = preview.getByRole('combobox', {
           name: 'Zuständig',
           exact: true,
@@ -113,18 +116,24 @@ for (const width of [1440, 390]) {
           .locator('option')
           .nth(1)
           .getAttribute('value');
+        const memberName = await assignee
+          .locator('option')
+          .nth(1)
+          .textContent();
         expect(memberId).toBeTruthy();
         await assignee.selectOption(memberId!);
-        await preview
-          .getByRole('button', { name: 'Speichern', exact: true })
-          .click();
+        await expect(
+          preview.getByRole('button', { name: 'Speichern', exact: true }),
+        ).toHaveCount(0);
         await expect(
           preview.getByText('Status: Wartet auf Teilnehmer', { exact: true }),
         ).toBeVisible();
-        await expect(preview.getByText(/Zuständig:/)).toBeVisible();
+        await expect(
+          preview.getByText('Zuständig: ' + memberName, { exact: true }),
+        ).toBeVisible();
         await preview
-          .getByRole('combobox', { name: 'Art der Antwort', exact: true })
-          .selectOption('internal');
+          .getByRole('tab', { name: 'Interne Notiz', exact: true })
+          .click();
         await preview
           .getByRole('textbox', { name: /^Interne Notiz/ })
           .fill('Bitte Original bei der Dokumentenabnahme prüfen.');
@@ -135,6 +144,26 @@ for (const width of [1440, 390]) {
             { exact: true },
           ),
         ).toBeVisible();
+        await expect(
+          preview.getByText('Gespeichert.', { exact: true }),
+        ).toBeVisible();
+        await expect(
+          preview.getByText('Gespeichert.', { exact: true }),
+        ).toBeHidden({ timeout: 5000 });
+        await expect(page.locator('.nb-ticket-queue-row')).toHaveCount(6);
+        for (const row of await page.locator('.nb-ticket-queue-row').all()) {
+          const title = await row
+            .locator(':scope > span')
+            .first()
+            .boundingBox();
+          const state = await row.locator('.nb-ticket-state').boundingBox();
+          const time = await row.locator('time').boundingBox();
+          expect(state!.x).toBeGreaterThanOrEqual(title!.x + title!.width - 1);
+          expect(time!.y).toBeGreaterThanOrEqual(state!.y + state!.height - 1);
+        }
+        await expect(
+          preview.getByRole('tab', { name: 'Antwort', exact: true }),
+        ).toBeInViewport();
         const previewBox = await preview.boundingBox();
         const listBox = await page
           .locator('.nb-ticket-queue-list')

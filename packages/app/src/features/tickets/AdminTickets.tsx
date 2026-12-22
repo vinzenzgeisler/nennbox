@@ -1,5 +1,4 @@
 import { useCompactTouch } from '@nennbox/ui';
-import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import { DesktopTicketQueue } from './DesktopTicketQueue.js';
 import { TicketInbox } from './TicketInbox.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
@@ -11,7 +10,6 @@ export function AdminTickets({ eventId }: { eventId: string }) {
   if (!eventId) return <p>Bitte wähle eine Veranstaltung.</p>;
   return (
     <>
-      {!compact && <LegalEnablingHint kind="privacy" />}
       {compact ? (
         <TicketInbox
           key={eventId + query.toString()}

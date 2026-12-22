@@ -39,7 +39,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 - **Nennungsdetail am Desktop:** Fehlende Unterlagen direkt öffnen, Fahrer- und Fahrzeugdaten in bearbeitbaren Karten und gruppierte, klar erkennbare Aktionsknöpfe. Die schlanke Handy-Ansicht bleibt unverändert (#376, Closes #358).
 
-- **Ticket-Warteschlange am Desktop:** Suche, Filter und Meine Tickets, rechte Vorschau mit gespeichertem Trenner sowie Detailseite mit Status, Zuständigkeit, gemeinsamem Verlauf und Antwort oder interner Notiz. Die bestehende Handy-Ansicht bleibt erhalten (#376, Closes #359).
+- **Ticket-Warteschlange am Desktop:** Suche, Filter und Meine Tickets, rechte Vorschau mit gespeichertem Trenner sowie Detailseite mit Status, Zuständigkeit, gemeinsamem Verlauf und Antwort oder interner Notiz. Kompakte Desktop-Filter, kollisionsfreie Vorschau und direkt gespeicherte Zuständigkeit/Status. Die bestehende Handy-Ansicht bleibt erhalten (#376, Closes #359).
 
 - **Öffentliches Nennformular:** Klassenwahl zuerst, konfigurationsabhängige Schritte, einheitliche Felder mit freiwilligen Angaben, Fehler direkt am Feld und verlinkter Zusammenfassung sowie vollständige lokalisierte Länderauswahl. Auf dem Handy bleiben Zurück/Weiter erreichbar, Fehlerlinks halten Feld und Meldung oberhalb der Leiste sichtbar. Die Übersicht zeigt das Geburtsdatum im gewählten Sprachformat; Vereinsbranding, Entwürfe und Zahlungswege bleiben erhalten (#374, Part of #365).
 

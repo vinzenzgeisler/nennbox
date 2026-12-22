@@ -24,6 +24,12 @@ for (const width of [1440, 390]) {
       page.getByRole('heading', { name: 'Fahrer', exact: true }),
     ).toBeVisible();
     await page.waitForTimeout(1500);
+    if (width === 1440) {
+      await expect(
+        page.getByRole('button', { name: /Mögliche Doppelnennung · Nr. 69/ }),
+      ).toHaveCount(1);
+      await expect(page.locator('[aria-label="Warnungen"]')).toHaveCount(0);
+    }
     if (process.env.ADMIN2_EVIDENCE)
       await page.screenshot({
         path: `${process.env.ADMIN2_EVIDENCE}/nennung-${process.env.ADMIN2_PHASE ?? 'after'}-${width}.png`,

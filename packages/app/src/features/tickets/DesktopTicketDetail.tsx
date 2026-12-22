@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TicketReplyForm, TicketStatusForm } from './TicketForms.js';
 import {
   TicketSchema,
@@ -27,6 +27,11 @@ export function DesktopTicketDetail({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = window.setTimeout(() => setSaved(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
   const mutate = async (path: string, value: unknown, method = 'POST') => {
     if (busy) return;
     setBusy(true);
@@ -60,9 +65,20 @@ export function DesktopTicketDetail({
           locale="de"
           busy={busy}
           status={status}
-          onStatus={setStatus}
+          autosave
+          onStatus={(value) => {
+            setStatus(value);
+            void mutate(
+              '',
+              { status: value, assigneeId: assignee || null },
+              'PATCH',
+            );
+          }}
           assignee={assignee}
-          onAssignee={setAssignee}
+          onAssignee={(value) => {
+            setAssignee(value);
+            void mutate('', { status, assigneeId: value || null }, 'PATCH');
+          }}
           onSubmit={() =>
             void mutate('', { status, assigneeId: assignee || null }, 'PATCH')
           }
@@ -85,9 +101,12 @@ export function DesktopTicketDetail({
         <p role="alert">Änderung fehlgeschlagen. Bitte erneut versuchen.</p>
       )}
       {saved && <p role="status">Gespeichert.</p>}
-      <TicketTimeline ticket={ticket} members={members} />
+      <div className="nb-ticket-detail-history">
+        <TicketTimeline ticket={ticket} members={members} />
+      </div>
       {writable && (
         <TicketReplyForm
+          tabs
           t={ticketTranslations.de}
           portal={false}
           busy={busy}
