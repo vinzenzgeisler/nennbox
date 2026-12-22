@@ -1,23 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppButton } from '@nennbox/ui';
+import { AppButton, Icon, type IconName } from '@nennbox/ui';
 import { getEmailCodeAuth, signOut } from '../../auth.js';
 import { ShellUser } from './ShellParts.js';
 import { useSupportAvailable } from './useSupportAvailable.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
 import './profile-menu.css';
+import { listStaffSessions } from '../../passkeys.js';
 
 type Identity = { name: string; role: string; organization?: string };
 export function ProfileMenu({
   identity,
   canAdmin,
+  eventName,
   onNavigate,
   onEvents,
 }: {
   identity?: Identity | null | undefined;
   canAdmin: boolean;
+  eventName?: string | undefined;
   onNavigate: (id: string) => void;
   onEvents: () => void;
 }) {
+  const [sessionCount, setSessionCount] = useState<number>();
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState({ left: 0, bottom: 0 });
   const root = useRef<HTMLDivElement>(null);
@@ -25,6 +29,20 @@ export function ProfileMenu({
   const support = useSupportAvailable();
   const english = detectAuthLocale() === 'en';
   const builtin = getEmailCodeAuth() !== null;
+  useEffect(() => {
+    if (!open || !builtin) return;
+    let active = true;
+    void listStaffSessions(english ? 'en' : 'de')
+      .then((sessions) => {
+        if (active) setSessionCount(sessions.length);
+      })
+      .catch(() => {
+        /* Optional detail. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, builtin, english]);
   useEffect(() => {
     if (!open) return;
     const position = () => {
@@ -81,16 +99,24 @@ export function ProfileMenu({
     };
   }, [open]);
   if (!identity) return null;
-  const action = (label: string, id: string, detail?: string) => (
+  const action = (
+    label: string,
+    id: string,
+    icon: IconName,
+    detail?: string,
+  ) => (
     <AppButton
       type="button"
       role="menuitem"
+      tone="ghost"
+      aria-label={label}
       onClick={() => {
         setOpen(false);
         onNavigate(id);
       }}
     >
-      <span>
+      <Icon name={icon} />
+      <span className="nb-profile-copy">
         <strong>{label}</strong>
         {detail && <small>{detail}</small>}
       </span>
@@ -102,7 +128,10 @@ export function ProfileMenu({
       <div ref={trigger}>
         <ShellUser
           identity={identity}
-          onOpenSecurity={() => setOpen((value) => !value)}
+          onOpenSecurity={() => {
+            setSessionCount(undefined);
+            setOpen((value) => !value);
+          }}
           menuOpen={open}
         />
       </div>
@@ -124,16 +153,29 @@ export function ProfileMenu({
             action(
               english ? 'Account · Name & language' : 'Konto · Name & Sprache',
               'profile:account',
+              'person',
+              identity.name.split(/\s+/)[0] +
+                ' · ' +
+                (english ? 'English' : 'Deutsch'),
             )}
           {builtin &&
             action(
               english ? 'Passkeys & password' : 'Passkeys & Passwort',
               'profile:security',
+              'link',
+              english
+                ? 'Manage passkeys or change password'
+                : 'Passkeys verwalten oder Passwort ändern',
             )}
           {builtin &&
             action(
               english ? 'Signed-in devices' : 'Angemeldete Geräte',
               'profile:devices',
+              'approval',
+              sessionCount === undefined
+                ? undefined
+                : sessionCount +
+                    (english ? ' active sessions' : ' aktive Sitzungen'),
             )}
           <h3>{english ? 'Event' : 'Veranstaltung'}</h3>
           <AppButton
@@ -144,25 +186,62 @@ export function ProfileMenu({
               onEvents();
             }}
           >
-            {english ? 'Switch event' : 'Veranstaltung wechseln'}
+            <Icon name="calendar" />
+            <span className="nb-profile-copy">
+              <strong>
+                {english ? 'Switch event' : 'Veranstaltung wechseln'}
+              </strong>
+              {eventName && <small>{eventName}</small>}
+            </span>
             <span aria-hidden="true">›</span>
           </AppButton>
           {canAdmin &&
-            action(english ? 'Team' : 'Team verwalten', 'account:team')}
+            action(
+              english ? 'Team' : 'Team verwalten',
+              'account:team',
+              'person',
+              english
+                ? 'Members and invitations'
+                : 'Mitglieder und Einladungen',
+            )}
           {canAdmin &&
-            action(english ? 'Settings' : 'Einstellungen', 'account')}
+            action(
+              english ? 'Settings' : 'Einstellungen',
+              'account',
+              'settings',
+              english
+                ? 'Club, event and system'
+                : 'Verein, Veranstaltung und System',
+            )}
           <h3>{english ? 'Help & support' : 'Hilfe & Support'}</h3>
-          {action(english ? 'Help' : 'Hilfe öffnen', 'profile:help')}
+          {action(
+            english ? 'Help' : 'Hilfe öffnen',
+            'profile:help',
+            'info',
+            english ? 'Browse guides' : 'Anleitungen durchsuchen',
+          )}
           {support &&
             action(
               english
                 ? 'Contact NENNBOX support'
                 : 'NENNBOX-Support kontaktieren',
               'profile:support',
+              'mail',
+              english
+                ? 'Question about the app, not for participants'
+                : 'Frage zur App, nicht an Teilnehmende',
             )}
           <div className="nb-profile-signout">
-            <AppButton role="menuitem" onClick={() => void signOut()}>
-              {english ? 'Sign out' : 'Abmelden'}
+            <AppButton
+              role="menuitem"
+              tone="ghost"
+              onClick={() => void signOut()}
+            >
+              <Icon name="next" />
+              <span className="nb-profile-copy">
+                {english ? 'Sign out' : 'Abmelden'}
+              </span>
+              <span aria-hidden="true">›</span>
             </AppButton>
           </div>
         </div>

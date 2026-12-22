@@ -225,7 +225,7 @@ export function AppShell({
               onNavigate={navigate}
               user={
                 <ProfileMenu
-                  identity={identity}
+                  {...{ identity, eventName: selectedEvent?.name }}
                   canAdmin={canAdmin}
                   onNavigate={navigate}
                   onEvents={() => setProfileDialog('events')}
