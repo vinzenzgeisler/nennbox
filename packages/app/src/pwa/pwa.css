@@ -37,3 +37,7 @@
     max-width: 26rem;
   }
 }
+
+.nb-pwa-card .nb-app-btn {
+  min-height: 44px;
+}

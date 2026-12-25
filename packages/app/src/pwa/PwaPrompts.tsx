@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, useCompactTouch } from '@nennbox/ui';
+import { AppButton, useCompactTouch } from '@nennbox/ui';
 import {
   dismissInstallHint,
   installHintDismissed,
@@ -54,9 +54,9 @@ export function PwaPrompts() {
       {update && (
         <div className="nb-pwa-card" role="status">
           <span>Eine neue Version von NENNBOX ist verfügbar.</span>
-          <Button size={48} onClick={applyUpdate}>
+          <AppButton tone="primary" onClick={applyUpdate}>
             Neu laden
-          </Button>
+          </AppButton>
         </div>
       )}
       {!update && mode !== null && (
@@ -67,8 +67,8 @@ export function PwaPrompts() {
               : 'NENNBOX als App auf dem Home-Bildschirm nutzen.'}
           </span>
           {mode === 'prompt' && (
-            <Button
-              size={48}
+            <AppButton
+              tone="primary"
               onClick={() => {
                 const event = installEvent;
                 setInstallEvent(null);
@@ -76,11 +76,9 @@ export function PwaPrompts() {
               }}
             >
               Installieren
-            </Button>
+            </AppButton>
           )}
-          <Button size={48} variant="secondary" onClick={dismiss}>
-            Nicht jetzt
-          </Button>
+          <AppButton onClick={dismiss}>Nicht jetzt</AppButton>
         </div>
       )}
     </div>
