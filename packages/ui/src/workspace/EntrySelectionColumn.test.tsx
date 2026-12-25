@@ -59,3 +59,15 @@ it('never lets the fixed table columns add up past 100% so the checkbox column k
   expect(percent).toBeLessThan(70);
   expect(css).toMatch(/th:nth-child\(1\)\s*\{[^}]*width:\s*64px/);
 });
+
+it('anchors both vehicle images and empty thumbnails to the name on desktop', () => {
+  const css = readFileSync(
+    new URL('./entry-list-row.css', import.meta.url),
+    'utf8',
+  );
+  const desktop = css.slice(css.indexOf('@media (width > 860px)'));
+  expect(desktop).toContain('align-items: flex-start;');
+  expect(desktop).toContain('.nb-entry-list-person img,');
+  expect(desktop).toContain('.nb-entry-list-image-empty {');
+  expect(desktop).toContain('margin-top: var(--nb-space-1);');
+});

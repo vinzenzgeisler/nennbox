@@ -64,6 +64,16 @@
   gap: var(--nb-space-3);
   min-width: 0;
 }
+@media (width > 860px) {
+  .nb-entry-list-person {
+    align-items: flex-start;
+  }
+
+  .nb-entry-list-person img,
+  .nb-entry-list-image-empty {
+    margin-top: var(--nb-space-1);
+  }
+}
 .nb-entry-list-select {
   display: flex;
   align-items: center;

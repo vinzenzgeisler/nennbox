@@ -17,6 +17,7 @@ export function AdminEntryFilters({
   changeSort,
   classes,
   tabs,
+  printAction,
   warningFilter,
 }: {
   draft: EntryQuery;
@@ -24,6 +25,7 @@ export function AdminEntryFilters({
   changeSort: (sort: string, direction?: string) => void;
   classes: Array<{ id: string; name: string }>;
   tabs?: ReactNode;
+  printAction?: ReactNode;
   warningFilter?: EntryWarningFilterState;
 }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -78,6 +80,7 @@ export function AdminEntryFilters({
         </svg>
         {sortLabels[draft.sort] ?? 'Sortierung'}
       </AppButton>
+      {printAction}
       <div
         id={filterId}
         className="nb-entry-filter-options"

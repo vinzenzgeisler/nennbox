@@ -6,9 +6,3 @@
 .nb-print-documents .nb-app-actions {
   flex-wrap: wrap;
 }
-
-.nb-entry-print-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--nb-space-3) var(--nb-space-6);
-}

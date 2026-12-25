@@ -10,7 +10,9 @@ vi.mock('./warnings/useEntryWarnings.js', () => ({
   useEntryWarnings: () => ({ warnings: [], status: 'ready', retry: vi.fn() }),
 }));
 vi.mock('../print-documents/PrintDocuments.js', () => ({
-  PrintDocuments: () => null,
+  PrintDocuments: ({ selectedIds }: { selectedIds: string[] }) => (
+    <button data-print-selection={selectedIds.join(',')}>Drucken</button>
+  ),
 }));
 vi.mock('./EntryChangeApprovals.js', () => ({
   EntryChangeApprovals: () => <p>Sammelfreigaben</p>,
@@ -29,7 +31,7 @@ afterEach(() => {
   host.remove();
   vi.unstubAllGlobals();
 });
-function Harness({ mobile = false }) {
+function Harness({ mobile = false, selectedIds = new Set<string>() }) {
   const [draft, setDraft] = useState(initialQuery);
   useEffect(() => {
     query = draft;
@@ -75,7 +77,7 @@ function Harness({ mobile = false }) {
     total: 0,
     items: [],
     selected: null,
-    selectedIds: new Set(),
+    selectedIds,
     setSelection: vi.fn(),
     openEntry: vi.fn(),
     onChangeStatus: vi.fn(),
@@ -89,6 +91,16 @@ function Harness({ mobile = false }) {
   };
   return <AdminEntryList {...props} />;
 }
+it('keeps desktop printing inside the filter fields and forwards the selected IDs', async () => {
+  await act(async () =>
+    root.render(<Harness selectedIds={new Set(['entry-1'])} />),
+  );
+  const print = host.querySelector<HTMLButtonElement>('[data-print-selection]');
+  expect(print?.textContent).toBe('Drucken');
+  expect(print?.dataset.printSelection).toBe('entry-1');
+  expect(print?.closest('.nb-filter-fields')).not.toBeNull();
+  expect(host.querySelector('.nb-entry-print-actions')).toBeNull();
+});
 it('opens collective decisions from the list tab and clears the change filter on status tabs', async () => {
   await act(async () => root.render(<Harness />));
   const tab = [
