@@ -137,6 +137,25 @@ export function SupportPage() {
           </form>
         )}
       </AppSection>
+      <AppSection
+        title="NENNBOX als App installieren"
+        description="Verwaltung und Teilnehmerbereich lassen sich auf dem Handy wie eine App nutzen. Es wird nichts aus dem Konto auf dem Gerät gespeichert."
+      >
+        <ul>
+          <li>
+            <strong>iPhone und iPad (Safari):</strong> unten auf „Teilen“
+            tippen, dann „Zum Home-Bildschirm“ und „Hinzufügen“.
+          </li>
+          <li>
+            <strong>Android (Chrome):</strong> Menü (⋮) öffnen und „App
+            installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.
+          </li>
+          <li>
+            <strong>Computer (Chrome, Edge):</strong> in der Adressleiste auf
+            das Installieren-Symbol klicken.
+          </li>
+        </ul>
+      </AppSection>
     </section>
   );
 }

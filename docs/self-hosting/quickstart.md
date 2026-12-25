@@ -162,3 +162,5 @@ Container und Netzwerk, behält aber die benannten Volumes. **Kein
 - [Backup und Wiederherstellung](backup-restore.md)
 - [Fehlerbehebung: DNS, HTTPS, Mail und Dienste](troubleshooting.md)
 - [Alle Einstellungen](configuration.md)
+
+Als App auf dem Handy: [NENNBOX als App installieren](app-installation.md).

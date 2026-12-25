@@ -53,6 +53,12 @@ http://127.0.0.1:8081 {
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 		@shell not path /assets/*
 		header @shell Cache-Control "no-cache"
+		# PWA (#381): the service worker must always be revalidated and may control the whole
+		# site; the manifest needs its own media type. Both inherit "no-cache" from @shell.
+		@sw path /sw.js
+		header @sw Service-Worker-Allowed "/"
+		@manifest path /manifest.webmanifest
+		header @manifest Content-Type "application/manifest+json"
 		file_server
 	}
 }
