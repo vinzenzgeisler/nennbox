@@ -1,0 +1,39 @@
+.nb-pwa-prompts {
+  position: fixed;
+  z-index: var(--layer-toast);
+  right: var(--space-3);
+  bottom: calc(var(--mobile-nav-clearance) + var(--space-4));
+  left: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.nb-pwa-card {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--nb-radius-lg, 12px);
+  background: var(--surface-panel);
+  color: var(--color-ink);
+  box-shadow: 0 6px 24px rgb(15 34 25 / 16%);
+  font: var(--text-body);
+}
+
+.nb-pwa-card > span {
+  flex: 1 1 14rem;
+}
+
+@media (width >= 861px) {
+  .nb-pwa-prompts {
+    right: var(--space-6);
+    bottom: var(--space-6);
+    left: auto;
+    max-width: 26rem;
+  }
+}
