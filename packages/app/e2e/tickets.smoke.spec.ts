@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
+import { ensurePaymentRecipient } from './support/payment-recipient.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
 const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
@@ -74,6 +75,7 @@ test('participant question, office reply and internal note stay in their authori
     expect(response.status(), await response.text()).toBe(status);
     return response.json();
   };
+  await ensurePaymentRecipient(call);
   const suffix = randomUUID().slice(0, 8);
   const slug = `tickets-${suffix}`;
   const email = `tickets-${suffix}@example.test`;

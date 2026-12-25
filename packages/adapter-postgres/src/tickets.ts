@@ -39,7 +39,10 @@ export function createPostgresTicketRepository(db: Database): TicketRepository {
         ${filter.registrationGroupId ? sql`and registration_group_id=${filter.registrationGroupId}` : sql``}
         ${filter.entryId ? sql`and entry_id=${filter.entryId}` : sql``}
         ${filter.status ? sql`and status=${filter.status}` : sql``}
-        order by updated_at desc,id desc limit 200`);
+        ${filter.search ? sql`and (strpos(lower(subject),lower(${filter.search})) > 0 or strpos(lower(participant_email),lower(${filter.search})) > 0)` : sql``}
+        ${filter.assignee === 'unassigned' ? sql`and assignee_id is null` : filter.assignee === 'me' ? sql`and assignee_id in (select id from user_identity where issuer=${ctx.subject?.issuer ?? ''} and subject=${ctx.subject?.subject ?? ''})` : filter.assignee ? sql`and assignee_id=${filter.assignee}` : sql``}
+        ${filter.olderThanDays ? sql`and updated_at < now() - (${filter.olderThanDays} * interval '1 day')` : sql``}
+        order by ${filter.sort === 'oldest' ? sql`updated_at asc,id asc` : filter.sort === 'created' ? sql`created_at desc,id desc` : sql`updated_at desc,id desc`} limit 200`);
       return rows.rows.map((row) => ({
         ...ticket(row),
         assigneeId: publicOnly ? null : row.assigneeId,
@@ -152,16 +155,24 @@ export function createPostgresTicketRepository(db: Database): TicketRepository {
             tx,
           );
         // Participant activity reopens resolved/waiting tickets; a public office reply to an open ticket waits for the participant; internal notes never change status.
-        await tx.execute(sql`update ticket set updated_at=clock_timestamp(),status=case when ${publicOnly} then 'open'
+        const updated = await tx.execute<{
+          status: Ticket['status'];
+        }>(sql`update ticket set updated_at=clock_timestamp(),status=case when ${publicOnly} then 'open'
           when ${input.author === 'office' && !(input.internal ?? false)} and status='open' then 'waiting_participant'
           else status end
-          where organization_id=${ctx.organizationId} and id=${id}`);
+          where organization_id=${ctx.organizationId} and id=${id} returning status`);
         await audit(
           tx,
           ctx,
           row,
           'replied',
-          { author: input.author, internal: input.internal ?? false },
+          {
+            author: input.author,
+            internal: input.internal ?? false,
+            ...(updated.rows[0]?.status !== row.status
+              ? { status: updated.rows[0]?.status }
+              : {}),
+          },
           input.author,
         );
         return detail(tx, ctx, id, input.registrationGroupId, publicOnly);

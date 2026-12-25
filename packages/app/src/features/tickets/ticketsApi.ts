@@ -22,9 +22,24 @@ export const TicketSchema = z.object({
   updatedAt: z.string(),
   unreadCount: z.number().optional(),
   messages: z.array(Message).optional(),
+  audit: z
+    .array(
+      z.object({
+        id: z.string(),
+        action: z.enum(['created', 'replied', 'updated']),
+        actor: z.string(),
+        changes: z.record(z.string(), z.unknown()),
+        occurredAt: z.string(),
+      }),
+    )
+    .optional(),
 });
 export type Ticket = z.infer<typeof TicketSchema>;
 export type TicketFilters = {
+  search?: string;
+  assignee?: string;
+  olderThanDays?: string;
+  sort?: string;
   eventId?: string;
   group?: string;
   entry?: string;
@@ -62,6 +77,10 @@ export async function loadTickets(
 ) {
   const query = new URLSearchParams(
     Object.entries({
+      search: filters.search,
+      assignee: filters.assignee,
+      olderThanDays: filters.olderThanDays,
+      sort: filters.sort,
       eventId: filters.eventId,
       registrationGroupId: filters.group,
       entryId: filters.entry,

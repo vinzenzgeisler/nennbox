@@ -142,15 +142,20 @@ for (const width of [1440, 1024, 390]) {
         () => document.documentElement.scrollWidth,
       );
       expect(detailWidth).toBeLessThanOrEqual(width);
-      await expect(
-        page
-          .getByRole('region', { name: 'Nennung im Detail', exact: true })
-          .getByRole('tabpanel', { name: 'Übersicht', exact: true }),
-      ).toContainText(
-        width === 390
-          ? 'Mögliche Doppelnennung'
-          : 'Dieselbe Person ist mehrfach genannt',
-      );
+      const overview = page
+        .getByRole('region', { name: 'Nennung im Detail', exact: true })
+        .getByRole('tabpanel', { name: 'Übersicht', exact: true });
+      if (width === 390) {
+        await expect(overview).toContainText('Mögliche Doppelnennung');
+      } else {
+        // Desktop consolidates duplicate warnings into one actionable missing row.
+        const duplicate = overview
+          .getByRole('region', { name: 'Was fehlt', exact: true })
+          .getByRole('button', { name: /^Mögliche Doppelnennung · Nr\. / });
+        await expect(duplicate).toHaveCount(1);
+        await expect(duplicate).toBeVisible();
+        await expect(duplicate).toBeEnabled();
+      }
       await page.keyboard.press('Escape');
       await expect(
         page.getByRole('region', { name: 'Nennung im Detail', exact: true }),
