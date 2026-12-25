@@ -35,7 +35,7 @@
     "dependency-cruiser": "^16.10.4",
     "eslint": "^9.39.0",
     "eslint-plugin-react-hooks": "^7.0.1",
-    "globals": "^16.5.0",
+    "globals": "^17.15.0",
     "graphile-worker": "^0.16.6",
     "pdf-lib": "^1.17.1",
     "prettier": "^3.6.2",
