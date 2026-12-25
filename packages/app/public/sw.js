@@ -72,6 +72,13 @@ function shouldStoreResponse(response) {
   if (/(no-store|private)/.test(control)) return false;
   const vary = (response.headers.get('vary') || '').toLowerCase();
   if (/(cookie|authorization|\*)/.test(vary)) return false;
+  // The web server answers unknown paths with index.html; that is never a shell asset.
+  if (
+    (response.headers.get('content-type') || '')
+      .toLowerCase()
+      .startsWith('text/html')
+  )
+    return false;
   return !response.headers.get('set-cookie');
 }
 

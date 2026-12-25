@@ -230,6 +230,11 @@ describe('service worker cache policy', () => {
     expect(policy.shouldStoreResponse(response({ 'set-cookie': 'a=b' }))).toBe(
       false,
     );
+    expect(
+      policy.shouldStoreResponse(
+        response({ 'content-type': 'text/html; charset=utf-8' }),
+      ),
+    ).toBe(false);
   });
 
   it('names the cache after the build and deletes only older shell caches on activation', async () => {
