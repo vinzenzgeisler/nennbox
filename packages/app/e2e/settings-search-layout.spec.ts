@@ -26,7 +26,7 @@ test('desktop settings search aligns its count and event breadcrumb', async ({
   expect(Math.abs(countBox!.x - rowsBox!.x)).toBeLessThanOrEqual(1);
   expect(
     await count.evaluate((element) => getComputedStyle(element).fontSize),
-  ).toBe('13px');
+  ).toBe('12.5px');
   const breadcrumb = page.locator('.nb-shell-event-breadcrumb');
   const eventBox = await breadcrumb.getByRole('combobox').boundingBox();
   const slashBox = await breadcrumb
