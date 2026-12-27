@@ -1,0 +1,157 @@
+/* Compact, single-line desktop filters; names remain available to assistive technology. */
+.nb-ticket-queue-filters {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--nb-space-2);
+}
+
+.nb-ticket-queue-filters > * {
+  flex: 0 1 auto;
+}
+
+.nb-ticket-queue-filters > :first-child {
+  flex: 1 1 160px;
+  max-width: 220px;
+}
+
+.nb-ticket-queue-filters .nb-field > span,
+.nb-ticket-queue-filters .nb-text-input > span,
+.nb-ticket-sort .nb-field > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.nb-ticket-queue-filters .nb-field select,
+.nb-ticket-queue-filters .nb-text-input input,
+.nb-ticket-sort .nb-field select {
+  height: 32px;
+  min-height: 32px;
+  font-size: var(--nb-text-code);
+}
+
+.nb-ticket-queue-filters .nb-field select {
+  max-width: 240px;
+  border-radius: 999px;
+}
+
+.nb-ticket-sort .nb-field select {
+  border: 0;
+  background-color: transparent;
+  color: var(--nb-fg-muted);
+}
+
+.nb-ticket-colhead,
+.nb-desktop-ticket-queue .nb-ticket-queue-row {
+  grid-template-columns: minmax(0, 1fr) 150px 140px 150px;
+}
+
+.nb-ticket-queue-row > :first-child {
+  min-width: 0;
+}
+
+.nb-ticket-queue-row time,
+.nb-ticket-colhead > :last-child {
+  text-align: right;
+  justify-self: end;
+}
+
+.nb-desktop-ticket-queue .nb-workspace-split.has-preview .nb-ticket-queue-row {
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 145px);
+  grid-template-rows: auto auto;
+  gap: var(--nb-space-1) var(--nb-space-3);
+}
+
+.nb-desktop-ticket-queue .nb-workspace-split.has-preview .nb-ticket-state {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.nb-desktop-ticket-queue
+  .nb-workspace-split.has-preview
+  .nb-ticket-queue-row
+  time {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+}
+
+.nb-desktop-ticket-queue
+  .nb-workspace-split.has-preview
+  .nb-ticket-queue-filters {
+  overflow-x: auto;
+}
+
+.nb-desktop-ticket-queue
+  .nb-workspace-split.has-preview
+  .nb-ticket-queue-filters
+  > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.nb-desktop-ticket-queue
+  .nb-workspace-split.has-preview
+  .nb-ticket-queue-filters
+  select {
+  width: 100%;
+  max-width: 100%;
+}
+
+.nb-desktop-ticket-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.nb-ticket-detail-history {
+  overflow: auto;
+  flex: 1 1 160px;
+  min-height: 80px;
+  margin-block: var(--nb-space-3);
+}
+
+.nb-desktop-ticket-detail > .nb-ticket-form {
+  flex-shrink: 0;
+}
+
+.nb-desktop-ticket-detail .nb-ticket-form:last-child {
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.nb-desktop-ticket-queue .nb-workspace-split-preview {
+  display: flex;
+  flex-direction: column;
+}
+
+.nb-desktop-ticket-queue .nb-desktop-ticket-detail {
+  flex: 1;
+  overflow: hidden;
+}
+
+.nb-desktop-ticket-detail > h2 {
+  margin-block: var(--nb-space-3);
+}
+
+.nb-desktop-ticket-detail > p {
+  margin-block: var(--nb-space-2);
+}
+
+.nb-ticket-detail-page .nb-ticket-detail-history {
+  max-height: 360px;
+  flex-basis: auto;
+}
+
+.nb-ticket-queue-heading {
+  position: relative;
+}
+
+.nb-ticket-queue-heading > .nb-menu {
+  position: absolute;
+  right: 0;
+  top: calc(-1 * var(--nb-control-h-lg));
+}

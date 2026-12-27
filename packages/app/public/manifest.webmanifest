@@ -1,0 +1,33 @@
+{
+  "id": "/app",
+  "name": "NENNBOX",
+  "short_name": "NENNBOX",
+  "description": "Verwaltung und Teilnehmerbereich für Motorsport-Veranstaltungen",
+  "lang": "de",
+  "dir": "ltr",
+  "display": "standalone",
+  "start_url": "/app",
+  "scope": "/",
+  "background_color": "#f5f4ee",
+  "theme_color": "#f2f4f7",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

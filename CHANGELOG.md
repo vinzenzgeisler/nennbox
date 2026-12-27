@@ -19,6 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Installierbare App (PWA):** Verwaltung und Teilnehmerbereich lassen sich auf Handy und Desktop installieren (Manifest, Icons, Start ohne Browserleiste). Kleiner Service Worker nur für die App-Hülle mit Seite „Keine Verbindung“, sichtbares „Neu laden“ bei neuer Version, ablehnbarer Installationshinweis nur auf dem Handy; iOS-Anleitung unter Hilfe. Kein Caching von API, Dokumenten oder personenbezogenen Daten; Anmeldung unverändert. Bei vorgeschaltetem Zugangsschutz müssen `/manifest.webmanifest`, `/sw.js`, `/offline.html` und `/icons/*` ausgenommen werden, siehe [App installieren](docs/self-hosting/app-installation.md) (Closes #381).
 - **Profil und Support:** Eigenes Konto mit Name und Sprache sowie direkte Einstiege zu Passkeys, Passwort, Geräten und Hilfe. Optionales Supportformular mit Antwort an das angemeldete Konto über die Mail-Outbox; ohne Supportadresse bleibt es ausgeblendet (#375, Closes #360).
 - **Verwaltung:** Gruppierte und feldweise durchsuchbare Einstellungen über Profilmenü und Suche statt Seitenleistenlink. Kasse vor Ort steht bei Zahlungsarten, Druckkonfiguration in Einstellungen; Drucken bleibt in der Liste. Die Übersicht ergänzt ausschließlich die lokalisierte persönliche Begrüßung (#375, Closes #356, Closes #357, Part of #361).
 
@@ -36,6 +37,10 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - **Teilnehmer-Link und Löschung:** Link-Anforderungen gleichen normale Antwortlaufzeiten an; parallele Anforderungen und Neuversand erzeugen höchstens eine Mail je Nenngruppe und Minute. Autorisierte Widerrufe bleiben wirksam, unauthentifizierte Anfragen entwerten keine bestehenden Links. Gesundheitslöschung nennt bei Ratenlimit oder vorübergehender Störung eine Wiederholungsmöglichkeit; ein Routentest schützt vor Umgehung durch gefälschte XFF-Header (Refs #278).
 
 ### Changed
+
+- **Nennungsdetail am Desktop:** Fehlende Unterlagen direkt öffnen, Fahrer- und Fahrzeugdaten in bearbeitbaren Karten und gruppierte, klar erkennbare Aktionsknöpfe. Die schlanke Handy-Ansicht bleibt unverändert (#376, Closes #358).
+
+- **Ticket-Warteschlange am Desktop:** Suche, Filter und Meine Tickets, rechte Vorschau mit gespeichertem Trenner sowie Detailseite mit Status, Zuständigkeit, gemeinsamem Verlauf und Antwort oder interner Notiz. Kompakte Desktop-Filter, kollisionsfreie Vorschau und direkt gespeicherte Zuständigkeit/Status. Die bestehende Handy-Ansicht bleibt erhalten (#376, Closes #359).
 
 - **Öffentliches Nennformular:** Klassenwahl zuerst, konfigurationsabhängige Schritte, einheitliche Felder mit freiwilligen Angaben, Fehler direkt am Feld und verlinkter Zusammenfassung sowie vollständige lokalisierte Länderauswahl. Auf dem Handy bleiben Zurück/Weiter erreichbar, Fehlerlinks halten Feld und Meldung oberhalb der Leiste sichtbar. Die Übersicht zeigt das Geburtsdatum im gewählten Sprachformat; Vereinsbranding, Entwürfe und Zahlungswege bleiben erhalten (#374, Part of #365).
 

@@ -45,6 +45,10 @@ export interface TicketDetail extends Ticket {
   audit: TicketAudit[];
 }
 export interface TicketFilter {
+  search?: string;
+  assignee?: string;
+  olderThanDays?: number;
+  sort?: 'updated' | 'oldest' | 'created';
   eventId?: string;
   registrationGroupId?: string;
   entryId?: string;

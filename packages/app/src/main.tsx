@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
 import { selectAuthClient } from './auth.js';
+import { PwaPrompts } from './pwa/PwaPrompts.js';
+import { registerServiceWorker } from './pwa/serviceWorker.js';
 import '@nennbox/ui/base.css';
 import '@nennbox/ui/components.css';
 
@@ -10,6 +12,9 @@ void selectAuthClient().then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App />
+      <PwaPrompts />
     </StrictMode>,
   ),
 );
+
+registerServiceWorker();

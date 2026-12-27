@@ -9,14 +9,17 @@ import { EntryDetailContent } from './detail/EntryDetailContent.js';
 import { useMemo, useState, type ComponentProps } from 'react';
 import { AppButton, EntryDetailPage, useCompactTouch } from '@nennbox/ui';
 import { EntryMobileActions } from './detail/EntryMobileActions.js';
-import { EntrySidebarActions } from './detail/EntrySidebarActions.js';
+import { EntryDesktopActions } from './detail/EntryDesktopActions.js';
+import { EntryDesktopMissing } from './detail/EntryDesktopMissing.js';
+import { EntryAdmissionProgress } from './detail/EntryAdmissionProgress.js';
+import './detail/entry-desktop.css';
+import { entryDetailTabs } from './detail/entryDetailTabs.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { Outcome, WorkflowView } from './AdminEntriesModel.js';
 import type { Pending } from './detail/EntryDetailPending.js';
 import { EntryActionRail } from './detail/EntryActionRail.js';
 import {
   requestableUploads,
-  uploadLines,
   type UploadLine,
 } from './documents/documentLines.js';
 import {
@@ -26,7 +29,6 @@ import {
 import { useEntryDocumentActions } from './documents/useEntryDocumentActions.js';
 import type { MessageSeed } from '../messages/messageSeed.js';
 import { entryCan, timelineFor } from './detail/entryDetailModel.js';
-import { EntryAdmissionProgress } from './detail/EntryAdmissionProgress.js';
 import { EntryProperties } from './detail/EntryProperties.js';
 import { EntryStatusToast } from './EntryStatusToast.js';
 import { EntryDetailActions } from './detail/EntryDetailActions.js';
@@ -83,11 +85,9 @@ export function AdminEntryDetail({
 }) {
   const compact = useCompactTouch();
   const warnings = useEntryWarnings(selected.eventId, selected.id, selected);
-  const fieldWarnings = compact
-    ? warnings.warnings.filter(
-        (warning) => warning.ruleId !== 'duplicatePerson',
-      )
-    : warnings.warnings;
+  const fieldWarnings = warnings.warnings.filter(
+    (warning) => warning.ruleId !== 'duplicatePerson',
+  );
   const [localTab, setLocalTab] = useState('overview');
   const tab = activeTab ?? localTab;
   const setTab = onTab ?? setLocalTab;
@@ -164,7 +164,14 @@ export function AdminEntryDetail({
   };
   return (
     <ActionsSheetProvider>
-      <section aria-label="Nennung im Detail" className="admin-detail-view">
+      <section
+        aria-label="Nennung im Detail"
+        className={
+          compact
+            ? 'admin-detail-view'
+            : 'admin-detail-view admin-detail-desktop'
+        }
+      >
         <EntryDetailPage
           navigation={
             compact ? undefined : (
@@ -176,22 +183,7 @@ export function AdminEntryDetail({
               </>
             )
           }
-          tabs={[
-            { key: 'overview', label: 'Übersicht' },
-            {
-              key: 'documents',
-              label: 'Unterlagen',
-              ...(!compact ? { count: uploadLines(selected).length } : {}),
-            },
-            {
-              key: 'messages',
-              label: 'Nachrichten',
-              ...(!compact && messages.items
-                ? { count: messages.items.length }
-                : {}),
-            },
-            { key: 'history', label: 'Verlauf' },
-          ]}
+          tabs={entryDetailTabs(selected, compact, messages.items?.length)}
           activeTab={tab}
           onTab={setTab}
           progress={
@@ -199,7 +191,12 @@ export function AdminEntryDetail({
           }
           sidebar={
             <>
-              {!compact && <EntrySidebarActions {...railProps} />}
+              {!compact && (
+                <EntryDesktopActions
+                  {...railProps}
+                  onRequestDocuments={requestDocuments}
+                />
+              )}
               <EntryProperties
                 warnings={fieldWarnings}
                 recent={timeline}
@@ -230,7 +227,6 @@ export function AdminEntryDetail({
                 compact={compact}
                 actions={
                   <EntryDetailActions
-                    compact={compact}
                     selected={selected}
                     workflow={workflow}
                     busy={busy || api.busy}
@@ -241,6 +237,14 @@ export function AdminEntryDetail({
             )
           }
         >
+          {!compact && tab === 'overview' && (
+            <EntryDesktopMissing
+              entry={selected}
+              onTab={setTab}
+              warnings={warnings.warnings}
+              onOpenRelated={onOpenRelated}
+            />
+          )}
           {compact && tab === 'overview' && (
             <EntryMobileMissing
               entry={selected}

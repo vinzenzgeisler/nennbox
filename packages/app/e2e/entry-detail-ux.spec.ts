@@ -131,7 +131,8 @@ for (const width of [1440, 1024, 390]) {
         };
       const heading = actions.querySelector('h2')!.getBoundingClientRect();
       const group = actions
-        .querySelector('.nb-action-group')!
+        // The approved desktop rail now starts with its highlighted next step.
+        .querySelector('.nb-next-step, .nb-action-group')!
         .getBoundingClientRect();
       return {
         innerWidth,

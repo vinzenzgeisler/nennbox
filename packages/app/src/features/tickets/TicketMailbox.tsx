@@ -170,9 +170,11 @@ function ParkedItem({
 export function ParkedTicketMail({
   eventId,
   writable = false,
+  inline = false,
 }: {
   eventId?: string;
   writable?: boolean;
+  inline?: boolean;
 }) {
   const compact = useCompactTouch();
   const [open, setOpen] = useState(false);
@@ -228,6 +230,8 @@ export function ParkedTicketMail({
       )}
     </>
   );
+  if (inline)
+    return <section aria-label="Unzugeordnete E-Mails">{content}</section>;
   return compact ? (
     <>
       <ul className="nb-mrows nb-mgroup nb-ticket-mail-group">
