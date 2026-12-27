@@ -65,9 +65,11 @@ it('anchors both vehicle images and empty thumbnails to the name on desktop', ()
     new URL('./entry-list-row.css', import.meta.url),
     'utf8',
   );
-  const desktop = css.slice(css.indexOf('@media (width > 860px)'));
-  expect(desktop).toContain('align-items: flex-start;');
-  expect(desktop).toContain('.nb-entry-list-person img,');
-  expect(desktop).toContain('.nb-entry-list-image-empty {');
-  expect(desktop).toContain('margin-top: var(--nb-space-1);');
+  expect(css).toMatch(
+    /@media \(width > 860px\)\s*\{\s*\.nb-entry-list-person\s*\{\s*align-items: flex-start;/,
+  );
+  // The shared flex container anchors both image variants, without changing phones.
+  expect(css).toMatch(
+    /\.nb-entry-list-person\s*\{\s*display: flex;\s*align-items: center;/,
+  );
 });
