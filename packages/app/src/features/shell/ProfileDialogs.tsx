@@ -1,4 +1,7 @@
-import { Dialog, AppButton, AppSection } from '@nennbox/ui';
+import { useContext } from 'react';
+import { Dialog, AppSection } from '@nennbox/ui';
+import { RuntimeHelp } from './RuntimeCapabilities.js';
+import { HelpLinks } from './HelpLinks.js';
 import { AccountProfile } from '../security/AccountProfile.js';
 import { SecuritySettings } from '../security/SecuritySettings.js';
 import { SupportPage } from '../support/SupportPage.js';
@@ -24,7 +27,8 @@ export function ProfileDialogs({
   onNewEvent?: (() => void) | undefined;
   onEventChange?: ((id: string) => void) | undefined;
 }) {
-  if (!mode) return null;
+  const { deploymentMode } = useContext(RuntimeHelp);
+  if (!mode || (mode === 'support' && deploymentMode !== 'cloud')) return null;
   const locale = detectAuthLocale();
   const english = locale === 'en';
   const titles = english
@@ -89,28 +93,9 @@ export function ProfileDialogs({
               : 'Dokumentation für deinen Verein und diese Installation.'
           }
         >
-          <AppButton
-            onClick={() =>
-              window.open(
-                'https://github.com/vinzenzgeisler/nennbox/blob/main/docs/getting-started/community-local.md',
-                '_blank',
-                'noopener,noreferrer',
-              )
-            }
-          >
-            {english ? 'Open user guide' : 'Vereinsanleitung öffnen'}
-          </AppButton>
-          <AppButton
-            onClick={() =>
-              window.open(
-                'https://github.com/vinzenzgeisler/nennbox/tree/main/docs/self-hosting',
-                '_blank',
-                'noopener,noreferrer',
-              )
-            }
-          >
-            {english ? 'Self-hosting help' : 'Hilfe zum Selbstbetrieb'}
-          </AppButton>
+          <div className="nb-sheet-options">
+            <HelpLinks english={english} mobile />
+          </div>
         </AppSection>
       )}
     </Dialog>

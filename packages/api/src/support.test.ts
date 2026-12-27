@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.js';
 import { testDeps } from './testing.js';
 import { loadConfig } from './config.js';
+import { createRequestContext, organizationId } from '@nennbox/core';
 
 function setup(
   options: {
@@ -10,16 +11,36 @@ function setup(
     enabled?: boolean;
     status?: 202 | 403 | 429 | 503;
     configured?: boolean;
+    deploymentMode?: 'community' | 'cloud';
   } = {},
 ) {
   const send = vi.fn(async () => options.status ?? 202);
+  // Support delivery is Cloud-only; Community has its own explicit rejection test.
+  const deploymentMode = options.deploymentMode ?? 'cloud';
+  const context = () =>
+    options.authenticated === false
+      ? null
+      : createRequestContext({
+          deploymentMode,
+          organizationId: organizationId(
+            '10000000-0000-4000-8000-000000000001',
+          ),
+          subject: { issuer: 'test', subject: 'user' },
+          permissions: new Set(['organization:read']),
+          capabilities: new Set(),
+          correlationId: 'support-test',
+        });
   const app = createApp(
     testDeps({
       config: {
-        deploymentMode: 'community',
+        deploymentMode,
         organizationId: '10000000-0000-4000-8000-000000000001',
       },
       organizations: { getById: async () => null, update: async () => null },
+      contextResolvers: {
+        member: async () => context(),
+        public: async () => context(),
+      },
       events: { getById: async () => null, listByOrganization: async () => [] },
       authenticator: {
         authenticate: async () =>
@@ -51,6 +72,13 @@ function setup(
   return { app, post, send };
 }
 describe('support requests', () => {
+  it('disables config and rejects sends in Community even with enabled support', async () => {
+    const h = setup({ deploymentMode: 'community', enabled: true });
+    const config = await h.app.request('/admin/support/config');
+    expect(await config.json()).toEqual({ enabled: false });
+    expect((await h.post()).status).toBe(503);
+    expect(h.send).not.toHaveBeenCalled();
+  });
   it('requires authentication and organization membership for config and sends', async () => {
     for (const [options, status] of [
       [{ authenticated: false }, 401],

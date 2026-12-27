@@ -3,6 +3,8 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ProfileMenu } from './ProfileMenu.js';
+import { HelpLinksSchema } from '@nennbox/contracts';
+import { RuntimeHelp } from './RuntimeCapabilities.js';
 const mocks = vi.hoisted(() => ({ support: false, signOut: vi.fn() }));
 vi.mock('../../auth.js', () => ({
   getEmailCodeAuth: () => ({}),
@@ -21,7 +23,10 @@ afterEach(() => {
   mocks.support = false;
   vi.clearAllMocks();
 });
-async function mount(canAdmin = true) {
+async function mount(
+  canAdmin = true,
+  deploymentMode: 'community' | 'cloud' = 'community',
+) {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -29,16 +34,25 @@ async function mount(canAdmin = true) {
   const events = vi.fn();
   await act(async () =>
     root.render(
-      <ProfileMenu
-        identity={{
-          name: 'Anna Admin',
-          role: 'Administrator',
-          organization: 'Club',
+      <RuntimeHelp.Provider
+        value={{
+          deploymentMode,
+          helpLinks: HelpLinksSchema.parse({
+            documentation: 'https://docs.example.test/guide',
+          }),
         }}
-        canAdmin={canAdmin}
-        onNavigate={navigate}
-        onEvents={events}
-      />,
+      >
+        <ProfileMenu
+          identity={{
+            name: 'Anna Admin',
+            role: 'Administrator',
+            organization: 'Club',
+          }}
+          canAdmin={canAdmin}
+          onNavigate={navigate}
+          onEvents={events}
+        />
+      </RuntimeHelp.Provider>,
     ),
   );
   act(() => host.querySelector<HTMLButtonElement>('.nb-user-button')!.click());
@@ -50,7 +64,8 @@ const item = (name: string) =>
   );
 it('opens an anchored menu with real self-service targets, no modal overlay and support disabled by default', async () => {
   const { navigate } = await mount();
-  expect(host.querySelectorAll('[role=menuitem]')).toHaveLength(8);
+  // #378 replaces the single help dialog entry with four external links.
+  expect(host.querySelectorAll('[role=menuitem]')).toHaveLength(11);
   expect(host.querySelector('dialog')).toBeNull();
   expect(host.querySelector('[aria-modal]')).toBeNull();
   expect(item('NENNBOX-Support')).toBeUndefined();
@@ -81,9 +96,33 @@ it('supports keyboard navigation, Escape focus restoration and outside dismissal
 });
 it('hides administrative targets for readers and exposes configured support only', async () => {
   mocks.support = true;
-  const { navigate } = await mount(false);
+  const { navigate } = await mount(false, 'cloud');
   expect(item('Einstellungen')).toBeUndefined();
   expect(item('Team verwalten')).toBeUndefined();
   act(() => item('NENNBOX-Support')!.click());
   expect(navigate).toHaveBeenCalledWith('profile:support');
+});
+it('shows configured help links but never support in Community, even when enabled', async () => {
+  mocks.support = true;
+  await mount();
+  expect(item('NENNBOX-Support')).toBeUndefined();
+  expect(host.querySelector('h3:last-of-type')?.textContent).toBe('Hilfe');
+  const links = [...host.querySelectorAll<HTMLAnchorElement>('a')];
+  expect(links.map((link) => link.textContent?.replace('↗', ''))).toEqual([
+    'Dokumentation',
+    'Fehler melden',
+    'Repository',
+    'Changelog / Releases',
+  ]);
+  expect(links[0]?.href).toBe('https://docs.example.test/guide');
+  for (const link of links) {
+    expect(link.target).toBe('_blank');
+    expect(link.rel).toContain('noopener');
+  }
+});
+it('shows help links alongside support in Cloud', async () => {
+  mocks.support = true;
+  await mount(true, 'cloud');
+  expect(host.querySelectorAll('a')).toHaveLength(4);
+  expect(item('NENNBOX-Support')).toBeDefined();
 });

@@ -111,6 +111,12 @@ const app = createProductApi({
       }
     : {}),
   db,
+  helpLinks: {
+    documentation: config.NENNBOX_HELP_DOCUMENTATION_URL,
+    issues: config.NENNBOX_HELP_ISSUES_URL,
+    repository: config.NENNBOX_HELP_REPOSITORY_URL,
+    releases: config.NENNBOX_HELP_RELEASES_URL,
+  },
   ...(config.SUPPORT_EMAIL ? { supportEmail: config.SUPPORT_EMAIL } : {}),
   ...(config.STAFF_EMAIL_CODE_ENABLED === 'true'
     ? {
