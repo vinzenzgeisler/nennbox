@@ -245,6 +245,16 @@ export function AdminEntryList(props: AdminEntryListProps) {
           setDraft={setDraft}
           changeSort={changeSort}
           classes={classes}
+          printAction={
+            draft.pendingChanges !== 'true' ? (
+              <PrintDocuments
+                key={eventId}
+                eventId={eventId}
+                filters={props.printFilters ?? draft}
+                selectedIds={[...selectedIds]}
+              />
+            ) : null
+          }
           warningFilter={{
             value: warningFilter,
             onChange: setWarningFilter,
@@ -270,16 +280,6 @@ export function AdminEntryList(props: AdminEntryListProps) {
         />
       }
     >
-      {draft.pendingChanges !== 'true' && (
-        <div className="nb-entry-print-actions">
-          <PrintDocuments
-            key={eventId}
-            eventId={eventId}
-            filters={props.printFilters ?? draft}
-            selectedIds={[...selectedIds]}
-          />
-        </div>
-      )}
       <TabPanel
         id={tabs.some((tab) => tab.id === selectedTab) ? selectedTab : 'all'}
       >

@@ -36,6 +36,36 @@ test('reference entry list, embedded preview and selection interactions', async 
   await expect(
     page.getByRole('region', { name: 'Massenaktionen' }),
   ).toBeVisible();
+  const printButton = page.getByRole('button', {
+    name: 'Drucken',
+    exact: true,
+  });
+  await expect(
+    page
+      .locator('.nb-entry-filters')
+      .getByRole('button', { name: 'Drucken', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.nb-entry-print-actions')).toHaveCount(0);
+  const printBox = await printButton.boundingBox();
+  const searchBox = await page
+    .getByPlaceholder('In Nennungen suchen')
+    .boundingBox();
+  expect(Math.abs(printBox!.y - searchBox!.y)).toBeLessThanOrEqual(4);
+  await printButton.click();
+  const printDialog = page.getByRole('dialog', {
+    name: 'Drucken',
+    exact: true,
+  });
+  await expect(printDialog.getByLabel('Druckumfang')).toHaveValue('selection');
+  await expect(
+    printDialog.getByRole('option', { name: 'Auswahl (1)', exact: true }),
+  ).toBeAttached();
+  await expect(
+    page.getByRole('button', { name: 'Druckeinstellungen', exact: true }),
+  ).toHaveCount(0);
+  await printDialog
+    .getByRole('button', { name: 'Schließen', exact: true })
+    .click();
   const evidence = process.env.NENNBOX_DESIGN_EVIDENCE;
   if (evidence) {
     mkdirSync(evidence, { recursive: true });
@@ -57,4 +87,37 @@ test('reference entry list, embedded preview and selection interactions', async 
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(preview).toBeVisible();
+});
+
+test('desktop thumbnails stay at the name when hints add multiple lines', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signInAsAdmin(page);
+  await page
+    .getByRole('combobox', { name: 'Veranstaltung' })
+    .selectOption({ label: 'Historischer Bergpreis 2027' });
+  const row = page.locator('.nb-entry-list-row').first();
+  await expect(row).toBeVisible();
+  const person = row.locator('.nb-entry-list-person');
+  const thumbnail = person.locator('img, .nb-entry-list-image-empty');
+  const name = person.locator('strong');
+  const beforeThumbnail = await thumbnail.boundingBox();
+  const beforeName = await name.boundingBox();
+  expect(Math.abs(beforeThumbnail!.y - beforeName!.y)).toBeLessThanOrEqual(1);
+  const metadata = person.locator('.nb-entry-list-meta');
+  const beforeMetadata = await metadata.boundingBox();
+  // Exercise wrapping without mutating the shared seeded entry on the server.
+  await metadata.evaluate((element) => {
+    const hint = document.createElement('small');
+    hint.textContent = 'Zusätzlicher mehrzeiliger Hinweis zur Nennung. '.repeat(
+      12,
+    );
+    element.append(hint);
+  });
+  const afterMetadata = await metadata.boundingBox();
+  expect(afterMetadata!.height).toBeGreaterThan(beforeMetadata!.height);
+  const afterThumbnail = await thumbnail.boundingBox();
+  const afterName = await name.boundingBox();
+  expect(Math.abs(afterThumbnail!.y - afterName!.y)).toBeLessThanOrEqual(1);
 });

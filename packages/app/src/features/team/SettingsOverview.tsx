@@ -141,29 +141,33 @@ export function SettingsOverview({
       {query.trim() ? (
         <section
           aria-label="Gefundene Einstellungen"
-          className="nb-settings-rows"
+          className="nb-settings-results"
         >
-          <p role="status">{results.length} Einstellungen gefunden</p>
-          {results.map((entry) => (
-            <AppButton
-              type="button"
-              className="nb-app-settings-card"
-              key={entry.id}
-              onClick={() => onOpen(entry.section, entry.label)}
-            >
-              <span className="nb-app-settings-card-text">
-                <strong>{entry.label}</strong>
-                <small>
-                  {
-                    settingsSections.find(
-                      (section) => section.id === entry.section,
-                    )?.title
-                  }
-                </small>
-              </span>
-              <span aria-hidden="true">›</span>
-            </AppButton>
-          ))}
+          <p role="status" className="nb-settings-results-count">
+            {results.length} Einstellungen gefunden
+          </p>
+          <div className="nb-settings-rows">
+            {results.map((entry) => (
+              <AppButton
+                type="button"
+                className="nb-app-settings-card"
+                key={entry.id}
+                onClick={() => onOpen(entry.section, entry.label)}
+              >
+                <span className="nb-app-settings-card-text">
+                  <strong>{entry.label}</strong>
+                  <small>
+                    {
+                      settingsSections.find(
+                        (section) => section.id === entry.section,
+                      )?.title
+                    }
+                  </small>
+                </span>
+                <span aria-hidden="true">›</span>
+              </AppButton>
+            ))}
+          </div>
         </section>
       ) : (
         <>
