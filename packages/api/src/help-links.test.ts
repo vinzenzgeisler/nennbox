@@ -47,6 +47,7 @@ it('exposes default and overridden links through the runtime bootstrap', async (
   const deps = testDeps({
     config: { deploymentMode: 'community', organizationId: id },
     organizations: {
+      update: async () => null,
       getById: async () => ({
         id,
         slug: 'club',
@@ -69,7 +70,7 @@ it('exposes default and overridden links through the runtime bootstrap', async (
   const helpLinks = HelpLinksSchema.parse({
     documentation: 'https://fork.example.test/docs',
   });
-  deps.runtimeBootstrap = { helpLinks };
+  deps.runtimeBootstrap = { configurationVersion: '1', helpLinks };
   const custom = await createApp(deps).request('/runtime/bootstrap');
   expect((await custom.json()).helpLinks).toEqual(helpLinks);
 });
