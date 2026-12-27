@@ -17,7 +17,23 @@ test('desktop settings search aligns its count and event breadcrumb', async ({
   await expect(results.getByRole('status')).toContainText(
     'Einstellungen gefunden',
   );
-  await expect(results.locator('.nb-settings-rows')).toBeVisible();
+  const rows = results.locator('.nb-settings-rows');
+  await expect(rows).toBeVisible();
+  const count = results.getByRole('status');
+  const countBox = await count.boundingBox();
+  const rowsBox = await rows.boundingBox();
+  expect(countBox!.y + countBox!.height).toBeLessThan(rowsBox!.y);
+  expect(Math.abs(countBox!.x - rowsBox!.x)).toBeLessThanOrEqual(1);
+  expect(
+    await count.evaluate((element) => getComputedStyle(element).fontSize),
+  ).toBe('13px');
+  const breadcrumb = page.locator('.nb-shell-event-breadcrumb');
+  const eventBox = await breadcrumb.getByRole('combobox').boundingBox();
+  const slashBox = await breadcrumb
+    .getByText('/', { exact: true })
+    .boundingBox();
+  expect(slashBox!.x - eventBox!.x - eventBox!.width).toBeLessThanOrEqual(6);
+  await expect(breadcrumb).toContainText('Einstellungen');
   const screenshotDirectory = process.env.NENNBOX_DESIGN_EVIDENCE;
   if (screenshotDirectory) {
     mkdirSync(screenshotDirectory, { recursive: true });
