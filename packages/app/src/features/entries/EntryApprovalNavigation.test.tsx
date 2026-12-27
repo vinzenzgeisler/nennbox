@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { AppButton } from '@nennbox/ui';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AdminEntryList, type AdminEntryListProps } from './AdminEntryList.js';
 import { MobileFilterSheet } from './MobileEntrySheets.js';
@@ -11,7 +12,7 @@ vi.mock('./warnings/useEntryWarnings.js', () => ({
 }));
 vi.mock('../print-documents/PrintDocuments.js', () => ({
   PrintDocuments: ({ selectedIds }: { selectedIds: string[] }) => (
-    <button data-print-selection={selectedIds.join(',')}>Drucken</button>
+    <AppButton data-print-selection={selectedIds.join(',')}>Drucken</AppButton>
   ),
 }));
 vi.mock('./EntryChangeApprovals.js', () => ({
