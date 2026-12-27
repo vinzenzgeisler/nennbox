@@ -18,7 +18,13 @@ Der vorhandene Desktop-Avatar bleibt unten in der Seitenleiste: Seine Verlegung 
 
 Zustände werden aus vorhandenen Vereins-, Veranstaltungs- und Formulardaten abgeleitet. Nicht geladene oder nicht vollständig überprüfbare Bereiche heißen „Prüfung offen“ oder „Nicht geprüft“, niemals unbelegt „Eingerichtet“. Kasse vor Ort verwendet unverändert `payments.onSite` (fehlend bedeutet aus); Druck bietet nur vorhandene Haftverzicht- und Stempelkartenoptionen. Die Sicherheitsbestätigung gilt systemseitig fünf Minuten und wird nicht als editierbare Einstellung ausgegeben.
 
-`SUPPORT_EMAIL` aktiviert den Support; ohne Adresse sind Formular und Menüeintrag aus. Versand erfolgt nur für aktive Mitglieder an diese konfigurierte Adresse über die bestehende transaktionale Outbox. Reply-To ist ausschließlich die verifizierte Kontoadresse; das Formular lässt keinen frei wählbaren Absender zu. Kontoänderungen verwenden ausschließlich die eigene eingebaute Sitzung.
+Seit #378 aktiviert `SUPPORT_EMAIL` den Support ausschließlich bei `deploymentMode=cloud`; ohne Adresse sind Formular und Menüeintrag aus. Community bietet stattdessen vier konfigurierbare Hilfe-Links und sperrt Formular sowie Versand auch bei vorhandener Supportkonfiguration. Versand erfolgt nur für aktive Mitglieder an diese konfigurierte Adresse über die bestehende transaktionale Outbox. Reply-To ist ausschließlich die verifizierte Kontoadresse; das Formular lässt keinen frei wählbaren Absender zu. Kontoänderungen verwenden ausschließlich die eigene eingebaute Sitzung.
+
+## Hilfe-Links (#378)
+
+Der Owner-Entscheid vom 25.12. ersetzt nur den Hilfeabschnitt: Dokumentation, Fehler melden, Repository und Changelog/Releases als echte HTTP(S)-Links mit neuem Tab und `noopener`. Die Verwaltungsoptik, der Desktop-Anker und die übrigen Handy-Sheet-Zeilen bleiben unverändert. Community zeigt keinen Support; Cloud behält den konfigurationsabhängigen Supporteintrag zusätzlich. Links kommen über den bestehenden Runtime-Bootstrap; Zielüberschreibungen sind in der Self-Hosting-Konfigurationsreferenz dokumentiert.
+
+Fachlich begründete Teständerungen: Die Desktop-/Handy-Inventare ersetzen einen Hilfe-Dialog-Befehl durch vier Links. Bestehende Support-Versandtests verwenden nun explizit Cloud-Kontexte; neue Community-Tests beweisen Ablehnung trotz aktivierter Supportkonfiguration. Der gezielte Browserfall ersetzt den alten Hilfe-Dialog-Test bei 1440/390 und prüft Ziel, neuen Tab und Funktion aller vier Links. Alle Konto-/Sicherheits-/Verwaltungsassertions bleiben erhalten.
 
 ## Begründete Testanpassungen
 

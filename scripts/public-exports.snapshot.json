@@ -357,6 +357,8 @@
     "GroupEntry",
     "GroupEntrySchema",
     "HealthResponse",
+    "HelpLinks",
+    "HelpLinksSchema",
     "JobEnvelope",
     "JournalKind",
     "JournalKindSchema",
