@@ -24,7 +24,7 @@ Seit #378 aktiviert `SUPPORT_EMAIL` den Support ausschließlich bei `deploymentM
 
 Der Owner-Entscheid vom 25.12. ersetzt nur den Hilfeabschnitt: Dokumentation, Fehler melden, Repository und Changelog/Releases als echte HTTP(S)-Links mit neuem Tab und `noopener`. Die Verwaltungsoptik, der Desktop-Anker und die übrigen Handy-Sheet-Zeilen bleiben unverändert. Community zeigt keinen Support; Cloud behält den konfigurationsabhängigen Supporteintrag zusätzlich. Links kommen über den bestehenden Runtime-Bootstrap; Zielüberschreibungen sind in der Self-Hosting-Konfigurationsreferenz dokumentiert.
 
-Fachlich begründete Teständerungen: Die Desktop-/Handy-Inventare ersetzen einen Hilfe-Dialog-Befehl durch vier Links. Bestehende Support-Versandtests verwenden nun explizit Cloud-Kontexte; neue Community-Tests beweisen Ablehnung trotz aktivierter Supportkonfiguration. Der gezielte Browserfall ersetzt den alten Hilfe-Dialog-Test bei 1440/390 und prüft Ziel, neuen Tab und Funktion aller vier Links. Alle Konto-/Sicherheits-/Verwaltungsassertions bleiben erhalten.
+Fachlich begründete Teständerungen: Die Desktop-/Handy-Inventare ersetzen einen Hilfe-Dialog-Befehl durch vier Links. Bestehende Support-Versandtests und ausschließlich der Supportfall der Rollenmatrix verwenden nun explizit Cloud-Kontexte; neue Community-Tests beweisen Ablehnung trotz aktivierter Supportkonfiguration. Die Status- und Schreibschutzassertions der Rollenmatrix bleiben unverändert streng (kein akzeptierter 500/503 als Berechtigungsnachweis). Der gezielte Browserfall ersetzt den alten Hilfe-Dialog-Test bei 1440/390 und prüft Ziel, neuen Tab und Funktion aller vier Links. Alle Konto-/Sicherheits-/Verwaltungsassertions bleiben erhalten.
 
 ## Begründete Testanpassungen
 

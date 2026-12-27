@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   createInMemoryModuleActivationRepository,
+  createRequestContext,
   createModuleRegistry,
   organizationId,
   permissionsForRole,
@@ -76,7 +77,11 @@ function port<T extends object>(name: string, wired: Partial<T> = {}): T {
   }) as T;
 }
 
-async function build(role: MembershipRole, withEvent = false) {
+async function build(
+  role: MembershipRole,
+  withEvent = false,
+  cloudSupport = false,
+) {
   const writes = vi.fn();
   const activations = createInMemoryModuleActivationRepository(
     (ctx, eventId) => ctx.organizationId === orgId && eventId === id,
@@ -88,7 +93,28 @@ async function build(role: MembershipRole, withEvent = false) {
     publish: async () => null,
   });
   const deps = testDeps({
-    config: { deploymentMode: 'community', organizationId: orgId },
+    config: {
+      deploymentMode: cloudSupport ? 'cloud' : 'community',
+      organizationId: orgId,
+    },
+    // #378: exercise the support permission matrix where support exists (Cloud).
+    // Community rejection despite enabled support is covered in support.test.ts.
+    ...(cloudSupport
+      ? {
+          contextResolvers: {
+            public: async () => null,
+            member: async () =>
+              createRequestContext({
+                deploymentMode: 'cloud',
+                organizationId: orgId,
+                subject: { issuer: 'test', subject: 'member' },
+                permissions: new Set<string>(),
+                capabilities: new Set<string>(),
+                correlationId: 'role-matrix-support',
+              }),
+          },
+        }
+      : {}),
     support: {
       enabled: async () => true,
       send: async () => {
@@ -316,7 +342,7 @@ async function build(role: MembershipRole, withEvent = false) {
       public:
         port<NonNullable<ApiDeps['passengers']>['public']>('passengerPublic'),
     },
-    publicRegistration: testRegistration({}),
+    ...(cloudSupport ? {} : { publicRegistration: testRegistration({}) }),
     driverPortal: port<NonNullable<ApiDeps['driverPortal']>>('driverPortal'),
     modules: {
       registry: createModuleRegistry([timingModule]),
@@ -664,6 +690,7 @@ describe('writing admin route role matrix (#240)', () => {
         role,
         testCase.method === 'POST' &&
           testCase.path === '/admin/events/:eventId/classes',
+        testCase.path === '/admin/support/requests',
       );
       const response = await app.request(urlFor(testCase.path), {
         method: testCase.method,
