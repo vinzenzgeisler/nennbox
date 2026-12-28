@@ -37,7 +37,7 @@ export const portalDetailTranslations = {
     rejectedExplanation: 'Der bisherige Wert bleibt gültig. Grund:',
     classEffect: 'Die Änderung kann deine Klasse beeinflussen.',
     withdrawRequest: 'Antrag zurücknehmen',
-    payment: 'Zahlung',
+    payment: 'ZAHLUNG',
     noPaymentDue: 'Keine Zahlung fällig',
     waitlistedPayment:
       'Keine Zahlung fällig, solange du auf der Warteliste stehst.',
@@ -148,7 +148,7 @@ export const portalDetailTranslations = {
     rejectedExplanation: 'The previous value remains valid. Reason:',
     classEffect: 'This change may affect your class.',
     withdrawRequest: 'Withdraw request',
-    payment: 'Payment',
+    payment: 'PAYMENT',
     noPaymentDue: 'No payment due',
     waitlistedPayment: 'No payment is due while you are on the waitlist.',
     paid: 'Paid',

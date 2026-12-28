@@ -3,7 +3,7 @@ import {
   type ChangeRightKey,
   type ChangeValue,
 } from '@nennbox/contracts';
-import { Field, FormGrid, Textarea } from '@nennbox/ui';
+import { Field, FormGrid, FormSection, Textarea } from '@nennbox/ui';
 import {
   CountryField,
   SelectField,
@@ -49,8 +49,7 @@ export function DriverPortalChangeField({
     const contact =
       typeof value === 'object' && value ? value : { name: null, phone: null };
     return (
-      <fieldset disabled={disabled}>
-        <legend>{label}</legend>
+      <FormSection title={label} variant="registration" disabled={disabled}>
         <FormGrid variant="registration">
           <Field
             label={t.emergencyName}
@@ -75,7 +74,7 @@ export function DriverPortalChangeField({
           />
         </FormGrid>
         <small>{hint}</small>
-      </fieldset>
+      </FormSection>
     );
   }
   if (key === 'country')

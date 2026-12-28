@@ -83,9 +83,13 @@ export function DriverPortalOverview({
             label: de ? 'Zahlungen & Belege' : 'Payments & receipts',
             description: balance
               ? formatMoney(balance, view.payment.currency) + ' ' + t.due
-              : de
-                ? 'Bezahlt'
-                : 'Paid',
+              : view.payment.totalCents > 0 && view.payment.status === 'paid'
+                ? de
+                  ? 'Bezahlt'
+                  : 'Paid'
+                : de
+                  ? 'Keine Zahlung fällig'
+                  : 'No payment due',
             href: '#portal-payment',
             icon: '€',
           },

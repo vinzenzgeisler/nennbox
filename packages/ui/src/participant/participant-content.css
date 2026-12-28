@@ -11,6 +11,8 @@
 }
 
 .nb-participant-heading h1 {
+  overflow-wrap: anywhere;
+  hyphens: auto;
   margin: 0;
   color: var(--registration-ink);
   font: var(--participant-title);
@@ -217,4 +219,28 @@
     border-radius: var(--form-size-10);
     font-size: var(--registration-text-body);
   }
+}
+.nb-participant .nb-form-section.is-registration {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nb-participant .nb-form-section.is-registration > legend {
+  position: absolute;
+  width: var(--line-row);
+  height: var(--line-row);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.nb-participant .nb-form-section.is-registration > h3 {
+  margin: 0 0 var(--space-4);
+  font: var(--text-app-h2);
+}
+
+.nb-participant .nb-form-section.is-registration > div {
+  margin-top: var(--space-5);
 }

@@ -1,5 +1,6 @@
 import {
   Field,
+  FormSection,
   ParticipantBackLink,
   ParticipantCard,
   ParticipantHeading,
@@ -87,7 +88,9 @@ export function GalleryParticipant() {
         </ParticipantCard>
         <ParticipantCard title="Deine Angaben">
           <div id="participant-fields">
-            <Field label="Name" defaultValue="Paul Hagedorn" />
+            <FormSection title="Persönliche Angaben" variant="registration">
+              <Field label="Name" defaultValue="Paul Hagedorn" />
+            </FormSection>
           </div>
         </ParticipantCard>
         <ParticipantCard title="Unterlagen">

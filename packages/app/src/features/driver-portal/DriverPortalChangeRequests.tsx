@@ -21,11 +21,7 @@ export function DriverPortalChangeRequests({
 }) {
   const { locale, t } = usePortalLocale();
   const date = (value: string) =>
-    new Date(value).toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
+    new Date(value).toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-GB');
   return (
     <section aria-label={t.changeRequests} className="nb-public-form">
       <h2>{t.changeRequests}</h2>
@@ -43,20 +39,22 @@ export function DriverPortalChangeRequests({
           {requests.map((change) => (
             <RegistrationCard
               key={change.id}
-              title={t.fieldLabels[change.fieldKey]}
-              action={
-                <StatusLabel
-                  status={
-                    change.status === 'pending'
-                      ? 'in_progress'
-                      : change.status === 'accepted'
-                        ? 'done'
-                        : change.status === 'rejected'
-                          ? 'rejected'
-                          : 'not_relevant'
-                  }
-                  label={t.requestLabels[change.status]}
-                />
+              title={
+                <>
+                  {t.fieldLabels[change.fieldKey]} ·{' '}
+                  <StatusLabel
+                    status={
+                      change.status === 'pending'
+                        ? 'in_progress'
+                        : change.status === 'accepted'
+                          ? 'done'
+                          : change.status === 'rejected'
+                            ? 'rejected'
+                            : 'not_relevant'
+                    }
+                    label={t.requestLabels[change.status]}
+                  />
+                </>
               }
             >
               <time dateTime={change.requestedAt}>

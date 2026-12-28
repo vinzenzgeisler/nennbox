@@ -4,6 +4,18 @@ import { expect, it } from 'vitest';
 const source = (file: string) =>
   readFileSync(new URL(file, import.meta.url), 'utf8');
 
+it('reuses borderless registration sections inside participant cards', () => {
+  const css = source('./participant-content.css');
+  const section = css
+    .split('.nb-participant .nb-form-section.is-registration {')[1]
+    ?.split('}')[0];
+  expect(section).toContain('border: 0');
+  expect(section).toContain('padding: 0');
+  expect(css).toContain(
+    '.nb-participant .nb-form-section.is-registration > legend',
+  );
+});
+
 it('keeps menu B dimensions and responsive gutters in UI-owned tokens', () => {
   const tokens = source('./tokens.css');
   expect(tokens).toContain('--participant-header-height: 88px');
