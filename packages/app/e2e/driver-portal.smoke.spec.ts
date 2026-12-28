@@ -322,11 +322,17 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   await expect(documents.getByText('Fahrzeugschein')).toBeVisible();
   await expect(documents.getByText('Hochgeladen')).toBeVisible();
   await openParticipantSection(guest, 'entry');
-  await guest.getByRole('button', { name: 'English', exact: true }).click();
+  await guest
+    .getByLabel('Sprache', { exact: true })
+    .locator('visible=true')
+    .selectOption('en');
   await expect(
     guest.getByRole('heading', { name: 'Your entry', exact: true }),
   ).toBeVisible();
-  await guest.getByRole('button', { name: 'Deutsch', exact: true }).click();
+  await guest
+    .getByLabel('Language', { exact: true })
+    .locator('visible=true')
+    .selectOption('de');
   await guest
     .getByRole('button', { name: 'Nennung zurückziehen', exact: true })
     .click();
