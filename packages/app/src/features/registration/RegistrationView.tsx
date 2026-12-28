@@ -1,3 +1,4 @@
+import { RegistrationCard, Toast } from '@nennbox/ui';
 import { useEffect, useRef } from 'react';
 import { LegalLinks } from '../legal/PublicLegalText.js';
 import { RegistrationProgress } from './RegistrationProgress.js';
@@ -76,7 +77,7 @@ export function RegistrationView({
   return (
     <RegistrationFieldsProvider locale={locale}>
       <section
-        className="registration"
+        className="registration nb-public-form"
         aria-labelledby="registration-title"
         style={registrationBrandStyle(model)}
       >
@@ -88,8 +89,15 @@ export function RegistrationView({
         <main className="registration-container">
           <RegistrationProgress model={model} />
           <div className="registration-layout">
-            <form
-              className="registration-form"
+            <RegistrationCard
+              variant="step"
+              titleId="registration-step-title"
+              title={
+                t.stepTitles[id as keyof typeof t.stepTitles] ??
+                currentStep?.title[locale]
+              }
+              description={t.stepIntros[id as keyof typeof t.stepIntros]}
+              beforeTitle={error && <p role="alert">{error}</p>}
               id="registration-form"
               ref={formRef}
               noValidate
@@ -106,18 +114,6 @@ export function RegistrationView({
                 if (validate()) void actions.submit(event);
               }}
             >
-              {error && <p role="alert">{error}</p>}
-              <h2
-                id="registration-step-title"
-                className="registration-step-title"
-                tabIndex={-1}
-              >
-                {t.stepTitles[id as keyof typeof t.stepTitles] ??
-                  currentStep?.title[locale]}
-              </h2>
-              <p className="registration-step-intro">
-                {t.stepIntros[id as keyof typeof t.stepIntros]}
-              </p>
               <fieldset key={id}>
                 <legend>
                   {id === 'start'
@@ -177,20 +173,16 @@ export function RegistrationView({
               </fieldset>
               {draftMessage && <p role="status">{draftMessage}</p>}
               <RegistrationFooter model={model} actions={actions} />
-            </form>
+            </RegistrationCard>
             <RegistrationSummary model={model} />
           </div>
         </main>
-        <div
-          className="registration-validation-toast"
-          role="status"
-          aria-atomic="true"
-        >
+        <Toast variant="feedback" duration={0} dismissLabel="">
           {missingCount > 0 &&
             (missingCount === 1
               ? t.oneMissing
               : t.manyMissing.replace('{count}', String(missingCount)))}
-        </div>
+        </Toast>
         <footer className="registration-site-footer">
           <span>{payload.organization.name} · Nennung mit NENNBOX</span>
           <LegalLinks locale={locale} />

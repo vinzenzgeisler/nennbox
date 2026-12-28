@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Signet } from '../brand/Signet.js';
 
 export function Steps({
@@ -8,29 +8,56 @@ export function Steps({
   completedLabel,
   variant = 'default',
   compactLabel,
+  progressLabel,
 }: {
   steps: string[];
   current: number;
   label: string;
   completedLabel: string;
-  variant?: 'default' | 'registration';
+  variant?: 'default' | 'registration' | 'progress';
   compactLabel?: string;
+  progressLabel?: string;
 }) {
-  return (
+  const active = useRef<HTMLLIElement>(null);
+  const names = steps.join('\n');
+  useEffect(() => {
+    if (variant !== 'progress') return;
+    const item = active.current;
+    const list = item?.parentElement;
+    if (!item || !list) return;
+    list.scrollTo?.({
+      left:
+        item.offsetLeft -
+        list.offsetLeft -
+        (list.clientWidth - item.clientWidth) / 2,
+      behavior: 'instant',
+    });
+  }, [current, names, variant]);
+  const list = (
     <ol
-      className={`nb-steps${variant === 'registration' ? ' is-registration' : ''}`}
-      aria-label={label}
+      className={
+        variant === 'progress'
+          ? undefined
+          : `nb-steps${variant === 'registration' ? ' is-registration' : ''}`
+      }
+      aria-label={variant === 'progress' ? undefined : label}
     >
-      {compactLabel && (
+      {compactLabel && variant !== 'progress' && (
         <li className="nb-steps-compact-label">{compactLabel}</li>
       )}
       {steps.map((step, i) => (
         <li
           key={step}
+          ref={i === current ? active : undefined}
           aria-current={i === current ? 'step' : undefined}
-          className={i < current ? 'is-done' : ''}
+          className={i < current ? 'is-done' : undefined}
         >
-          {variant === 'registration' ? (
+          {variant === 'progress' ? (
+            <>
+              {i < current && <span aria-label={completedLabel}>✓ </span>}
+              {step}
+            </>
+          ) : variant === 'registration' ? (
             <>
               <span className="nb-step-registration-mark" aria-hidden="true">
                 {i < current ? '✓' : String(i + 1).padStart(2, '0')}
@@ -53,5 +80,17 @@ export function Steps({
         </li>
       ))}
     </ol>
+  );
+  return variant === 'progress' ? (
+    <nav className="registration-progress" aria-label={label}>
+      {list}
+      <progress
+        max={steps.length}
+        value={current + 1}
+        aria-label={progressLabel ?? label}
+      />
+    </nav>
+  ) : (
+    list
   );
 }

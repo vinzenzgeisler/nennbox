@@ -53,7 +53,10 @@ export function Registration({
   );
   // Confirmation and payment return share the form's header and layout.
   const framed = (content: ReactNode) => (
-    <section className="registration" style={registrationBrandStyle(model)}>
+    <section
+      className="registration nb-public-form"
+      style={registrationBrandStyle(model)}
+    >
       <RegistrationHeader
         model={model}
         organizationId={organizationId}

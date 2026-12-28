@@ -1,9 +1,4 @@
-.registration {
-  --registration-error: #a12622;
-  --registration-error-surface: #fff5f3;
-}
-
-.registration .registration-open-notice {
+.nb-public-form .registration-open-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -13,66 +8,69 @@
   font: var(--text-label);
 }
 
-.registration .registration-open-notice > [aria-hidden] {
+.nb-public-form .registration-open-notice > [aria-hidden] {
   font-size: var(--registration-status-dot);
 }
 
-.registration .registration-form > fieldset > p {
+.nb-public-form .registration-form > fieldset > p {
   grid-column: 1 / -1;
   margin: 0;
 }
 
-.registration .registration-start-intro {
+.nb-public-form .registration-start-intro {
   grid-column: 1 / -1;
   color: var(--registration-muted);
 }
 
-.registration .nb-error,
-.registration .nb-textarea-error {
+.nb-public-form .nb-field-feedback.is-error,
+.nb-public-form .nb-error,
+.nb-public-form .nb-textarea-error {
   color: var(--registration-error);
 }
 
-.registration :is(.nb-error, .nb-textarea-error)::before {
+.nb-public-form
+  :is(.nb-error, .nb-textarea-error, .nb-field-feedback.is-error)::before {
   content: '⚠ ';
 }
 
-.registration .registration-validation-toast {
+.nb-public-form .registration-validation-toast {
   position: fixed;
   z-index: calc(var(--layer-sheet) + 2);
   bottom: var(--registration-card-gap);
   right: var(--registration-card-gap);
-  max-width: calc(100% - 40px);
+  max-width: calc(100% - var(--form-size-40));
   padding: var(--registration-toast-y) var(--registration-field-gap);
-  border-radius: 10px;
+  border-radius: var(--form-size-10);
   background: var(--brand-primary);
   color: var(--brand-primary-text);
-  box-shadow: 0 8px 32px rgb(25 55 41 / 20%);
+  box-shadow: 0 var(--form-size-8) var(--form-size-32)
+    var(--form-shadow-toast-color);
   font: var(--text-label);
   pointer-events: none;
 }
 
-.registration .registration-validation-toast:empty {
+.nb-public-form .registration-validation-toast:empty {
   display: none;
 }
 
-@media (width <= 760px) {
-  .registration .registration-validation-toast {
+@media (width <= 47.5rem) {
+  .nb-public-form .registration-validation-toast {
     right: auto;
     left: 50%;
     transform: translateX(-50%);
-    bottom: calc(128px + env(safe-area-inset-bottom));
+    bottom: calc(var(--form-size-128) + env(safe-area-inset-bottom));
   }
 }
 
-.registration .registration-field {
+.nb-public-form .registration-field {
   min-width: 0;
 }
 
-.registration .registration-field .nb-field {
+.nb-public-form .registration-field .nb-field {
   width: 100%;
 }
 
-.registration
+.nb-public-form
   .registration-form
   .registration-field
   .nb-field
@@ -80,90 +78,90 @@
   border-color: var(--registration-error);
 }
 
-.registration .registration-field-hint {
+.nb-public-form .registration-field-hint {
   grid-column: 1 / -1;
   color: var(--registration-muted);
   font: var(--text-label);
 }
 
-.registration .registration-review-details dl > div {
+.nb-public-form .registration-review-details dl > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: var(--space-4);
   margin-block: var(--space-3);
 }
 
-.registration .registration-review-details dd {
+.nb-public-form .registration-review-details dd {
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
-.registration .registration-extra {
+.nb-public-form .registration-extra {
   grid-column: 1 / -1;
-  border-top: 1px solid var(--registration-line);
+  border-top: var(--form-size-1) solid var(--registration-line);
   padding-top: var(--space-4);
 }
 
-.registration .registration-extra summary {
+.nb-public-form .registration-extra summary {
   cursor: pointer;
   color: var(--brand-link);
 }
 
-.registration .registration-review [hidden] {
+.nb-public-form .registration-review [hidden] {
   display: none;
 }
 
-.registration .registration-draft-action {
+.nb-public-form .registration-draft-action {
   margin-bottom: var(--space-3);
 }
 
-.registration input[type='checkbox'],
-.registration input[type='radio'] {
+.nb-public-form input[type='checkbox'],
+.nb-public-form input[type='radio'] {
   appearance: auto;
-  flex: 0 0 20px;
-  width: 20px;
-  height: 20px;
-  min-width: 20px;
-  min-height: 20px;
+  flex: 0 0 var(--form-size-20);
+  width: var(--form-size-20);
+  height: var(--form-size-20);
+  min-width: var(--form-size-20);
+  min-height: var(--form-size-20);
   margin: var(--space-1) 0 0;
   accent-color: var(--brand-primary);
 }
 
-.registration .consent-list > section {
+.nb-public-form .consent-list > section {
   display: grid;
   gap: var(--space-4);
 }
 
-.registration .consent-list .registration-field {
+.nb-public-form .consent-list .registration-field {
   padding-block: var(--space-3);
-  border-bottom: 1px solid var(--registration-line);
+  border-bottom: var(--form-size-1) solid var(--registration-line);
 }
 
-.registration .registration-field > .nb-error {
+.nb-public-form .registration-field > .nb-error {
   display: block;
   margin-top: var(--space-2);
 }
 
-.registration .registration-confirmation {
-  max-width: 800px;
+.nb-public-form .registration-confirmation {
+  max-width: var(--form-size-800);
   margin-top: var(--space-8);
   padding: var(--space-8);
-  border: 1px solid var(--registration-line);
+  border: var(--form-size-1) solid var(--registration-line);
   border-radius: var(--registration-radius);
   background: var(--registration-panel);
 }
 
-.registration .registration-confirmation > h2 {
+.nb-public-form .registration-confirmation > h2 {
   margin: 0 0 var(--space-6);
   font: var(--registration-title-font);
 }
 
-.registration .registration-success-mark {
+.nb-public-form .registration-success-mark {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: var(--form-size-48);
+  height: var(--form-size-48);
   border-radius: 50%;
   background: color-mix(
     in srgb,
@@ -173,16 +171,16 @@
   color: var(--brand-primary);
 }
 
-.registration .registration-confirmation > ul {
+.nb-public-form .registration-confirmation > ul {
   padding: var(--space-5) 0;
-  border-block: 1px solid var(--registration-line);
+  border-block: var(--form-size-1) solid var(--registration-line);
   list-style: none;
 }
 
-.registration .registration-success-link {
+.nb-public-form .registration-success-link {
   display: inline-flex;
   align-items: center;
-  min-height: 48px;
+  min-height: var(--form-size-48);
   margin-top: var(--space-4);
   padding-inline: var(--space-4);
   border-radius: var(--registration-control-radius);
@@ -190,8 +188,8 @@
   color: var(--brand-primary-text);
 }
 
-@media (width <= 760px) {
-  .registration .registration-confirmation {
+@media (width <= 47.5rem) {
+  .nb-public-form .registration-confirmation {
     padding: var(--space-6) var(--space-5);
   }
 }

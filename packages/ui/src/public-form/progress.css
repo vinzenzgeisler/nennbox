@@ -1,0 +1,76 @@
+.nb-public-form .registration-progress {
+  min-width: 0;
+  margin-bottom: var(--form-size-32);
+}
+
+.nb-public-form .registration-progress ol {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nb-public-form .registration-progress li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: var(--form-size-44);
+  color: var(--registration-muted);
+  font: var(--text-label);
+  white-space: nowrap;
+}
+
+.nb-public-form .registration-progress li[aria-current],
+.nb-public-form .registration-progress .is-done {
+  color: var(--brand-link);
+}
+
+.nb-public-form .registration-progress li[aria-current] {
+  font-weight: var(--weight-semibold);
+}
+
+.nb-public-form .registration-progress li span {
+  margin-right: var(--form-size-5);
+}
+
+.nb-public-form .registration-progress progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: var(--form-size-3);
+  border: 0;
+  border-radius: var(--form-size-3);
+  overflow: hidden;
+  background: var(--registration-line);
+  color: var(--brand-primary);
+  accent-color: var(--brand-primary);
+}
+
+.nb-public-form .registration-progress progress::-webkit-progress-bar {
+  background: var(--registration-line);
+}
+
+.nb-public-form .registration-progress progress::-webkit-progress-value {
+  background: var(--brand-primary);
+}
+
+.nb-public-form .registration-progress progress::-moz-progress-bar {
+  background: var(--brand-primary);
+}
+
+@media (width <= 47.5rem) {
+  .nb-public-form .registration-progress {
+    margin-bottom: var(--form-size-26);
+  }
+
+  .nb-public-form .registration-progress ol {
+    justify-content: flex-start;
+    gap: var(--registration-field-gap);
+    scroll-padding-inline: var(--form-size-20);
+  }
+}

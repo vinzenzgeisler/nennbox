@@ -1,3 +1,4 @@
+import { RegistrationNotice } from '@nennbox/ui';
 import { Checkbox as UICheckbox } from '@nennbox/ui';
 import type { ComponentProps } from 'react';
 import { useOptionalLabel } from './RegistrationFieldsProvider.js';
@@ -41,11 +42,20 @@ export function Checkbox({
         aria-invalid={!!error || undefined}
         aria-describedby={description}
       />
-      {hint && !error && <small id={`${id}-hint`}>{hint}</small>}
+      {hint && !error && (
+        <RegistrationNotice variant="field" id={`${id}-hint`}>
+          {hint}
+        </RegistrationNotice>
+      )}
       {error && (
-        <small className="nb-error" id={`${id}-error`}>
+        <RegistrationNotice
+          variant="field"
+          tone="error"
+          className="nb-error"
+          id={`${id}-error`}
+        >
           {error}
-        </small>
+        </RegistrationNotice>
       )}
     </div>
   );

@@ -1,5 +1,5 @@
 import { RegistrationReviewDetails } from './RegistrationReviewDetails.js';
-import { Button } from '@nennbox/ui';
+import { Button, RegistrationCard } from '@nennbox/ui';
 import { Checkbox } from '../../shared/registration-fields/index.js';
 import { entryExtras } from './RegistrationDomain.js';
 import type { RegistrationModel } from './RegistrationModel.js';
@@ -25,11 +25,11 @@ export function RegistrationReview({
   const optionalConsents = consents.filter((item) => item.required === false);
   return (
     <div className="registration-review">
-      <section
+      <RegistrationCard
+        variant="review"
         hidden={section === 'consent'}
-        className="registration-review-card"
+        title={de ? 'Fahrer' : 'Driver'}
       >
-        <h3>{de ? 'Fahrer' : 'Driver'}</h3>
         <strong>{driverName}</strong>
         <p className="registration-review-detail">
           {[
@@ -56,14 +56,16 @@ export function RegistrationReview({
         <Button type="button" variant="text" onClick={onEditDriver}>
           {de ? 'Ändern' : 'Edit'}
         </Button>
-      </section>
-      <section
+      </RegistrationCard>
+      <RegistrationCard
+        variant="review"
         hidden={section === 'consent'}
-        className="registration-review-card"
+        title={
+          <>
+            {de ? 'Startmeldungen' : 'Entries'} · {vehicles.length}
+          </>
+        }
       >
-        <h3>
-          {de ? 'Startmeldungen' : 'Entries'} · {vehicles.length}
-        </h3>
         {vehicles.map((vehicle, index) => {
           const selectedClass = payload.classes.find(
             (item) => item.id === vehicle.classId,
@@ -90,7 +92,7 @@ export function RegistrationReview({
         <Button type="button" variant="text" onClick={onEditEntries}>
           {de ? 'Ändern' : 'Edit'}
         </Button>
-      </section>
+      </RegistrationCard>
       {section !== 'consent' && <RegistrationReviewDetails model={model} />}
       {section !== 'review' &&
         payload.registrationFormConfig.organizerNotice && (

@@ -1,5 +1,31 @@
 # NENNBOX design foundation
 
+## Produktionsformular: wiederverwendbare Varianten (#393)
+
+`/components` zeigt unter „Öffentliches Formular · Produktionsbausteine“ die
+produktiven Muster, getrennt vom Prototyp. Die vorhandenen Exporte bleiben erhalten:
+
+- `Steps variant="progress"`: Schrittnamen ohne Nummern, Abschluss-Haken, native
+  Fortschrittsanzeige und automatisches Zentrieren des aktuellen Schritts.
+- `RegistrationNotice variant="field"`: gemeinsamer FieldFeedback-Baustein für
+  Hinweise und Fehler. Die Feldadapter liefern die IDs für `aria-describedby`
+  und setzen `aria-invalid`; Texte, Übersetzungen und Validierung bleiben beim Aufrufer.
+- `Toast variant="feedback"`: passive Statusmeldung ohne Schließen-Aktion. Mit
+  `duration={0}` bleibt die leere Live-Region bestehen und der bestehende
+  Validierungszustand steuert die unveränderten vier Sekunden. Sonst übernimmt Toast
+  den Timer selbst.
+- `DetailActionBar variant="form"`: Zurück/Hauptaktion; die Hauptaktion enthält
+  den vom Aufrufer lokalisierten Zielschritt. Auf kleinen Bildschirmen unten fixiert.
+- `RegistrationCard variant="summary"` / `"review"`: Zusammenfassung als `aside`
+  oder bearbeitbare Abschnittskarte. `variant="step"` ist eine native `form` mit
+  Titel, Beschreibung und weitergereichtem Ref. Die bestehende Standardkarte bleibt unverändert.
+
+Die produktive Optik ist im UI-Theme `public-form/` gekapselt (`nb-public-form`
+zusätzlich zur bisherigen `registration`-Klasse). Farben und Maße stehen ausschließlich
+ in dessen `tokens.css`; App-CSS enthält nur das Seitenlayout. Die bisherigen
+Registration-Klassen bleiben als DOM-/Testvertrag erhalten. Es gibt keine neuen
+öffentlichen Exportnamen, Abhängigkeiten oder Lint-Ausnahmen.
+
 ## Prototype status (2026-12-05)
 
 The local preview sections below describe the gated design prototypes only

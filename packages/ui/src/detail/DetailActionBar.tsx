@@ -10,12 +10,20 @@ export function DetailActionBar({
   label,
   edge = false,
   children,
+  variant = 'default',
 }: {
   label: string;
+  variant?: 'default' | 'form';
   /** Detail page: the bar takes the place of the floating navigation. */
   edge?: boolean;
   children: React.ReactNode;
 }) {
+  if (variant === 'form')
+    return (
+      <div className="registration-actions" aria-label={label}>
+        {children}
+      </div>
+    );
   return (
     <section
       className="nb-detail-action-bar"
