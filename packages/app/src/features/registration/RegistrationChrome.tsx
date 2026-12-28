@@ -125,10 +125,23 @@ export function RegistrationHeader({
             alt=""
           />
         )}
-        <p className="registration-event-date">
-          {formatEventStartDate(payload.event.startsOn, locale)}
-        </p>
-        <h1 id="registration-title">{payload.event.name}</h1>
+        <div>
+          <p className="registration-event-date">
+            {formatEventStartDate(payload.event.startsOn, locale)}
+          </p>
+          <h1 id="registration-title">{payload.event.name}</h1>
+        </div>
+        {!model.submitted && (
+          <p className="registration-open-notice">
+            <span aria-hidden="true">●</span> {model.t.registrationOpen}
+            {model.registrationCloseDate && (
+              <span>
+                {' '}
+                · {model.t.until} {model.registrationCloseDate}
+              </span>
+            )}
+          </p>
+        )}
         {model.step === 0 && payload.registrationFormConfig.welcomeText && (
           <p className="registration-welcome">
             {payload.registrationFormConfig.welcomeText}

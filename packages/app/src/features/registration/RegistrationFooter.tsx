@@ -45,9 +45,7 @@ export function RegistrationFooter({
             ? t.sending
             : step === steps.length - 1
               ? t.submit
-              : de
-                ? 'Weiter'
-                : 'Continue'}
+              : `${t.next}: ${steps[step + 1]?.title[locale] ?? ''}`}
         </Button>
       </div>
     </div>

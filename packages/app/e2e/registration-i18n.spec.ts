@@ -95,9 +95,7 @@ for (const locale of ['de', 'en'] as const) {
               klass: 'Klasse',
               make: 'Hersteller',
               model: 'Modell',
-              next: 'Weiter',
-              heading: 'Bitte prüfe deine Angaben',
-              error: 'Bitte bestätige alle erforderlichen Bedingungen.',
+              next: /^Weiter:/,
               fieldError: 'Bitte bestätige diesen Punkt.',
             }
           : {
@@ -108,50 +106,37 @@ for (const locale of ['de', 'en'] as const) {
               klass: 'Class',
               make: 'Make',
               model: 'Model',
-              next: 'Continue',
-              heading: 'Please check your details',
-              error: 'Please accept all required terms.',
+              next: /^Continue:/,
               fieldError: 'Please confirm this item.',
             };
       await page
         .getByRole('combobox', { name: text.klass, exact: true })
         .selectOption(klass.id);
-      await page.getByRole('button', { name: text.next, exact: true }).click();
+      await page.getByRole('button', { name: text.next }).click();
       await page.getByLabel(text.first, { exact: true }).fill('Lena');
       await page.getByLabel(text.last, { exact: true }).fill('Muster');
       await page
         .getByLabel(text.email, { exact: true })
         .fill(slug + '@example.test');
       await page.getByLabel(text.birth, { exact: true }).fill('1990-06-15');
-      await page.getByRole('button', { name: text.next, exact: true }).click();
+      await page.getByRole('button', { name: text.next }).click();
       await page.getByLabel(text.make, { exact: true }).fill('Opel');
       await page.getByLabel(text.model, { exact: true }).fill('Kadett');
-      await page.getByRole('button', { name: text.next, exact: true }).click();
-      await page.getByRole('button', { name: text.next, exact: true }).click();
-      const summary = page.getByRole('alert');
-      await expect(
-        summary.getByRole('heading', { name: text.heading, exact: true }),
-      ).toBeVisible();
-      await expect(
-        summary.getByText(text.error, { exact: true }),
-      ).toBeVisible();
+      await page.getByRole('button', { name: text.next }).click();
+      await page.getByRole('button', { name: text.next }).click();
+      await expect(page.locator('#registration-errors')).toHaveCount(0);
+      const status = page.locator('.registration-validation-toast');
+      await expect(status).toHaveText(
+        locale === 'de' ? '1 Angabe fehlt' : '1 detail is missing',
+      );
       const consent = page.getByRole('checkbox');
-      const consentLabel =
-        locale === 'de'
-          ? 'Ich akzeptiere die Teilnahmebedingungen des Bergpreises.'
-          : 'I accept the hill climb participation terms.';
-      const errorLink = summary.getByRole('link', {
-        name: consentLabel + ': ' + text.fieldError,
-        exact: true,
-      });
-      await expect(errorLink).toBeVisible();
+      await expect(consent).toBeFocused();
       const errorId = await consent.getAttribute('aria-describedby');
       expect(errorId).toBeTruthy();
       await expect(page.locator(`[id="${errorId}"]`)).toHaveText(
         text.fieldError,
       );
       await expect(consent).toHaveAttribute('aria-invalid', 'true');
-      await errorLink.click();
       await expect(consent).toBeFocused();
       mkdirSync('packages/app/test-results/i18n', { recursive: true });
       for (const width of [1440, 390]) {
@@ -159,8 +144,8 @@ for (const locale of ['de', 'en'] as const) {
           width,
           height: width === 390 ? 844 : 900,
         });
-        await page.getByRole('alert').scrollIntoViewIfNeeded();
-        await expect(page.getByRole('alert')).toBeVisible();
+        await consent.scrollIntoViewIfNeeded();
+        await expect(consent).toBeVisible();
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
@@ -178,7 +163,7 @@ for (const locale of ['de', 'en'] as const) {
       }
       for (const consent of await page.getByRole('checkbox').all())
         await consent.check();
-      await page.getByRole('button', { name: text.next, exact: true }).click();
+      await page.getByRole('button', { name: text.next }).click();
       await expect(page.getByRole('alert')).toHaveCount(0);
       await expect(
         page.getByRole('button', {

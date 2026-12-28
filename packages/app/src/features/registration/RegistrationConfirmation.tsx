@@ -18,14 +18,15 @@ export function RegistrationConfirmation({
       aria-labelledby="registration-success"
     >
       <h2 id="registration-success">
-        {locale === 'de'
-          ? 'Deine Nennung ist eingegangen'
-          : 'Your registration has been received'}
+        {t.thanks.replace('{name}', model.values.firstName)}
       </h2>
+      <p role="status">{t.submitted}</p>
       <span className="registration-success-mark" aria-hidden="true">
         ✓
       </span>
-      <p role="status">{t.submitted}</p>
+      <h3>{t.confirmationLink}</h3>
+      <p className="registration-confirmation-email">{model.values.email}</p>
+      <p>{t.admissionPending}</p>
       {model.submissionResult?.entries && (
         <ul aria-label={locale === 'de' ? 'Startmeldungen' : 'Entries'}>
           {model.submissionResult.entries.map((entry, index) => (

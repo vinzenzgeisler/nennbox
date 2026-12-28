@@ -1,5 +1,5 @@
 import { RegistrationUploadField } from './RegistrationUploadField.js';
-import { Textarea } from '@nennbox/ui';
+import { RegistrationTextarea } from './RegistrationTextarea.js';
 import { Field, SelectField } from '../../shared/registration-fields/index.js';
 import type { Dispatch, SetStateAction } from 'react';
 import type { RegistrationCustomField } from '@nennbox/contracts';
@@ -38,7 +38,7 @@ export function RegistrationCustomAnswers({
         >
           {field.type === 'text' &&
             (field.key === 'biography' || field.key === 'organizer_notes' ? (
-              <Textarea
+              <RegistrationTextarea
                 label={field.label[locale]}
                 maxLength={2000}
                 required={field.required}

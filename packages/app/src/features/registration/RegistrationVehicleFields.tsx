@@ -124,6 +124,50 @@ export function RegistrationVehicleFields({
               <legend>
                 {field.label[locale]} {index + 1}
               </legend>
+              <Field
+                label={t.make}
+                required
+                value={item.make}
+                onChange={(e) => setVehicle(index, { make: e.target.value })}
+              />
+              <Field
+                label={t.model}
+                required
+                value={item.model}
+                onChange={(e) => setVehicle(index, { model: e.target.value })}
+              />
+              <Field
+                label={t.year}
+                type="number"
+                min="1886"
+                max="2200"
+                value={item.year}
+                onChange={(e) => setVehicle(index, { year: e.target.value })}
+              />
+              <Field
+                label={t.registration}
+                value={item.registration}
+                onChange={(e) =>
+                  setVehicle(index, { registration: e.target.value })
+                }
+              />
+              {payload.registrationFormConfig.fields.displacement.state !==
+                'hidden' && (
+                <Field
+                  label={t.displacement}
+                  type="number"
+                  min="1"
+                  max="20000"
+                  required={
+                    payload.registrationFormConfig.fields.displacement.state ===
+                    'required'
+                  }
+                  value={item.displacementCc}
+                  onChange={(event) =>
+                    setVehicle(index, { displacementCc: event.target.value })
+                  }
+                />
+              )}
               <SelectField
                 label={t.class}
                 required
@@ -201,50 +245,6 @@ export function RegistrationVehicleFields({
                     }}
                   />
                 )}
-              <Field
-                label={t.make}
-                required
-                value={item.make}
-                onChange={(e) => setVehicle(index, { make: e.target.value })}
-              />
-              <Field
-                label={t.model}
-                required
-                value={item.model}
-                onChange={(e) => setVehicle(index, { model: e.target.value })}
-              />
-              <Field
-                label={t.year}
-                type="number"
-                min="1886"
-                max="2200"
-                value={item.year}
-                onChange={(e) => setVehicle(index, { year: e.target.value })}
-              />
-              <Field
-                label={t.registration}
-                value={item.registration}
-                onChange={(e) =>
-                  setVehicle(index, { registration: e.target.value })
-                }
-              />
-              {payload.registrationFormConfig.fields.displacement.state !==
-                'hidden' && (
-                <Field
-                  label={t.displacement}
-                  type="number"
-                  min="1"
-                  max="20000"
-                  required={
-                    payload.registrationFormConfig.fields.displacement.state ===
-                    'required'
-                  }
-                  value={item.displacementCc}
-                  onChange={(event) =>
-                    setVehicle(index, { displacementCc: event.target.value })
-                  }
-                />
-              )}
               <RegistrationVehicleDetailFields
                 config={payload.registrationFormConfig}
                 vehicle={item}

@@ -9,6 +9,7 @@ import { RegistrationView } from './RegistrationView.js';
 import { withoutUnconsentedHealthFields } from './RegistrationPayloadFields.js';
 import {
   RegistrationHeader,
+  RegistrationSummary,
   registrationBrandStyle,
 } from './RegistrationChrome.js';
 export { estimateRegistrationTotal } from './RegistrationDomain.js';
@@ -75,11 +76,14 @@ export function Registration({
     );
   if (submitted)
     return framed(
-      <RegistrationConfirmation
-        model={model}
-        organizationId={organizationId}
-        eventSlug={eventSlug}
-      />,
+      <div className="registration-layout">
+        <RegistrationConfirmation
+          model={model}
+          organizationId={organizationId}
+          eventSlug={eventSlug}
+        />
+        <RegistrationSummary model={model} />
+      </div>,
     );
 
   const actions = createRegistrationActions(model, organizationId, eventSlug);

@@ -1,4 +1,4 @@
-import { FormGrid, FormSection } from '@nennbox/ui';
+import { FormGrid } from '@nennbox/ui';
 import type { RegistrationActions } from './RegistrationActions.js';
 import type { RegistrationModel } from './RegistrationModel.js';
 import { fieldState } from './RegistrationDomain.js';
@@ -29,7 +29,15 @@ export function RegistrationAboutFields({
   )
     return null;
   return (
-    <FormSection title={t.aboutYou} variant="registration">
+    <details
+      className="registration-extra"
+      open={
+        config.customFields.some((field) => field.required) ||
+        fieldState(config, 'publicationPreference') === 'required' ||
+        undefined
+      }
+    >
+      <summary>{t.aboutYou}</summary>
       <FormGrid variant="registration">
         <RegistrationPublicationField
           config={config}
@@ -46,6 +54,6 @@ export function RegistrationAboutFields({
           uploadCustomField={actions.uploadCustomField}
         />
       </FormGrid>
-    </FormSection>
+    </details>
   );
 }

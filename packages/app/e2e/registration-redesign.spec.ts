@@ -142,7 +142,7 @@ for (const width of [1440, 390])
         status: 'open',
       });
       await page.goto('/events/' + slug + '/register');
-      const next = page.getByRole('button', { name: 'Weiter', exact: true });
+      const next = page.getByRole('button', { name: /^Weiter:/ });
       const legend = page.locator('#registration-form > fieldset > legend');
       const directory = 'packages/app/test-results/form-365';
       mkdirSync(directory, { recursive: true });
@@ -153,6 +153,36 @@ for (const width of [1440, 390])
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         ).toBe(true);
+        if (
+          width === 390 &&
+          (await page.locator('.registration-progress').count())
+        ) {
+          const current = await page
+            .locator('.registration-progress [aria-current="step"]')
+            .boundingBox();
+          const list = await page
+            .locator('.registration-progress ol')
+            .boundingBox();
+          expect(current).not.toBeNull();
+          expect(list).not.toBeNull();
+          expect(current!.x).toBeGreaterThanOrEqual(list!.x - 1);
+          expect(current!.x + current!.width).toBeLessThanOrEqual(
+            list!.x + list!.width + 1,
+          );
+        }
+        const feedback = page.locator('.registration-validation-toast');
+        if (await feedback.isVisible()) {
+          const hint = await feedback.boundingBox();
+          const action = await next.boundingBox();
+          expect(hint).not.toBeNull();
+          expect(action).not.toBeNull();
+          expect(
+            hint!.x + hint!.width <= action!.x ||
+              action!.x + action!.width <= hint!.x ||
+              hint!.y + hint!.height <= action!.y ||
+              action!.y + action!.height <= hint!.y,
+          ).toBe(true);
+        }
         if (resetScroll) await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({
           path: directory + '/' + name + '-' + width + '-gesamt.png',
@@ -180,12 +210,28 @@ for (const width of [1440, 390])
       );
       await snap('formular-branding');
       await page.getByLabel('Klasse', { exact: true }).selectOption(klass.id);
-      await expect(
-        page.getByText('Schritt 1 von 7 · Start & Klasse', { exact: true }),
-      ).toBeAttached();
+      const navigation = page.getByRole('navigation', {
+        name: 'Anmeldeschritte',
+      });
+      await expect(navigation.locator('li[aria-current="step"]')).toHaveText(
+        'Start & Klasse',
+      );
+      await expect(navigation.locator('li')).toHaveCount(7);
+      await expect(navigation).not.toContainText(/Schritt \d|0[1-7]/);
+      await expect(navigation.getByRole('progressbar')).toHaveAttribute(
+        'value',
+        '1',
+      );
+      await expect(next).toHaveText('Weiter: Fahrer');
       await snap('formular-start');
+      await snap('hinweis-d-info');
       await next.click();
       await expect(legend).toHaveText('Fahrer');
+      await expect(
+        page.getByRole('heading', { name: 'Wer fährt?', exact: true }),
+      ).toBeVisible();
+      await expect(page.locator('#registration-step-title')).toBeFocused();
+      await snap('hinweis-d-leer');
       await page.getByLabel('Vorname', { exact: true }).fill('Paul');
       await page.getByLabel('Nachname', { exact: true }).fill(driverLastName);
       await page.getByLabel('Geburtsdatum', { exact: true }).fill('1981-05-16');
@@ -199,10 +245,14 @@ for (const width of [1440, 390])
         .getByLabel('Reist du mit Anhänger an?', { exact: true })
         .selectOption('no');
       await next.click();
-      await expect(page.locator('#registration-errors')).toBeVisible();
-      await snap('formular-fehler-fahrer');
-      await page.locator('#registration-errors a').first().click();
+      await expect(page.locator('#registration-errors')).toHaveCount(0);
       await expect(email).toBeFocused();
+      const toast = page.locator('.registration-validation-toast');
+      await expect(toast).toHaveAttribute('role', 'status');
+      await expect(toast).toContainText(/Angabe/);
+      await snap('hinweis-d-toast', false);
+      await expect(toast).toBeEmpty({ timeout: 6000 });
+      await snap('formular-fehler-fahrer', false);
       await email.fill(slug + '@example.test');
       await expect(email).not.toHaveAttribute('aria-invalid', 'true');
       await expect(page.locator('#registration-errors')).toHaveCount(0);
@@ -225,6 +275,7 @@ for (const width of [1440, 390])
       await country.selectOption('FR');
       await expect(country.locator('option:checked')).toHaveText('Frankreich');
       await country.selectOption('DE');
+      await snap('hinweis-d-korrigiert');
       await snap('formular-fahrer');
       await next.click();
       await expect(legend).toHaveText('Fahrzeug');
@@ -254,12 +305,9 @@ for (const width of [1440, 390])
       await emergencyName.blur();
       await emergencyPhone.fill('+49 171 7654321');
       await next.click();
-      await expect(page.locator('#registration-errors')).toBeVisible();
+      await expect(page.locator('#registration-errors')).toHaveCount(0);
+      await expect(emergencyName).toBeFocused();
       const emergencyId = await emergencyName.getAttribute('id');
-      await page
-        .locator('#registration-errors a')
-        .filter({ hasText: 'Notfallkontakt · Name' })
-        .click();
       await expect(emergencyName).toBeFocused();
       const emergencyError = page.locator('[id="' + emergencyId + '-error"]');
       const assertAboveActions = async () => {
@@ -292,8 +340,9 @@ for (const width of [1440, 390])
       await next.click();
       await expect(legend).toHaveText('Bestätigungen');
       await next.click();
-      await expect(page.locator('#registration-errors')).toBeVisible();
-      await snap('formular-fehler-bestaetigungen');
+      await expect(page.locator('#registration-errors')).toHaveCount(0);
+      await expect(page.getByRole('checkbox').first()).toBeFocused();
+      await snap('formular-fehler-bestaetigungen', false);
       for (const checkbox of await page.getByRole('checkbox').all())
         await checkbox.check();
       await expect(page.locator('#registration-errors')).toHaveCount(0);
@@ -312,8 +361,9 @@ for (const width of [1440, 390])
         expect(actionsBox).not.toBeNull();
         expect(summaryBox!.y).toBeGreaterThanOrEqual(0);
         expect(summaryBox!.y + summaryBox!.height).toBeLessThan(actionsBox!.y);
+        await snap('formular-zusammenfassung-mobil', false);
       }
-      await snap('formular-bestaetigungen', width !== 390);
+      await snap('formular-bestaetigungen');
       await next.click();
       await expect(legend).toHaveText('Zahlung & Übersicht');
       await expect(

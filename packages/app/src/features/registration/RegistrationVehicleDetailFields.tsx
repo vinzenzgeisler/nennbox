@@ -1,4 +1,5 @@
-import { FormGrid, FormWide, Textarea } from '@nennbox/ui';
+import { FormGrid, FormWide } from '@nennbox/ui';
+import { RegistrationTextarea } from './RegistrationTextarea.js';
 import {
   useRegistrationFieldsLocale,
   Field,
@@ -81,7 +82,7 @@ export function RegistrationVehicleDetailFields({
         )}
         {state('history') !== 'hidden' && (
           <FormWide>
-            <Textarea
+            <RegistrationTextarea
               label={t.history}
               required={required('history')}
               maxLength={4000}

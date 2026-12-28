@@ -6,21 +6,15 @@
 .registration .registration-open-notice {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-3);
-  grid-column: 1 / -1;
-  padding: var(--space-4);
-  border-left: 3px solid var(--brand-primary);
-  border-radius: var(--registration-control-radius);
-  background: color-mix(
-    in srgb,
-    var(--brand-primary) 8%,
-    var(--registration-panel)
-  );
+  align-items: center;
+  gap: var(--registration-info-gap);
+  margin: 0;
+  color: var(--brand-link);
+  font: var(--text-label);
 }
 
-.registration .registration-open-notice span {
-  font: var(--text-label);
+.registration .registration-open-notice > [aria-hidden] {
+  font-size: var(--registration-status-dot);
 }
 
 .registration .registration-form > fieldset > p {
@@ -33,27 +27,41 @@
   color: var(--registration-muted);
 }
 
-.registration .registration-error-summary {
-  border: 1px solid var(--registration-error);
-  border-left: 4px solid var(--registration-error);
-  border-radius: var(--registration-control-radius);
-  padding: var(--space-5);
-  margin-bottom: var(--space-6);
-  background: var(--registration-error-surface);
-}
-
-.registration .registration-error-summary h2 {
-  margin: 0 0 var(--space-3);
-}
-
-.registration .registration-error-summary ul {
-  margin: 0;
-  padding-left: var(--space-5);
-}
-
-.registration .registration-error-summary a,
-.registration .nb-error {
+.registration .nb-error,
+.registration .nb-textarea-error {
   color: var(--registration-error);
+}
+
+.registration :is(.nb-error, .nb-textarea-error)::before {
+  content: '⚠ ';
+}
+
+.registration .registration-validation-toast {
+  position: fixed;
+  z-index: calc(var(--layer-sheet) + 2);
+  bottom: var(--registration-card-gap);
+  right: var(--registration-card-gap);
+  max-width: calc(100% - 40px);
+  padding: var(--registration-toast-y) var(--registration-field-gap);
+  border-radius: 10px;
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+  box-shadow: 0 8px 32px rgb(25 55 41 / 20%);
+  font: var(--text-label);
+  pointer-events: none;
+}
+
+.registration .registration-validation-toast:empty {
+  display: none;
+}
+
+@media (width <= 760px) {
+  .registration .registration-validation-toast {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(128px + env(safe-area-inset-bottom));
+  }
 }
 
 .registration .registration-field {

@@ -1,6 +1,6 @@
-import { focusRegistrationError } from './registrationFormErrors.js';
+import { useEffect, useRef } from 'react';
 import { LegalLinks } from '../legal/PublicLegalText.js';
-import { Steps } from '@nennbox/ui';
+import { RegistrationProgress } from './RegistrationProgress.js';
 import { RegistrationFieldsProvider } from '../../shared/registration-fields/index.js';
 import type { RegistrationModel } from './RegistrationModel.js';
 import type { RegistrationActions } from './RegistrationActions.js';
@@ -45,19 +45,24 @@ export function RegistrationView({
     numberAvailability,
     setNumberAvailability,
     error,
-    step,
     setStep,
     steps,
     draftMessage,
     paymentStepEnabled,
   } = model;
   const id = currentStep?.id;
-  const de = locale === 'de';
-  const { errors, validate } = useRegistrationFormValidation(
+  const { missingCount, validate } = useRegistrationFormValidation(
     formRef,
     id,
     locale,
   );
+  const previousStep = useRef(id);
+  useEffect(() => {
+    if (previousStep.current !== id) {
+      document.getElementById('registration-step-title')?.focus();
+      previousStep.current = id;
+    }
+  }, [id]);
   const editStep = (key: string) =>
     setStep(steps.findIndex((item) => item.id === key));
   const review = (section: 'consent' | 'review') => (
@@ -81,27 +86,7 @@ export function RegistrationView({
           eventSlug={eventSlug}
         />
         <main className="registration-container">
-          <Steps
-            steps={steps.map((item) => item.title[locale])}
-            current={step}
-            label={de ? 'Anmeldeschritte' : 'Registration steps'}
-            completedLabel={de ? 'Abgeschlossen' : 'Completed'}
-            variant="registration"
-            compactLabel={
-              (de ? 'Schritt ' : 'Step ') +
-              (step + 1) +
-              (de ? ' von ' : ' of ') +
-              steps.length +
-              ' · ' +
-              (currentStep?.title[locale] ?? '')
-            }
-          />
-          <progress
-            className="registration-mobile-progress"
-            max={steps.length}
-            value={step + 1}
-            aria-label={de ? 'Fortschritt' : 'Progress'}
-          />
+          <RegistrationProgress model={model} />
           <div className="registration-layout">
             <form
               className="registration-form"
@@ -121,41 +106,22 @@ export function RegistrationView({
                 if (validate()) void actions.submit(event);
               }}
             >
-              {errors.length > 0 && (
-                <div
-                  id="registration-errors"
-                  className="registration-error-summary"
-                  role="alert"
-                  tabIndex={-1}
-                >
-                  <h2>
-                    {de
-                      ? 'Bitte prüfe deine Angaben'
-                      : 'Please check your details'}
-                  </h2>
-                  {id === 'consent' && <p>{t.requiredConsent}</p>}
-                  <ul>
-                    {errors.map((item) => (
-                      <li key={item.id}>
-                        <a
-                          href={'#' + item.id}
-                          onClick={(event) => {
-                            event.preventDefault();
-                            focusRegistrationError(item.id);
-                          }}
-                        >
-                          {item.label}: {item.message}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
               {error && <p role="alert">{error}</p>}
+              <h2
+                id="registration-step-title"
+                className="registration-step-title"
+                tabIndex={-1}
+              >
+                {t.stepTitles[id as keyof typeof t.stepTitles] ??
+                  currentStep?.title[locale]}
+              </h2>
+              <p className="registration-step-intro">
+                {t.stepIntros[id as keyof typeof t.stepIntros]}
+              </p>
               <fieldset key={id}>
                 <legend>
                   {id === 'start'
-                    ? de
+                    ? locale === 'de'
                       ? 'Deine Nennung'
                       : 'Your entry'
                     : currentStep?.title[locale]}
@@ -169,7 +135,7 @@ export function RegistrationView({
                     {payload.registrationFormConfig.features
                       .multipleEntries && (
                       <p className="registration-step-description">
-                        {de
+                        {locale === 'de'
                           ? 'Für jedes Fahrzeug und jede Klasse kannst du eine Startmeldung anlegen.'
                           : 'You can create an entry for each vehicle and class.'}
                       </p>
@@ -215,6 +181,16 @@ export function RegistrationView({
             <RegistrationSummary model={model} />
           </div>
         </main>
+        <div
+          className="registration-validation-toast"
+          role="status"
+          aria-atomic="true"
+        >
+          {missingCount > 0 &&
+            (missingCount === 1
+              ? t.oneMissing
+              : t.manyMissing.replace('{count}', String(missingCount)))}
+        </div>
         <footer className="registration-site-footer">
           <span>{payload.organization.name} · Nennung mit NENNBOX</span>
           <LegalLinks locale={locale} />

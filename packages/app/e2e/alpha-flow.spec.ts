@@ -258,8 +258,17 @@ test('Community registration and admin lifecycle with API setup', async ({
   );
   await shots('public-consent-step');
   await continueRegistration(page, 'Bestätigungen');
-  await expect(page.getByRole('alert')).toContainText('Bitte bestätige');
+  const requiredConsent = page.getByRole('checkbox').first();
+  await expect(requiredConsent).toHaveAttribute('aria-invalid', 'true');
+  await expect(requiredConsent).toBeFocused();
+  const consentErrorId = await requiredConsent.getAttribute('aria-describedby');
+  expect(consentErrorId).toBeTruthy();
+  const consentError = page.locator('[id="' + consentErrorId + '"]');
+  await expect(consentError).toContainText('Bitte bestätige');
+  await expect(page.locator('#registration-errors')).toHaveCount(0);
   for (const box of await page.getByRole('checkbox').all()) await box.check();
+  await expect(requiredConsent).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(consentError).toHaveCount(0);
   await shots('public-consent-accepted');
   await continueRegistration(page, 'Bestätigungen');
   await expect(
