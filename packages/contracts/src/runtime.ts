@@ -20,12 +20,30 @@ const hexColor = z.string().regex(/^#[\da-fA-F]{6}$/);
 // accessible foregrounds at render time; rejecting a brand color would make
 // the design inaccessible to organizations without helping them fix it.
 const primaryColor = hexColor;
+export const HelpLinksSchema = z
+  .object({
+    documentation: safeRuntimeUrl.default(
+      'https://github.com/vinzenzgeisler/nennbox/tree/main/docs',
+    ),
+    issues: safeRuntimeUrl.default(
+      'https://github.com/vinzenzgeisler/nennbox/issues',
+    ),
+    repository: safeRuntimeUrl.default(
+      'https://github.com/vinzenzgeisler/nennbox',
+    ),
+    releases: safeRuntimeUrl.default(
+      'https://github.com/vinzenzgeisler/nennbox/releases',
+    ),
+  })
+  .strict();
+export type HelpLinks = z.infer<typeof HelpLinksSchema>;
 const brandAccentColor = hexColor;
 export const RuntimeBootstrapResponse = z
   .object({
     schemaVersion: z.literal(1),
     configurationVersion: z.string().min(1),
     deploymentMode: z.enum(['community', 'cloud']),
+    helpLinks: HelpLinksSchema.default(() => HelpLinksSchema.parse({})),
     organization: z
       .object({
         id: z.string().uuid(),

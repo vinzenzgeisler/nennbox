@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { adminFetch } from '../../auth.js';
+import { RuntimeHelp } from './RuntimeCapabilities.js';
 
 /** Fail closed: no support menu entry unless the installation explicitly enables it. */
 export function useSupportAvailable() {
   const [enabled, setEnabled] = useState(false);
+  const { deploymentMode } = useContext(RuntimeHelp);
   useEffect(() => {
+    if (deploymentMode !== 'cloud') return;
     const controller = new AbortController();
     void adminFetch('/admin/support/config', {
       signal: controller.signal,
@@ -18,6 +21,6 @@ export function useSupportAvailable() {
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, []);
-  return enabled;
+  }, [deploymentMode]);
+  return deploymentMode === 'cloud' && enabled;
 }

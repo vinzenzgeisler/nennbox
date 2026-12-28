@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { SupportConfigSchema, SupportRequestSchema } from '@nennbox/contracts';
 import {
   AppActions,
@@ -9,9 +9,11 @@ import {
   AppTextInput,
 } from '@nennbox/ui';
 import { adminFetch } from '../../auth.js';
+import { RuntimeHelp } from '../shell/RuntimeCapabilities.js';
 
 /** Standalone signed-in support form; the shell owns its route and navigation. */
 export function SupportPage() {
+  const { deploymentMode } = useContext(RuntimeHelp);
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
@@ -20,6 +22,7 @@ export function SupportPage() {
   const [error, setError] = useState('');
   const submitting = useRef(false);
   useEffect(() => {
+    if (deploymentMode !== 'cloud') return;
     let active = true;
     void adminFetch('/admin/support/config', { cache: 'no-store' })
       .then(async (response) => {
@@ -36,9 +39,9 @@ export function SupportPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [deploymentMode]);
   const submit = async () => {
-    if (!enabled || submitting.current) return;
+    if (deploymentMode !== 'cloud' || !enabled || submitting.current) return;
     setError('');
     setSent(false);
     const input = SupportRequestSchema.safeParse({ subject, message });
@@ -75,6 +78,7 @@ export function SupportPage() {
       setBusy(false);
     }
   };
+  if (deploymentMode !== 'cloud') return null;
   return (
     <section aria-label="Support">
       <AppSection

@@ -117,6 +117,7 @@ export interface PassengerModule {
 }
 
 export interface RuntimeBootstrapConfig {
+  helpLinks?: import('@nennbox/contracts').HelpLinks;
   configurationVersion: string;
   branding?: {
     logoUrl?: string | null;

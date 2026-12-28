@@ -12,13 +12,17 @@ export function registerSupportRoutes({
     const access = await requireMember(c.req.raw, 'organization:read');
     if (!access.ok) return c.json({ error: access.error }, access.status);
     return c.json({
-      enabled: (await deps.support?.enabled(access.context)) ?? false,
+      enabled:
+        deps.config.deploymentMode === 'cloud' &&
+        ((await deps.support?.enabled(access.context)) ?? false),
     });
   });
   app.post('/admin/support/requests', async (c) => {
     c.header('Cache-Control', 'no-store');
     const access = await requireMember(c.req.raw, 'organization:read');
     if (!access.ok) return c.json({ error: access.error }, access.status);
+    if (deps.config.deploymentMode !== 'cloud')
+      return c.json({ error: 'Support unavailable' }, 503);
     if (!(await originGuard.sameOrigin(c)))
       return c.json({ error: 'Forbidden' }, 403);
     const input = SupportRequestSchema.safeParse(

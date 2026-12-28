@@ -96,6 +96,7 @@ export interface CloudEdition {
 export type ProductEdition = CommunityEdition | CloudEdition;
 
 export interface ProductApiOptions {
+  readonly helpLinks?: import('@nennbox/contracts').HelpLinks;
   readonly supportEmail?: string;
   readonly previewMailbox?: import('./preview-mailbox.js').PreviewMailboxConfig;
   readonly db: Database;
@@ -185,7 +186,10 @@ export function createProductApi(options: ProductApiOptions): Hono {
       : undefined;
   return createApp({
     ...edit,
-    ...(options.supportEmail && mail && canonicalOrigin
+    ...(edition.deploymentMode === 'cloud' &&
+    options.supportEmail &&
+    mail &&
+    canonicalOrigin
       ? {
           support: {
             enabled: (context) =>
@@ -304,6 +308,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
     },
     runtimeBootstrap: {
       configurationVersion: '1',
+      ...(options.helpLinks ? { helpLinks: options.helpLinks } : {}),
     },
     organizationCapabilities: mailCapabilities(mail, canonicalOrigin),
     ...(options.oidcClient ? { oidcClient: options.oidcClient } : {}),

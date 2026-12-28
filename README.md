@@ -144,12 +144,15 @@ aus `packages/api/src/config.ts` und dem Worker ab. Mindestens nötig sind
 `COMMUNITY_ORGANIZATION_LOCALE`; `PORT` ist standardmäßig 3000.
 Der lokale Stack setzt alles selbst.
 
-### Mail
+### Hilfe
 
-Optional aktiviert die API-Variable `SUPPORT_EMAIL` ein Supportformular für
-angemeldete Vereinsmitglieder; standardmäßig ist es deaktiviert. Anfragen laufen
-über die Mail-Outbox, Antworten gehen an das angemeldete Konto. Voraussetzungen
-und Grenzen stehen in der [Konfigurationsreferenz](docs/self-hosting/configuration.md#supportformular-optional).
+In der Community gibt es keinen NENNBOX-Support. Das Profilmenü bietet auf Desktop
+und Handy Hilfe über Dokumentation, GitHub-Fehlermeldungen, Repository und Releases.
+Die Ziele sind [konfigurierbar](docs/self-hosting/configuration.md#hilfe-über-github-kein-support-in-community).
+Das Supportformular ist ausschließlich in der Cloud verfügbar; eine eventuell
+gesetzte `SUPPORT_EMAIL` aktiviert in Community keinen Support.
+
+### Mail
 
 Ohne `MAIL_PROVIDER=smtp` ist der Mailversand aus. **Produktiv** nutzt man einen
 externen SMTP-Anbieter, zum Beispiel das vorhandene Vereinspostfach oder Brevo:

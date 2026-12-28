@@ -187,30 +187,80 @@ test('own name/language persist and greet the signed-in person', async ({
   ).toBeVisible();
 });
 
-test('support follows installation capability and help remains usable', async ({
-  page,
-}) => {
-  await signInAsAdmin(page);
-  await expect(
-    page.getByRole('heading', { name: 'Nennungen', exact: true }),
-  ).toBeVisible();
-  const config = (await (
-    await page.request.get('/admin/support/config')
-  ).json()) as { enabled: boolean };
-  await page.locator('.nb-user-button').click();
-  await expect(
-    page.getByRole('menuitem', {
-      name: 'NENNBOX-Support kontaktieren',
-      exact: true,
-    }),
-  ).toHaveCount(config.enabled ? 1 : 0);
-  await page
-    .getByRole('menuitem', { name: 'Hilfe öffnen', exact: true })
-    .click();
-  await expect(
-    page.getByRole('button', { name: 'Vereinsanleitung öffnen', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Schließen', exact: true }).click();
-  await openProfileEntry(page, 'Angemeldete Geräte');
-  await expect(page.getByRole('dialog')).toContainText('Angemeldete Geräte');
-});
+// #378 intentionally replaces the obsolete help-dialog/capability-only contract:
+// Community always offers four real links and never support, even if enabled.
+for (const width of [1440, 390]) {
+  test(
+    'Community profile help links without support at ' + width + 'px',
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.route('**/admin/support/config', (route) =>
+        route.fulfill({ json: { enabled: true } }),
+      );
+      await signInAsAdmin(page);
+      await expect(
+        page.getByRole('heading', { name: 'Nennungen', exact: true }),
+      ).toBeVisible();
+      const trigger =
+        width === 390
+          ? page.getByRole('button', { name: 'Konto', exact: true })
+          : page.locator('.nb-user-button');
+      await trigger.click();
+      const menu =
+        width === 390
+          ? page.getByRole('dialog', { name: 'Konto', exact: true })
+          : page.getByRole('menu', { name: 'Profilmenü', exact: true });
+      await expect(
+        menu.getByText('NENNBOX-Support kontaktieren', { exact: true }),
+      ).toHaveCount(0);
+      const role = width === 390 ? 'link' : 'menuitem';
+      const targets = [
+        [
+          'Dokumentation',
+          'https://github.com/vinzenzgeisler/nennbox/tree/main/docs',
+        ],
+        ['Fehler melden', 'https://github.com/vinzenzgeisler/nennbox/issues'],
+        ['Repository', 'https://github.com/vinzenzgeisler/nennbox'],
+        [
+          'Changelog / Releases',
+          'https://github.com/vinzenzgeisler/nennbox/releases',
+        ],
+      ];
+      for (const [label, href] of targets) {
+        const link = menu.getByRole(role, { name: label!, exact: true });
+        await expect(link).toHaveAttribute('href', href!);
+        await expect(link).toHaveAttribute('target', '_blank');
+        await expect(link).toHaveAttribute('rel', /noopener/);
+      }
+      await menu
+        .getByRole(role, { name: 'Dokumentation', exact: true })
+        .scrollIntoViewIfNeeded();
+      await page.screenshot({
+        path: '.openclaw/evidence/community-profile-help-' + width + '.png',
+        fullPage: true,
+      });
+      // Verify each control opens its configured target, without depending on GitHub availability.
+      await page.context().route('https://github.com/**', (route) =>
+        route.fulfill({
+          contentType: 'text/html',
+          body: '<title>Help target</title>',
+        }),
+      );
+      for (const [index, [label, href]] of targets.entries()) {
+        if (index > 0) await trigger.click();
+        const popup = page.waitForEvent('popup');
+        await menu.getByRole(role, { name: label!, exact: true }).click();
+        const target = await popup;
+        await target.waitForLoadState();
+        expect(target.url()).toBe(href);
+        await target.close();
+      }
+      if (width === 1440) {
+        await openProfileEntry(page, 'Angemeldete Geräte');
+        await expect(page.getByRole('dialog')).toContainText(
+          'Angemeldete Geräte',
+        );
+      }
+    },
+  );
+}
