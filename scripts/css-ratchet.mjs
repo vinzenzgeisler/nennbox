@@ -107,22 +107,21 @@ export function run(root, args) {
   const baseline = JSON.parse(readFileSync(path, 'utf8'));
   const current = collect(root);
   // Reject ceiling increases against the target branch, not just current CSS.
-  let target;
-  try {
-    target = JSON.parse(
-      execFileSync(
-        'git',
-        ['show', 'origin/main:scripts/css-ratchet.baseline.json'],
-        { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] },
-      ),
-    );
-  } catch {
-    // Bootstrap PR: main does not contain a baseline yet.
-    execFileSync('git', ['rev-parse', '--verify', 'origin/main'], {
-      cwd: root,
-      stdio: 'ignore',
-    });
-  }
+  const targetPath = 'scripts/css-ratchet.baseline.json';
+  const tracked = execFileSync(
+    'git',
+    ['ls-tree', '--name-only', 'origin/main', '--', targetPath],
+    { cwd: root, encoding: 'utf8' },
+  ).trim();
+  // Only the bootstrap PR may have no target baseline; Git/JSON errors fail closed.
+  const target = tracked
+    ? JSON.parse(
+        execFileSync('git', ['show', 'origin/main:' + targetPath], {
+          cwd: root,
+          encoding: 'utf8',
+        }),
+      )
+    : null;
   if (target && compare(baseline, target).some(({ delta }) => delta > 0)) {
     throw new Error(
       'CSS-Ratchet: Baseline darf gegenüber origin/main niemals steigen.',

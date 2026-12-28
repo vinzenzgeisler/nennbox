@@ -1,9 +1,8 @@
 # CSS-Ratchet: nur sinken (#134)
 
+Eigene App-Oberflächen verwenden die Design-Library; App-CSS bleibt Seitenlayout.
 
-eigene App-Oberflächen verwenden die Design-Library; App-CSS bleibt Seitenlayout.
-
-ein `npm run check:css-ratchet` vergleicht die Summen mit
+Ein `npm run check:css-ratchet` vergleicht die Summen mit
 `scripts/css-ratchet.baseline.json` und zeigt Änderungen je Datei. Jede steigende
 Metrik schlägt fehl, auch wenn eine andere sinkt. Sinkende Werte geben nur einen
 Hinweis aus: Parallele Refactorings (z. B. #393) dürfen nicht unnötig blockieren.

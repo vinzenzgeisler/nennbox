@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest';
-import { countCss, compare, collect } from './css-ratchet.mjs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  mkdtempSync,
+  mkdirSync,
+  writeFileSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
+import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+vi.mock('node:child_process', () => ({ execFileSync: vi.fn(() => '') }));
+import { countCss, compare, collect, run } from './css-ratchet.mjs';
 
 describe('CSS ratchet', () => {
   it('counts physical lines without a phantom trailing line', () => {
@@ -49,5 +59,78 @@ describe('CSS ratchet', () => {
     expect(result.totals.eslintExceptions).toBe(0);
     expect(result.totals.stylelintExceptions).toBe(0);
     expect(collect(process.cwd())).toEqual(result);
+  });
+});
+
+const fixtures = [];
+afterEach(() => {
+  for (const dir of fixtures.splice(0))
+    rmSync(dir, { recursive: true, force: true });
+  vi.mocked(execFileSync).mockReset().mockReturnValue('');
+  vi.restoreAllMocks();
+});
+function fixture(css = '') {
+  const root = mkdtempSync(resolve(process.cwd(), '.css-ratchet-test-'));
+  fixtures.push(root);
+  mkdirSync(resolve(root, 'packages/app/src'), { recursive: true });
+  mkdirSync(resolve(root, 'scripts'));
+  for (const list of ['max-lines', 'native-control', 'stylelint'])
+    writeFileSync(resolve(root, 'scripts/' + list + '-exceptions.json'), '[]');
+  writeFileSync(resolve(root, 'packages/app/src/test.css'), css);
+  const baseline = collect(root);
+  const path = resolve(root, 'scripts/css-ratchet.baseline.json');
+  writeFileSync(path, JSON.stringify(baseline));
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  return { root, baseline, path };
+}
+it('rejects increases, reports file deltas and never updates upward', () => {
+  const { root, path } = fixture();
+  const before = readFileSync(path, 'utf8');
+  writeFileSync(
+    resolve(root, 'packages/app/src/test.css'),
+    'a { color: #abc; }',
+  );
+  expect(() => run(root, ['--update'])).toThrow('Werte dürfen nur sinken');
+  expect(console.log).toHaveBeenCalledWith(
+    expect.stringContaining('test.css: lines +1, hex +1'),
+  );
+  expect(readFileSync(path, 'utf8')).toBe(before);
+});
+it('warns without blocking reductions and updates the snapshot on demand', () => {
+  const { root, path } = fixture('a { color: #abc; }');
+  writeFileSync(resolve(root, 'packages/app/src/test.css'), '');
+  expect(() => run(root, [])).not.toThrow();
+  expect(console.log).toHaveBeenCalledWith(
+    'Baseline senken: npm run check:css-ratchet -- --update',
+  );
+  run(root, ['--update']);
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual(collect(root));
+});
+it('rejects manually raised ceilings against main', () => {
+  const { root, baseline } = fixture('a {}');
+  vi.mocked(execFileSync).mockImplementation((_, args) =>
+    args[0] === 'ls-tree'
+      ? 'scripts/css-ratchet.baseline.json'
+      : JSON.stringify({
+          ...baseline,
+          totals: { ...baseline.totals, lines: 0 },
+        }),
+  );
+  expect(() => run(root, [])).toThrow('Baseline darf');
+});
+it('counts each app exception only once per gate and excludes other packages', () => {
+  const { root } = fixture();
+  for (const list of ['max-lines', 'native-control', 'stylelint'])
+    writeFileSync(
+      resolve(root, 'scripts/' + list + '-exceptions.json'),
+      JSON.stringify([
+        'packages/app/src/a.tsx',
+        'packages/app/src/a.tsx',
+        'packages/worker/src/mail.ts',
+      ]),
+    );
+  expect(collect(root).totals).toMatchObject({
+    eslintExceptions: 1,
+    stylelintExceptions: 1,
   });
 });
