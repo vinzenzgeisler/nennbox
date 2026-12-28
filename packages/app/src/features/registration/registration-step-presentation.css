@@ -141,3 +141,21 @@
   font: var(--text-label);
   color: var(--registration-muted);
 }
+
+.registration .registration-confirmation {
+  max-width: none;
+}
+
+.registration .registration-confirmation-email {
+  overflow-wrap: anywhere;
+}
+
+@media (width <= 760px) {
+  .registration .registration-confirmation {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}

@@ -7,9 +7,9 @@ export const translations = {
     loadError: 'Das Formular ist momentan nicht verfügbar.',
     previous: 'Zurück',
     fieldCorrect: 'Bitte fülle dieses Feld korrekt aus.',
+    confirmationLink: 'Bestätigungslink per E-Mail',
     thanks: 'Danke, {name}.',
-    admissionPending:
-      'Deine Nennung ist eingegangen. Die Zulassung durch das Nennbüro steht noch aus.',
+    admissionPending: 'Die Zulassung durch das Nennbüro steht noch aus.',
     oneMissing: '1 Angabe fehlt',
     manyMissing: '{count} Angaben fehlen',
     registrationOpen: 'Nennung offen',
@@ -102,9 +102,9 @@ export const translations = {
     loadError: 'The form is currently unavailable.',
     previous: 'Back',
     fieldCorrect: 'Please complete this field correctly.',
+    confirmationLink: 'Confirmation link by email',
     thanks: 'Thank you, {name}.',
-    admissionPending:
-      'Your entry has been received. Admission by the registration office is still pending.',
+    admissionPending: 'Admission by the registration office is still pending.',
     oneMissing: '1 detail is missing',
     manyMissing: '{count} details are missing',
     registrationOpen: 'Registration open',
