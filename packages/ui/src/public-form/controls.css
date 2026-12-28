@@ -90,7 +90,7 @@
 @media (width <= 47.5rem) {
   html:has(.registration) {
     scroll-padding-bottom: calc(
-      var(--form-size-140) + env(safe-area-inset-bottom)
+      var(--form-scroll-clearance) + env(safe-area-inset-bottom)
     );
   }
 

@@ -1,3 +1,8 @@
+:root {
+  /* html must reserve room for the mobile dock before scrolling a descendant into view. */
+  --form-scroll-clearance: 140px;
+}
+
 .nb-public-form {
   --registration-field-gap: 22px;
   --registration-input-line: #7b8d82;
@@ -66,7 +71,6 @@
   --form-size-26: 26px;
   --form-size-20: 20px;
   --form-size-52: 52px;
-  --form-size-140: 140px;
   --form-size-negative-4: -4px;
   --form-size-24: 24px;
   --form-shadow-dock-color: rgb(24 32 28 / 4%);

@@ -33,3 +33,12 @@ it('pairs feedback copy with the original warning symbol and hides empty passive
     /registration-validation-toast:empty\s*\{\s*display: none/,
   );
 });
+
+it('defines the scroll clearance on the ancestor that consumes it, not just inside the form', () => {
+  expect(sheet('tokens.css')).toMatch(
+    /:root\s*\{[^}]*--form-scroll-clearance: 140px/,
+  );
+  expect(sheet('controls.css')).toMatch(
+    /html:has\(\.registration\)\s*\{[^}]*scroll-padding-bottom: calc\(\s*var\(--form-scroll-clearance\)/,
+  );
+});
