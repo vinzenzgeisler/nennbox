@@ -1,3 +1,4 @@
+import { expectParticipantReady } from './support/portal-navigation.js';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { adminEmail } from './support/admin-session.js';
 import {
@@ -84,9 +85,7 @@ test('preview: requesting a participant link displays a working local link', asy
       /^\/events\/[^/]+\/my-entry#token=/,
     );
     await open.click();
-    await expect(
-      portal.getByRole('heading', { name, exact: true }),
-    ).toBeVisible({ timeout: 60_000 });
+    await expectParticipantReady(portal, name);
   } finally {
     await context.close();
   }

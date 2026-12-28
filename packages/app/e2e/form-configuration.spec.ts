@@ -1,3 +1,7 @@
+import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
 import { openProfileEntry, openSettingsCard } from './support/settings.js';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
@@ -183,11 +187,9 @@ test('form settings → participant requests a change → office accepts with ma
   );
   expect(link).toBeTruthy();
   await guest.goto(link);
-  await expect(
-    guest.getByRole('heading', { name: 'Portal Rallye' }),
-  ).toBeVisible();
+  await expectParticipantReady(guest, 'Portal Rallye');
   expect(guest.url()).not.toContain('token=');
-  await guest.locator('.driver-portal-edit summary').click();
+  await openParticipantSection(guest, 'entry');
   await guest.getByLabel('Modell', { exact: true }).fill('Delta');
   await guest.getByLabel('Telefon', { exact: true }).fill('+49 171 1234567');
   await guest

@@ -42,7 +42,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
-- **Teilnehmerbereich, Teil 1:** Luftige Kopfzeile und Menüleiste, persönliche Begrüßung mit nächstem Schritt, sichtbare Einstellungen und Änderungsanträge mit Status. Angaben verwenden die gemeinsamen Formularfelder einschließlich vollständiger Land-Auswahl; Schutz und Freigaben bleiben unverändert (Part of #362).
+- **Teilnehmerbereich, Teil 1:** Luftige Kopfzeile und Menüleiste, persönliche Begrüßung mit nächstem Schritt, sichtbare Einstellungen und Änderungsanträge mit Status. Angaben verwenden die gemeinsamen Formularfelder einschließlich vollständiger Land-Auswahl; Schutz und Freigaben bleiben unverändert (#402, Part of #362).
 
 - **Nennformular:** Schrittanzeige, Feldhinweise, Einblendungen, Aktionsleiste und Karten verwenden gemeinsame Design-Library-Bausteine; Aussehen und Ablauf bleiben unverändert (#393).
 

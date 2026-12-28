@@ -1,4 +1,8 @@
 import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
+import {
   expect,
   test,
   type APIRequestContext,
@@ -324,9 +328,7 @@ test('delivered registration, status and participant-access mails fit 600px and 
     // #291: the status mail carries a personal link that opens the portal directly.
     expect(new URL(portalUrl).hash).toMatch(/^#token=/);
     await driver.goto(portalUrl);
-    await expect(
-      driver.getByRole('heading', { name: eventName, exact: true }),
-    ).toBeVisible();
+    await expectParticipantReady(driver, eventName);
     // The plain request page (no token) still mails a fresh access link.
     // #291 mails at most one new link per minute and registration: the status
     // mail just minted one, so wait it out before asking for another.
@@ -363,9 +365,8 @@ test('delivered registration, status and participant-access mails fit 600px and 
     );
     expect(new URL(accessUrl).hash).toMatch(/^#token=/);
     await driver.goto(accessUrl);
-    await expect(
-      driver.getByRole('heading', { name: eventName, exact: true }),
-    ).toBeVisible();
+    await expectParticipantReady(driver, eventName);
+    await openParticipantSection(driver, 'entry');
     await expect(driver.locator(`#entry-${entries[0]!.entryId}`)).toContainText(
       'Zugelassen',
     );

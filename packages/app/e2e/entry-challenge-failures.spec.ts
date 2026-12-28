@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { adminApiHeaders, newAdminContext } from './support/admin-session.js';
@@ -29,26 +33,18 @@ test('office sees failed security questions in the history, summarised and witho
   const portalContext = await browser.newContext({ locale: 'de-DE' });
   const portal = await portalContext.newPage();
   await portal.goto(link);
-  await expect(
-    portal.getByRole('heading', { level: 1, name, exact: true }),
-  ).toBeVisible({
-    timeout: 60_000,
-  });
+  await expectParticipantReady(portal, name);
   // The loading shell already has a heading; wait for redeem and session loading
   // to finish before expiring that session and reloading (which aborts requests).
   await expect(portal).toHaveURL(/\/my-entry$/);
+  await openParticipantSection(portal, 'entry');
   await expect(
-    portal
-      .locator('details > summary', { hasText: 'Angaben und Änderungsanträge' })
-      .first(),
-  ).toBeVisible();
+    portal.getByRole('heading', { name: 'Geschützte Angaben', exact: true }),
+  ).toHaveCount(0);
   // A link younger than 15 minutes unlocks on its own: let that window run out.
   await expireStepUp(address);
   await portal.reload();
-  await portal
-    .locator('details > summary', { hasText: 'Angaben und Änderungsanträge' })
-    .first()
-    .click();
+  await openParticipantSection(portal, 'entry');
   await portal.getByRole('button', { name: 'Anzeigen', exact: true }).click();
   const dialog = portal.getByRole('dialog');
   for (const [index, answer] of wrongAnswers.entries()) {
