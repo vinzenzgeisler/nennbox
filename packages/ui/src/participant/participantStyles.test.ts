@@ -4,6 +4,16 @@ import { expect, it } from 'vitest';
 const source = (file: string) =>
   readFileSync(new URL(file, import.meta.url), 'utf8');
 
+it('gives existing uploads participant-sized targets and the real club accent', () => {
+  const css = source('./participant-upload.css');
+  expect(css).toContain('--ak: var(--participant-primary)');
+  expect(css).toContain('min-height: var(--target-min)');
+  expect(css).toContain('font: var(--participant-nav)');
+  expect(source('./participant.css')).toContain(
+    "@import url('./participant-upload.css')",
+  );
+});
+
 it('reuses borderless registration sections inside participant cards', () => {
   const css = source('./participant-content.css');
   const section = css
@@ -45,4 +55,25 @@ it('keeps mobile-only navigation hidden on desktop and visible on mobile', () =>
   ).toContain('display: block');
   expect(desktop).not.toContain('text-transform: uppercase');
   expect(mobile).not.toContain('text-transform: uppercase');
+});
+
+it('limits camera upload to phones and uses sentence-case participant dialog actions', () => {
+  const [desktop, phone] = source('./participant-upload.css').split(
+    '@media (width <= 700px)',
+  );
+  expect(desktop?.split('.nb-reg-camera-action {')[1]?.split('}')[0]).toContain(
+    'display: none',
+  );
+  expect(phone?.split('.nb-reg-camera-action {')[1]?.split('}')[0]).toContain(
+    'display: inline-flex',
+  );
+  const dialog = source('./participant-dialog.css');
+  expect(dialog).toContain('background: var(--registration-panel)');
+  expect(dialog).toContain('background: var(--participant-dialog-backdrop)');
+  expect(dialog.split('.nb-participant-dialog .nb-button {')[1]).toContain(
+    'text-transform: none',
+  );
+  expect(dialog.split('.nb-participant-dialog .nb-button {')[1]).toContain(
+    'min-height: var(--target-min)',
+  );
 });

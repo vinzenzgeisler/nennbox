@@ -339,7 +339,10 @@ test('delivered registration, status and participant-access mails fit 600px and 
     try {
       await anonymous.goto(new URL(portalUrl).origin + portalPath);
       await expect(
-        anonymous.getByRole('heading', { name: 'Meine Nennung', exact: true }),
+        anonymous.getByRole('heading', {
+          name: 'Zugang zu deinem Teilnehmerbereich',
+          exact: true,
+        }),
       ).toBeVisible();
       await anonymous.getByLabel('E-Mail-Adresse').fill(email);
       await anonymous

@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teilnehmerbereich, Teil 2:** Unterlagen mit Prüfstatus und wiederholbarem Upload, gebuchte Zahlungs- und Erstattungsbelege sowie Nachrichten und Fragen als eigene Bereiche. Zugang und Sicherheitsabfrage nutzen dieselbe ruhige Hülle mit direkt zugeordneten Feldfehlern; Schutz, Sitzungsgrenzen und Server-Sperren bleiben unverändert (#404, Part of #362).
+
 - **Design-Library-Disziplin:** Ein CSS-Ratchet verhindert wachsende App-Styles, rohe Farb-/Pixelwerte und zusätzliche Lint-Ausnahmen; bestehende Altlasten dürfen nur sinken (#394, Part of #134).
 
 - **Hilfe im Profilmenü:** Community bietet auf Desktop und Handy konfigurierbare Links zu Dokumentation, GitHub-Fehlermeldungen, Repository und Releases. Supportformular und Supportversand sind ausschließlich in der Cloud verfügbar, auch wenn Community eine Supportadresse konfiguriert hat (Closes #378).
@@ -82,6 +84,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - Nennbüro sieht fehlgeschlagene Sicherheitsabfragen (Postleitzahl bzw. Geburtsdatum) im Verlauf der Nennung: ein zusammengefasster Eintrag je Sitzung und Zeitfenster, zum Beispiel „Sicherheitsabfrage: 3 falsche Antworten (12.12., 14:02–14:05)“. Ist die Abfrage nach 15 Fehlversuchen gesperrt, zeigt die Nennung das deutlich an, mit dem Hinweis, dass der Teilnehmer die Sperre über den Mail-Code selbst aufhebt. Die eingegebene Antwort, IP-Adresse und Gerät werden nie gespeichert oder angezeigt; sichtbar nur mit Lesezugriff auf die Nennung (#321).
 
 ### Fixed
+
+- **Teilnehmerbereich:** Unterlagen mit ruhigen Status-Pillen und getrennten Karten, Kamera nur auf dem Handy, Sicherheitsdialog mit Feldfehlern und neutralem Hintergrund; Zahlungen bleiben auch ohne Forderung erreichbar (#404).
 
 - **Teilnehmerbereich:** Vereinslogo aus der Konfiguration, Sprachauswahl und Teilnehmerinitialen in der Kopfzeile; Angaben ändern in getrennten Karten und Uploads ohne doppelte Beschriftung (#402).
 

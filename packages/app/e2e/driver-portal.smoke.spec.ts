@@ -238,7 +238,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   const guest = await guestContext.newPage();
   await guest.goto(`/events/${slug}/my-entry`);
   await expect(
-    guest.getByRole('heading', { name: 'Meine Nennung' }),
+    guest.getByRole('heading', { name: 'Zugang zu deinem Teilnehmerbereich' }),
   ).toBeVisible();
   await shoot(guest, 'request');
   await guest.getByLabel('E-Mail-Adresse').fill(address);
@@ -278,7 +278,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
       buffer: Buffer.from('%PDF-1.4 portal document'),
     });
   await expect(guest.getByText('Unterlage hochgeladen.')).toBeVisible();
-  await expect(guest.getByText('Hochgeladen – wird geprüft')).toBeVisible();
+  await expect(guest.getByText('Eingegangen')).toBeVisible();
   await shoot(guest, 'portal-uploaded');
   await guest.clock.setFixedTime(new Date('2028-01-01T12:00:00Z'));
   await guest.reload();

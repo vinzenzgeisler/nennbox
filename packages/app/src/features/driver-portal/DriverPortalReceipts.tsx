@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@nennbox/ui';
+import { Button, ParticipantRecord } from '@nennbox/ui';
 import { usePortalLocale } from './PortalLocale.js';
 import { json, portalUrl } from './useDriverPortalAccess.js';
 
@@ -60,35 +60,52 @@ export function DriverPortalReceipts() {
         </p>
       )}
       {!!receipts?.length && (
-        <ul>
+        <div>
+          <p>
+            {de
+              ? 'Belege für gebuchte Zahlungen und Erstattungen. Keine Rechnung.'
+              : 'Receipts for booked payments and refunds. Not an invoice.'}
+          </p>
           {receipts.map((receipt) => (
-            <li key={receipt.id}>
-              <a
-                href={`${portalUrl}/payment/receipts/${encodeURIComponent(receipt.id)}/pdf`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {receipt.amountCents < 0
+            <ParticipantRecord
+              key={receipt.id}
+              title={
+                receipt.amountCents < 0
                   ? de
-                    ? 'Erstattungsbeleg'
-                    : 'Refund receipt'
+                    ? 'Erstattung'
+                    : 'Refund'
                   : de
-                    ? 'Zahlungsbeleg'
-                    : 'Payment receipt'}
-                {' · '}
-                {new Intl.DateTimeFormat(locale).format(
-                  new Date(receipt.occurredAt),
-                )}
-                {' · '}
-                {new Intl.NumberFormat(locale, {
-                  style: 'currency',
-                  currency: receipt.currency,
-                }).format(receipt.amountCents / 100)}{' '}
-                (PDF)
-              </a>
-            </li>
+                    ? 'Zahlung'
+                    : 'Payment'
+              }
+              action={
+                <a
+                  href={`${portalUrl}/payment/receipts/${encodeURIComponent(receipt.id)}/pdf`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {receipt.amountCents < 0
+                    ? de
+                      ? 'Erstattungsbeleg'
+                      : 'Refund receipt'
+                    : de
+                      ? 'Zahlungsbeleg'
+                      : 'Payment receipt'}
+                  {' · '}
+                  {new Intl.DateTimeFormat(locale).format(
+                    new Date(receipt.occurredAt),
+                  )}
+                  {' · '}
+                  {new Intl.NumberFormat(locale, {
+                    style: 'currency',
+                    currency: receipt.currency,
+                  }).format(receipt.amountCents / 100)}{' '}
+                  (PDF)
+                </a>
+              }
+            />
           ))}
-        </ul>
+        </div>
       )}
     </section>
   );

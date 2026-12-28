@@ -2,7 +2,8 @@ import { useState } from 'react';
 import {
   ParticipantCard,
   ParticipantHeading,
-  ParticipantRecord,
+  ParticipantDocumentCard,
+  ParticipantDocumentGrid,
   RegistrationUpload,
   Stack,
 } from '@nennbox/ui';
@@ -66,23 +67,26 @@ export function DriverPortalDocuments({
         </ParticipantCard>
       )}
       {view.entries.map((entry) => (
-        <ParticipantCard
-          key={entry.id}
-          title={entry.vehicle + ' · ' + entry.className}
-        >
+        <ParticipantDocumentGrid key={entry.id}>
           {entry.documents.length === 0 ? (
-            <p>{t.noDocuments}</p>
+            <ParticipantCard title={entry.vehicle + ' · ' + entry.className}>
+              <p>{t.noDocuments}</p>
+            </ParticipantCard>
           ) : (
             entry.documents.map((doc) => {
               const id = entry.id + ':' + doc.key;
               const status =
                 doc.status === 'missing'
-                  ? t.missing
+                  ? de
+                    ? 'Benötigt'
+                    : 'Needed'
                   : doc.status === 'rejected'
                     ? t.rejected
                     : doc.status === 'reviewed'
                       ? t.reviewed
-                      : t.uploaded;
+                      : de
+                        ? 'Eingegangen'
+                        : 'Received';
               const writable =
                 !['withdrawn', 'rejected'].includes(entry.statusCategory) &&
                 view.eventStatus !== 'archived';
@@ -91,14 +95,36 @@ export function DriverPortalDocuments({
                 (doc.status === 'rejected' ? doc.rejectionReason : undefined) ||
                 undefined;
               return (
-                <ParticipantRecord key={doc.key} title={doc.name}>
+                <ParticipantDocumentCard
+                  key={doc.key}
+                  title={doc.name}
+                  context={entry.vehicle + ' · ' + entry.className}
+                  status={
+                    doc.status === 'missing' ||
+                    doc.status === 'rejected' ||
+                    doc.status === 'reviewed'
+                      ? doc.status
+                      : 'uploaded'
+                  }
+                  statusLabel={status}
+                >
                   <p>
-                    {status}
                     {doc.required
-                      ? ' · ' + (de ? 'Erforderlich' : 'Required')
-                      : ' · ' + (de ? 'Freiwillig' : 'Optional')}
+                      ? de
+                        ? 'Erforderlich'
+                        : 'Required'
+                      : de
+                        ? 'Freiwillig'
+                        : 'Optional'}
                   </p>
                   {doc.hint && <p>{doc.hint}</p>}
+                  {doc.status === 'uploaded' && (
+                    <p>
+                      {de
+                        ? 'Das Nennbüro prüft deine Unterlage. Du musst nichts weiter tun.'
+                        : 'The entry office is reviewing your document. No further action is needed.'}
+                    </p>
+                  )}
                   {doc.fileName && <p>{doc.fileName}</p>}
                   {doc.uploadedAt && (
                     <p>
@@ -143,11 +169,11 @@ export function DriverPortalDocuments({
                   ) : (
                     error && <p role="status">{error}</p>
                   )}
-                </ParticipantRecord>
+                </ParticipantDocumentCard>
               );
             })
           )}
-        </ParticipantCard>
+        </ParticipantDocumentGrid>
       ))}
     </Stack>
   );

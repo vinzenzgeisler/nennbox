@@ -83,24 +83,22 @@ export function DriverPortalPayment({
   // a paid status nor a payment reference or bank details make sense.
   if (payment.totalCents === 0 && payment.paidCents === 0)
     return (
-      <ParticipantCard>
-        <h2>{t.noPaymentDue}</h2>
+      <ParticipantCard title={t.noPaymentDue}>
         {waitlisted && <p>{t.waitlistedPayment}</p>}
         <DriverPortalReceipts />
       </ParticipantCard>
     );
   return (
-    <ParticipantCard>
-      <h2>
-        {payment.status === 'paid'
+    <ParticipantCard
+      title={
+        payment.status === 'paid'
           ? t.paid
           : payment.status === 'partially_paid'
             ? t.partiallyPaid
-            : t.outstanding}
-      </h2>
-      <p className="driver-portal-amount">
-        {formatMoney(payment.totalCents, payment.currency)}
-      </p>
+            : t.outstanding
+      }
+    >
+      <p>{formatMoney(payment.totalCents, payment.currency)}</p>
       {payment.paidCents > 0 && payment.status !== 'paid' && (
         <p>
           {t.outstandingAmount} {formatMoney(open, payment.currency)}

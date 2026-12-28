@@ -1,0 +1,31 @@
+.nb-participant :is(.nb-field, .nb-textarea) > span {
+  font: var(--participant-nav);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.nb-participant .nb-textarea textarea {
+  padding: var(--space-3);
+  border-color: var(--registration-input-line);
+  border-radius: var(--registration-control-radius);
+  background: var(--registration-panel);
+  color: var(--registration-ink);
+  font: var(--participant-nav);
+}
+
+.nb-participant .nb-field [aria-invalid='true'] {
+  border-color: var(--registration-error);
+  background: var(--registration-error-input);
+}
+
+.nb-participant .nb-participant-record-action > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding-inline: var(--space-4);
+  border: var(--line-row) solid var(--registration-line);
+  border-radius: var(--registration-control-radius);
+  color: var(--participant-primary);
+  font: var(--participant-nav);
+  text-decoration: none;
+}

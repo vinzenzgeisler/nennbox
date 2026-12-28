@@ -176,7 +176,7 @@ test('form settings → participant requests a change → office accepts with ma
   const guest = await guestContext.newPage();
   await guest.goto(`/events/${slug}/my-entry`);
   await expect(
-    guest.getByRole('heading', { name: 'Meine Nennung' }),
+    guest.getByRole('heading', { name: 'Zugang zu deinem Teilnehmerbereich' }),
   ).toBeVisible();
   await guest.getByLabel('E-Mail-Adresse').fill(address);
   await guest.getByRole('button', { name: 'Link per E-Mail erhalten' }).click();
