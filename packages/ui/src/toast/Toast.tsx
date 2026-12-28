@@ -7,6 +7,7 @@ export function Toast({
   onDismiss,
   duration = 4000,
   dismissLabel,
+  variant = 'default',
 }: {
   children: React.ReactNode;
   action?: string;
@@ -14,9 +15,12 @@ export function Toast({
   onDismiss?: () => void;
   duration?: number;
   dismissLabel: string;
+  /** Passive feedback is controlled by its caller; an empty live region stays mounted. */
+  variant?: 'default' | 'feedback';
 }) {
   const [visible, setVisible] = useState(true);
   useEffect(() => {
+    if (duration <= 0) return;
     const timer = window.setTimeout(() => {
       setVisible(false);
       onDismiss?.();
@@ -24,6 +28,16 @@ export function Toast({
     return () => window.clearTimeout(timer);
   }, [duration, onDismiss]);
   if (!visible) return null;
+  if (variant === 'feedback')
+    return (
+      <div
+        className="registration-validation-toast"
+        role="status"
+        aria-atomic="true"
+      >
+        {children}
+      </div>
+    );
   return (
     <div className="nb-toast" role="status" aria-live="polite">
       {children}

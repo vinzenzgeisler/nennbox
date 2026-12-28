@@ -1,4 +1,4 @@
-import { Button } from '@nennbox/ui';
+import { Button, DetailActionBar } from '@nennbox/ui';
 import type { RegistrationActions } from './RegistrationActions.js';
 import type { RegistrationModel } from './RegistrationModel.js';
 export function RegistrationFooter({
@@ -28,7 +28,7 @@ export function RegistrationFooter({
               : 'Save for later'}
         </Button>
       </div>
-      <div className="registration-actions">
+      <DetailActionBar variant="form" label={model.t.registrationSteps}>
         {step > 0 ? (
           <Button
             type="button"
@@ -47,7 +47,7 @@ export function RegistrationFooter({
               ? t.submit
               : `${t.next}: ${steps[step + 1]?.title[locale] ?? ''}`}
         </Button>
-      </div>
+      </DetailActionBar>
     </div>
   );
 }

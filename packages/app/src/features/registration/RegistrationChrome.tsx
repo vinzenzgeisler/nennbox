@@ -1,7 +1,7 @@
 import { registrationLocaleStep } from './registrationSteps.js';
 import type { CSSProperties } from 'react';
 import './styles.css';
-import { Button } from '@nennbox/ui';
+import { Button, RegistrationCard } from '@nennbox/ui';
 import type { RegistrationModel } from './RegistrationModel.js';
 
 function formatEventStartDate(startsOn: string, locale: 'de' | 'en') {
@@ -161,11 +161,11 @@ export function RegistrationSummary({ model }: { model: RegistrationModel }) {
     ? model.startingFeeMessage
     : estimateMessage;
   return (
-    <aside
-      className="registration-summary"
+    <RegistrationCard
+      variant="summary"
+      title={locale === 'de' ? 'Deine Nennung' : 'Your entry'}
       aria-label={locale === 'de' ? 'Deine Nennung' : 'Your entry'}
     >
-      <h3>{locale === 'de' ? 'Deine Nennung' : 'Your entry'}</h3>
       <dl>
         <div className="registration-summary-row">
           <dt>{locale === 'de' ? 'Fahrer' : 'Driver'}</dt>
@@ -240,6 +240,6 @@ export function RegistrationSummary({ model }: { model: RegistrationModel }) {
           )}
         </dl>
       </details>
-    </aside>
+    </RegistrationCard>
   );
 }

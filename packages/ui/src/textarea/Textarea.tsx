@@ -1,3 +1,4 @@
+import { FieldFeedback } from '../field/FieldFeedback.js';
 import React, { useId } from 'react';
 export type TextareaProps =
   React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
@@ -19,11 +20,17 @@ export function Textarea({ label, hint, error, id, ...props }: TextareaProps) {
           error ? `${controlId}-error` : hint ? `${controlId}-hint` : undefined
         }
       />
-      {hint && !error && <small id={`${controlId}-hint`}>{hint}</small>}
+      {hint && !error && (
+        <FieldFeedback id={`${controlId}-hint`}>{hint}</FieldFeedback>
+      )}
       {error && (
-        <small className="nb-textarea-error" id={`${controlId}-error`}>
+        <FieldFeedback
+          tone="error"
+          className="nb-textarea-error"
+          id={`${controlId}-error`}
+        >
           {error}
-        </small>
+        </FieldFeedback>
       )}
     </label>
   );
