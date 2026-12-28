@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { DriverPortalWaitlistOffer } from './DriverPortalWaitlistOffer.js';
 import {
   Button,
-  FileUpload,
   ParticipantCard,
   ParticipantRecord,
   Disclosure,
@@ -18,7 +17,6 @@ export function DriverPortalEntry({
   entry,
   view,
   working,
-  upload,
   changeActions,
   setWithdrawId,
   onUnlock,
@@ -26,7 +24,7 @@ export function DriverPortalEntry({
   entry: Entry;
   view: View;
   working: boolean;
-  upload: (entryId: string, typeKey: string, file: File) => Promise<void>;
+  upload?: (entryId: string, typeKey: string, file: File) => Promise<void>;
   changeActions: PortalChangeActions;
   setWithdrawId: (id: string) => void;
   onUnlock: () => void;
@@ -77,49 +75,6 @@ export function DriverPortalEntry({
               ))}
             </div>
           </section>
-        )}
-        <h3>{t.documents}</h3>
-        {entry.documents.length > 0 && <p>{t.uploadFormats}</p>}
-        {entry.documents.length ? (
-          <div>
-            {entry.documents.map((doc) => (
-              <ParticipantRecord key={doc.key} title={doc.name}>
-                <div>
-                  <strong>{doc.name}</strong>
-                  {doc.hint && <p>{doc.hint}</p>}
-                  {doc.fileName && <small>{doc.fileName}</small>}
-                  <span>
-                    {doc.status === 'missing'
-                      ? t.missing
-                      : doc.status === 'rejected'
-                        ? `${t.rejected}${doc.rejectionReason ? `: ${doc.rejectionReason}` : ''}`
-                        : doc.status === 'reviewed'
-                          ? t.reviewed
-                          : t.uploaded}
-                  </span>
-                </div>
-                {!['withdrawn', 'rejected'].includes(entry.statusCategory) &&
-                  view.eventStatus !== 'archived' && (
-                    <FileUpload
-                      label={
-                        doc.status === 'missing' || doc.status === 'rejected'
-                          ? t.upload
-                          : t.replace
-                      }
-                      accept="application/pdf,image/jpeg,image/png"
-                      disabled={working}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) void upload(entry.id, doc.key, file);
-                        event.target.value = '';
-                      }}
-                    />
-                  )}
-              </ParticipantRecord>
-            ))}
-          </div>
-        ) : (
-          <p>{t.noDocuments}</p>
         )}
         <Disclosure label={t.data}>
           <dl>

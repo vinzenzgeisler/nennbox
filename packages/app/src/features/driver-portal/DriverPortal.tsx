@@ -126,8 +126,10 @@ export function DriverPortalContent({
       if (!response.ok) throw new Error();
       await refresh();
       setNotice(t.uploadSuccess);
+      return true;
     } catch {
       setNotice(t.uploadError, 'error');
+      return false;
     } finally {
       setWorking(false);
     }
@@ -171,10 +173,10 @@ export function DriverPortalContent({
       page={page}
     >
       <div className="driver-portal-content">
-        {notice && <Banner tone={noticeState.tone}>{notice}</Banner>}
+        {notice && <Banner variant="line" tone={noticeState.tone}>{notice}</Banner>}
         {phase === 'loading' && <p role="status">{t.loading}</p>}
         {phase === 'error' && (
-          <Banner tone="error" title={t.technicalError}>
+          <Banner variant="line" tone="error" title={t.technicalError}>
             {t.loadError}
             <Button variant="text" onClick={() => void retry()}>
               {t.retry}
