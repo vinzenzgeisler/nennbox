@@ -9,26 +9,6 @@ export function RegistrationStart({ model }: { model: RegistrationModel }) {
   const { locale, vehicles, payload, setVehicle, t } = model;
   return (
     <>
-      <p className="registration-start-intro">
-        {payload.event.name} ·{' '}
-        {new Intl.DateTimeFormat(locale, {
-          dateStyle: 'medium',
-          timeZone: 'UTC',
-        }).format(new Date(payload.event.startsOn + 'T00:00:00Z'))}
-      </p>
-      <div className="registration-open-notice">
-        <strong>
-          {locale === 'de' ? 'Nennung offen' : 'Registration open'}
-        </strong>
-        <span>
-          {model.startingFeeMessage}
-          {model.registrationCloseDate
-            ? ' · ' +
-              (locale === 'de' ? 'Bis ' : 'Until ') +
-              model.registrationCloseDate
-            : ''}
-        </span>
-      </div>
       <p>
         {locale === 'de'
           ? 'Für welche Klasse möchtest du nennen?'

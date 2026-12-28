@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 import { RegistrationHeader } from './RegistrationChrome.js';
+import { translations } from './registrationTranslations.js';
 import type { RegistrationModel } from './RegistrationModel.js';
 it('resets only navigation on a genuine locale change, retaining the current language step otherwise', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -12,6 +13,7 @@ it('resets only navigation on a genuine locale change, retaining the current lan
   const setLocale = vi.fn();
   const model = {
     locale: 'de',
+    t: translations.de,
     step: 6,
     setStep,
     setLocale,

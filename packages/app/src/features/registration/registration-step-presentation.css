@@ -1,0 +1,105 @@
+.registration .registration-event {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  padding-top: 36px;
+  margin-bottom: 12px;
+}
+
+.registration .registration-header-image,
+.registration .registration-welcome {
+  flex-basis: 100%;
+}
+
+.registration .registration-step-title {
+  margin: 0 0 var(--space-3);
+  font: var(--registration-title-font);
+  letter-spacing: var(--registration-title-tracking);
+}
+
+.registration .registration-step-intro {
+  margin: 0 0 var(--registration-card-gap);
+  color: var(--registration-muted);
+}
+
+.registration .registration-form > fieldset > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.registration
+  .registration-form
+  :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--registration-error);
+  background: var(--registration-error-input);
+}
+
+.registration .registration-form :is(input, select, textarea):focus-visible {
+  outline: 3px solid var(--brand-link);
+  outline-offset: 3px;
+}
+
+.registration .registration-form [aria-invalid='true']:focus-visible {
+  outline-color: var(--registration-error);
+}
+
+.registration .registration-step-title:focus {
+  outline: 0;
+}
+
+.registration .consent-list .registration-field {
+  padding: var(--space-4);
+  border: 1px solid var(--registration-line);
+  border-radius: 12px;
+}
+
+.registration .registration-field .nb-checkbox {
+  min-height: 44px;
+}
+
+.registration .registration-form .nb-field > span,
+.registration .registration-form .nb-textarea > span {
+  margin-bottom: 8px;
+}
+
+.registration .registration-summary-row:nth-child(4) dd {
+  font-size: var(--registration-fee-size);
+  line-height: var(--space-8);
+  font-weight: var(--weight-semibold);
+}
+
+@media (width <= 760px) {
+  .registration .registration-event {
+    display: block;
+    padding-top: 24px;
+    margin-bottom: 10px;
+  }
+
+  .registration .registration-open-notice {
+    margin-top: 14px;
+  }
+
+  .registration
+    .registration-form
+    :is(input:not([type='checkbox'], [type='radio']), select) {
+    min-height: 54px;
+  }
+
+  .registration .registration-step-title {
+    line-height: var(--registration-mobile-title-line);
+    margin-bottom: 14px;
+  }
+
+  .registration .registration-summary-row:nth-child(4) dd {
+    font: var(--text-body);
+    font-weight: var(--weight-semibold);
+  }
+}

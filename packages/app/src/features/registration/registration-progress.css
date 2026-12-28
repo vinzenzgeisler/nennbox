@@ -7,10 +7,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   list-style: none;
   padding: 0;
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-4);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -31,7 +31,7 @@
 }
 
 .registration .registration-progress li[aria-current] {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .registration .registration-progress li span {
@@ -70,7 +70,7 @@
 
   .registration .registration-progress ol {
     justify-content: flex-start;
-    gap: 22px;
+    gap: var(--registration-field-gap);
     scroll-padding-inline: 20px;
   }
 }
