@@ -143,15 +143,15 @@ test('form settings → participant requests a change → office accepts with ma
   ).toBeVisible();
   await page.goto(`/events/${slug}/register`);
   await page.getByLabel('Klasse', { exact: true }).selectOption(klass.id);
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('button', { name: /^Weiter:/ }).click();
   await page.getByLabel('Vorname', { exact: true }).fill('Fiona');
   await page.getByLabel('Nachname', { exact: true }).fill(`Fahrerin ${suffix}`);
   await page.getByLabel('Kontakt-E-Mail').fill(address);
   await page.getByLabel('Geburtsdatum').fill('1990-12-10');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('button', { name: /^Weiter:/ }).click();
   await page.getByLabel('Hersteller', { exact: true }).fill('Lancia');
   await page.getByLabel('Modell', { exact: true }).fill('Stratos');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('button', { name: /^Weiter:/ }).click();
   await page.getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Weiter' }).click();
   await page.getByLabel('Später bezahlen').check();

@@ -103,3 +103,23 @@
     font-weight: var(--weight-semibold);
   }
 }
+
+.registration :focus-visible {
+  outline: 3px solid var(--brand-link);
+  outline-offset: 3px;
+}
+
+.registration .registration-header :focus-visible {
+  outline-color: var(--brand-primary-text);
+}
+
+.registration .registration-form .nb-textarea textarea {
+  border-color: var(--registration-input-line);
+  border-radius: var(--registration-control-radius);
+  background: var(--registration-panel);
+}
+
+.registration .registration-confirmation {
+  margin-top: 0;
+  box-shadow: 0 8px 32px rgb(23 58 41 / 6%);
+}

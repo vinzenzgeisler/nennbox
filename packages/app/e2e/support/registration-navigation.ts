@@ -4,7 +4,7 @@ export async function continueRegistration(page: Page, from: string) {
   await expect(
     page.locator('#registration-form > fieldset > legend'),
   ).toHaveText(from);
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('button', { name: /^Weiter:/ }).click();
 }
 
 export async function startRegistration(

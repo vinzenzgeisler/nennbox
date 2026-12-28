@@ -100,7 +100,7 @@ test('distinct participants: live field errors clear immediately on desktop and 
     status: 'open',
   });
   await page.goto('/events/' + slug + '/register');
-  const next = page.getByRole('button', { name: 'Weiter', exact: true });
+  const next = page.getByRole('button', { name: /^Weiter:/ });
   await page.getByLabel('Klasse', { exact: true }).selectOption(klass.id);
   await next.click();
   await page.getByLabel('Vorname', { exact: true }).fill('Jörg');
@@ -150,7 +150,7 @@ test('distinct participants: live field errors clear immediately on desktop and 
   await passengerLast.fill('Muller');
   await passengerLast.blur();
   await expect(passengerLast).toHaveAttribute('aria-invalid', 'true');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('button', { name: /^Weiter:/ }).click();
   await expect(passengerLast).toBeVisible();
   await page.getByLabel('Vorname Beifahrer', { exact: true }).fill('Anne');
   await passengerLast.fill('Beispiel');
@@ -168,7 +168,7 @@ test('distinct participants: live field errors clear immediately on desktop and 
     .getByLabel('E-Mail Beifahrer', { exact: true })
     .fill(slug + '-passenger@example.test');
   await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page.getByRole('button', { name: /^Weiter:/ }).click();
   await expect(passengerLast).toBeHidden();
 });
 

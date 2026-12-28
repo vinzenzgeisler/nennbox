@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Button } from '@nennbox/ui';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   Field,
@@ -38,7 +39,7 @@ function Form({
           <Field id="first" label="Name" required />
         </details>
         <RegistrationTextarea id="long" label="Long answer" required />
-        <button type="submit">Continue</button>
+        <Button type="submit">Continue</Button>
         <output role="status">{missingCount || ''}</output>
       </form>
     </RegistrationFieldsProvider>
