@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Design-Library-Disziplin:** Ein CSS-Ratchet verhindert wachsende App-Styles, rohe Farb-/Pixelwerte und zusätzliche Lint-Ausnahmen; bestehende Altlasten dürfen nur sinken (#394, Part of #134).
+
 - **Hilfe im Profilmenü:** Community bietet auf Desktop und Handy konfigurierbare Links zu Dokumentation, GitHub-Fehlermeldungen, Repository und Releases. Supportformular und Supportversand sind ausschließlich in der Cloud verfügbar, auch wenn Community eine Supportadresse konfiguriert hat (Closes #378).
 
 - **Installierbare App (PWA):** Verwaltung und Teilnehmerbereich lassen sich auf Handy und Desktop installieren (Manifest, Icons, Start ohne Browserleiste). Kleiner Service Worker nur für die App-Hülle mit Seite „Keine Verbindung“, sichtbares „Neu laden“ bei neuer Version, ablehnbarer Installationshinweis nur auf dem Handy; iOS-Anleitung unter Hilfe. Kein Caching von API, Dokumenten oder personenbezogenen Daten; Anmeldung unverändert. Bei vorgeschaltetem Zugangsschutz müssen `/manifest.webmanifest`, `/sw.js`, `/offline.html` und `/icons/*` ausgenommen werden, siehe [App installieren](docs/self-hosting/app-installation.md) (Closes #381).
