@@ -1,6 +1,7 @@
 @import url('./app-tokens.css');
 /* Keep public overrides before generic interaction rules, as in the original app cascade. */
 @import url('./public-form/public-form.css');
+@import url('./participant/participant.css');
 @import url('./app-primitives/app-primitives.css');
 @import url('./app-primitives/app-checkbox.css');
 @import url('./button/button.css');

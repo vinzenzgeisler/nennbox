@@ -1,16 +1,26 @@
 import { DriverPortalLifecycle } from './DriverPortalLifecycle.js';
 import { PortalTickets } from '../tickets/PortalTickets.js';
-import { Banner, Button } from '@nennbox/ui';
-import type { View } from './driverPortalTypes.js';
+import {
+  Button,
+  ParticipantBackLink,
+  ParticipantCard,
+  ParticipantHeading,
+  Stack,
+} from '@nennbox/ui';
+import type { View, PortalChangeActions } from './driverPortalTypes.js';
+import type { PortalPage } from './usePortalPage.js';
 import { DriverPortalPayment } from './DriverPortalPayment.js';
 import { isHealthField } from './portalChangeFields.js';
 import { DriverPortalEntry } from './DriverPortalEntry.js';
 import { DriverPortalOverview } from './DriverPortalOverview.js';
+import { DriverPortalSettings } from './DriverPortalSettings.js';
+import { DriverPortalChangeRequests } from './DriverPortalChangeRequests.js';
 import { usePortalLocale } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
-import type { PortalChangeActions } from './driverPortalTypes.js';
+
 export function DriverPortalReady({
   view,
+  page = 'overview',
   working,
   upload,
   changeActions,
@@ -22,8 +32,10 @@ export function DriverPortalReady({
   onLogoutAll,
   onUnlock,
   onEmailChange,
+  onLocaleChange,
 }: {
   view: View;
+  page?: PortalPage;
   working: boolean;
   upload: (entryId: string, typeKey: string, file: File) => Promise<void>;
   changeActions: PortalChangeActions;
@@ -35,77 +47,108 @@ export function DriverPortalReady({
   onLogoutAll: () => void;
   onUnlock: () => void;
   onEmailChange?: () => void;
+  onLocaleChange?: (locale: 'de' | 'en') => void;
 }) {
   const { locale } = usePortalLocale();
+  const de = locale === 'de';
   const t = portalTranslations[locale];
-  const pending = (view.changes ?? []).filter(
-    (change) =>
-      change.status === 'pending' &&
-      (!isHealthField(change.fieldKey) || view.healthConsent === true),
-  );
   const missing = view.entries.flatMap((entry) =>
-    entry.documents
-      .filter(
-        () =>
-          !['withdrawn', 'rejected'].includes(entry.statusCategory) &&
-          view.eventStatus !== 'archived',
-      )
-      .filter(
-        (doc) =>
-          doc.required &&
-          (doc.status === 'missing' || doc.status === 'rejected'),
-      )
-      .map((doc) => ({ entry, doc })),
+    entry.documents.filter(
+      (doc) =>
+        !['withdrawn', 'rejected'].includes(entry.statusCategory) &&
+        view.eventStatus !== 'archived' &&
+        doc.required &&
+        ['missing', 'rejected'].includes(doc.status),
+    ),
   );
   return (
-    <>
+    <Stack gap={6}>
+      {page !== 'overview' && (
+        <ParticipantBackLink href="#portal-overview">
+          {de ? 'Zurück zur Übersicht' : 'Back to overview'}
+        </ParticipantBackLink>
+      )}
       <DriverPortalLifecycle view={view} />
-      <DriverPortalOverview view={view} missing={missing.length} />
-      {view.eventStatus !== 'archived' &&
-        (missing.length > 0 ? (
-          <Banner
-            tone="warning"
-            title={`${t.missingPrefix} ${missing[0]!.doc.name}`}
-          >
-            <span>{t.missingHint}</span>
-            <a href={`#entry-${missing[0]!.entry.id}`}>{t.uploadLink}</a>
-          </Banner>
-        ) : (
-          <Banner tone="success" title={t.documentsCurrent}>
-            {t.changesHint}
-          </Banner>
-        ))}
-      {pending.length > 0 && (
-        <Banner tone="warning" title={`${pending.length} ${t.pending}`}>
-          {t.approvalHint}
-          <a href={`#entry-${pending[0]!.entryId}`}>{t.requestsLink}</a>
-        </Banner>
-      )}
-      {view.stepUpLocked === true && view.eventStatus !== 'archived' && (
-        <Banner tone="warning" title={t.stepUpTitle}>
-          {t.challengeHint}{' '}
-          <Button variant="text" onClick={onUnlock}>
-            {t.stepUpUnlock}
-          </Button>
-        </Banner>
-      )}
-      <div className="driver-portal-grid">
-        <div className="driver-portal-main">
+      <div hidden={page !== 'overview'}>
+        <DriverPortalOverview view={view} missing={missing.length} />
+      </div>
+      <div hidden={page !== 'entry' && page !== 'documents'} id="portal-starts">
+        <Stack gap={6}>
+          <ParticipantHeading
+            eyebrow={view.eventName}
+            title={
+              page === 'documents'
+                ? t.documents
+                : de
+                  ? 'Deine Nennung'
+                  : 'Your entry'
+            }
+            description={
+              de
+                ? 'Dein Status und deine Angaben für jeden Start.'
+                : 'Your status and details for each entry.'
+            }
+          />
+          <div id="portal-data">
+            <Stack gap={6}>
+              {view.entries.map((entry) => (
+                <DriverPortalEntry
+                  key={entry.id}
+                  entry={entry}
+                  view={view}
+                  working={working}
+                  upload={upload}
+                  changeActions={changeActions}
+                  setWithdrawId={setWithdrawId}
+                  onUnlock={onUnlock}
+                />
+              ))}
+            </Stack>
+          </div>
+          <ParticipantCard title={t.waiver}>
+            <p>{t.waiverHint}</p>
+          </ParticipantCard>
+        </Stack>
+      </div>
+      <div hidden={page !== 'requests'}>
+        <Stack gap={6}>
+          <ParticipantHeading
+            eyebrow={view.eventName}
+            title={de ? 'Deine Änderungsanträge' : 'Your change requests'}
+            description={
+              de
+                ? 'Hier siehst du, was beantragt wurde und was das Nennbüro entschieden hat.'
+                : 'See what was requested and what the entry office decided.'
+            }
+          />
           {view.entries.map((entry) => (
-            <DriverPortalEntry
+            <ParticipantCard
               key={entry.id}
-              entry={entry}
-              view={view}
-              working={working}
-              upload={upload}
-              changeActions={changeActions}
-              setWithdrawId={setWithdrawId}
-              onUnlock={onUnlock}
-            />
+              title={entry.vehicle + ' · ' + entry.className}
+            >
+              <DriverPortalChangeRequests
+                requests={(view.changes ?? []).filter(
+                  (change) =>
+                    change.entryId === entry.id &&
+                    (!isHealthField(change.fieldKey) ||
+                      view.healthConsent === true),
+                )}
+                working={working}
+                withdraw={(id) => changeActions.withdraw(entry.id, id)}
+              />
+            </ParticipantCard>
           ))}
-        </div>
-        <aside className="driver-portal-side" id="portal-payment">
-          {view.payment && (
+        </Stack>
+      </div>
+      <div hidden={page !== 'payment'} id="portal-payment">
+        <Stack gap={6}>
+          <ParticipantHeading
+            eyebrow={view.eventName}
+            title={
+              de ? 'Deine Zahlungen und Belege' : 'Your payments and receipts'
+            }
+          />
+          {view.payment ? (
             <DriverPortalPayment
               payment={view.payment}
               waitlisted={
@@ -119,16 +162,26 @@ export function DriverPortalReady({
               checkoutOpen={checkoutOpen}
               cancelPayment={cancelPayment}
             />
+          ) : (
+            <ParticipantCard
+              title={de ? 'Keine Zahlung fällig' : 'No payment due'}
+            >
+              <p>
+                {de
+                  ? 'Für deine Anmeldung liegt hier keine Zahlungsforderung vor.'
+                  : 'There is no payment request for your registration here.'}
+              </p>
+            </ParticipantCard>
           )}
-          <section className="driver-portal-panel">
-            <PortalTickets
-              entries={view.entries}
-              writable={view.eventStatus !== 'archived'}
-            />
-          </section>
-          <section className="driver-portal-panel" id="portal-messages">
-            <p className="driver-portal-eyebrow">{t.messages}</p>
-            <h2>{t.organiser}</h2>
+        </Stack>
+      </div>
+      <div hidden={page !== 'messages'} id="portal-messages">
+        <Stack gap={6}>
+          <ParticipantHeading
+            eyebrow={view.eventName}
+            title={de ? 'Nachrichten und Fragen' : 'Messages and questions'}
+          />
+          <ParticipantCard title={t.organiser}>
             {view.messages.length ? (
               <ul className="driver-portal-messages">
                 {view.messages.map((message, index) => (
@@ -141,20 +194,38 @@ export function DriverPortalReady({
             ) : (
               <p>{t.noMessages}</p>
             )}
-          </section>
-        </aside>
+          </ParticipantCard>
+          <ParticipantCard>
+            <PortalTickets
+              entries={view.entries}
+              writable={view.eventStatus !== 'archived'}
+            />
+          </ParticipantCard>
+        </Stack>
       </div>
-      {onEmailChange && view.eventStatus !== 'archived' && (
-        <Button variant="text" onClick={onEmailChange}>
-          {locale === 'de' ? 'E-Mail-Adresse ändern' : 'Change email address'}
-        </Button>
+      <div hidden={page !== 'settings'}>
+        <DriverPortalSettings
+          view={view}
+          working={working}
+          onEmailChange={onEmailChange}
+          onUnlock={onUnlock}
+          onLogout={onLogout}
+          onLogoutAll={onLogoutAll}
+          onLocaleChange={onLocaleChange}
+        />
+      </div>
+      {view.entries.length === 0 && (
+        <ParticipantCard title={de ? 'Noch keine Nennung' : 'No entry yet'}>
+          <p>
+            {de
+              ? 'Über diesen Zugang ist aktuell keine Nennung verfügbar.'
+              : 'No entry is currently available through this access.'}
+          </p>
+          <Button variant="text" onClick={onLogout}>
+            {t.logout}
+          </Button>
+        </ParticipantCard>
       )}
-      <Button variant="text" onClick={onLogout}>
-        {t.logout}
-      </Button>
-      <Button variant="text" onClick={onLogoutAll}>
-        {t.logoutAll}
-      </Button>
-    </>
+    </Stack>
   );
 }

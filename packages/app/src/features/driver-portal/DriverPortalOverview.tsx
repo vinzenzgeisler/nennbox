@@ -1,12 +1,17 @@
-import { LegalLinks } from '../legal/PublicLegalText.js';
-import type { ChangeRightKey } from '@nennbox/contracts';
-import { displayChangeValue, isHealthField } from './portalChangeFields.js';
+import {
+  ParticipantCard,
+  ParticipantHeading,
+  ParticipantLinks,
+  RegistrationButton,
+  Stack,
+} from '@nennbox/ui';
 import type { View } from './driverPortalTypes.js';
 import { usePortalLocale } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
 import { formatMoney } from '../../format.js';
+import { isHealthField } from './portalChangeFields.js';
 
-/** Tasks are derived from the scoped projection, never from guessed deadlines. */
+/** Every task comes from this driver's scoped projection; dates and approval are never guessed. */
 export function DriverPortalOverview({
   view,
   missing,
@@ -14,14 +19,17 @@ export function DriverPortalOverview({
   view: View;
   missing: number;
 }) {
-  const { locale, t: detail } = usePortalLocale();
+  const { locale } = usePortalLocale();
+  const de = locale === 'de';
   const t = portalTranslations[locale];
-  const balance = view.payment
-    ? Math.max(0, view.payment.totalCents - view.payment.paidCents)
-    : 0;
+  const first = view.entries[0];
+  const firstName =
+    typeof first?.values?.firstName === 'string'
+      ? first.values.firstName
+      : first?.driverName.split(' ')[0];
+  const active = view.eventStatus !== 'archived';
   const outstanding = view.entries.flatMap((entry) =>
-    ['withdrawn', 'rejected'].includes(entry.statusCategory) ||
-    view.eventStatus === 'archived'
+    ['withdrawn', 'rejected'].includes(entry.statusCategory) || !active
       ? []
       : entry.documents
           .filter(
@@ -30,111 +38,187 @@ export function DriverPortalOverview({
           )
           .map((doc) => ({ entry, doc })),
   );
+  const balance = view.payment
+    ? Math.max(0, view.payment.totalCents - view.payment.paidCents)
+    : 0;
+  const requests = (view.changes ?? []).filter(
+    (change) => !isHealthField(change.fieldKey) || view.healthConsent === true,
+  );
+  const pending = requests.filter(
+    (change) => change.status === 'pending',
+  ).length;
+  const next = outstanding[0];
+  const entryLinks = [
+    {
+      label: de ? 'Angaben ändern' : 'Change details',
+      description: de
+        ? 'Persönliche Daten und Fahrzeug'
+        : 'Personal details and vehicle',
+      href: '#portal-entry',
+      icon: '✎',
+    },
+    {
+      label: de ? 'Meine Änderungsanträge' : 'My change requests',
+      description: pending
+        ? pending + ' ' + t.pending
+        : de
+          ? 'Status und Entscheidungen ansehen'
+          : 'View status and decisions',
+      href: '#portal-requests',
+      icon: '↻',
+    },
+  ];
+  const preparation = [
+    {
+      label: t.documents,
+      description: missing
+        ? missing + ' ' + (de ? 'Unterlagen fehlen' : 'documents missing')
+        : t.documentsCurrent,
+      href: '#portal-documents',
+      icon: '↑',
+    },
+    ...(view.payment
+      ? [
+          {
+            label: de ? 'Zahlungen & Belege' : 'Payments & receipts',
+            description: balance
+              ? formatMoney(balance, view.payment.currency) + ' ' + t.due
+              : de
+                ? 'Bezahlt'
+                : 'Paid',
+            href: '#portal-payment',
+            icon: '€',
+          },
+        ]
+      : []),
+    {
+      label: de ? 'Nennbüro kontaktieren' : 'Contact the entry office',
+      description: de
+        ? 'Eine Frage zu deiner Teilnahme?'
+        : 'A question about your participation?',
+      href: '#portal-messages',
+      icon: '✉',
+    },
+  ];
   return (
-    <section id="portal-overview" aria-labelledby="portal-overview-title">
-      <nav className="driver-portal-nav" aria-label={t.overview}>
-        <a href="#portal-overview">{t.overview}</a>
-        <a href="#portal-tasks">{t.tasks}</a>
-        <a href="#portal-starts">{t.starts}</a>
-        <a href="#portal-data">{t.data}</a>
-        {view.payment && <a href="#portal-payment">{t.payment}</a>}
-        <a href="#portal-messages">{t.messages}</a>
-      </nav>
-      <section
-        className="driver-portal-panel driver-portal-task-summary"
-        id="portal-tasks"
+    <Stack gap={6}>
+      <ParticipantHeading
+        eyebrow={
+          view.eventName +
+          ' · ' +
+          new Intl.DateTimeFormat(locale, {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+            timeZone: 'UTC',
+          }).format(new Date(view.startsOn + 'T00:00:00Z'))
+        }
+        title={(de ? 'Hallo' : 'Hello') + (firstName ? ' ' + firstName : '')}
+        description={
+          de
+            ? 'Schön, dass du dabei bist. Hier ist alles für deinen Start.'
+            : 'Good to have you with us. Everything for your start is here.'
+        }
+        aside={
+          first?.startNumber ? (
+            <>
+              <strong>{first.startNumber}</strong>
+              <small>{t.number}</small>
+            </>
+          ) : undefined
+        }
+      />
+      <ParticipantCard
+        emphasis
+        eyebrow={de ? 'Dein nächster Schritt' : 'Your next step'}
+        title={next ? next.doc.name : active && balance > 0 ? t.due : t.allSet}
+        action={
+          <RegistrationButton
+            onClick={() => {
+              location.hash = next
+                ? 'portal-documents'
+                : active && balance > 0
+                  ? 'portal-payment'
+                  : 'portal-entry';
+            }}
+          >
+            {next
+              ? t.uploadLink
+              : active && balance > 0
+                ? t.payment
+                : de
+                  ? 'Meine Nennung ansehen'
+                  : 'View my entry'}
+          </RegistrationButton>
+        }
       >
-        <p className="driver-portal-eyebrow">{t.overview}</p>
-        <h2 id="portal-overview-title">
-          {missing || balance > 0 ? t.attention : t.allSet}
-        </h2>
-        <p>{t.waiting}</p>
-        <ul className="driver-portal-task-list">
-          {outstanding.map(({ entry, doc }) => (
-            <li key={`${entry.id}-${doc.key}`}>
-              <div>
-                <strong>{doc.name}</strong>
-                <p>
-                  {entry.vehicle} · {entry.className}
-                </p>
-                {doc.rejectionReason && <p>{doc.rejectionReason}</p>}
-              </div>
-              <a href={`#entry-${entry.id}`}>{t.uploadLink}</a>
-            </li>
-          ))}
-          {balance > 0 && view.payment && (
-            <li>
-              <div>
-                <strong>{t.due}</strong>
-                <p>{formatMoney(balance, view.payment.currency)}</p>
-              </div>
-              <a href="#portal-payment">{t.payment} →</a>
-            </li>
-          )}
-        </ul>
-      </section>
-      <section className="driver-portal-panel" id="portal-starts">
-        <h2>{t.starts}</h2>
-        <ul className="driver-portal-task-list">
+        <p>
+          {next
+            ? t.missingHint
+            : active && balance > 0
+              ? formatMoney(balance, view.payment!.currency)
+              : t.waiting}
+        </p>
+      </ParticipantCard>
+      <div className="driver-portal-overview-grid">
+        <ParticipantCard title={de ? 'Meine Nennung' : 'My entry'}>
           {view.entries.map((entry) => (
-            <li key={entry.id}>
-              <div>
-                <strong>
-                  {entry.startNumber
-                    ? `${t.number} ${entry.startNumber} · `
-                    : ''}
-                  {entry.vehicle}
-                </strong>
-                <p>
-                  {entry.className} ·{' '}
-                  {entry.statusLabelDe && locale === 'de'
-                    ? entry.statusLabelDe
-                    : (t.status[
-                        entry.statusCategory as keyof typeof t.status
-                      ] ?? entry.statusCategory)}
-                </p>
-              </div>
-              <a href={`#entry-${entry.id}`}>{entry.driverName} →</a>
-            </li>
+            <div key={entry.id}>
+              <h3>
+                {entry.driverName}
+                {entry.startNumber
+                  ? ' · ' + t.number + ' ' + entry.startNumber
+                  : ''}
+              </h3>
+              <p>
+                {entry.vehicle} · {entry.className}
+              </p>
+              <p>
+                {locale === 'de' && entry.statusLabelDe
+                  ? entry.statusLabelDe
+                  : (t.status[entry.statusCategory as keyof typeof t.status] ??
+                    t.status.pending)}
+              </p>
+            </div>
           ))}
-        </ul>
-      </section>
-      <section className="driver-portal-panel" id="portal-data">
-        <h2>{t.data}</h2>
-        <h3>{t.privacy}</h3>
-        <p>{t.privacyHint}</p>
-        <LegalLinks locale={locale} />
-        <ul>
-          {view.entries.map((entry) => (
-            <li key={entry.id}>
-              <a href={`#entry-${entry.id}`}>
-                {entry.driverName} · {entry.vehicle}
-              </a>
-              <details>
-                <summary>{t.data}</summary>
-                <dl>
-                  {Object.entries(entry.values ?? {})
-                    .filter(
-                      ([key]) =>
-                        !isHealthField(key as ChangeRightKey) ||
-                        view.healthConsent === true,
-                    )
-                    .map(([key, value]) => (
-                      <div key={key}>
-                        <dt>{detail.fieldLabels[key as ChangeRightKey]}</dt>
-                        <dd>{displayChangeValue(value)}</dd>
-                      </div>
-                    ))}
-                </dl>
-              </details>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="driver-portal-panel">
-        <h2>{t.waiver}</h2>
-        <p>{t.waiverHint}</p>
-      </section>
-    </section>
+          <ParticipantLinks items={entryLinks} />
+        </ParticipantCard>
+        <ParticipantCard
+          title={de ? 'Alles für deinen Start' : 'Everything for your start'}
+        >
+          <ParticipantLinks items={preparation} />
+        </ParticipantCard>
+      </div>
+      <ParticipantLinks
+        mobileOnly
+        label={de ? 'Deine Bereiche' : 'Your sections'}
+        items={[
+          ...entryLinks,
+          ...preparation,
+          {
+            label: de ? 'Einstellungen' : 'Settings',
+            description: de ? 'E-Mail und Zugang' : 'Email and access',
+            href: '#portal-settings',
+            icon: '⚙',
+          },
+        ]}
+      />
+      {requests.length > 0 && (
+        <ParticipantCard
+          title={de ? 'Deine Änderungsanträge' : 'Your change requests'}
+        >
+          <p>
+            {pending
+              ? pending + ' ' + t.pending
+              : de
+                ? 'Die Entscheidungen des Nennbüros findest du bei deinen Anträgen.'
+                : 'View the entry office decisions in your requests.'}
+          </p>
+          <ParticipantLinks
+            items={[{ label: t.requestsLink, href: '#portal-requests' }]}
+          />
+        </ParticipantCard>
+      )}
+    </Stack>
   );
 }

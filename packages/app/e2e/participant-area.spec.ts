@@ -1,0 +1,164 @@
+import {
+  expect,
+  test,
+  type Page,
+  type APIRequestContext,
+} from '@playwright/test';
+
+const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
+const route = '/events/historischer-bergpreis-2027/my-entry';
+const email = 'paul.hagedorn.001@example.org';
+
+async function openPortal(page: Page, request: APIRequestContext) {
+  await page.goto(route);
+  await page.getByLabel('E-Mail-Adresse', { exact: true }).fill(email);
+  await page
+    .getByRole('button', { name: 'Link per E-Mail erhalten', exact: true })
+    .click();
+  await expect(page.getByText('Bitte prüfe dein Postfach')).toBeVisible();
+  let link = '';
+  await expect
+    .poll(
+      async () => {
+        const list = await (
+          await request.get(
+            mailpit +
+              '/api/v1/search?query=' +
+              encodeURIComponent('to:' + email),
+          )
+        ).json();
+        for (const message of list.messages ?? []) {
+          const mail = await (
+            await request.get(mailpit + '/api/v1/message/' + message.ID)
+          ).json();
+          const candidate = (mail.Text as string | undefined)?.match(
+            /https?:\/\/[^\s"<>]*my-entry[^\s"<>]*token=[^\s"<>]*/,
+          )?.[0];
+          if (candidate) {
+            link = candidate;
+            return true;
+          }
+        }
+        return false;
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+  await page.goto(link);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Hallo Paul', exact: true }),
+  ).toBeVisible();
+}
+
+test('participant area uses menu B, real country choices and stable section navigation', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(120_000);
+  await openPortal(page, request);
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(route + '#portal-overview');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Hallo Paul' }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const main = page.locator('.nb-participant-main');
+    const rect = await main.boundingBox();
+    expect(rect!.x).toBeGreaterThanOrEqual(20);
+    expect(rect!.x + rect!.width).toBeLessThanOrEqual(width - 20);
+    const navigation = page.getByRole('navigation', {
+      name: 'Teilnehmernavigation',
+    });
+    if (width === 390) await expect(navigation).toBeHidden();
+    else {
+      await expect(navigation).toBeVisible();
+      expect(await navigation.getByRole('link').count()).toBeLessThanOrEqual(5);
+      await expect(navigation.locator('[aria-current="page"]')).toHaveText(
+        'Übersicht',
+      );
+    }
+    await page
+      .getByRole('link', { name: /Angaben ändern/ })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Deine Nennung',
+        exact: true,
+      }),
+    ).toBeVisible();
+    const show = page
+      .getByRole('button', { name: 'Anzeigen', exact: true })
+      .filter({ visible: true })
+      .first();
+    if (await show.count()) {
+      await show.click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Postleitzahl', { exact: true }).fill('01309');
+      await dialog
+        .getByRole('button', { name: 'Anzeigen', exact: true })
+        .click();
+      await expect(dialog).toBeHidden();
+    }
+    const country = page
+      .getByLabel('Land / Herkunft', { exact: true })
+      .filter({ visible: true })
+      .first();
+    await expect(country).toBeVisible();
+    await expect(country.locator('option[value="AT"]')).toHaveText(
+      'Österreich',
+    );
+    await country.selectOption('AT');
+    await page
+      .getByRole('link', { name: 'Zurück zur Übersicht', exact: true })
+      .click();
+    await page
+      .getByRole('link', { name: /Angaben ändern/ })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect(country).toHaveValue('AT');
+    await page
+      .getByRole('link', { name: 'Einstellungen öffnen', exact: true })
+      .click();
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Einstellungen',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Überall abmelden', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'E-Mail-Adresse ändern', exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole('link', { name: 'Zurück zur Übersicht', exact: true })
+      .click();
+    await page
+      .getByRole('link', { name: /Meine Änderungsanträge/ })
+      .filter({ visible: true })
+      .first()
+      .click();
+    await expect(
+      page.getByRole('heading', {
+        level: 1,
+        name: 'Deine Änderungsanträge',
+        exact: true,
+      }),
+    ).toBeVisible();
+    if (width !== 390)
+      await expect(navigation.locator('[aria-current="page"]')).toHaveText(
+        'Nennung',
+      );
+  }
+});

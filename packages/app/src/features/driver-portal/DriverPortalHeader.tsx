@@ -1,29 +1,56 @@
-import { Button, Wordmark } from '@nennbox/ui';
-import { portalTranslations } from './portalTranslations.js';
+import {
+  ParticipantAccount,
+  ParticipantIdentity,
+  ParticipantLanguage,
+} from '@nennbox/ui';
+
+export function DriverPortalBrand({
+  organizationName,
+  eventSlug,
+}: {
+  organizationName: string;
+  eventSlug: string;
+}) {
+  return (
+    <ParticipantIdentity
+      name={organizationName}
+      logo={
+        eventSlug === 'historischer-bergpreis-2027'
+          ? '/registration-demo-logo.svg'
+          : undefined
+      }
+    />
+  );
+}
 
 export function DriverPortalHeader({
   locale,
   setLocale,
+  authenticated = false,
+  name,
 }: {
   locale: 'de' | 'en';
   setLocale: (locale: 'de' | 'en') => void;
+  authenticated?: boolean;
+  name?: string | undefined;
 }) {
   return (
-    <header className="driver-portal-header">
-      <Wordmark variant="on-green" />
-      <span>{portalTranslations[locale].header}</span>
-      <div className="driver-portal-languages" aria-label="Language">
-        {(['de', 'en'] as const).map((language) => (
-          <Button
-            key={language}
-            variant="text"
-            aria-pressed={locale === language}
-            onClick={() => setLocale(language)}
-          >
-            {language.toUpperCase()}
-          </Button>
-        ))}
-      </div>
-    </header>
+    <>
+      <ParticipantLanguage
+        label={locale === 'de' ? 'Sprache' : 'Language'}
+        value={locale}
+        onChange={(value) => setLocale(value === 'en' ? 'en' : 'de')}
+        options={[
+          { value: 'de', label: 'Deutsch' },
+          { value: 'en', label: 'English' },
+        ]}
+      />
+      {authenticated && (
+        <ParticipantAccount
+          name={name}
+          label={locale === 'de' ? 'Einstellungen öffnen' : 'Open settings'}
+        />
+      )}
+    </>
   );
 }

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import './driver-portal-dialog.css';
 import { Banner, Button, Dialog, Field } from '@nennbox/ui';
 import { HttpError, json, portalUrl } from './useDriverPortalAccess.js';
 import { usePortalLocale } from './PortalLocale.js';

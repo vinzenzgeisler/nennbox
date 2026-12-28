@@ -1,10 +1,11 @@
 import { requestPreviewLink } from '../signin/preview-mail-request.js';
 import { PreviewMailHint } from '../signin/PreviewMail.js';
-import { DriverPortalHeader } from './DriverPortalHeader.js';
+import { DriverPortalFrame } from './DriverPortalFrame.js';
+import { usePortalPage } from './usePortalPage.js';
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Banner, Button, useCompactTouch } from '@nennbox/ui';
+import { Banner, Button } from '@nennbox/ui';
 import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
 import { DriverPortalEmailChange } from './DriverPortalEmailChange.js';
 import { DriverPortalStepUp } from './DriverPortalStepUp.js';
@@ -12,9 +13,7 @@ import { DriverPortalReady } from './DriverPortalReady.js';
 import { DriverPortalDeadLink } from './DriverPortalDeadLink.js';
 import { DriverPortalWithdrawDialog } from './DriverPortalWithdrawDialog.js';
 import { DriverPortalRequestSent } from './DriverPortalRequestSent.js';
-import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 import './driver-portal.css';
-import './driver-portal-mobile.css';
 import { DriverPortalAccessForm } from './DriverPortalAccessForm.js';
 import type { NoticeTone } from './driverPortalTypes.js';
 import { usePortalChangeActions } from './usePortalChangeActions.js';
@@ -29,12 +28,14 @@ export function DriverPortalContent({
   eventSlug,
   locale,
   setLocale,
+  organizationName = 'NENNBOX',
 }: {
   eventSlug: string;
   locale: 'de' | 'en';
   setLocale: (locale: 'de' | 'en') => void;
+  organizationName?: string;
 }) {
-  const compact = useCompactTouch();
+  const page = usePortalPage();
   const t = portalTranslations[locale];
   const [previewTicket, setPreviewTicket] = useState<string>();
   const [email, setEmail] = useState('');
@@ -160,30 +161,15 @@ export function DriverPortalContent({
     }
   };
   return (
-    <div
-      className="driver-portal"
-      lang={locale}
-      style={passengerBrandStyle}
-      data-compact={compact || undefined}
+    <DriverPortalFrame
+      organizationName={organizationName}
+      eventSlug={eventSlug}
+      locale={locale}
+      setLocale={setLocale}
+      view={view}
+      ready={phase === 'ready'}
+      page={page}
     >
-      <div className="driver-portal-hero">
-        <DriverPortalHeader locale={locale} setLocale={setLocale} />
-        <div className="driver-portal-intro">
-          <p className="driver-portal-eyebrow">{t.event}</p>
-          {view && (
-            <p className="driver-portal-date">
-              {new Intl.DateTimeFormat(locale === 'de' ? 'de-DE' : 'en-GB', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-                timeZone: 'UTC',
-              }).format(new Date(`${view.startsOn}T00:00:00.000Z`))}
-            </p>
-          )}
-          <h1>{view?.eventName ?? t.myEntry}</h1>
-          <p>{t.intro}</p>
-        </div>
-      </div>
       <div className="driver-portal-content">
         {notice && <Banner tone={noticeState.tone}>{notice}</Banner>}
         {phase === 'loading' && <p role="status">{t.loading}</p>}
@@ -225,6 +211,8 @@ export function DriverPortalContent({
         {phase === 'ready' && view && (
           <DriverPortalReady
             view={view}
+            page={page}
+            onLocaleChange={setLocale}
             working={working}
             upload={upload}
             changeActions={changeActions}
@@ -280,11 +268,17 @@ export function DriverPortalContent({
         onCancel={() => setWithdrawId(null)}
         onConfirm={() => void withdraw()}
       />
-    </div>
+    </DriverPortalFrame>
   );
 }
 
-export function DriverPortal({ eventSlug }: { eventSlug: string }) {
+export function DriverPortal({
+  eventSlug,
+  organizationName,
+}: {
+  eventSlug: string;
+  organizationName?: string;
+}) {
   const [locale, setLocale] = useState<'de' | 'en'>(() =>
     new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de',
   );
@@ -294,6 +288,7 @@ export function DriverPortal({ eventSlug }: { eventSlug: string }) {
         eventSlug={eventSlug}
         locale={locale}
         setLocale={setLocale}
+        {...(organizationName ? { organizationName } : {})}
       />
     </PortalLocaleProvider>
   );
