@@ -44,6 +44,11 @@ export function useSettingFocus(
           ).includes(target),
         );
       if (!match) return false;
+      let parent = match.parentElement;
+      while (parent && parent !== host) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+        parent = parent.parentElement;
+      }
       match.scrollIntoView?.({ block: 'center' });
       const control = match.matches('input, select, textarea, button')
         ? match

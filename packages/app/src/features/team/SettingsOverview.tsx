@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   AppNotice,
-  AppButton,
+  AppSettingsCard,
+  AppSettingsList,
   AppSection,
   AppTextInput,
   AppStatusPill,
@@ -143,31 +144,23 @@ export function SettingsOverview({
           aria-label="Gefundene Einstellungen"
           className="nb-settings-results"
         >
-          <p role="status" className="nb-settings-results-count">
+          <p role="status" className="nb-app-settings-results-count">
             {results.length} Einstellungen gefunden
           </p>
-          <div className="nb-settings-rows">
+          <AppSettingsList>
             {results.map((entry) => (
-              <AppButton
-                type="button"
-                className="nb-app-settings-card"
+              <AppSettingsCard
                 key={entry.id}
+                title={entry.label}
+                description={
+                  settingsSections.find(
+                    (section) => section.id === entry.section,
+                  )?.title ?? ''
+                }
                 onClick={() => onOpen(entry.section, entry.label)}
-              >
-                <span className="nb-app-settings-card-text">
-                  <strong>{entry.label}</strong>
-                  <small>
-                    {
-                      settingsSections.find(
-                        (section) => section.id === entry.section,
-                      )?.title
-                    }
-                  </small>
-                </span>
-                <span aria-hidden="true">›</span>
-              </AppButton>
+              />
             ))}
-          </div>
+          </AppSettingsList>
         </section>
       ) : (
         <>
@@ -218,38 +211,28 @@ export function SettingsOverview({
                       ))}
                   </ul>
                 ) : (
-                  <div className="nb-settings-rows">
+                  <AppSettingsList>
                     {available
                       .filter((section) => section.group === index)
                       .map((section) => {
                         const state = status(section.id);
                         return (
-                          <AppButton
+                          <AppSettingsCard
                             key={section.id}
-                            type="button"
-                            className="nb-app-settings-card"
-                            aria-label={section.title}
+                            title={section.title}
+                            description={section.description}
                             onClick={() => onOpen(section.id)}
-                          >
-                            <span className="nb-app-settings-card-text">
-                              <strong>{section.title}</strong>
-                              <small>{section.description}</small>
-                            </span>
-                            <AppStatusPill
-                              status={state.warning ? 'vor' : 'offen'}
-                            >
-                              {state.label}
-                            </AppStatusPill>
-                            <span
-                              className="nb-app-settings-card-arrow"
-                              aria-hidden="true"
-                            >
-                              ›
-                            </span>
-                          </AppButton>
+                            status={
+                              <AppStatusPill
+                                status={state.warning ? 'vor' : 'offen'}
+                              >
+                                {state.label}
+                              </AppStatusPill>
+                            }
+                          />
                         );
                       })}
-                  </div>
+                  </AppSettingsList>
                 )}
               </AppSection>
             ))}

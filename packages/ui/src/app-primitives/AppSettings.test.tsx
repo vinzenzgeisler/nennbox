@@ -6,6 +6,8 @@ import {
   AppSettingsLayout,
   AppSettingsNav,
   AppPreviewCard,
+  AppSettingsList,
+  AppSettingsCard,
 } from './AppSettings.js';
 import { SegmentedControl } from '../segmented-control/SegmentedControl.js';
 import { AppTextInput, AppTextarea } from './AppView.js';
@@ -116,5 +118,35 @@ it('preserves native radio selection and disabled states in the opt-in app varia
   expect(host.querySelectorAll('[role="radiogroup"]')[1]?.className).toBe(
     'nb-segmented',
   );
+  act(() => root.unmount());
+});
+
+it('groups setting destinations with descriptions, status and working actions', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const selected: string[] = [];
+  act(() =>
+    root.render(
+      <AppSettingsList>
+        <AppSettingsCard
+          title="Formular"
+          description="Angaben festlegen"
+          status={<span>Eingerichtet</span>}
+          onClick={() => selected.push('form')}
+        />
+        <AppSettingsCard
+          title="Zahlungsarten"
+          description="Zahlungswege anbieten"
+          onClick={() => selected.push('payments')}
+        />
+      </AppSettingsList>,
+    ),
+  );
+  expect(host.querySelectorAll('.nb-app-settings-list button')).toHaveLength(2);
+  expect(host.textContent).toContain('Angaben festlegen');
+  expect(host.textContent).toContain('Eingerichtet');
+  expect(host.querySelector('[aria-hidden="true"]')?.textContent).toBe('›');
+  act(() => host.querySelectorAll('button')[1]!.click());
+  expect(selected).toEqual(['payments']);
   act(() => root.unmount());
 });

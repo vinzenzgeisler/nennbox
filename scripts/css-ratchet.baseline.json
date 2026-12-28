@@ -1,10 +1,10 @@
 {
   "version": 1,
   "totals": {
-    "lines": 4097,
+    "lines": 4053,
     "hex": 19,
     "colorFunctions": 2,
-    "px": 140,
+    "px": 138,
     "eslintExceptions": 0,
     "stylelintExceptions": 0
   },
@@ -282,10 +282,10 @@
       "stylelintExceptions": 0
     },
     "packages/app/src/features/team/settings-overview.css": {
-      "lines": 53,
+      "lines": 9,
       "hex": 0,
       "colorFunctions": 0,
-      "px": 2,
+      "px": 0,
       "eslintExceptions": 0,
       "stylelintExceptions": 0
     },

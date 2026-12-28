@@ -2,6 +2,9 @@ import { useState } from 'react';
 import {
   AppSettingsLayout,
   AppSettingsNav,
+  AppSettingsCard,
+  AppSettingsList,
+  AppStatusPill,
   AppSection,
   AppPreviewCard,
   AppTextInput,
@@ -15,6 +18,19 @@ export function GalleryAppSettings() {
   const [state, setState] = useState('optional');
   return (
     <AppSection title="App-Design · Einrichtung und Hilfe">
+      <AppSettingsList>
+        <AppSettingsCard
+          title="Veranstaltung"
+          description="Termin und Klassen festlegen"
+          status={<AppStatusPill status="offen">Eingerichtet</AppStatusPill>}
+          onClick={() => setActive('gallery-event')}
+        />
+        <AppSettingsCard
+          title="Teilnahmebedingungen"
+          description="Veröffentlichte Texte pflegen"
+          onClick={() => setActive('gallery-terms')}
+        />
+      </AppSettingsList>
       <AppView>
         <AppSettingsLayout
           navigation={

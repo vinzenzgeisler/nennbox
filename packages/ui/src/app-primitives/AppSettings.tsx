@@ -63,10 +63,12 @@ export function AppPreviewCard({ children }: { children: ReactNode }) {
 export function AppSettingsCard({
   title,
   description,
+  status,
   onClick,
 }: {
   title: string;
   description: string;
+  status?: ReactNode;
   onClick: () => void;
 }) {
   return (
@@ -75,9 +77,15 @@ export function AppSettingsCard({
         <strong>{title}</strong>
         <small>{description}</small>
       </span>
+      {status}
       <span className="nb-app-settings-card-arrow" aria-hidden="true">
         ›
       </span>
     </button>
   );
+}
+
+/** A bordered group of settings destinations, with shared row separators. */
+export function AppSettingsList({ children }: { children: ReactNode }) {
+  return <div className="nb-app-settings-list">{children}</div>;
 }

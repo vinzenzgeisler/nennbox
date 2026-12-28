@@ -170,6 +170,10 @@ berechtigungsabhängigen Moduleinstieg. Die Export-Snapshot-Liste ergänzt nur
 nach N5 an. `AppSettingsNav` übernimmt die hellen Navigationsflächen aus N4;
 der aktive Abschnitt ist weiß und leicht angehoben, ohne Mono-Nummern.
 Auf schmalen Ansichten ist die Navigation horizontal scrollbar.
+`AppSettingsList` gruppiert Ziele mit gemeinsamen Trennlinien; `AppSettingsCard`
+zeigt Titel, Beschreibung und optional einen Status. Beide sind in
+`GalleryAppSettings` interaktiv vorgeführt und im Library-Test abgedeckt.
+Die Einstellungsübersicht verwendet diese Karten statt eigener Control-Styles.
 `AppPreviewCard` ist die ruhige App-Hülle für öffentliche Vorschauen.
 Alle drei typisierten Muster sind in der ComponentGallery und in Unit-Tests.
 

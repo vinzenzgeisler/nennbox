@@ -175,3 +175,28 @@
 .nb-app-settings-card-arrow {
   color: var(--nb-fg-muted);
 }
+
+.nb-app-settings-list {
+  overflow: hidden;
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius-lg);
+  background: var(--nb-bg);
+}
+.nb-app-settings-list .nb-app-settings-card {
+  width: 100%;
+  min-height: calc(var(--nb-row-h) + var(--nb-space-2));
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--nb-border-row);
+}
+.nb-app-settings-list .nb-app-settings-card:last-child {
+  border-bottom: 0;
+}
+.nb-app-settings-list .nb-app-settings-card-text {
+  flex: 1;
+}
+.nb-app-settings-results-count {
+  margin: 0 0 var(--nb-space-2);
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+}

@@ -12,12 +12,21 @@ test('desktop settings search aligns its count and event breadcrumb', async ({
     .getByRole('combobox', { name: 'Veranstaltung' })
     .selectOption({ label: 'Historischer Bergpreis 2027' });
   await openProfileEntry(page, 'Einstellungen');
+  const navigation = page.getByRole('navigation', {
+    name: 'Abschnittsnavigation',
+  });
+  await expect(
+    navigation.getByRole('link', { name: 'Alle Einstellungen' }),
+  ).toHaveAttribute('aria-current', 'true');
+  await expect(
+    navigation.getByRole('link', { name: 'Formular', exact: true }),
+  ).toBeVisible();
   await page.getByLabel('Einstellungen durchsuchen').fill('Kasse');
   const results = page.getByRole('region', { name: 'Gefundene Einstellungen' });
   await expect(results.getByRole('status')).toContainText(
     'Einstellungen gefunden',
   );
-  const rows = results.locator('.nb-settings-rows');
+  const rows = results.locator('.nb-app-settings-list');
   await expect(rows).toBeVisible();
   const count = results.getByRole('status');
   const countBox = await count.boundingBox();
