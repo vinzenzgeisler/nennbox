@@ -173,7 +173,11 @@ export function DriverPortalContent({
       page={page}
     >
       <div className="driver-portal-content">
-        {notice && <Banner variant="line" tone={noticeState.tone}>{notice}</Banner>}
+        {notice && (
+          <Banner variant="line" tone={noticeState.tone}>
+            {notice}
+          </Banner>
+        )}
         {phase === 'loading' && <p role="status">{t.loading}</p>}
         {phase === 'error' && (
           <Banner variant="line" tone="error" title={t.technicalError}>

@@ -38,7 +38,11 @@ export function DriverPortalReady({
   view: View;
   page?: PortalPage;
   working: boolean;
-  upload: (entryId: string, typeKey: string, file: File) => Promise<boolean | void>;
+  upload: (
+    entryId: string,
+    typeKey: string,
+    file: File,
+  ) => Promise<boolean | void>;
   changeActions: PortalChangeActions;
   pay: () => Promise<void>;
   checkoutOpen: boolean;
@@ -104,7 +108,9 @@ export function DriverPortalReady({
           </ParticipantCard>
         </Stack>
       </div>
-      <div hidden={page !== 'documents'}><DriverPortalDocuments view={view} working={working} upload={upload}/></div>
+      <div hidden={page !== 'documents'}>
+        <DriverPortalDocuments view={view} working={working} upload={upload} />
+      </div>
       <div hidden={page !== 'requests'}>
         <Stack gap={6}>
           <ParticipantHeading
