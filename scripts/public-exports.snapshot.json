@@ -1268,6 +1268,7 @@
     "Field",
     "FieldGrid",
     "FieldItem",
+    "FieldTextarea",
     "FieldValue",
     "FileUpload",
     "FileUploadProps",

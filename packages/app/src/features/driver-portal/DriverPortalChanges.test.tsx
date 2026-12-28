@@ -285,7 +285,7 @@ describe('participant change rights', () => {
 
   it('renders exactly one independent health erasure action in the active portal', async () => {
     await render();
-    expect(container.querySelector('.driver-portal-edit')).not.toBeNull();
+    expect(container.querySelector('.driver-portal-correction')).not.toBeNull();
     expect(
       [...container.querySelectorAll('button')].filter(
         (button) => button.textContent === 'Gesundheitsdaten löschen',
@@ -386,7 +386,7 @@ describe('participant change rights', () => {
     current.eventStatus = 'archived';
     current.stepUpLocked = false;
     await render();
-    expect(container.querySelector('.driver-portal-edit')).toBeNull();
+    expect(container.querySelector('.driver-portal-correction')).toBeNull();
     expect(container.textContent).not.toContain('Änderungen speichern');
     expect(container.textContent).not.toContain('Nennung zurückziehen');
     await click('Gesundheitsdaten löschen');
@@ -448,7 +448,7 @@ describe('participant change rights', () => {
     expect(container.textContent).toContain(
       'Deine Gesundheitsdaten wurden gelöscht',
     );
-    expect(container.querySelector('.driver-portal-edit')).toBeNull();
+    expect(container.querySelector('.driver-portal-correction')).toBeNull();
     expect(current.stepUpLocked).toBe(true);
   });
 
@@ -534,7 +534,11 @@ describe('participant change rights', () => {
     await render();
     expect(input('Name Notfallkontakt')).toBeNull();
     expect(container.textContent).not.toContain('Secret');
-    expect(container.querySelector('select')).toBeNull();
+    expect(
+      [...container.querySelectorAll('label')].filter((label) =>
+        label.textContent?.startsWith('Blutgruppe'),
+      ),
+    ).toHaveLength(0);
     expect(container.textContent).toContain('Ohne Einwilligung');
   });
 });

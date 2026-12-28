@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Field,
+  FieldTextarea,
   FormSection,
   ParticipantBackLink,
   ParticipantCard,
@@ -104,6 +105,7 @@ export function GalleryParticipant() {
           <div id="participant-fields">
             <FormSection title="Persönliche Angaben" variant="registration">
               <Field label="Name" defaultValue="Paul Hagedorn" />
+              <FieldTextarea label="Fahrzeughistorie" />
             </FormSection>
           </div>
         </ParticipantCard>

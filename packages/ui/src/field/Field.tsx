@@ -61,3 +61,38 @@ export function SelectField({
     </label>
   );
 }
+
+export function FieldTextarea({
+  label,
+  error,
+  hint,
+  ...props
+}: React.TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label: string;
+  error?: string;
+  hint?: string;
+}) {
+  const generatedId = useId();
+  const id = props.id ?? `textarea-${generatedId}`;
+  return (
+    <label className="nb-field" htmlFor={id}>
+      <span>{label}</span>
+      <textarea
+        {...props}
+        id={id}
+        aria-invalid={!!error || undefined}
+        aria-describedby={
+          error ? `${id}-error` : hint ? `${id}-hint` : undefined
+        }
+      />
+      {hint && !error && (
+        <FieldFeedback id={`${id}-hint`}>{hint}</FieldFeedback>
+      )}
+      {error && (
+        <FieldFeedback tone="error" className="nb-error" id={`${id}-error`}>
+          {error}
+        </FieldFeedback>
+      )}
+    </label>
+  );
+}

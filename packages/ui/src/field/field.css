@@ -5,7 +5,8 @@
   font-size: 14px;
 }
 .nb-field input,
-.nb-field select {
+.nb-field select,
+.nb-field textarea {
   width: 100%;
   min-height: 44px;
   border: 1px solid var(--color-graphite);
@@ -34,5 +35,15 @@
 .nb-field select {
   min-height: 48px;
   height: 48px;
+  box-sizing: border-box;
+}
+.nb-field textarea {
+  min-height: 112px;
+  padding: 12px;
+  border: 1px solid var(--color-graphite);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+  resize: vertical;
   box-sizing: border-box;
 }

@@ -3,7 +3,7 @@ import {
   type ChangeRightKey,
   type ChangeValue,
 } from '@nennbox/contracts';
-import { Field, FormGrid, FormSection, Textarea } from '@nennbox/ui';
+import { Field, FormGrid, FieldTextarea, FormSection } from '@nennbox/ui';
 import {
   CountryField,
   SelectField,
@@ -105,7 +105,7 @@ export function DriverPortalChangeField({
     );
   if (key === 'history')
     return (
-      <Textarea
+      <FieldTextarea
         label={label}
         {...props}
         readOnly={right === 'locked'}
