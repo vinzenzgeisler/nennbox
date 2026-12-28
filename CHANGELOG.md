@@ -19,7 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Design-Library-Disziplin:** Ein CSS-Ratchet verhindert wachsende App-Styles, rohe Farb-/Pixelwerte und zusätzliche Lint-Ausnahmen; bestehende Altlasten dürfen nur sinken (Part of #134).
+- **Design-Library-Disziplin:** Ein CSS-Ratchet verhindert wachsende App-Styles, rohe Farb-/Pixelwerte und zusätzliche Lint-Ausnahmen; bestehende Altlasten dürfen nur sinken (#394, Part of #134).
 
 - **Hilfe im Profilmenü:** Community bietet auf Desktop und Handy konfigurierbare Links zu Dokumentation, GitHub-Fehlermeldungen, Repository und Releases. Supportformular und Supportversand sind ausschließlich in der Cloud verfügbar, auch wenn Community eine Supportadresse konfiguriert hat (Closes #378).
 
