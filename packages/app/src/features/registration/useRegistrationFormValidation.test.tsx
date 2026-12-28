@@ -96,4 +96,6 @@ it('hides obsolete feedback after moving to another logical step', () => {
   submit();
   act(() => root.render(<Form step="vehicles" />));
   expect(container.querySelector('[role=status]')?.textContent).toBe('');
+  act(() => root.render(<Form step="driver" />));
+  expect(container.querySelector('[role=status]')?.textContent).toBe('');
 });

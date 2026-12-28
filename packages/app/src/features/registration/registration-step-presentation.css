@@ -123,3 +123,21 @@
   margin-top: 0;
   box-shadow: 0 8px 32px rgb(23 58 41 / 6%);
 }
+
+.registration .nb-secondary:not(:focus-visible) {
+  outline: none;
+}
+
+.registration .nb-primary:is(:hover, :focus-visible) {
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+}
+
+.registration .nb-button:is(:hover, :focus-visible)::before {
+  background: transparent;
+}
+
+.registration .registration-draft-action .nb-button {
+  font: var(--text-label);
+  color: var(--registration-muted);
+}

@@ -89,7 +89,7 @@
 
 @media (width <= 760px) {
   html:has(.registration) {
-    scroll-padding-bottom: calc(100px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom));
   }
 
   .registration .registration-field {
@@ -106,7 +106,7 @@
     z-index: var(--layer-sheet);
     inset: auto 0 0;
     margin: 0;
-    padding: var(--registration-action-top) var(--space-5)
+    padding: var(--space-12) var(--space-5)
       calc(var(--space-4) + env(safe-area-inset-bottom));
     border-top: 1px solid var(--registration-line);
     border-radius: 0;

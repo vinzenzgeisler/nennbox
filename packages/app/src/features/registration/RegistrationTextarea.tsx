@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import { Textarea } from '@nennbox/ui';
+import { translations } from './registrationTranslations.js';
 import { useRegistrationFieldsLocale } from '../../shared/registration-fields/index.js';
 
 /** The public form's long answers use the same reveal/correct cycle as inputs. */
@@ -34,11 +35,7 @@ export function RegistrationTextarea({
       ?.querySelector('textarea')
       ?.form?.dispatchEvent(new Event('registration-errors-change'));
   }, [invalid]);
-  const error = invalid
-    ? locale === 'de'
-      ? 'Bitte fülle dieses Feld korrekt aus.'
-      : 'Please complete this field correctly.'
-    : undefined;
+  const error = invalid ? translations[locale].fieldCorrect : undefined;
   return (
     <div
       ref={ref}
@@ -53,6 +50,7 @@ export function RegistrationTextarea({
       <Textarea
         {...props}
         id={id}
+        aria-label={props['aria-label'] ?? label}
         label={
           props.required
             ? label

@@ -153,6 +153,23 @@ for (const width of [1440, 390])
             () => document.documentElement.scrollWidth <= innerWidth,
           ),
         ).toBe(true);
+        if (
+          width === 390 &&
+          (await page.locator('.registration-progress').count())
+        ) {
+          const current = await page
+            .locator('.registration-progress [aria-current="step"]')
+            .boundingBox();
+          const list = await page
+            .locator('.registration-progress ol')
+            .boundingBox();
+          expect(current).not.toBeNull();
+          expect(list).not.toBeNull();
+          expect(current!.x).toBeGreaterThanOrEqual(list!.x - 1);
+          expect(current!.x + current!.width).toBeLessThanOrEqual(
+            list!.x + list!.width + 1,
+          );
+        }
         if (resetScroll) await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({
           path: directory + '/' + name + '-' + width + '-gesamt.png',
@@ -331,8 +348,9 @@ for (const width of [1440, 390])
         expect(actionsBox).not.toBeNull();
         expect(summaryBox!.y).toBeGreaterThanOrEqual(0);
         expect(summaryBox!.y + summaryBox!.height).toBeLessThan(actionsBox!.y);
+        await snap('formular-zusammenfassung-mobil', false);
       }
-      await snap('formular-bestaetigungen', width !== 390);
+      await snap('formular-bestaetigungen');
       await next.click();
       await expect(legend).toHaveText('Zahlung & Übersicht');
       await expect(

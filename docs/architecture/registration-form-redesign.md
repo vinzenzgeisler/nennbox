@@ -16,7 +16,7 @@ Der gezielte Browser-Smoke lädt ein echtes Vereinslogo hoch und konfiguriert ei
 
 Die Schrittfolge entsteht aus tatsächlicher Formular-, Klassen- und Rechtstextkonfiguration. Gesundheit erscheint nur mit passenden sichtbaren Feldern und Health-Rechtstext in der UI-Sprache. Nicht eingewilligte Gesundheitsdaten werden nicht übertragen. Eine teilweise ausgefüllte Notfallkontakt-Paarung blockiert erst den Gesundheitsschritt, nicht den Fahrer bei wiederhergestellten Drafts.
 
-## Verifikation und visuelle Abweichungen
+## Verifikation und visuelle Abweichungen des Teil-1-Stands
 
 Gezielte isolierte Registrierungs-Browsertests und Screenshots aller sieben Schritte bei 1440 × 1000 und 390 × 1000 Pixeln ergänzen die vollständige CI. `registration-redesign.spec.ts` erzeugt `packages/app/test-results/form-365/formular-*.png` sowie `-gesamt.png`, inklusive Fahrer-, Notfall- und Consentfehlern. Er prüft echte Einreichung, Länderformat, Custom-Answer false, Pflichtbeifahrer, Fehlerlinks und Livekorrektur. Testveranstaltungen besitzen einen eigenen, pro Lauf eindeutigen Namen außerhalb der Demo-Veranstaltungsnamen, damit die vollständige Suite ihre bestehenden Veranstaltungen weiterhin eindeutig auswählt. Testpersonen sind pro Lauf eindeutig, damit die bestehende Identitätsprüfung nicht berechtigt wiederholte Personen mit wechselnden Mailadressen abweist.
 
@@ -41,3 +41,9 @@ Die öffentlichen Formularseiten folgen den freigegebenen Entwürfen vom 27.12.:
 DE/EN-Texte verwenden die vorhandene Übersetzungsgrundlage; CS/PL folgen #109. Feldmodi, eigene Fragen, bedingte Schritte, Rechtstext-/Gesundheitsregeln, Branding, Zahlungsanbieter und Serververträge bleiben unverändert. Verwaltung, Teilnehmerbereich und Einstellungen werden nicht umgestaltet.
 
 Bewusste Unterschiede zur illustrativen Vorlage: echte Veranstaltungsinhalte und konfigurierte Felder; DE/EN-Knöpfe statt Demo-Sprachmenü; Klassenkorrektur und bestehender Übernehmen-/Bearbeiten-Ablauf für Mehrfachstarts; keine erfundene Zahlung oder Foto-Funktion. Die Gruppenlegenden bleiben fachlich benannt, während sichtbare Titel persönlich formuliert sind. Alle sichtbaren Knöpfe bleiben funktional.
+
+### Visuelle Prüfung Teil 2
+
+Die Original-HTML-Vorlagen vom 27.12. werden bei 1440/390 neu gerendert und als Bilder neben die echte App gelegt. Die gezielten Formular-Smokes prüfen jeden Schritt, unveränderte Branding-/Konfigurationsdaten und echte Einreichung; D-Zustände enthalten leere, fehlerhafte, korrigierte Felder sowie die ablaufende Einblendung. Auf dem Handy werden aktiver Navigationspunkt, Feldfehler und Zusammenfassung gegen die tatsächlichen Begrenzungen geprüft.
+
+Zusätzliche bewusste Abweichungen: Die Eingabekanten sind für AA stärker als im blassen Mockup (3,51:1 zu Weiß, 3,24:1 zum Canvas); Zurück und Zwischenspeichern besitzen echte mindestens 44-px-Ziele. Die mobile Leiste ist deshalb etwas höher. Blutgruppe steht wie im bestehenden Feldablauf vor dem Notfallkontakt, Fahrerlizenz bleibt bei den persönlichen Angaben. Die D-Vorlage zeigt nur zwei Beispiel-Pflichtfelder; die echte App zeigt und fokussiert den vollständigen konfigurierten Fahrer-/Notfall-/Bestätigungsabschnitt. Die echten DE/EN-Aktionen und tatsächlich verfügbaren Zahlungswege ersetzen die illustrativen Optionen. Keine funktionslosen Steuerelemente bleiben sichtbar.

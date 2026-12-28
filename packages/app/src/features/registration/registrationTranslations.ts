@@ -6,6 +6,7 @@ export const translations = {
     loading: 'Anmeldeformular wird geladen …',
     loadError: 'Das Formular ist momentan nicht verfügbar.',
     previous: 'Zurück',
+    fieldCorrect: 'Bitte fülle dieses Feld korrekt aus.',
     thanks: 'Danke, {name}.',
     admissionPending:
       'Deine Nennung ist eingegangen. Die Zulassung durch das Nennbüro steht noch aus.',
@@ -100,6 +101,7 @@ export const translations = {
     loading: 'Loading registration form …',
     loadError: 'The form is currently unavailable.',
     previous: 'Back',
+    fieldCorrect: 'Please complete this field correctly.',
     thanks: 'Thank you, {name}.',
     admissionPending:
       'Your entry has been received. Admission by the registration office is still pending.',

@@ -19,6 +19,11 @@ export function useRegistrationFormValidation(
     step: string | undefined;
     count: number;
   } | null>(null);
+  // A new logical step must discard feedback, including when returning quickly.
+  if (feedback.step !== step) {
+    setFeedback({ step, errors: [] });
+    if (notice) setNotice(null);
+  }
   const errors = feedback.step === step ? feedback.errors : [];
   const validate = useCallback(() => {
     const form = formRef.current;
