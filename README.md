@@ -265,6 +265,9 @@ Community meldet mit eingebauten E-Mail-Codes an (ADR 0006); ein Passwort und ei
 
 Die zentrale Formular-Konfiguration und die Änderungsrechte im Fahrerportal sind
 in [Formular-Konfiguration](docs/architecture/form-configuration.md) beschrieben.
+Das öffentliche Nennformular verwendet nummernfreie Schritte, feste Handy-Aktionen
+und Fehler direkt am Feld mit kurzem Status statt dauerhaftem Fehlerkasten;
+siehe [Öffentliches Nennformular](docs/architecture/registration-form-redesign.md).
 
 Die Ersteinrichtung erfolgt am Computer. Auf dem Handy zeigt die Verwaltung bei
 noch fehlender Veranstaltung einen Hinweis mit App-Link; Administratoren können

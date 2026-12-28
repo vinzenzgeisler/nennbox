@@ -121,6 +121,7 @@
 
 .registration .registration-confirmation {
   margin-top: 0;
+  max-width: none;
   box-shadow: 0 8px 32px rgb(23 58 41 / 6%);
 }
 
@@ -140,10 +141,6 @@
 .registration .registration-draft-action .nb-button {
   font: var(--text-label);
   color: var(--registration-muted);
-}
-
-.registration .registration-confirmation {
-  max-width: none;
 }
 
 .registration .registration-confirmation-email {

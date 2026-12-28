@@ -140,7 +140,7 @@ describe('public registration UI', () => {
       });
       await act(async () =>
         [...container.querySelectorAll('button')]
-          .find((button) => button.textContent?.trim() === 'Continue')
+          .find((button) => button.textContent?.trim().startsWith('Continue: '))
           ?.click(),
       );
       expect(

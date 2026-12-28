@@ -155,9 +155,12 @@ async function fill(label: string, value: string) {
   });
 }
 async function press(text: string) {
-  const button = [...container.querySelectorAll('button')].find(
-    (item) => item.textContent?.trim() === text,
-  );
+  const button = [...container.querySelectorAll('button')].find((item) => {
+    const label = item.textContent?.trim();
+    return text === 'Weiter' || text === 'Continue'
+      ? label?.startsWith(text + ': ')
+      : label === text;
+  });
   if (!button)
     throw new Error(
       `no "${text}" button; page: ${container.textContent?.slice(0, 300)}`,

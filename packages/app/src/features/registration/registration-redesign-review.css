@@ -32,6 +32,8 @@
   position: absolute;
   top: var(--space-4);
   right: 0;
+  font: var(--text-label);
+  padding-inline: var(--space-2);
 }
 
 .registration .registration-review-consents {
@@ -118,11 +120,6 @@
 .registration .registration-review-card > strong {
   font: var(--text-label);
   font-weight: var(--weight-semibold);
-}
-
-.registration .registration-review-card > .nb-button {
-  font: var(--text-label);
-  padding-inline: var(--space-2);
 }
 
 @media (width <= 760px) {
