@@ -199,3 +199,23 @@
 :is(.nb-app-stack, .nb-app-section) > * + .nb-app-actions {
   margin-top: calc(var(--nb-space-6) - var(--nb-space-4));
 }
+
+.nb-app-section-card {
+  padding: var(--nb-space-4);
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius-lg);
+  background: var(--nb-bg);
+}
+.nb-app-section-card > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--nb-space-3);
+}
+.nb-app-section-card > header > p {
+  grid-column: 1 / -1;
+}
+.nb-app-section-status {
+  grid-column: 2;
+  grid-row: 1;
+}

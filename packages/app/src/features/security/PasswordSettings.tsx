@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AppButton, AppNotice, AppTextInput } from '@nennbox/ui';
+import { AppButton, AppNotice, AppSection, AppTextInput } from '@nennbox/ui';
 import type { AuthLocale } from '../../auth.js';
 import {
   PasswordRequestError,
@@ -104,9 +104,7 @@ export function PasswordSettings({
   }
 
   return (
-    <section className="nb-security-section" aria-label={copy.title}>
-      <h3 className="nb-security-label">{copy.title}</h3>
-      <p className="nb-security-hint">{copy.settingsHint}</p>
+    <AppSection title={copy.title} description={copy.settingsHint}>
       {error && <p role="alert">{error}</p>}
       {configured === undefined ? (
         error ? (
@@ -185,6 +183,6 @@ export function PasswordSettings({
           </form>
         </>
       )}
-    </section>
+    </AppSection>
   );
 }

@@ -9,12 +9,7 @@ import {
   SegmentedControl,
   type SegmentedOption,
 } from '@nennbox/ui';
-import {
-  changeRightKeys,
-  type ChangeRightKey,
-  type RegistrationFormConfig,
-} from '@nennbox/contracts';
-import { RegistrationChangeRight } from './RegistrationChangeRight.js';
+import type { RegistrationFormConfig } from '@nennbox/contracts';
 
 type FieldState = RegistrationFormConfig['fields']['dateOfBirth']['state'];
 
@@ -81,18 +76,6 @@ export function RegistrationFormOptions({
   ) => void;
   fieldLabels: Record<string, string>;
 }) {
-  const changeRight = (key: ChangeRightKey, label: string) => (
-    <RegistrationChangeRight
-      label={label}
-      value={config.changeRights[key]}
-      onChange={(value) =>
-        updateConfig((current) => ({
-          ...current,
-          changeRights: { ...current.changeRights, [key]: value },
-        }))
-      }
-    />
-  );
   return (
     <div className="nb-app-stack">
       {fieldGroups.map((group) => {
@@ -123,25 +106,9 @@ export function RegistrationFormOptions({
                       }
                     />
                   </AppValueRow>
-                  {changeRightKeys.includes(key as ChangeRightKey) && (
-                    <Disclosure label={`${label} · Änderungsrechte`}>
-                      {changeRight(key as ChangeRightKey, label)}
-                    </Disclosure>
-                  )}
                 </div>
               );
             })}
-            {group.title === 'Fahrer' && (
-              <Disclosure label="Name · Änderungsrechte">
-                <p>
-                  Die E-Mail-Adresse ist nicht über das Fahrer-Portal änderbar.
-                </p>
-                <div className="nb-app-stack">
-                  {changeRight('firstName', 'Vorname')}
-                  {changeRight('lastName', 'Nachname')}
-                </div>
-              </Disclosure>
-            )}
           </AppSection>
         );
         return group.collapsed ? (

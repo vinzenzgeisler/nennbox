@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  AppActions,
   AppButton,
   AppNotice,
   AppSection,
@@ -193,11 +194,11 @@ export function DomainSettings() {
             )}
           </>
         )}
-        <div>
+        <AppActions>
           <AppButton onClick={check} disabled={state === 'loading'}>
             {state === 'loading' ? 'Wird geprüft…' : 'Erneut prüfen'}
           </AppButton>
-        </div>
+        </AppActions>
       </AppSection>
       <AppSection
         title="Domain ändern"

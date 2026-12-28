@@ -1,4 +1,4 @@
-import { AppCheckbox, AppSection, AppValueRow } from '@nennbox/ui';
+import { AppCheckbox, AppSection, AppChip } from '@nennbox/ui';
 
 /** One existing setting covers both cash and the organizer's own card terminal. */
 export function OnSitePaymentSetting({
@@ -13,6 +13,8 @@ export function OnSitePaymentSetting({
   return (
     <AppSection
       title="Kasse vor Ort"
+      appearance="card"
+      status={<AppChip>{enabled ? 'Aktiv' : 'Aus'}</AppChip>}
       description="Zahlung im Nennbüro am Veranstaltungstag."
     >
       <AppValueRow label="Status">{enabled ? 'Aktiv' : 'Aus'}</AppValueRow>

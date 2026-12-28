@@ -2,6 +2,7 @@ import { TeamHistory } from './TeamHistory.js';
 import { useEffect, useState } from 'react';
 import { teamRoles, type Team, type TeamRole } from '@nennbox/contracts';
 import {
+  AppActions,
   AppButton,
   AppChip,
   AppNotice,
@@ -115,18 +116,16 @@ export function TeamView() {
   );
   return (
     <div className="nb-app-stack nb-team">
-      <header className="nb-team-head">
-        <div>
-          <h2>Team</h2>
-          <p>
-            Verwalte, wer im Verein mitarbeitet und welche Aufgaben die Person
-            übernehmen darf.
-          </p>
-        </div>
-        <AppButton tone="primary" onClick={() => open({ kind: 'invite' })}>
-          Person einladen
-        </AppButton>
-      </header>
+      <AppSection
+        title="Team"
+        description="Verwalte, wer im Verein mitarbeitet und welche Aufgaben die Person übernehmen darf."
+      >
+        <AppActions>
+          <AppButton tone="primary" onClick={() => open({ kind: 'invite' })}>
+            Person einladen
+          </AppButton>
+        </AppActions>
+      </AppSection>
       {notice && <AppNotice tone="success">{notice}</AppNotice>}
       {error && !dialog && <AppNotice tone="error">{error}</AppNotice>}
       <TabList

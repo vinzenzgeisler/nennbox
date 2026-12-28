@@ -85,50 +85,60 @@ export function ClubSettings() {
           {!details && !loadFailed && <p role="status">{text.loading}</p>}
           {details && (
             <>
-              <AppTextInput
-                label={copy.clubName}
-                hint={nameError ?? copy.clubNameHint}
-                aria-invalid={nameError ? true : undefined}
-                disabled={locked}
-                name="club-name"
-                autoComplete="organization"
-                required
-                value={details.name}
-                onChange={(event) => set('name')(event.target.value)}
-              />
-              <AppTextarea
-                label={copy.clubAddress}
-                hint={addressError ?? text.addressHint}
-                aria-invalid={addressError ? true : undefined}
-                disabled={locked}
-                name="club-address"
-                autoComplete="street-address"
-                rows={3}
-                value={details.address}
-                onChange={(event) => set('address')(event.target.value)}
-              />
-              <AppTextInput
-                label={copy.clubImprint}
-                hint={urlError(details.imprintUrl) ?? copy.clubLegalHint}
-                aria-invalid={urlError(details.imprintUrl) ? true : undefined}
-                disabled={locked}
-                name="club-imprint"
-                type="url"
-                inputMode="url"
-                value={details.imprintUrl}
-                onChange={(event) => set('imprintUrl')(event.target.value)}
-              />
-              <AppTextInput
-                label={copy.clubPrivacy}
-                {...hintOf(urlError(details.privacyUrl))}
-                aria-invalid={urlError(details.privacyUrl) ? true : undefined}
-                disabled={locked}
-                name="club-privacy"
-                type="url"
-                inputMode="url"
-                value={details.privacyUrl}
-                onChange={(event) => set('privacyUrl')(event.target.value)}
-              />
+              <AppSection
+                title={text.identityTitle}
+                description={text.identityDescription}
+              >
+                <AppTextInput
+                  label={copy.clubName}
+                  hint={nameError ?? copy.clubNameHint}
+                  aria-invalid={nameError ? true : undefined}
+                  disabled={locked}
+                  name="club-name"
+                  autoComplete="organization"
+                  required
+                  value={details.name}
+                  onChange={(event) => set('name')(event.target.value)}
+                />
+                <AppTextarea
+                  label={copy.clubAddress}
+                  hint={addressError ?? text.addressHint}
+                  aria-invalid={addressError ? true : undefined}
+                  disabled={locked}
+                  name="club-address"
+                  autoComplete="street-address"
+                  rows={3}
+                  value={details.address}
+                  onChange={(event) => set('address')(event.target.value)}
+                />
+              </AppSection>
+              <AppSection
+                title={text.legalTitle}
+                description={text.legalDescription}
+              >
+                <AppTextInput
+                  label={copy.clubImprint}
+                  hint={urlError(details.imprintUrl) ?? copy.clubLegalHint}
+                  aria-invalid={urlError(details.imprintUrl) ? true : undefined}
+                  disabled={locked}
+                  name="club-imprint"
+                  type="url"
+                  inputMode="url"
+                  value={details.imprintUrl}
+                  onChange={(event) => set('imprintUrl')(event.target.value)}
+                />
+                <AppTextInput
+                  label={copy.clubPrivacy}
+                  {...hintOf(urlError(details.privacyUrl))}
+                  aria-invalid={urlError(details.privacyUrl) ? true : undefined}
+                  disabled={locked}
+                  name="club-privacy"
+                  type="url"
+                  inputMode="url"
+                  value={details.privacyUrl}
+                  onChange={(event) => set('privacyUrl')(event.target.value)}
+                />
+              </AppSection>
             </>
           )}
           {state === 'failed' && (

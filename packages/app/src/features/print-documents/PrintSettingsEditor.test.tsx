@@ -48,6 +48,17 @@ afterEach(() => {
 it('loads and saves existing settings inline without a print dialog', async () => {
   await render();
   expect(host.querySelector('[role=dialog]')).toBeNull();
+  expect(
+    [...host.querySelectorAll('h2')].map((heading) => heading.textContent),
+  ).toEqual(['Druckeinstellungen', 'Haftverzicht', 'Stempelkarte']);
+  expect(
+    host.querySelector('textarea')?.closest('section')?.querySelector('h2')
+      ?.textContent,
+  ).toBe('Haftverzicht');
+  expect(
+    host.querySelector('fieldset')?.closest('section')?.querySelector('h2')
+      ?.textContent,
+  ).toBe('Stempelkarte');
   expect(host.querySelector('textarea')?.value).toBe('Vereinstext');
   await act(async () => button('Druckeinstellungen speichern').click());
   expect(savePrintSettings).toHaveBeenCalledWith(

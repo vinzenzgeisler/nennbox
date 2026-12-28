@@ -14,6 +14,7 @@ import {
   type RegistrationFormConfig,
   type RegistrationCustomField,
 } from '@nennbox/contracts';
+import { RegistrationChangeRightsSettings } from './RegistrationChangeRightsSettings.js';
 import { RegistrationAppearance } from './RegistrationAppearance.js';
 import { RegistrationCustomFields } from './RegistrationCustomFields.js';
 import {
@@ -244,6 +245,10 @@ export function RegistrationFormSettings({
           </div>
           <RegistrationFieldsPreview config={activeConfig} />
         </AppGrid>
+        <RegistrationChangeRightsSettings
+          config={activeConfig}
+          updateConfig={updateConfig}
+        />
         {!embedded && (
           <Disclosure label="Eigene Fragen">
             <RegistrationCustomFields

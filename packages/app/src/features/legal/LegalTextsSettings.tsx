@@ -112,20 +112,25 @@ function LegalEditor({ document }: { document: LegalDocument }) {
           )}
         </AppActions>
         {compared && (
-          <AppGrid columns="two">
-            <AppTextarea
-              label="Bisher übernommener Text"
-              rows={12}
-              readOnly
-              value={adopted?.text ?? ''}
-            />
-            <AppTextarea
-              label="Aktueller Vorschlag"
-              rows={12}
-              readOnly
-              value={document.suggestedText}
-            />
-          </AppGrid>
+          <AppSection
+            title="Vorlagenvergleich"
+            description="Übernommener Stand und aktueller Vorschlag zum Prüfen vor der Übernahme."
+          >
+            <AppGrid columns="two">
+              <AppTextarea
+                label="Bisher übernommener Text"
+                rows={12}
+                readOnly
+                value={adopted?.text ?? ''}
+              />
+              <AppTextarea
+                label="Aktueller Vorschlag"
+                rows={12}
+                readOnly
+                value={document.suggestedText}
+              />
+            </AppGrid>
+          </AppSection>
         )}
         {canEdit && (
           <AppActions>

@@ -103,7 +103,7 @@ export function ParticipantNotificationSettings() {
     }
   };
   return (
-    <section aria-label="Status-E-Mails">
+    <section className="nb-app-stack" aria-label="Status-E-Mails">
       <AppSection
         title="Status-E-Mails"
         description="Automatische Nachrichten an Teilnehmende. Einstellungen gelten für alle Veranstaltungen dieser Organisation."
@@ -126,7 +126,11 @@ export function ParticipantNotificationSettings() {
         participantNotificationKeys.map((key) => (
           <AppSection key={key} title={labels[key]}>
             {(['de', 'en'] as const).map((locale) => (
-              <fieldset key={locale} disabled={!canEdit || busy}>
+              <fieldset
+                key={locale}
+                className="nb-app-stack"
+                disabled={!canEdit || busy}
+              >
                 <legend>{locale === 'de' ? 'Deutsch' : 'Englisch'}</legend>
                 <AppCheckbox
                   label={`${labels[key]} (${locale.toUpperCase()}) automatisch senden`}
@@ -158,7 +162,7 @@ export function ParticipantNotificationSettings() {
         ))}
       {canEdit && settings && (
         <AppActions>
-          <AppButton disabled={busy} onClick={() => void save()}>
+          <AppButton tone="primary" disabled={busy} onClick={() => void save()}>
             {busy ? 'Wird gespeichert …' : 'Vorlagen speichern'}
           </AppButton>
         </AppActions>

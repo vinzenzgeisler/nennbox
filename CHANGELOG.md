@@ -42,6 +42,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Einstellungen:** Das vertraute Untermenü steht auch neben der Desktop-Übersicht. Formularregeln, Live-Vorschau und getrennte Zahlungswege sowie die übrigen Einstellungsseiten sind übersichtlicher gruppiert; bestehende Optionen und Verwaltungsrahmen bleiben erhalten (Refs #396).
+
 - **Nennformular:** Schrittanzeige, Feldhinweise, Einblendungen, Aktionsleiste und Karten verwenden gemeinsame Design-Library-Bausteine; Aussehen und Ablauf bleiben unverändert (#393).
 
 - **Öffentliches Nennformular, Teil 2:** Nummernfreie Schritte mit dünnem Fortschrittsbalken, persönliche Titel und großzügige Karten. Handy-Aktionen nennen den Zielschritt und bleiben unten erreichbar. Fehler erscheinen nur am Feld; der Fokus springt zum ersten Fehler, eine kurze Status-Einblendung ersetzt den dauerhaften Fehlerkasten. „Nennung offen“ bleibt eine schlichte Infozeile; Konfiguration und Vereinsbranding bleiben erhalten (#387, Part of #365).

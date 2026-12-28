@@ -10,7 +10,7 @@ import {
   AppSettingsCard,
 } from './AppSettings.js';
 import { SegmentedControl } from '../segmented-control/SegmentedControl.js';
-import { AppTextInput, AppTextarea } from './AppView.js';
+import { AppTextInput, AppTextarea, AppSection } from './AppView.js';
 
 beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
 afterEach(() => vi.unstubAllGlobals());
@@ -148,5 +148,35 @@ it('groups setting destinations with descriptions, status and working actions', 
   expect(host.querySelector('[aria-hidden="true"]')?.textContent).toBe('›');
   act(() => host.querySelectorAll('button')[1]!.click());
   expect(selected).toEqual(['payments']);
+  act(() => root.unmount());
+});
+
+it('opts a section into a named card with status without changing plain sections', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  act(() =>
+    root.render(
+      <>
+        <AppSection
+          title="Überweisung"
+          appearance="card"
+          status={<span>Aktiv</span>}
+          description="Bankdaten verwenden"
+        >
+          Inhalt
+        </AppSection>
+        <AppSection title="Andere Einstellungen">Weitere Felder</AppSection>
+      </>,
+    ),
+  );
+  expect(host.querySelectorAll('.nb-app-section-card')).toHaveLength(1);
+  const card = host.querySelector('section')!;
+  expect(
+    host.querySelector('#' + card.getAttribute('aria-labelledby'))?.textContent,
+  ).toBe('Überweisung');
+  expect(card.querySelector('.nb-app-section-status')?.textContent).toBe(
+    'Aktiv',
+  );
+  expect(card.textContent).toContain('Bankdaten verwenden');
   act(() => root.unmount());
 });

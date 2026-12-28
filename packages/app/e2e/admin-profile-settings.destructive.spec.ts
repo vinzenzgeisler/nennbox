@@ -42,6 +42,16 @@ for (const width of [1440, 390]) {
     await expect(
       page.getByLabel('Einstellungen durchsuchen', { exact: true }),
     ).toBeVisible();
+    const settingsNavigation = page.getByRole('navigation', {
+      name: 'Abschnittsnavigation',
+    });
+    if (width === 1440) {
+      await expect(
+        settingsNavigation.getByRole('link', { name: 'Alle Einstellungen' }),
+      ).toHaveAttribute('aria-current', 'true');
+    } else {
+      await expect(settingsNavigation).toHaveCount(0);
+    }
     if (width === 1440)
       await expect(
         page

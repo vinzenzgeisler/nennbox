@@ -53,7 +53,11 @@ export function GalleryAppSettings() {
           }
         >
           {active === 'gallery-event' ? (
-            <AppSection title="Veranstaltung">
+            <AppSection
+              title="Veranstaltung"
+              appearance="card"
+              status={<AppStatusPill status="offen">Entwurf</AppStatusPill>}
+            >
               <AppTextInput
                 label="Beginn"
                 type="date"

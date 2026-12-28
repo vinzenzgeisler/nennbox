@@ -6,7 +6,7 @@ import {
   AppOptionCard,
   AppOptionCards,
   AppSection,
-  AppValueRow,
+  AppChip,
 } from '@nennbox/ui';
 import type { RegistrationFormConfig } from '@nennbox/contracts';
 import { RegistrationRefundSettings } from './RegistrationRefundSettings.js';
@@ -70,6 +70,10 @@ export function RegistrationPaymentSettings({
     >
       <AppSection
         title="Überweisung"
+        appearance="card"
+        status={
+          <AppChip>{config.payments.bankTransfer ? 'Aktiv' : 'Aus'}</AppChip>
+        }
         description="Bankdaten stehen auf der Zahlungsaufforderung."
       >
         <AppValueRow label="Status">
@@ -89,6 +93,8 @@ export function RegistrationPaymentSettings({
       </AppSection>
       <AppSection
         title="Onlinezahlung"
+        appearance="card"
+        status={<AppChip>{onlineEnabled ? 'Aktiv' : 'Aus'}</AppChip>}
         description="Karte und weitere Zahlungsarten über Stripe."
       >
         <AppValueRow label="Status">

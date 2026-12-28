@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppButton, AppTextInput, AppNotice } from '@nennbox/ui';
+import { AppButton, AppTextInput, AppNotice, AppSection } from '@nennbox/ui';
 import { InlineStepUp } from './InlineStepUp.js';
 import { PasswordSettings } from './PasswordSettings.js';
 import { requiresStepUp } from './step-up.js';
@@ -131,15 +131,16 @@ export function SecuritySettings({
       )}
       {section !== 'devices' && (
         <>
-          <section className="nb-security-section" aria-label={copy.passkeys}>
-            <h3 className="nb-security-label">{copy.passkeys}</h3>
-            <p className="nb-security-hint">
-              {!hostSupported
+          <AppSection
+            title={copy.passkeys}
+            description={
+              !hostSupported
                 ? copy.domainRequired
                 : supported
                   ? copy.passkeyHint
-                  : copy.unsupported}
-            </p>
+                  : copy.unsupported
+            }
+          >
             {supported && (
               <>
                 {!loading && passkeys.length === 0 && (
@@ -241,7 +242,7 @@ export function SecuritySettings({
                 </AppButton>
               </>
             )}
-          </section>
+          </AppSection>
 
           <PasswordSettings
             locale={locale}
@@ -251,9 +252,7 @@ export function SecuritySettings({
         </>
       )}
       {section !== 'security' && (
-        <section className="nb-security-section" aria-label={copy.devices}>
-          <h3 className="nb-security-label">{copy.devices}</h3>
-          <p className="nb-security-hint">{copy.devicesHint}</p>
+        <AppSection title={copy.devices} description={copy.devicesHint}>
           <ul className="nb-security-list">
             {sessions.map((session) => (
               <li key={session.id} className="nb-security-item">
@@ -299,7 +298,7 @@ export function SecuritySettings({
               {copy.revokeOthers}
             </AppButton>
           )}
-        </section>
+        </AppSection>
       )}
     </div>
   );
