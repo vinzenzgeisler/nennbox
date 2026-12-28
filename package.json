@@ -11,7 +11,7 @@
   "packageManager": "npm@11.19.1",
   "scripts": {
     "check:i18n": "tsx scripts/check-i18n.ts",
-    "lint": "npm run check:i18n && eslint . && node scripts/check-max-lines.mjs && node scripts/check-public-exports.mjs && npm run lint:styles && node scripts/check-native-control-exceptions.mjs && node scripts/check-stylelint-exceptions.mjs",
+    "lint": "npm run check:i18n && eslint . && node scripts/check-max-lines.mjs && node scripts/check-public-exports.mjs && npm run lint:styles && node scripts/check-native-control-exceptions.mjs && node scripts/check-stylelint-exceptions.mjs && npm run check:css-ratchet",
     "format:check": "prettier --check .",
     "typecheck": "tsc -b",
     "test": "vitest run",
@@ -23,7 +23,8 @@
     "check:max-lines": "node scripts/check-max-lines.mjs",
     "check:public-exports": "node scripts/check-public-exports.mjs",
     "lint:styles": "stylelint 'packages/app/src/**/*.css' --config stylelint.config.mjs",
-    "community:demo-seed": "tsx scripts/community-demo-seed-cli.ts"
+    "community:demo-seed": "tsx scripts/community-demo-seed-cli.ts",
+    "check:css-ratchet": "node scripts/css-ratchet.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

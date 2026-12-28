@@ -1,0 +1,405 @@
+{
+  "version": 1,
+  "totals": {
+    "lines": 5119,
+    "hex": 29,
+    "colorFunctions": 6,
+    "px": 214,
+    "eslintExceptions": 0,
+    "stylelintExceptions": 0
+  },
+  "files": {
+    "packages/app/src/features/driver-portal/driver-portal-dialog.css": {
+      "lines": 19,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/driver-portal/driver-portal-mobile.css": {
+      "lines": 124,
+      "hex": 9,
+      "colorFunctions": 0,
+      "px": 7,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/driver-portal/driver-portal.css": {
+      "lines": 323,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 3,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/entries/admin.css": {
+      "lines": 6,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/entries/detail/entry-desktop.css": {
+      "lines": 114,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 4,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/entries/filters.css": {
+      "lines": 55,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 5,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/entries/mobile.css": {
+      "lines": 28,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 2,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/entries/rows.css": {
+      "lines": 70,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 6,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/entries/status.css": {
+      "lines": 8,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/event-setup/event-setup.css": {
+      "lines": 31,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/gallery/gallery-advanced.css": {
+      "lines": 8,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/gallery/gallery-onboarding.css": {
+      "lines": 38,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/gallery/styles.css": {
+      "lines": 134,
+      "hex": 0,
+      "colorFunctions": 1,
+      "px": 14,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/messages/messages.css": {
+      "lines": 72,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 4,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/onboarding/onboarding-finish.css": {
+      "lines": 193,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 8,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/onboarding/onboarding-form.css": {
+      "lines": 94,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 2,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/onboarding/onboarding.css": {
+      "lines": 301,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 9,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/onboarding/preview/preview.css": {
+      "lines": 202,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 1,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/overview/overview.css": {
+      "lines": 54,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/payments/mobile-invoice-summary.css": {
+      "lines": 58,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 6,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/payments/payments-mobile.css": {
+      "lines": 154,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 3,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/payments/payments.css": {
+      "lines": 199,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 4,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/print-documents/print-documents.css": {
+      "lines": 8,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 1,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/registration/registration-progress.css": {
+      "lines": 76,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 8,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/registration/registration-redesign-controls.css": {
+      "lines": 164,
+      "hex": 0,
+      "colorFunctions": 1,
+      "px": 9,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/registration/registration-redesign-feedback.css": {
+      "lines": 197,
+      "hex": 2,
+      "colorFunctions": 1,
+      "px": 16,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/registration/registration-redesign-review.css": {
+      "lines": 137,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 4,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/registration/registration-redesign.css": {
+      "lines": 341,
+      "hex": 8,
+      "colorFunctions": 1,
+      "px": 19,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/registration/registration-step-presentation.css": {
+      "lines": 158,
+      "hex": 0,
+      "colorFunctions": 1,
+      "px": 18,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/registration/styles.css": {
+      "lines": 6,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/security/security.css": {
+      "lines": 125,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 1,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/setup/setup.css": {
+      "lines": 24,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/shell/help-links.css": {
+      "lines": 10,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/shell/mobile-setup-hint.css": {
+      "lines": 76,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 1,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/shell/profile-menu.css": {
+      "lines": 98,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 3,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/shell/shell.css": {
+      "lines": 26,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 2,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/signin/signin-mobile.css": {
+      "lines": 92,
+      "hex": 10,
+      "colorFunctions": 0,
+      "px": 8,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/signin/signin.css": {
+      "lines": 90,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/styles/global.css": {
+      "lines": 78,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 2,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/team/mobile-settings.css": {
+      "lines": 6,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 0,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/team/settings-overview.css": {
+      "lines": 53,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 2,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/team/team.css": {
+      "lines": 76,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 1,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/tickets/desktop-ticket-controls.css": {
+      "lines": 157,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 14,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/tickets/desktop-tickets.css": {
+      "lines": 311,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 13,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/tickets/tickets.css": {
+      "lines": 140,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 3,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/workbasket/workbasket.css": {
+      "lines": 170,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 1,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/features/workflow/workflow-editor.css": {
+      "lines": 58,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 1,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/pwa/pwa.css": {
+      "lines": 43,
+      "hex": 0,
+      "colorFunctions": 1,
+      "px": 5,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    },
+    "packages/app/src/styles.css": {
+      "lines": 114,
+      "hex": 0,
+      "colorFunctions": 0,
+      "px": 4,
+      "eslintExceptions": 0,
+      "stylelintExceptions": 0
+    }
+  }
+}
