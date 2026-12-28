@@ -1,3 +1,5 @@
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   expect,
   test,
@@ -8,6 +10,16 @@ import {
 const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
 const route = '/events/historischer-bergpreis-2027/my-entry';
 const email = 'paul.hagedorn.001@example.org';
+
+async function capture(page: Page, name: string, width: number) {
+  const directory = process.env.NENNBOX_DESIGN_EVIDENCE;
+  if (!directory) return;
+  await mkdir(directory, { recursive: true });
+  await page.screenshot({
+    path: join(directory, `${name}-${width}.png`),
+    fullPage: true,
+  });
+}
 
 async function openPortal(page: Page, request: APIRequestContext) {
   await page.goto(route);
@@ -71,6 +83,7 @@ test('participant area uses menu B, real country choices and stable section navi
     const rect = await main.boundingBox();
     expect(rect!.x).toBeGreaterThanOrEqual(20);
     expect(rect!.x + rect!.width).toBeLessThanOrEqual(width - 20);
+    await capture(page, 'start', width);
     const navigation = page.getByRole('navigation', {
       name: 'Teilnehmernavigation',
     });
@@ -115,6 +128,7 @@ test('participant area uses menu B, real country choices and stable section navi
     await expect(country.locator('option[value="AT"]')).toHaveText(
       'Österreich',
     );
+    await capture(page, 'aenderung', width);
     await country.selectOption('AT');
     await page
       .getByRole('link', { name: 'Zurück zur Übersicht', exact: true })
@@ -135,6 +149,7 @@ test('participant area uses menu B, real country choices and stable section navi
         exact: true,
       }),
     ).toBeVisible();
+    await capture(page, 'einstellungen', width);
     await expect(
       page.getByRole('button', { name: 'Überall abmelden', exact: true }),
     ).toBeVisible();
@@ -156,6 +171,7 @@ test('participant area uses menu B, real country choices and stable section navi
         exact: true,
       }),
     ).toBeVisible();
+    await capture(page, 'antraege', width);
     if (width !== 390)
       await expect(navigation.locator('[aria-current="page"]')).toHaveText(
         'Nennung',
