@@ -200,3 +200,37 @@
   color: var(--nb-fg-muted);
   font-size: var(--nb-text-sm);
 }
+
+.nb-app-settings-editor {
+  container-type: inline-size;
+  min-width: 0;
+}
+.nb-app-settings-editor-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--nb-space-6);
+}
+.nb-app-settings-editor-columns > aside {
+  min-width: 0;
+}
+@container (width >= 800px) {
+  .nb-app-settings-editor-columns {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+    grid-template-rows: auto 1fr;
+  }
+  .nb-app-settings-editor-columns > aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .nb-app-settings-editor-secondary {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+.nb-app-settings-fields > * + * {
+  border-top: 1px solid var(--nb-border-row);
+}
+.nb-app-settings-fields .nb-app-value-row {
+  padding-inline: 0;
+}

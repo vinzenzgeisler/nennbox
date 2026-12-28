@@ -4,6 +4,9 @@ import {
   AppSettingsNav,
   AppSettingsCard,
   AppSettingsList,
+  AppSettingsEditor,
+  AppSettingsFields,
+  AppValueRow,
   AppStatusPill,
   AppSection,
   AppPreviewCard,
@@ -31,6 +34,42 @@ export function GalleryAppSettings() {
           onClick={() => setActive('gallery-terms')}
         />
       </AppSettingsList>
+      <AppSettingsEditor
+        preview={
+          <AppPreviewCard>
+            <AppSection
+              title="Live-Vorschau"
+              description="Reagiert auf den Feldmodus."
+            >
+              {state !== 'hidden' && (
+                <AppTextInput
+                  label="Telefon · Vorschau"
+                  required={state === 'required'}
+                />
+              )}
+            </AppSection>
+          </AppPreviewCard>
+        }
+      >
+        <AppSection title="Fahrerfelder" appearance="card">
+          <AppSettingsFields>
+            <AppValueRow label="Name und E-Mail">Immer Pflicht</AppValueRow>
+            <AppValueRow label="Telefon">
+              <SegmentedControl
+                appearance="app"
+                label="Telefon · Feldmodus"
+                value={state}
+                onChange={setState}
+                options={[
+                  { value: 'hidden', label: 'Aus' },
+                  { value: 'optional', label: 'Freiwillig' },
+                  { value: 'required', label: 'Pflicht' },
+                ]}
+              />
+            </AppValueRow>
+          </AppSettingsFields>
+        </AppSection>
+      </AppSettingsEditor>
       <AppView>
         <AppSettingsLayout
           navigation={

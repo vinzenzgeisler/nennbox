@@ -1,7 +1,28 @@
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 const source = (pkg: string) =>
   fileURLToPath(new URL(`./packages/${pkg}/src/index.ts`, import.meta.url));
+
+// Keep the regular pre-push gates while limiting local review work to named specs.
+// CI always runs its normal, complete selection. Empty/invalid filters fail closed.
+const localSpecs: unknown =
+  !process.env.CI && process.env.NENNBOX_TEST_FILES !== undefined
+    ? JSON.parse(process.env.NENNBOX_TEST_FILES)
+    : undefined;
+if (
+  localSpecs !== undefined &&
+  (!Array.isArray(localSpecs) ||
+    localSpecs.length === 0 ||
+    !localSpecs.every(
+      (file) =>
+        typeof file === 'string' &&
+        /^packages\/[\w/.-]+\.test\.tsx?$/.test(file) &&
+        !file.includes('..') &&
+        existsSync(file),
+    ))
+)
+  throw new Error('NENNBOX_TEST_FILES must name existing package test files.');
 
 export default defineConfig({
   resolve: {
@@ -22,6 +43,9 @@ export default defineConfig({
     },
   },
   test: {
+    ...(localSpecs
+      ? { include: localSpecs as string[], reporters: ['dot'] }
+      : {}),
     // Local worktrees share an 8 GB host; CI runners retain parallel execution.
     maxWorkers: process.env.CI ? 4 : 1,
     exclude: ['**/node_modules/**', '**/dist/**', '**/e2e/**'],

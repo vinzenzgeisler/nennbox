@@ -89,3 +89,48 @@ export function AppSettingsCard({
 export function AppSettingsList({ children }: { children: ReactNode }) {
   return <div className="nb-app-settings-list">{children}</div>;
 }
+
+/** Local editor columns, responsive to the available content width, not the shell. */
+export function AppSettingsEditor({
+  children,
+  preview,
+  secondary,
+}: {
+  children: ReactNode;
+  preview: ReactNode;
+  secondary?: ReactNode;
+}) {
+  return (
+    <div className="nb-app-settings-editor">
+      <div className="nb-app-settings-editor-columns">
+        <div className="nb-app-stack">{children}</div>
+        <aside aria-label="Live-Vorschau">{preview}</aside>
+        {secondary && (
+          <div className="nb-app-stack nb-app-settings-editor-secondary">
+            {secondary}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Keeps configurable field rows together without introducing another card. */
+export function AppSettingsFields({
+  children,
+  appearance = 'plain',
+}: {
+  children: ReactNode;
+  appearance?: 'plain' | 'card';
+}) {
+  return (
+    <div
+      className={
+        'nb-app-settings-fields' +
+        (appearance === 'card' ? ' nb-app-section-card' : '')
+      }
+    >
+      {children}
+    </div>
+  );
+}

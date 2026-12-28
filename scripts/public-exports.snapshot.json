@@ -1208,6 +1208,8 @@
     "AppSelect",
     "AppSelectionList",
     "AppSettingsCard",
+    "AppSettingsEditor",
+    "AppSettingsFields",
     "AppSettingsLayout",
     "AppSettingsList",
     "AppSettingsNav",

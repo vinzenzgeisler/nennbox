@@ -8,9 +8,49 @@ import {
   AppPreviewCard,
   AppSettingsList,
   AppSettingsCard,
+  AppSettingsEditor,
+  AppSettingsFields,
 } from './AppSettings.js';
 import { SegmentedControl } from '../segmented-control/SegmentedControl.js';
 import { AppTextInput, AppTextarea, AppSection } from './AppView.js';
+
+it('keeps editor controls and the named live preview in separate responsive columns', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const changed = vi.fn();
+  act(() =>
+    root.render(
+      <AppSettingsEditor
+        preview={<AppPreviewCard>Öffentliche Felder</AppPreviewCard>}
+        secondary={<p>Weitere Feldmodi</p>}
+      >
+        <AppSettingsFields appearance="card">
+          <AppTextInput label="Telefon" onChange={changed} />
+          <AppTextInput label="Land" />
+        </AppSettingsFields>
+      </AppSettingsEditor>,
+    ),
+  );
+  expect(
+    host.querySelector('.nb-app-settings-editor-columns > .nb-app-stack input'),
+  ).not.toBeNull();
+  expect(host.querySelectorAll('.nb-app-settings-fields > label')).toHaveLength(
+    2,
+  );
+  expect(host.querySelector('aside')?.getAttribute('aria-label')).toBe(
+    'Live-Vorschau',
+  );
+  expect(host.querySelector('aside')?.textContent).toBe('Öffentliche Felder');
+  expect(host.querySelector('input')?.disabled).toBe(false);
+  expect(host.querySelector('.nb-app-settings-fields')?.className).toContain(
+    'nb-app-section-card',
+  );
+  expect(
+    host.querySelector('aside + .nb-app-settings-editor-secondary')
+      ?.textContent,
+  ).toBe('Weitere Feldmodi');
+  act(() => root.unmount());
+});
 
 beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
 afterEach(() => vi.unstubAllGlobals());
