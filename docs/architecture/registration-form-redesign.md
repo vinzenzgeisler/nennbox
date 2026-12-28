@@ -10,13 +10,13 @@ Nicht enthalten: Admin-Seite Formular, neue Vor-Ort-Zahlungsoption und Teilnehme
 
 Landwerte bleiben ISO-3166-Alpha-2-Codes. 249 Codes werden mittels Intl.DisplayNames lokalisiert, DE/AT/CH vorangestellt und die übrigen Namen lokalisiert sortiert.
 
-Die mobile Navigation erhält eine Freizone am Containerende einschließlich Safe-Area-Inset. Scroll-Padding und Feld-Scroll-Margins halten auch Fehlermeldungen oberhalb der Leiste; Fehlerlinks öffnen eingeklappte Abschnitte und scrollen den gesamten Feldblock. Das Geburtsdatum in der Übersicht wird als Kalenderdatum ohne Zeitzonenverschiebung dargestellt (DE: 16.05.1981, EN: 16/05/1981).
+Die mobile Navigation erhält eine Freizone am Containerende einschließlich Safe-Area-Inset. Scroll-Padding und Feld-Scroll-Margins halten auch Fehlermeldungen oberhalb der Leiste; direkter Fehlerfokus öffnet eingeklappte Abschnitte und scrollt den gesamten Feldblock. Einen Fehlerkasten mit Sprunglinks gibt es seit Teil 2 nicht mehr. Das Geburtsdatum in der Übersicht wird als Kalenderdatum ohne Zeitzonenverschiebung dargestellt (DE: 16.05.1981, EN: 16/05/1981).
 
-Der gezielte Browser-Smoke lädt ein echtes Vereinslogo hoch und konfiguriert eigene Vereinsfarben. Er prüft das geladene Logo und die Kopfzeilenfarbe bei 1440/390 Pixeln und erzeugt zusätzliche Aufnahmen als `formular-branding-*.png`. Bei 390 Pixeln vergleicht er nach Fehlerlink und direktem Feldfokus die Bounding-Boxes von Feld, Fehlermeldung und Navigationsleiste.
+Der gezielte Browser-Smoke lädt ein echtes Vereinslogo hoch und konfiguriert eigene Vereinsfarben. Er prüft das geladene Logo und die Kopfzeilenfarbe bei 1440/390 Pixeln und erzeugt zusätzliche Aufnahmen als `formular-branding-*.png`. Bei 390 Pixeln vergleicht er nach fehlgeschlagenem Weitergehen und direktem Feldfokus die Bounding-Boxes von Feld, Fehlermeldung und Navigationsleiste.
 
 Die Schrittfolge entsteht aus tatsächlicher Formular-, Klassen- und Rechtstextkonfiguration. Gesundheit erscheint nur mit passenden sichtbaren Feldern und Health-Rechtstext in der UI-Sprache. Nicht eingewilligte Gesundheitsdaten werden nicht übertragen. Eine teilweise ausgefüllte Notfallkontakt-Paarung blockiert erst den Gesundheitsschritt, nicht den Fahrer bei wiederhergestellten Drafts.
 
-## Verifikation und visuelle Abweichungen des Teil-1-Stands
+## Historische Verifikation und visuelle Abweichungen des Teil-1-Stands
 
 Gezielte isolierte Registrierungs-Browsertests und Screenshots aller sieben Schritte bei 1440 × 1000 und 390 × 1000 Pixeln ergänzen die vollständige CI. `registration-redesign.spec.ts` erzeugt `packages/app/test-results/form-365/formular-*.png` sowie `-gesamt.png`, inklusive Fahrer-, Notfall- und Consentfehlern. Er prüft echte Einreichung, Länderformat, Custom-Answer false, Pflichtbeifahrer, Fehlerlinks und Livekorrektur. Testveranstaltungen besitzen einen eigenen, pro Lauf eindeutigen Namen außerhalb der Demo-Veranstaltungsnamen, damit die vollständige Suite ihre bestehenden Veranstaltungen weiterhin eindeutig auswählt. Testpersonen sind pro Lauf eindeutig, damit die bestehende Identitätsprüfung nicht berechtigt wiederholte Personen mit wechselnden Mailadressen abweist.
 
