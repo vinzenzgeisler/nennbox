@@ -2,7 +2,6 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AppButton,
   AppSettingsLayout,
-  AppSettingsNav,
   MobilePageHeader,
   useCompactTouch,
 } from '@nennbox/ui';
@@ -17,6 +16,7 @@ import { PrintSettingsEditor } from '../print-documents/PrintSettingsEditor.js';
 import { SecuritySettings } from '../security/SecuritySettings.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
 import { SettingsOverview } from './SettingsOverview.js';
+import { SettingsNavigation } from './SettingsNavigation.js';
 import {
   readSettingsLocation,
   writeSettingsLocation,
@@ -139,16 +139,8 @@ export function AccountSettings({
           )}
           <AppSettingsLayout
             navigation={
-              <AppSettingsNav
-                items={[
-                  { id: 'overview', label: 'Alle Einstellungen' },
-                  ...settingsSections
-                    .filter(
-                      (item) =>
-                        !['setup', 'workflow', 'modules'].includes(item.id),
-                    )
-                    .map((item) => ({ id: item.id, label: item.title })),
-                ]}
+              <SettingsNavigation
+                canManageModules={canManageModules}
                 activeId={section}
                 onSelect={(id) =>
                   id === 'overview' ? back() : open(id as SettingsSection)

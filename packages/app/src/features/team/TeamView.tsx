@@ -1,7 +1,9 @@
 import { TeamHistory } from './TeamHistory.js';
+import { TeamViewLoading } from './TeamViewLoading.js';
 import { useEffect, useState } from 'react';
 import { teamRoles, type Team, type TeamRole } from '@nennbox/contracts';
 import {
+  AppView,
   AppActions,
   AppButton,
   AppChip,
@@ -88,22 +90,12 @@ export function TeamView() {
   };
   if (!team)
     return (
-      <div className="nb-app-stack">
-        {error ? (
-          <>
-            <AppNotice tone="error">{error}</AppNotice>
-            <AppButton
-              onClick={() =>
-                void load().catch((problem: Error) => setError(problem.message))
-              }
-            >
-              Erneut versuchen
-            </AppButton>
-          </>
-        ) : (
-          <p role="status">Team wird geladen …</p>
-        )}
-      </div>
+      <TeamViewLoading
+        error={error}
+        onRetry={() =>
+          void load().catch((problem: Error) => setError(problem.message))
+        }
+      />
     );
   const adminCount = team.members.filter(
     (member) => member.role === 'admin' && member.status === 'active',
@@ -115,7 +107,7 @@ export function TeamView() {
       new Date(row.expiresAt).getTime() > now,
   );
   return (
-    <div className="nb-app-stack nb-team">
+    <AppView className="nb-team">
       <AppSection
         title="Team"
         description="Verwalte, wer im Verein mitarbeitet und welche Aufgaben die Person übernehmen darf."
@@ -140,7 +132,10 @@ export function TeamView() {
       <TabPanel id={section}>
         {section === 'team-members' ? (
           <div className="nb-app-stack">
-            <AppSection title={`Mitglieder (${team.members.length})`}>
+            <AppSection
+              appearance="card"
+              title={`Mitglieder (${team.members.length})`}
+            >
               <ul className="nb-team-list">
                 {team.members.map((member) => {
                   const name =
@@ -219,7 +214,10 @@ export function TeamView() {
                 })}
               </ul>
             </AppSection>
-            <AppSection title={`Offene Einladungen (${invitations.length})`}>
+            <AppSection
+              appearance="card"
+              title={`Offene Einladungen (${invitations.length})`}
+            >
               {invitations.length ? (
                 <ul className="nb-team-list">
                   {invitations.map((row) => {
@@ -281,7 +279,9 @@ export function TeamView() {
             </AppSection>
           </div>
         ) : (
-          <TeamHistory team={team} />
+          <AppSection appearance="card" title="Verlauf">
+            <TeamHistory team={team} />
+          </AppSection>
         )}
       </TabPanel>
       {dialog && (
@@ -294,6 +294,6 @@ export function TeamView() {
           onSubmit={submit}
         />
       )}
-    </div>
+    </AppView>
   );
 }

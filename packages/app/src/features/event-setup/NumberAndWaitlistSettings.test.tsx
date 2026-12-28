@@ -66,6 +66,15 @@ describe('numbers and waitlist settings', () => {
   });
 
   it('lists ranges and capacity as tables with one primary action', () => {
+    expect(container.querySelector('.nb-app-view')).not.toBeNull();
+    expect(
+      [...container.querySelectorAll('.nb-app-section-card h2')].map(
+        (heading) => heading.textContent,
+      ),
+    ).toEqual(['Kapazität pro Klasse', 'Nummernbereiche', 'Warteliste']);
+    expect(
+      buttonByText('Speichern')?.closest('.nb-app-actions'),
+    ).not.toBeNull();
     expect(container.querySelectorAll('table')).toHaveLength(2);
     expect(
       container.querySelector<HTMLInputElement>('input[aria-label="Von"]')

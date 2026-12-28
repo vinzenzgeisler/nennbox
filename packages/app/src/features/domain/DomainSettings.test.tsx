@@ -57,6 +57,9 @@ const show = async (status: DomainStatus) => {
 describe('domain settings', () => {
   it('shows a healthy domain and explains that changing it is an .env edit', async () => {
     await show(healthy);
+    expect(container.querySelector('.nb-app-view')).not.toBeNull();
+    expect(container.querySelectorAll('.nb-app-section-card')).toHaveLength(2);
+    expect(container.querySelectorAll('.nb-app-value-row')).toHaveLength(5);
     const text = container.textContent ?? '';
     expect(text).toContain('nennen.msc.example');
     expect(text).toContain('203.0.113.7');

@@ -122,3 +122,20 @@ it('retains desktop editor navigation and cards without a mobile header', () => 
   expect(host.querySelector('.nb-app-settings-nav')).not.toBeNull();
   expect(host.textContent).toContain('Club editor');
 });
+
+it('keeps routed settings in the same desktop submenu and preserves module permission', () => {
+  const navigate = mount(false, false);
+  const links = () => [...host.querySelectorAll<HTMLAnchorElement>('nav a')];
+  expect(links().find((link) => link.textContent === 'Module')).toBeUndefined();
+  const workflow = links().find(
+    (link) => link.textContent === 'Nennungsablauf',
+  );
+  expect(workflow).toBeDefined();
+  act(() => workflow!.click());
+  expect(navigate).toHaveBeenLastCalledWith('account:workflow:');
+  const setup = links().find(
+    (link) => link.textContent === 'Eckdaten & Klassen',
+  );
+  act(() => setup!.click());
+  expect(navigate).toHaveBeenLastCalledWith('account:setup:');
+});

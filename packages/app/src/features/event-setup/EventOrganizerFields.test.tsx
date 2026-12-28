@@ -32,6 +32,11 @@ it('shows the payment settings inside "Veranstalter und Zahlung", not in another
     ),
   );
   const organizer = host.querySelector('#event-setup-organizer');
+  expect(
+    [...host.querySelectorAll('.nb-app-section-card h2')].map(
+      (heading) => heading.textContent,
+    ),
+  ).toEqual(['Veranstalter und Zahlungsempfänger', 'Anreise und Fahrerlager']);
   expect(organizer?.textContent).toContain('Zahlungsarten-Marker');
   expect(host.querySelector('#event-setup-arrival')?.textContent).not.toContain(
     'Zahlungsarten-Marker',

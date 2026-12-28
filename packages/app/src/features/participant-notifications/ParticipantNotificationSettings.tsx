@@ -7,6 +7,8 @@ import {
   type ParticipantNotificationKey,
 } from '@nennbox/contracts';
 import {
+  AppView,
+  AppGrid,
   AppButton,
   AppCheckbox,
   AppNotice,
@@ -103,71 +105,82 @@ export function ParticipantNotificationSettings() {
     }
   };
   return (
-    <section className="nb-app-stack" aria-label="Status-E-Mails">
-      <AppSection
-        title="Status-E-Mails"
-        description="Automatische Nachrichten an Teilnehmende. Einstellungen gelten für alle Veranstaltungen dieser Organisation."
-      >
-        <p>
-          Variablen:{' '}
-          {participantNotificationVariables
-            .map((name) => `{{${name}}}`)
-            .join(', ')}
-          . Text wird ohne HTML versendet; Zeilenumbrüche bleiben erhalten. Der
-          Link zu „Meine Nennung“ ist persönlich und öffnet die Nennung direkt.
-        </p>
-        {!canEdit && (
-          <AppNotice>Nur Administratoren können Vorlagen ändern.</AppNotice>
+    <section aria-label="Status-E-Mails">
+      <AppView>
+        <AppSection
+          title="Status-E-Mails"
+          description="Automatische Nachrichten an Teilnehmende. Einstellungen gelten für alle Veranstaltungen dieser Organisation."
+        >
+          <p>
+            Variablen:{' '}
+            {participantNotificationVariables
+              .map((name) => `{{${name}}}`)
+              .join(', ')}
+            . Text wird ohne HTML versendet; Zeilenumbrüche bleiben erhalten.
+            Der Link zu „Meine Nennung“ ist persönlich und öffnet die Nennung
+            direkt.
+          </p>
+          {!canEdit && (
+            <AppNotice>Nur Administratoren können Vorlagen ändern.</AppNotice>
+          )}
+          {error && <AppNotice tone="error">{error}</AppNotice>}
+          {!settings && !error && (
+            <p role="status">Vorlagen werden geladen …</p>
+          )}
+        </AppSection>
+        {settings &&
+          participantNotificationKeys.map((key) => (
+            <AppSection appearance="card" key={key} title={labels[key]}>
+              <AppGrid columns="two">
+                {(['de', 'en'] as const).map((locale) => (
+                  <fieldset
+                    key={locale}
+                    className="nb-app-stack"
+                    disabled={!canEdit || busy}
+                  >
+                    <legend>{locale === 'de' ? 'Deutsch' : 'Englisch'}</legend>
+                    <AppCheckbox
+                      label={`${labels[key]} (${locale.toUpperCase()}) automatisch senden`}
+                      checked={settings[key][locale].enabled}
+                      onChange={(event) =>
+                        update(key, locale, { enabled: event.target.checked })
+                      }
+                    />
+                    <AppTextInput
+                      label={`Betreff – ${labels[key]} (${locale.toUpperCase()})`}
+                      maxLength={200}
+                      value={settings[key][locale].subject}
+                      onChange={(event) =>
+                        update(key, locale, { subject: event.target.value })
+                      }
+                    />
+                    <AppTextarea
+                      label={`Nachricht – ${labels[key]} (${locale.toUpperCase()})`}
+                      maxLength={20000}
+                      rows={6}
+                      value={settings[key][locale].text}
+                      onChange={(event) =>
+                        update(key, locale, { text: event.target.value })
+                      }
+                    />
+                  </fieldset>
+                ))}
+              </AppGrid>
+            </AppSection>
+          ))}
+        {canEdit && settings && (
+          <AppActions>
+            <AppButton
+              tone="primary"
+              disabled={busy}
+              onClick={() => void save()}
+            >
+              {busy ? 'Wird gespeichert …' : 'Vorlagen speichern'}
+            </AppButton>
+          </AppActions>
         )}
-        {error && <AppNotice tone="error">{error}</AppNotice>}
-        {!settings && !error && <p role="status">Vorlagen werden geladen …</p>}
-      </AppSection>
-      {settings &&
-        participantNotificationKeys.map((key) => (
-          <AppSection key={key} title={labels[key]}>
-            {(['de', 'en'] as const).map((locale) => (
-              <fieldset
-                key={locale}
-                className="nb-app-stack"
-                disabled={!canEdit || busy}
-              >
-                <legend>{locale === 'de' ? 'Deutsch' : 'Englisch'}</legend>
-                <AppCheckbox
-                  label={`${labels[key]} (${locale.toUpperCase()}) automatisch senden`}
-                  checked={settings[key][locale].enabled}
-                  onChange={(event) =>
-                    update(key, locale, { enabled: event.target.checked })
-                  }
-                />
-                <AppTextInput
-                  label={`Betreff – ${labels[key]} (${locale.toUpperCase()})`}
-                  maxLength={200}
-                  value={settings[key][locale].subject}
-                  onChange={(event) =>
-                    update(key, locale, { subject: event.target.value })
-                  }
-                />
-                <AppTextarea
-                  label={`Nachricht – ${labels[key]} (${locale.toUpperCase()})`}
-                  maxLength={20000}
-                  rows={6}
-                  value={settings[key][locale].text}
-                  onChange={(event) =>
-                    update(key, locale, { text: event.target.value })
-                  }
-                />
-              </fieldset>
-            ))}
-          </AppSection>
-        ))}
-      {canEdit && settings && (
-        <AppActions>
-          <AppButton tone="primary" disabled={busy} onClick={() => void save()}>
-            {busy ? 'Wird gespeichert …' : 'Vorlagen speichern'}
-          </AppButton>
-        </AppActions>
-      )}
-      {saved && <p role="status">Vorlagen gespeichert.</p>}
+        {saved && <p role="status">Vorlagen gespeichert.</p>}
+      </AppView>
     </section>
   );
 }

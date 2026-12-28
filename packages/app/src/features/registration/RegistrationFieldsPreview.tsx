@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { AppPreviewCard, AppSection, FormSection } from '@nennbox/ui';
+import {
+  AppPreviewCard,
+  AppSection,
+  FormSection,
+  Disclosure,
+} from '@nennbox/ui';
 import { Field } from '../../shared/registration-fields/index.js';
 import { RegistrationTextarea } from './RegistrationTextarea.js';
 import { RegistrationCustomFieldsPreview } from './RegistrationCustomFieldsPreview.js';
@@ -131,58 +136,67 @@ export function RegistrationFieldsPreview({
             )}
             <RegistrationCustomFieldsPreview fields={config.customFields} />
           </FormSection>
-          <FormSection title="Fahrzeug" variant="registration">
-            {(['make', 'model', 'year', 'displacement'] as const).map((key) => {
-              const locked = key === 'make' || key === 'model';
-              if (!locked && fieldState(config, key) === 'hidden') return null;
-              const vehicleKey =
-                key === 'displacement' ? 'displacementCc' : key;
-              return (
+          <Disclosure label="Fahrzeug in der Vorschau">
+            <FormSection title="Fahrzeug" variant="registration">
+              {(['make', 'model', 'year', 'displacement'] as const).map(
+                (key) => {
+                  const locked = key === 'make' || key === 'model';
+                  if (!locked && fieldState(config, key) === 'hidden')
+                    return null;
+                  const vehicleKey =
+                    key === 'displacement' ? 'displacementCc' : key;
+                  return (
+                    <Field
+                      key={key}
+                      label={t[key]}
+                      type={
+                        key === 'year' || key === 'displacement'
+                          ? 'number'
+                          : 'text'
+                      }
+                      required={
+                        locked || fieldState(config, key) === 'required'
+                      }
+                      value={vehicle[vehicleKey]}
+                      onChange={(event) =>
+                        setVehicle((current) => ({
+                          ...current,
+                          [vehicleKey]: event.target.value,
+                        }))
+                      }
+                    />
+                  );
+                },
+              )}
+              {fieldState(config, 'requestedStartNumber') !== 'hidden' && (
                 <Field
-                  key={key}
-                  label={t[key]}
-                  type={
-                    key === 'year' || key === 'displacement' ? 'number' : 'text'
+                  label="Wunsch-Startnummer"
+                  required={
+                    fieldState(config, 'requestedStartNumber') === 'required'
                   }
-                  required={locked || fieldState(config, key) === 'required'}
-                  value={vehicle[vehicleKey]}
-                  onChange={(event) =>
-                    setVehicle((current) => ({
-                      ...current,
-                      [vehicleKey]: event.target.value,
-                    }))
-                  }
+                  value={requestedNumber}
+                  onChange={(event) => setRequestedNumber(event.target.value)}
                 />
-              );
-            })}
-            {fieldState(config, 'requestedStartNumber') !== 'hidden' && (
-              <Field
-                label="Wunsch-Startnummer"
-                required={
-                  fieldState(config, 'requestedStartNumber') === 'required'
+              )}
+              <RegistrationVehicleDetailFields
+                config={config}
+                vehicle={vehicle}
+                onChange={(patch) =>
+                  setVehicle((current) => ({ ...current, ...patch }))
                 }
-                value={requestedNumber}
-                onChange={(event) => setRequestedNumber(event.target.value)}
+                t={t}
               />
-            )}
-            <RegistrationVehicleDetailFields
-              config={config}
-              vehicle={vehicle}
-              onChange={(patch) =>
-                setVehicle((current) => ({ ...current, ...patch }))
-              }
-              t={t}
-            />
-            {fieldState(config, 'vehicleImage') !== 'hidden' && (
-              <Field
-                label="Fahrzeugbild"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                required={fieldState(config, 'vehicleImage') === 'required'}
-                hint="Nur Vorschau · die Datei wird nicht hochgeladen."
-              />
-            )}
-          </FormSection>
+              {fieldState(config, 'vehicleImage') !== 'hidden' && (
+                <Field
+                  label="Fahrzeugbild"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  required={fieldState(config, 'vehicleImage') === 'required'}
+                  hint="Nur Vorschau · die Datei wird nicht hochgeladen."
+                />
+              )}
+            </FormSection>
+          </Disclosure>
         </div>
       </AppSection>
     </AppPreviewCard>

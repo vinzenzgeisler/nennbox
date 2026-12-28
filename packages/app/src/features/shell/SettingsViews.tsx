@@ -1,6 +1,7 @@
 import {
   AppButton,
   AppNotice,
+  AppSettingsLayout,
   MobilePageHeader,
   useCompactTouch,
 } from '@nennbox/ui';
@@ -13,6 +14,7 @@ import { RegistrationFormSettings } from '../registration/RegistrationFormSettin
 import { EventDocumentSettings } from '../event-documents/EventDocumentSettings.js';
 import { RegistrationConsentSettings } from '../registration/RegistrationConsentSettings.js';
 import { EventSetup } from '../event-setup/EventSetup.js';
+import { SettingsNavigation } from '../team/SettingsNavigation.js';
 
 type Props = {
   archived?: boolean;
@@ -31,10 +33,16 @@ function Subpage({
   onBack,
   children,
   title,
+  navigate,
+  activeId,
+  canManageModules = false,
 }: {
   onBack: () => void;
   title: string;
   children: ReactNode;
+  navigate?: (id: string) => void;
+  activeId?: string;
+  canManageModules?: boolean;
 }) {
   const compact = useCompactTouch();
   const content = useRef<HTMLDivElement>(null);
@@ -51,7 +59,23 @@ function Subpage({
       ) : (
         <AppButton onClick={onBack}>Alle Einstellungen</AppButton>
       )}
-      {children}
+      {!compact && navigate && activeId ? (
+        <AppSettingsLayout
+          navigation={
+            <SettingsNavigation
+              activeId={activeId}
+              canManageModules={canManageModules}
+              onSelect={(id) =>
+                id === 'overview' ? onBack() : navigate('account:' + id)
+              }
+            />
+          }
+        >
+          {children}
+        </AppSettingsLayout>
+      ) : (
+        children
+      )}
     </div>
   );
 }
@@ -94,7 +118,13 @@ export function SettingsViews(props: Props) {
     );
   if (view === 'modules')
     return props.canManageModules ? (
-      <Subpage onBack={back} title="Module">
+      <Subpage
+        onBack={back}
+        title="Module"
+        navigate={navigate}
+        activeId="modules"
+        canManageModules={props.canManageModules}
+      >
         <AdminModules />
       </Subpage>
     ) : null;
@@ -112,7 +142,10 @@ export function SettingsViews(props: Props) {
       }
     >
       <Fragment key={eventId}>
-        <RegistrationFormSettings eventId={eventId} />
+        <RegistrationFormSettings
+          eventId={eventId}
+          participant={readSettingsLocation().section === 'participant'}
+        />
         <RegistrationConsentSettings eventId={eventId} />
       </Fragment>
     </AccountSettings>

@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { AppActions, AppButton, AppNotice, FormDialog } from '@nennbox/ui';
+import {
+  AppActions,
+  AppButton,
+  AppNotice,
+  AppView,
+  FormDialog,
+} from '@nennbox/ui';
 import {
   PaymentMethodImpactSchema,
   type PaymentMethodImpact,
@@ -107,7 +113,7 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
     }
   };
   return (
-    <div className="nb-app-stack nb-event-payment-settings">
+    <AppView className="nb-event-payment-settings">
       <p>
         {overrides.payments === undefined
           ? 'Zahlungsarten und Erstattungsregel werden von der Organisation übernommen.'
@@ -166,6 +172,6 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
         onClose={() => setImpact(null)}
         onConfirm={() => void save(true)}
       />
-    </div>
+    </AppView>
   );
 }

@@ -180,7 +180,7 @@ export function AdminModules({
   }
   return (
     <AppView>
-      <AppSection title={t.scope}>
+      <AppSection appearance="card" title={t.scope}>
         <AppSegmented
           options={[
             { value: 'organization', label: t.organization },
@@ -210,7 +210,7 @@ export function AdminModules({
           </AppSelect>
         )}
       </AppSection>
-      <AppSection title={t.filterLabel}>
+      <AppSection appearance="card" title={t.filterLabel}>
         <AppGrid columns="two">
           <AppTextInput
             label={t.search}
@@ -239,17 +239,19 @@ export function AdminModules({
       ) : filtered.length === 0 ? (
         <AppEmptyState title={t.emptyTitle} description={t.emptyDescription} />
       ) : (
-        <ModuleTable
-          modules={filtered}
-          locale={locale}
-          onUpgrade={onUpgrade}
-          onDetails={(module) => {
-            setSelected(module);
-            setConfig(module.config);
-            setConfigErrors({});
-          }}
-          onChange={(module, patch) => void change(module, patch)}
-        />
+        <AppSection appearance="card" title={t.title}>
+          <ModuleTable
+            modules={filtered}
+            locale={locale}
+            onUpgrade={onUpgrade}
+            onDetails={(module) => {
+              setSelected(module);
+              setConfig(module.config);
+              setConfigErrors({});
+            }}
+            onChange={(module, patch) => void change(module, patch)}
+          />
+        </AppSection>
       )}
       {selected && (
         <ModuleConfigDialog

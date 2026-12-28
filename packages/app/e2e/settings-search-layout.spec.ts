@@ -62,6 +62,9 @@ for (const width of [1440, 390]) {
       test.setTimeout(90_000);
       await page.setViewportSize({ width, height: 1000 });
       await signInAsAdmin(page);
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+      ).toBeVisible();
       await chooseEvent(page, 'Historischer Bergpreis 2027');
       await openProfileEntry(page, 'Einstellungen');
       const navigation = page.getByRole('navigation', {
@@ -118,12 +121,56 @@ for (const width of [1440, 390]) {
         .getByRole('radio', { name: 'Freiwillig', exact: true })
         .check();
       await expect(phone).not.toHaveAttribute('required');
+      const preview = page.getByRole('complementary', {
+        name: 'Live-Vorschau',
+        exact: true,
+      });
+      const primary = page
+        .locator('.nb-app-settings-editor-columns > .nb-app-stack')
+        .first();
+      const secondary = page.locator('.nb-app-settings-editor-secondary');
+      const previewBox = await preview.boundingBox();
+      const primaryBox = await primary.boundingBox();
+      const secondaryBox = await secondary.boundingBox();
+      if (width === 390) {
+        expect(previewBox!.y).toBeGreaterThan(
+          primaryBox!.y + primaryBox!.height,
+        );
+        expect(previewBox!.y + previewBox!.height).toBeLessThan(
+          secondaryBox!.y,
+        );
+        await expect(
+          page.getByRole('heading', {
+            level: 2,
+            name: 'Formular',
+            exact: true,
+          }),
+        ).toHaveCount(0);
+      } else
+        expect(previewBox!.x).toBeGreaterThan(
+          primaryBox!.x + primaryBox!.width,
+        );
       await capture('formular-konfiguration');
       await openProfileEntry(page, 'Einstellungen');
       await openSettingsCard(page, 'Zahlungsarten');
       await expect(
         page.getByLabel('Kasse vor Ort anbieten', { exact: true }),
       ).toBeVisible();
+      const onSite = page.getByLabel('Kasse vor Ort anbieten', { exact: true });
+      const enabled = await onSite.isChecked();
+      await onSite.check();
+      await expect(
+        page.getByText('Für Teilnehmende ist die Zahlung vor Ort möglich.', {
+          exact: false,
+        }),
+      ).toBeVisible();
+      await onSite.uncheck();
+      await expect(
+        page.getByText('Für Teilnehmende ist die Zahlung vor Ort möglich.', {
+          exact: false,
+        }),
+      ).toHaveCount(0);
+      await onSite.setChecked(enabled);
       await expect(
         page.getByRole('button', {
           name: 'Zahlungseinstellungen speichern',

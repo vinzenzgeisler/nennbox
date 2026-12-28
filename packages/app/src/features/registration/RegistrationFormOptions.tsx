@@ -6,6 +6,7 @@ import {
   AppCheckbox,
   AppSection,
   AppChip,
+  AppSettingsFields,
   SegmentedControl,
   type SegmentedOption,
 } from '@nennbox/ui';
@@ -69,68 +70,85 @@ export function RegistrationFormOptions({
   config,
   updateConfig,
   fieldLabels,
+  group: selection = 'all',
 }: {
   config: RegistrationFormConfig;
   updateConfig: (
     updater: (current: RegistrationFormConfig) => RegistrationFormConfig,
   ) => void;
   fieldLabels: Record<string, string>;
+  group?: 'all' | 'primary' | 'secondary';
 }) {
   return (
     <div className="nb-app-stack">
-      {fieldGroups.map((group) => {
-        const content = (
-          <AppSection key={group.title} title={group.title}>
-            {group.title === 'Fahrer' && (
-              <AppValueRow label="Name und E-Mail">
-                <AppChip>Immer Pflicht</AppChip>
-              </AppValueRow>
-            )}
-            {group.keys.map((key) => {
-              const label = fieldLabels[key] ?? key;
-              return (
-                <div key={key}>
-                  {key === 'bloodGroup' && <LegalEnablingHint kind="health" />}
-                  {key === 'vehicleImage' && <LegalEnablingHint kind="media" />}
-                  <AppValueRow label={label}>
-                    <SegmentedControl
-                      appearance="app"
-                      label={label}
-                      value={config.fields[key].state}
-                      options={stateOptions}
-                      onChange={(state) =>
-                        updateConfig((current) => ({
-                          ...current,
-                          fields: { ...current.fields, [key]: { state } },
-                        }))
-                      }
-                    />
+      {fieldGroups
+        .filter(
+          (group) =>
+            selection === 'all' ||
+            (selection === 'secondary' ? group.collapsed : !group.collapsed),
+        )
+        .map((group) => {
+          const content = (
+            <AppSection key={group.title} title={group.title}>
+              <AppSettingsFields appearance="card">
+                {group.title === 'Fahrer' && (
+                  <AppValueRow label="Name und E-Mail">
+                    <AppChip>Immer Pflicht</AppChip>
                   </AppValueRow>
-                </div>
-              );
-            })}
-          </AppSection>
-        );
-        return group.collapsed ? (
-          <Disclosure key={group.title} label={group.title}>
-            {content}
-          </Disclosure>
-        ) : (
-          content
-        );
-      })}
-      <p>
-        Änderungsrechte gelten nach dem Absenden im Fahrer-Portal. Blutgruppe
-        und Notfallkontakt können Teilnehmende unabhängig davon jederzeit
-        löschen.
-      </p>
-      {config.fields.dateOfBirth.state !== 'required' && (
-        <AppNotice tone="warning">
-          Alter und Erziehungsberechtigte werden nur geprüft, wenn ein
-          Geburtsdatum angegeben wird. Ein Mindestalter der Organisation lehnt
-          Nennungen ohne Geburtsdatum ab.
-        </AppNotice>
+                )}
+                {group.keys.map((key) => {
+                  const label = fieldLabels[key] ?? key;
+                  return (
+                    <div key={key}>
+                      {key === 'bloodGroup' && (
+                        <LegalEnablingHint kind="health" />
+                      )}
+                      {key === 'vehicleImage' && (
+                        <LegalEnablingHint kind="media" />
+                      )}
+                      <AppValueRow label={label}>
+                        <SegmentedControl
+                          appearance="app"
+                          label={label}
+                          value={config.fields[key].state}
+                          options={stateOptions}
+                          onChange={(state) =>
+                            updateConfig((current) => ({
+                              ...current,
+                              fields: { ...current.fields, [key]: { state } },
+                            }))
+                          }
+                        />
+                      </AppValueRow>
+                    </div>
+                  );
+                })}
+              </AppSettingsFields>
+            </AppSection>
+          );
+          return group.collapsed ? (
+            <Disclosure key={group.title} label={group.title}>
+              {content}
+            </Disclosure>
+          ) : (
+            content
+          );
+        })}
+      {selection !== 'primary' && (
+        <p>
+          Änderungsrechte gelten nach dem Absenden im Fahrer-Portal. Blutgruppe
+          und Notfallkontakt können Teilnehmende unabhängig davon jederzeit
+          löschen.
+        </p>
       )}
+      {selection !== 'primary' &&
+        config.fields.dateOfBirth.state !== 'required' && (
+          <AppNotice tone="warning">
+            Alter und Erziehungsberechtigte werden nur geprüft, wenn ein
+            Geburtsdatum angegeben wird. Ein Mindestalter der Organisation lehnt
+            Nennungen ohne Geburtsdatum ab.
+          </AppNotice>
+        )}
     </div>
   );
 }

@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AppButton, AppNotice, AppSection, AppTextInput } from '@nennbox/ui';
+import {
+  AppActions,
+  AppButton,
+  AppNotice,
+  AppSection,
+  AppTextInput,
+} from '@nennbox/ui';
 import type { AuthLocale } from '../../auth.js';
 import {
   PasswordRequestError,
@@ -104,7 +110,11 @@ export function PasswordSettings({
   }
 
   return (
-    <AppSection title={copy.title} description={copy.settingsHint}>
+    <AppSection
+      appearance="card"
+      title={copy.title}
+      description={copy.settingsHint}
+    >
       {error && <p role="alert">{error}</p>}
       {configured === undefined ? (
         error ? (
@@ -171,7 +181,7 @@ export function PasswordSettings({
               disabled={busy}
               onChange={(event) => setConfirm(event.target.value)}
             />
-            <div className="nb-security-actions">
+            <AppActions>
               <AppButton
                 type="submit"
                 tone="secondary"
@@ -179,7 +189,7 @@ export function PasswordSettings({
               >
                 {busy ? copy.saving : configured ? copy.change : copy.set}
               </AppButton>
-            </div>
+            </AppActions>
           </form>
         </>
       )}

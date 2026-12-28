@@ -44,6 +44,12 @@ it('closes manually using the existing endpoint and propagates the saved status'
     ),
   );
   await act(async () => host.querySelector('button')!.click());
+  expect(host.querySelector('.nb-app-section-card h2')?.textContent).toBe(
+    'Lebenszyklus',
+  );
+  expect(host.querySelector('.nb-app-value-row')?.textContent).toContain(
+    'Veranstaltungsstatus',
+  );
   expect(adminFetch).toHaveBeenCalledWith(
     `/admin/events/${event.id}/transitions`,
     expect.objectContaining({

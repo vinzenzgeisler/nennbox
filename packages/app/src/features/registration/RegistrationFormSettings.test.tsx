@@ -17,6 +17,7 @@ async function mount(
   embedded = false,
   saveFails = false,
   eventConfig: object = {},
+  participant = false,
 ) {
   const fetch = vi.fn(async (_url: string, init?: RequestInit) => ({
     ok: !(saveFails && init?.method === 'PUT'),
@@ -53,7 +54,11 @@ async function mount(
   root = createRoot(container);
   await act(async () =>
     root.render(
-      <RegistrationFormSettings eventId="event-one" embedded={embedded} />,
+      <RegistrationFormSettings
+        eventId="event-one"
+        embedded={embedded}
+        participant={participant}
+      />,
     ),
   );
   return fetch;
@@ -82,6 +87,24 @@ async function select(element: HTMLSelectElement, value: string) {
     element.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
+it('prioritizes participant change rights without removing form configuration', async () => {
+  await mount(false, false, {}, true);
+  expect(container.querySelector('h2')?.textContent).toBe('Teilnehmerbereich');
+  const rights = [...container.querySelectorAll('summary')].find(
+    (item) => item.textContent === 'Änderungsrechte nach Nennung',
+  )!;
+  const editor = container.querySelector('.nb-app-settings-editor')!;
+  expect(
+    rights.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(control('Telefon · Änderung nach Nennung')).toBeDefined();
+  expect(
+    container.querySelector('[role="radiogroup"][aria-label="Telefon"]'),
+  ).not.toBeNull();
+  expect(container.textContent).toContain('Eigene Fragen');
+  expect(container.textContent).toContain('Erscheinungsbild und Begrüßung');
+});
+
 it('preserves standard radio selectors, updates the live public preview, and persists event overrides only', async () => {
   const fetch = await mount(true);
   const group = container.querySelector(
@@ -105,6 +128,10 @@ it('preserves standard radio selectors, updates the live public preview, and per
 it('locks identity base fields, retains vehicle rules and immediately previews configurable modes', async () => {
   await mount(true);
   expect(container.textContent).toContain('Name und E-Mail');
+  const editor = container.querySelector('.nb-app-settings-editor-columns')!;
+  expect(editor.children[0]?.textContent).toContain('Name und E-Mail');
+  expect(editor.children[1]?.getAttribute('aria-label')).toBe('Live-Vorschau');
+  expect(editor.children[2]?.textContent).toContain('Weitere Fahrerangaben');
   for (const label of ['Hersteller', 'Modell']) {
     expect(
       container.querySelector(`[role="radiogroup"][aria-label="${label}"]`),

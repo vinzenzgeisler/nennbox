@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AppView,
+  AppGrid,
   AppActions,
   AppButton,
   AppNotice,
@@ -83,93 +85,99 @@ function PrintSettingsForm({
     }
   }
   return (
-    <AppSection
-      title="Druckeinstellungen"
-      description="Texte und Inhalte der Druckunterlagen für diese Veranstaltung."
-    >
-      {!canEdit && (
-        <AppNotice>
-          Nur mit Veranstaltungsrechten können Druckeinstellungen geändert
-          werden.
-        </AppNotice>
-      )}
-      {error && <AppNotice tone="error">{error}</AppNotice>}
-      {saved && (
-        <AppNotice tone="success">Druckeinstellungen gespeichert.</AppNotice>
-      )}
-      {!settings ? (
-        <>
-          <p role="status">Einstellungen laden …</p>
-          {error && (
-            <AppButton onClick={() => retry((value) => value + 1)}>
-              Erneut laden
-            </AppButton>
-          )}
-        </>
-      ) : (
-        <>
-          <AppSection
-            title="Haftverzicht"
-            description="Vereins- oder Verbandstext für das PDF."
+    <AppView>
+      <AppSection
+        title="Druckeinstellungen"
+        description="Texte und Inhalte der Druckunterlagen für diese Veranstaltung."
+      >
+        {!canEdit && (
+          <AppNotice>
+            Nur mit Veranstaltungsrechten können Druckeinstellungen geändert
+            werden.
+          </AppNotice>
+        )}
+        {error && <AppNotice tone="error">{error}</AppNotice>}
+        {saved && (
+          <AppNotice tone="success">Druckeinstellungen gespeichert.</AppNotice>
+        )}
+        {!settings ? (
+          <>
+            <p role="status">Einstellungen laden …</p>
+            {error && (
+              <AppButton onClick={() => retry((value) => value + 1)}>
+                Erneut laden
+              </AppButton>
+            )}
+          </>
+        ) : (
+          <>
+            <AppSection
+              appearance="card"
+              title="Haftverzicht"
+              description="Vereins- oder Verbandstext für das PDF."
+            >
+              <AppTextarea
+                label="Haftverzichtstext"
+                hint="Der Text des Vereins oder Verbands wird unverändert in das PDF übernommen."
+                rows={8}
+                maxLength={12000}
+                value={settings.waiverText}
+                disabled={busy || !canEdit}
+                onChange={(event) => {
+                  setSaved(false);
+                  setSettings({ ...settings, waiverText: event.target.value });
+                }}
+              />
+            </AppSection>
+            <AppSection
+              appearance="card"
+              title="Stempelkarte"
+              description="Wähle die Stationen und Teilnehmerfelder aus, die gedruckt werden."
+            >
+              <AppGrid columns="two">
+                <fieldset disabled={busy || !canEdit} className="nb-app-stack">
+                  <legend>Stationen auf der Stempelkarte</legend>
+                  {Object.entries(STATIONS).map(([key, label]) => (
+                    <AppCheckbox
+                      key={key}
+                      label={label}
+                      checked={settings.stations.includes(key)}
+                      onChange={() => toggle('stations', key)}
+                    />
+                  ))}
+                </fieldset>
+                <fieldset disabled={busy || !canEdit} className="nb-app-stack">
+                  <legend>Felder auf der Stempelkarte</legend>
+                  {Object.entries(FIELDS).map(([key, label]) => (
+                    <AppCheckbox
+                      key={key}
+                      label={label}
+                      checked={settings.fields.includes(key)}
+                      onChange={() => toggle('fields', key)}
+                    />
+                  ))}
+                </fieldset>
+              </AppGrid>
+            </AppSection>
+          </>
+        )}
+        <AppActions>
+          <AppButton
+            tone="primary"
+            disabled={
+              !canEdit ||
+              busy ||
+              !settings ||
+              !settings.waiverText.trim() ||
+              !settings.fields.length ||
+              !settings.stations.length
+            }
+            onClick={() => void save()}
           >
-            <AppTextarea
-              label="Haftverzichtstext"
-              hint="Der Text des Vereins oder Verbands wird unverändert in das PDF übernommen."
-              rows={8}
-              maxLength={12000}
-              value={settings.waiverText}
-              disabled={busy || !canEdit}
-              onChange={(event) => {
-                setSaved(false);
-                setSettings({ ...settings, waiverText: event.target.value });
-              }}
-            />
-          </AppSection>
-          <AppSection
-            title="Stempelkarte"
-            description="Wähle die Stationen und Teilnehmerfelder aus, die gedruckt werden."
-          >
-            <fieldset disabled={busy || !canEdit} className="nb-app-stack">
-              <legend>Stationen auf der Stempelkarte</legend>
-              {Object.entries(STATIONS).map(([key, label]) => (
-                <AppCheckbox
-                  key={key}
-                  label={label}
-                  checked={settings.stations.includes(key)}
-                  onChange={() => toggle('stations', key)}
-                />
-              ))}
-            </fieldset>
-            <fieldset disabled={busy || !canEdit} className="nb-app-stack">
-              <legend>Felder auf der Stempelkarte</legend>
-              {Object.entries(FIELDS).map(([key, label]) => (
-                <AppCheckbox
-                  key={key}
-                  label={label}
-                  checked={settings.fields.includes(key)}
-                  onChange={() => toggle('fields', key)}
-                />
-              ))}
-            </fieldset>
-          </AppSection>
-        </>
-      )}
-      <AppActions>
-        <AppButton
-          tone="primary"
-          disabled={
-            !canEdit ||
-            busy ||
-            !settings ||
-            !settings.waiverText.trim() ||
-            !settings.fields.length ||
-            !settings.stations.length
-          }
-          onClick={() => void save()}
-        >
-          {busy ? 'Wird gespeichert …' : 'Druckeinstellungen speichern'}
-        </AppButton>
-      </AppActions>
-    </AppSection>
+            {busy ? 'Wird gespeichert …' : 'Druckeinstellungen speichern'}
+          </AppButton>
+        </AppActions>
+      </AppSection>
+    </AppView>
   );
 }

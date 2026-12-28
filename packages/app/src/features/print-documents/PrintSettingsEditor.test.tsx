@@ -47,6 +47,13 @@ afterEach(() => {
 });
 it('loads and saves existing settings inline without a print dialog', async () => {
   await render();
+  expect(host.querySelector('.nb-app-view')).not.toBeNull();
+  expect(
+    [...host.querySelectorAll('.nb-app-section-card h2')].map(
+      (heading) => heading.textContent,
+    ),
+  ).toEqual(['Haftverzicht', 'Stempelkarte']);
+  expect(host.querySelectorAll('.nb-app-grid-two > fieldset')).toHaveLength(2);
   expect(host.querySelector('[role=dialog]')).toBeNull();
   expect(
     [...host.querySelectorAll('h2')].map((heading) => heading.textContent),

@@ -96,6 +96,10 @@ describe('PasswordSettings', () => {
   it('loads status, saves a password and clears both secret inputs', async () => {
     await render();
     expect(host.textContent).toContain('Noch kein Passwort eingerichtet.');
+    expect(host.querySelector('.nb-app-section-card')).not.toBeNull();
+    expect(
+      host.querySelector('button[type="submit"]')?.closest('.nb-app-actions'),
+    ).not.toBeNull();
     expect(host.querySelector('input')?.autocomplete).toBe('new-password');
     await fillPassword();
     await submit();

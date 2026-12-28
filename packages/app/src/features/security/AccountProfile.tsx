@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppButton, AppNotice, AppSelect, AppTextInput } from '@nennbox/ui';
+import {
+  AppView,
+  AppSection,
+  AppActions,
+  AppButton,
+  AppNotice,
+  AppSelect,
+  AppTextInput,
+} from '@nennbox/ui';
 import {
   adminFetch,
   restoreAdminSession,
@@ -106,71 +114,70 @@ export function AccountProfile({
     }
   }
   return (
-    <section
-      className="nb-security-section"
-      aria-label={text.title}
-      lang={uiLocale}
-    >
-      <h3 className="nb-security-label">{text.title}</h3>
-      {error && (
-        <p role="alert">
-          {text.error}{' '}
-          {!loaded && (
-            <AppButton
-              tone="ghost"
-              onClick={() => setAttempt((value) => value + 1)}
-            >
-              {text.retry}
-            </AppButton>
+    <div lang={uiLocale}>
+      <AppView>
+        <AppSection appearance="card" title={text.title}>
+          {error && (
+            <p role="alert">
+              {text.error}{' '}
+              {!loaded && (
+                <AppButton
+                  tone="ghost"
+                  onClick={() => setAttempt((value) => value + 1)}
+                >
+                  {text.retry}
+                </AppButton>
+              )}
+            </p>
           )}
-        </p>
-      )}
-      {saved && <AppNotice tone="success">{text.saved}</AppNotice>}
-      {!loaded ? (
-        !error && <p role="status">{text.loading}</p>
-      ) : (
-        <form
-          className="nb-security-add"
-          onSubmit={(event) => void save(event)}
-        >
-          <AppTextInput
-            label={text.name}
-            name="displayName"
-            autoComplete="name"
-            required
-            maxLength={120}
-            value={name}
-            disabled={busy}
-            onChange={(event) => {
-              setName(event.target.value);
-              setSaved(false);
-            }}
-          />
-          <AppSelect
-            label={text.language}
-            name="locale"
-            value={language}
-            disabled={busy}
-            onChange={(event) => {
-              setLanguage(event.target.value as AuthLocale);
-              setSaved(false);
-            }}
-          >
-            <option value="de">Deutsch</option>
-            <option value="en">English</option>
-          </AppSelect>
-          <p className="nb-security-hint">{text.hint}</p>
-          <div className="nb-security-actions">
-            <AppButton
-              type="submit"
-              tone="secondary"
-              disabled={busy || !name.trim()}
+          {saved && <AppNotice tone="success">{text.saved}</AppNotice>}
+          {!loaded ? (
+            !error && <p role="status">{text.loading}</p>
+          ) : (
+            <form
+              className="nb-security-add"
+              onSubmit={(event) => void save(event)}
             >
-              {busy ? text.saving : text.save}
-            </AppButton>
-          </div>
-        </form>
-      )}
-    </section>
+              <AppTextInput
+                label={text.name}
+                name="displayName"
+                autoComplete="name"
+                required
+                maxLength={120}
+                value={name}
+                disabled={busy}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setSaved(false);
+                }}
+              />
+              <AppSelect
+                label={text.language}
+                name="locale"
+                value={language}
+                disabled={busy}
+                onChange={(event) => {
+                  setLanguage(event.target.value as AuthLocale);
+                  setSaved(false);
+                }}
+              >
+                <option value="de">Deutsch</option>
+                <option value="en">English</option>
+              </AppSelect>
+              <p className="nb-security-hint">{text.hint}</p>
+              <AppActions>
+                <AppButton
+                  type="submit"
+                  tone="secondary"
+                  disabled={busy || !name.trim()}
+                >
+                  {busy ? text.saving : text.save}
+                </AppButton>
+              </AppActions>
+            </form>
+          )}
+        </AppSection>
+      </AppView>
+    </div>
   );
 }

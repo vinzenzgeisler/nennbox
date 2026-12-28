@@ -169,7 +169,7 @@ export function EventSetup({
           aside={
             view === 'event' && !archived ? (
               <>
-                <AppSection title="Vor dem Öffnen">
+                <AppSection appearance="card" title="Vor dem Öffnen">
                   <p>
                     Mindestens eine offene Klasse braucht ein Startgeld.
                     Hinterlege veröffentlichte Teilnahmebedingungen, bevor du
@@ -252,7 +252,7 @@ export function EventSetup({
             </div>
             {view === 'workflow' && !archived && setup.draft.id && (
               <section id="event-setup-workflow">
-                <AppSection title="Nennungsablauf">
+                <AppSection appearance="card" title="Nennungsablauf">
                   <AdminWorkflow
                     eventId={setup.draft.id}
                     events={setup.events}
