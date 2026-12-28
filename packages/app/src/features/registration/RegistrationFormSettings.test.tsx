@@ -102,6 +102,68 @@ it('preserves standard radio selectors, updates the live public preview, and per
   });
   expect(container.textContent).toContain('Einstellungen gespeichert.');
 });
+it('locks identity base fields, retains vehicle rules and immediately previews configurable modes', async () => {
+  await mount(true);
+  expect(container.textContent).toContain('Name und E-Mail');
+  for (const label of ['Hersteller', 'Modell']) {
+    expect(
+      container.querySelector(`[role="radiogroup"][aria-label="${label}"]`),
+    ).not.toBeNull();
+    expect(
+      container.querySelector<HTMLInputElement>(
+        `.registration [aria-label="${label}"]`,
+      )?.required,
+    ).toBe(true);
+  }
+  for (const label of ['Vorname', 'Nachname', 'E-Mail']) {
+    expect(
+      container.querySelector(`[role="radiogroup"][aria-label="${label}"]`),
+    ).toBeNull();
+    expect(
+      (
+        container.querySelector(
+          `.registration [aria-label="${label}"]`,
+        ) as HTMLInputElement
+      ).required,
+    ).toBe(true);
+  }
+  const group = container.querySelector(
+    '[role="radiogroup"][aria-label="Telefon"]',
+  )!;
+  for (const state of ['hidden', 'optional', 'required']) {
+    await act(async () =>
+      group.querySelector<HTMLInputElement>(`input[value="${state}"]`)!.click(),
+    );
+    const preview = container.querySelector<HTMLInputElement>(
+      '.registration [aria-label="Telefon"]',
+    );
+    if (state === 'hidden') expect(preview).toBeNull();
+    else expect(preview?.required).toBe(state === 'required');
+  }
+});
+it('discards only the active scope and retains the most recently saved draft', async () => {
+  const fetch = await mount(true);
+  const mode = (state: string) =>
+    container.querySelector<HTMLInputElement>(
+      `[role="radiogroup"][aria-label="Telefon"] input[value="${state}"]`,
+    )!;
+  await act(async () => mode('required').click());
+  expect(container.textContent).toContain('Änderungen nur im Entwurf');
+  await select(control('Geltungsbereich') as HTMLSelectElement, 'organization');
+  await act(async () => mode('hidden').click());
+  await act(async () => button('Verwerfen').click());
+  expect(mode('optional').checked).toBe(true);
+  await select(control('Geltungsbereich') as HTMLSelectElement, 'event');
+  expect(mode('required').checked).toBe(true);
+  await act(async () => button('Änderungen speichern').click());
+  expect(button('Verwerfen').disabled).toBe(true);
+  await act(async () => mode('hidden').click());
+  await act(async () => button('Verwerfen').click());
+  expect(mode('required').checked).toBe(true);
+  expect(
+    fetch.mock.calls.filter(([, init]) => init?.method === 'PUT'),
+  ).toHaveLength(1);
+});
 it('opens existing custom fields on demand, retains edits while collapsed, and opens added fields immediately', async () => {
   await mount();
   const toggle = container.querySelector(

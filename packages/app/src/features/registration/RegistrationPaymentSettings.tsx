@@ -6,6 +6,7 @@ import {
   AppOptionCard,
   AppOptionCards,
   AppSection,
+  AppValueRow,
 } from '@nennbox/ui';
 import type { RegistrationFormConfig } from '@nennbox/contracts';
 import { RegistrationRefundSettings } from './RegistrationRefundSettings.js';
@@ -62,95 +63,117 @@ export function RegistrationPaymentSettings({
     if (next.length > 0) setPayments({ onlineMethods: next });
   };
   return (
-    <AppSection role="group" title="Zahlungsarten für diese Veranstaltung">
-      <LegalEnablingHint kind="privacy" />
-      <p>
-        Überweisung bleibt zusätzlich verfügbar, wenn eine Bankverbindung
-        hinterlegt ist.
-      </p>
-      <AppCheckbox
-        label="Online bezahlen anbieten (Stripe)"
-        checked={onlineEnabled}
-        onChange={(event) =>
-          setPayments({ onlineEnabled: event.target.checked })
-        }
-      />
-      {onlineEnabled && provider && !provider.configured && (
-        <AppNotice
-          tone="warning"
-          title="Stripe ist auf diesem Server nicht eingerichtet"
-        >
-          Online-Zahlung ist eingeschaltet, aber der Server hat keine
-          Stripe-Schlüssel (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET und
-          STRIPE_PUBLISHABLE_KEY) oder keine CANONICAL_BASE_URL. Teilnehmende
-          sehen die Option erst, wenn der Betreiber sie hinterlegt hat.
-          Anleitung: docs/self-hosting/stripe-payments.md.
-        </AppNotice>
-      )}
-      {onlineEnabled && provider?.configured && provider.mode === 'test' && (
-        <AppNotice tone="info" title="Stripe läuft im Testmodus">
-          Zahlungen mit Testkarten sind möglich und es wird kein echtes Geld
-          bewegt. Für den Echtbetrieb braucht der Server die Live-Schlüssel.
-        </AppNotice>
-      )}
-      {onlineEnabled && (
-        <AppOptionCards label="Welche Zahlungsarten bietet der Checkout an?">
-          <AppOptionCard
-            name="online-method-mode"
-            label="Stripe entscheidet (empfohlen)"
-            description="Es erscheinen die Zahlungsarten, die du im Stripe-Dashboard unter „Zahlungsmethoden“ aktiviert hast, passend zu Land, Betrag und Gerät (zum Beispiel Karte, Apple Pay, Google Pay, PayPal). Änderungen im Dashboard gelten sofort, ohne dass du hier etwas anpasst."
-            checked={!restricted}
-            onChange={() => setPayments({ onlineMethods: [] })}
-          />
-          <AppOptionCard
-            name="online-method-mode"
-            label="Nur bestimmte Zahlungsarten anbieten"
-            description="Der Checkout zeigt nur die gewählten Arten. Eine Art erscheint trotzdem nur, wenn sie auch im Stripe-Dashboard aktiviert ist."
-            checked={restricted}
-            onChange={() => setPayments({ onlineMethods: ['card'] })}
-          />
-        </AppOptionCards>
-      )}
-      {onlineEnabled && restricted && (
-        <div role="group" aria-label="Erlaubte Zahlungsarten">
-          {methods.map(([method, label]) => (
-            <AppCheckbox
-              key={method}
-              label={label}
-              checked={onlineMethods.includes(method)}
-              onChange={(event) => toggleMethod(method, event.target.checked)}
-            />
-          ))}
-        </div>
-      )}
-      {onlineEnabled && (
-        <CheckoutLifetimeField
-          value={config.payments.checkoutLifetimeMinutes}
-          onChange={(minutes) =>
-            updateConfig((current) => ({
-              ...current,
-              payments: withCheckoutLifetime(current.payments, minutes),
-            }))
+    <AppSection
+      role="group"
+      title="Zahlungsarten für diese Veranstaltung"
+      description="Wähle, wie Teilnehmende ihr Startgeld bezahlen."
+    >
+      <AppSection
+        title="Überweisung"
+        description="Bankdaten stehen auf der Zahlungsaufforderung."
+      >
+        <AppValueRow label="Status">
+          {config.payments.bankTransfer ? 'Aktiv' : 'Aus'}
+        </AppValueRow>
+        <AppCheckbox
+          label="Überweisung anbieten"
+          checked={config.payments.bankTransfer}
+          onChange={(event) =>
+            setPayments({ bankTransfer: event.target.checked })
           }
         />
-      )}
-      <AppCheckbox
-        label="Überweisung anbieten"
-        checked={config.payments.bankTransfer}
-        onChange={(event) =>
-          setPayments({ bankTransfer: event.target.checked })
-        }
-      />
+        <p>
+          Die Bankverbindung gilt für die Organisation. Überweisung ist für
+          Teilnehmende nur mit hinterlegter Bankverbindung verfügbar.
+        </p>
+      </AppSection>
+      <AppSection
+        title="Onlinezahlung"
+        description="Karte und weitere Zahlungsarten über Stripe."
+      >
+        <AppValueRow label="Status">
+          {onlineEnabled ? 'Aktiv' : 'Aus'}
+        </AppValueRow>
+        <AppCheckbox
+          label="Online bezahlen anbieten (Stripe)"
+          checked={onlineEnabled}
+          onChange={(event) =>
+            setPayments({ onlineEnabled: event.target.checked })
+          }
+        />
+        {onlineEnabled && provider && !provider.configured && (
+          <AppNotice
+            tone="warning"
+            title="Stripe ist auf diesem Server nicht eingerichtet"
+          >
+            Online-Zahlung ist eingeschaltet, aber der Server hat keine
+            Stripe-Schlüssel (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET und
+            STRIPE_PUBLISHABLE_KEY) oder keine CANONICAL_BASE_URL. Teilnehmende
+            sehen die Option erst, wenn der Betreiber sie hinterlegt hat.
+            Anleitung: docs/self-hosting/stripe-payments.md.
+          </AppNotice>
+        )}
+        {onlineEnabled && provider?.configured && provider.mode === 'test' && (
+          <AppNotice tone="info" title="Stripe läuft im Testmodus">
+            Zahlungen mit Testkarten sind möglich und es wird kein echtes Geld
+            bewegt. Für den Echtbetrieb braucht der Server die Live-Schlüssel.
+          </AppNotice>
+        )}
+        {onlineEnabled && (
+          <AppOptionCards label="Welche Zahlungsarten bietet der Checkout an?">
+            <AppOptionCard
+              name="online-method-mode"
+              label="Stripe entscheidet (empfohlen)"
+              description="Es erscheinen die Zahlungsarten, die du im Stripe-Dashboard unter „Zahlungsmethoden“ aktiviert hast, passend zu Land, Betrag und Gerät (zum Beispiel Karte, Apple Pay, Google Pay, PayPal). Änderungen im Dashboard gelten sofort, ohne dass du hier etwas anpasst."
+              checked={!restricted}
+              onChange={() => setPayments({ onlineMethods: [] })}
+            />
+            <AppOptionCard
+              name="online-method-mode"
+              label="Nur bestimmte Zahlungsarten anbieten"
+              description="Der Checkout zeigt nur die gewählten Arten. Eine Art erscheint trotzdem nur, wenn sie auch im Stripe-Dashboard aktiviert ist."
+              checked={restricted}
+              onChange={() => setPayments({ onlineMethods: ['card'] })}
+            />
+          </AppOptionCards>
+        )}
+        {onlineEnabled && restricted && (
+          <div role="group" aria-label="Erlaubte Zahlungsarten">
+            {methods.map(([method, label]) => (
+              <AppCheckbox
+                key={method}
+                label={label}
+                checked={onlineMethods.includes(method)}
+                onChange={(event) => toggleMethod(method, event.target.checked)}
+              />
+            ))}
+          </div>
+        )}
+        {onlineEnabled && (
+          <CheckoutLifetimeField
+            value={config.payments.checkoutLifetimeMinutes}
+            onChange={(minutes) =>
+              updateConfig((current) => ({
+                ...current,
+                payments: withCheckoutLifetime(current.payments, minutes),
+              }))
+            }
+          />
+        )}
+      </AppSection>
       <OnSitePaymentSetting
         enabled={config.payments.onSite ?? false}
         onChange={(onSite) => setPayments({ onSite })}
       />
-      <RegistrationRefundSettings
-        config={config}
-        updateConfig={updateConfig}
-        {...(onRefundProblem ? { onProblem: onRefundProblem } : {})}
-        {...(showProblems ? { showProblems } : {})}
-      />
+      <LegalEnablingHint kind="privacy" />
+      <AppSection title="Erstattung">
+        <RegistrationRefundSettings
+          config={config}
+          updateConfig={updateConfig}
+          {...(onRefundProblem ? { onProblem: onRefundProblem } : {})}
+          {...(showProblems ? { showProblems } : {})}
+        />
+      </AppSection>
     </AppSection>
   );
 }

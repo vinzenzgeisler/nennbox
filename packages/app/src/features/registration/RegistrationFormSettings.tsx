@@ -1,6 +1,6 @@
 import { adminFetch } from '../../auth.js';
 import {
-  useCompactTouch,
+  Disclosure,
   AppActions,
   AppButton,
   AppGrid,
@@ -38,7 +38,6 @@ export function RegistrationFormSettings({
   eventId: string;
   embedded?: boolean;
 }) {
-  const compact = useCompactTouch();
   const {
     config,
     organizationConfig,
@@ -47,6 +46,9 @@ export function RegistrationFormSettings({
     setOverrides,
     loaded,
     error,
+    isDirty,
+    markSaved,
+    discard,
   } = useRegistrationConfig(eventId);
   const [scope, setScope] = useState<'organization' | 'event'>(
     eventId ? 'event' : 'organization',
@@ -102,6 +104,7 @@ export function RegistrationFormSettings({
         body: JSON.stringify(toSave),
       });
       if (!response.ok) throw new Error();
+      markSaved(scope);
       setNotice({ text: 'Einstellungen gespeichert.', tone: 'success' });
     } catch {
       fail('Speichern momentan nicht möglich.');
@@ -161,6 +164,24 @@ export function RegistrationFormSettings({
     );
   const saveBar = (
     <AppActions>
+      <small aria-live="polite">
+        {isDirty(scope) || refundProblem
+          ? 'Änderungen nur im Entwurf · nicht gespeichert'
+          : 'Keine ungespeicherten Änderungen'}
+      </small>
+      <AppButton
+        type="button"
+        disabled={busy || (!isDirty(scope) && !refundProblem)}
+        onClick={() => {
+          discard(scope);
+          setNotice(null);
+          setShowProblems(false);
+          setRefundProblem(null);
+          setPaymentReset((value) => value + 1);
+        }}
+      >
+        Verwerfen
+      </AppButton>
       <AppButton
         tone="primary"
         type="button"
@@ -175,83 +196,97 @@ export function RegistrationFormSettings({
   return (
     <AppView>
       <AppSection
-        title={embedded ? 'Formularfelder' : 'Nennformular'}
-        hideTitle={compact && !embedded}
-        {...(embedded
-          ? {
-              description:
-                'Lege fest, welche Angaben Teilnehmende machen. Die Vorschau zeigt das Formular so, wie es ausgeliefert wird.',
-            }
-          : {})}
+        title="Formular"
+        description="Festlegen, welche Angaben Teilnehmende machen. Die Vorschau zeigt jede Änderung sofort."
       >
-        {!embedded && (
-          <RegistrationAppearance
-            activeConfig={activeConfig}
-            updateConfig={updateConfig}
-            change={change}
-            upload={upload}
-          />
-        )}
-        <AppGrid>
+        <AppSelect
+          label="Geltungsbereich"
+          value={scope}
+          onChange={(e) => setScope(e.target.value as typeof scope)}
+        >
+          <option value="organization">Organisation</option>
+          <option value="event" disabled={!eventId}>
+            Diese Veranstaltung
+          </option>
+        </AppSelect>
+        <small>
+          {scope === 'organization'
+            ? 'Standardwerte für alle Veranstaltungen der Organisation.'
+            : overrides.fields === undefined
+              ? 'Formularfelder von der Organisation übernommen.'
+              : 'Eigene Feldwerte · überschreibt Organisation.'}
+        </small>
+        <AppGrid columns="two">
           <div className="nb-app-stack">
-            <AppSelect
-              label="Geltungsbereich"
-              value={scope}
-              onChange={(e) => setScope(e.target.value as typeof scope)}
-            >
-              <option value="organization">Organisation</option>
-              <option value="event" disabled={!eventId}>
-                Veranstaltung · überschreibt Organisation
-              </option>
-            </AppSelect>
-            {scope === 'event' && (
-              <RegistrationInheritance
-                overrides={overrides}
-                busy={busy}
-                embedded={embedded}
-                reset={(key) => {
-                  setOverrides((current) => {
-                    const next = { ...current };
-                    delete next[key];
-                    return next;
-                  });
-                  if (key === 'payments') setPaymentReset((value) => value + 1);
-                }}
-              />
-            )}
             <RegistrationFormOptions
               config={activeConfig}
               updateConfig={updateConfig}
               fieldLabels={registrationFieldLabels}
             />
-            {!embedded && (
-              <RegistrationPaymentSettings
-                key={`${scope}:${paymentReset}`}
-                config={activeConfig}
-                updateConfig={updateConfig}
-                onRefundProblem={setRefundProblem}
-                showProblems={showProblems}
-              />
+            {scope === 'event' && (
+              <Disclosure label="Geltungsbereich · Vererbung und eigene Werte">
+                <RegistrationInheritance
+                  overrides={overrides}
+                  busy={busy}
+                  embedded={embedded}
+                  reset={(key) => {
+                    setOverrides((current) => {
+                      const next = { ...current };
+                      delete next[key];
+                      return next;
+                    });
+                    if (key === 'payments')
+                      setPaymentReset((value) => value + 1);
+                  }}
+                />
+              </Disclosure>
             )}
-            {embedded && saveBar}
           </div>
           <RegistrationFieldsPreview config={activeConfig} />
         </AppGrid>
         {!embedded && (
-          <RegistrationCustomFields
-            activeConfig={activeConfig}
-            updateConfig={updateConfig}
-            updateCustomField={updateCustomField}
-            change={change}
-          />
+          <Disclosure label="Eigene Fragen">
+            <RegistrationCustomFields
+              activeConfig={activeConfig}
+              updateConfig={updateConfig}
+              updateCustomField={updateCustomField}
+              change={change}
+            />
+          </Disclosure>
         )}
         {!embedded && (
-          <RegistrationFeatureOptions
-            config={activeConfig}
-            updateConfig={updateConfig}
-          />
+          <Disclosure label="Beifahrer und weitere Veranstaltungsoptionen">
+            <RegistrationFeatureOptions
+              config={activeConfig}
+              updateConfig={updateConfig}
+            />
+          </Disclosure>
         )}
-        {!embedded && saveBar}
+        {!embedded && (
+          <Disclosure label="Erscheinungsbild und Begrüßung">
+            <RegistrationAppearance
+              activeConfig={activeConfig}
+              updateConfig={updateConfig}
+              change={change}
+              upload={upload}
+            />
+          </Disclosure>
+        )}
+        {!embedded && (
+          <Disclosure
+            label="Zahlungseinstellungen"
+            {...(showProblems ? { open: true } : {})}
+          >
+            <RegistrationPaymentSettings
+              key={`${scope}:${paymentReset}`}
+              config={activeConfig}
+              updateConfig={updateConfig}
+              onRefundProblem={setRefundProblem}
+              showProblems={showProblems}
+            />
+          </Disclosure>
+        )}
+        {saveBar}
       </AppSection>
     </AppView>
   );

@@ -108,6 +108,11 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
   };
   return (
     <div className="nb-app-stack nb-event-payment-settings">
+      <p>
+        {overrides.payments === undefined
+          ? 'Zahlungsarten und Erstattungsregel werden von der Organisation übernommen.'
+          : 'Für diese Veranstaltung gelten eigene Zahlungsarten und eine eigene Erstattungsregel.'}
+      </p>
       <RegistrationPaymentSettings
         key={resetCount}
         config={config}
@@ -138,7 +143,7 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
         </AppButton>
         <AppButton
           type="button"
-          tone="secondary"
+          tone="primary"
           disabled={busy}
           onClick={() => void save()}
         >

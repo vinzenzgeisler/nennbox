@@ -41,6 +41,10 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
   const [organizationConfig, setOrganizationConfig] =
     useState<RegistrationFormConfig>(defaultRegistrationFormConfig);
   const [overrides, setOverrides] = useState<RegistrationFormConfigPatch>({});
+  const [savedOrganization, setSavedOrganization] =
+    useState<RegistrationFormConfig>(defaultRegistrationFormConfig);
+  const [savedOverrides, setSavedOverrides] =
+    useState<RegistrationFormConfigPatch>({});
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [failure, setFailure] = useState<{ id: string; text: string } | null>(
     null,
@@ -83,6 +87,8 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
       if (!active) return;
       setOrganizationConfig(organization);
       setOverrides(patch);
+      setSavedOrganization(organization);
+      setSavedOverrides(patch);
       setLoadedId(eventId);
     };
     void load().catch((cause: unknown) => {
@@ -104,6 +110,21 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
     setOrganizationConfig,
     overrides,
     setOverrides,
+    isDirty: (scope: 'organization' | 'event') =>
+      JSON.stringify(
+        scope === 'organization' ? organizationConfig : overrides,
+      ) !==
+      JSON.stringify(
+        scope === 'organization' ? savedOrganization : savedOverrides,
+      ),
+    markSaved: (scope: 'organization' | 'event') => {
+      if (scope === 'organization') setSavedOrganization(organizationConfig);
+      else setSavedOverrides(overrides);
+    },
+    discard: (scope: 'organization' | 'event') => {
+      if (scope === 'organization') setOrganizationConfig(savedOrganization);
+      else setOverrides(savedOverrides);
+    },
     config: mergeRegistrationFormConfig(organizationConfig, overrides),
     loaded: loadedId === eventId,
     error: failure?.id === eventId ? failure.text : '',

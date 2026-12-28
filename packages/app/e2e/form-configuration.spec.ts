@@ -129,6 +129,19 @@ test('form settings → participant requests a change → office accepts with ma
   await openProfileEntry(page, 'Einstellungen');
   await openSettingsCard(page, 'Teilnehmerbereich');
   await page
+    .getByText('Fahrzeug und Start', { exact: true })
+    .filter({ visible: true })
+    .first()
+    .click();
+  await page
+    .locator('summary')
+    .getByText('Modell · Änderungsrechte', { exact: true })
+    .click();
+  await page
+    .locator('summary')
+    .getByText('Telefon · Änderungsrechte', { exact: true })
+    .click();
+  await page
     .getByLabel('Modell · Änderung nach Nennung')
     .selectOption('locked');
   await page

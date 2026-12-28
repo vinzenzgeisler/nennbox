@@ -1,9 +1,11 @@
 import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import {
+  Disclosure,
   AppNotice,
   AppValueRow,
   AppCheckbox,
   AppSection,
+  AppChip,
   SegmentedControl,
   type SegmentedOption,
 } from '@nennbox/ui';
@@ -18,19 +20,20 @@ type FieldState = RegistrationFormConfig['fields']['dateOfBirth']['state'];
 
 const fieldGroups: Array<{
   title: string;
+  collapsed?: boolean;
   keys: Array<keyof RegistrationFormConfig['fields']>;
 }> = [
   {
     title: 'Fahrer',
+    keys: ['dateOfBirth', 'country', 'phone'],
+  },
+  {
+    title: 'Weitere Fahrerangaben',
+    collapsed: true,
     keys: [
-      'dateOfBirth',
-      'phone',
       'street',
       'postalCode',
       'city',
-      'country',
-      'emergencyContact',
-      'bloodGroup',
       'licenseNumber',
       'publicationPreference',
       'biography',
@@ -39,6 +42,7 @@ const fieldGroups: Array<{
   },
   {
     title: 'Fahrzeug und Start',
+    collapsed: true,
     keys: [
       'requestedStartNumber',
       'make',
@@ -52,6 +56,11 @@ const fieldGroups: Array<{
       'history',
       'vehicleImage',
     ],
+  },
+  {
+    title: 'Notfall und Gesundheit',
+    collapsed: true,
+    keys: ['emergencyContact', 'bloodGroup'],
   },
 ];
 
@@ -72,65 +81,77 @@ export function RegistrationFormOptions({
   ) => void;
   fieldLabels: Record<string, string>;
 }) {
+  const changeRight = (key: ChangeRightKey, label: string) => (
+    <RegistrationChangeRight
+      label={label}
+      value={config.changeRights[key]}
+      onChange={(value) =>
+        updateConfig((current) => ({
+          ...current,
+          changeRights: { ...current.changeRights, [key]: value },
+        }))
+      }
+    />
+  );
   return (
     <div className="nb-app-stack">
-      <AppSection
-        title="Identität"
-        description="Vorname, Nachname und E-Mail werden bei jeder Nennung benötigt. Die E-Mail-Adresse ist nicht über das Fahrer-Portal änderbar."
-      >
-        {(['firstName', 'lastName'] as const).map((field) => (
-          <RegistrationChangeRight
-            key={field}
-            label={field === 'firstName' ? 'Vorname' : 'Nachname'}
-            value={config.changeRights[field]}
-            onChange={(value) =>
-              updateConfig((current) => ({
-                ...current,
-                changeRights: { ...current.changeRights, [field]: value },
-              }))
-            }
-          />
-        ))}
-      </AppSection>
-      {fieldGroups.map((group) => (
-        <AppSection key={group.title} title={group.title}>
-          {group.keys.map((key) => {
-            const label = fieldLabels[key] ?? key;
-            return (
-              <div key={key}>
-                {key === 'bloodGroup' && <LegalEnablingHint kind="health" />}
-                {key === 'vehicleImage' && <LegalEnablingHint kind="media" />}
-                <AppValueRow label={label}>
-                  <SegmentedControl
-                    appearance="app"
-                    label={label}
-                    value={config.fields[key].state}
-                    options={stateOptions}
-                    onChange={(state) =>
-                      updateConfig((current) => ({
-                        ...current,
-                        fields: { ...current.fields, [key]: { state } },
-                      }))
-                    }
-                  />
-                </AppValueRow>
-                {changeRightKeys.includes(key as ChangeRightKey) && (
-                  <RegistrationChangeRight
-                    label={label}
-                    value={config.changeRights[key as ChangeRightKey]}
-                    onChange={(value) =>
-                      updateConfig((current) => ({
-                        ...current,
-                        changeRights: { ...current.changeRights, [key]: value },
-                      }))
-                    }
-                  />
-                )}
-              </div>
-            );
-          })}
-        </AppSection>
-      ))}
+      {fieldGroups.map((group) => {
+        const content = (
+          <AppSection key={group.title} title={group.title}>
+            {group.title === 'Fahrer' && (
+              <AppValueRow label="Name und E-Mail">
+                <AppChip>Immer Pflicht</AppChip>
+              </AppValueRow>
+            )}
+            {group.keys.map((key) => {
+              const label = fieldLabels[key] ?? key;
+              return (
+                <div key={key}>
+                  {key === 'bloodGroup' && <LegalEnablingHint kind="health" />}
+                  {key === 'vehicleImage' && <LegalEnablingHint kind="media" />}
+                  <AppValueRow label={label}>
+                    <SegmentedControl
+                      appearance="app"
+                      label={label}
+                      value={config.fields[key].state}
+                      options={stateOptions}
+                      onChange={(state) =>
+                        updateConfig((current) => ({
+                          ...current,
+                          fields: { ...current.fields, [key]: { state } },
+                        }))
+                      }
+                    />
+                  </AppValueRow>
+                  {changeRightKeys.includes(key as ChangeRightKey) && (
+                    <Disclosure label={`${label} · Änderungsrechte`}>
+                      {changeRight(key as ChangeRightKey, label)}
+                    </Disclosure>
+                  )}
+                </div>
+              );
+            })}
+            {group.title === 'Fahrer' && (
+              <Disclosure label="Name · Änderungsrechte">
+                <p>
+                  Die E-Mail-Adresse ist nicht über das Fahrer-Portal änderbar.
+                </p>
+                <div className="nb-app-stack">
+                  {changeRight('firstName', 'Vorname')}
+                  {changeRight('lastName', 'Nachname')}
+                </div>
+              </Disclosure>
+            )}
+          </AppSection>
+        );
+        return group.collapsed ? (
+          <Disclosure key={group.title} label={group.title}>
+            {content}
+          </Disclosure>
+        ) : (
+          content
+        );
+      })}
       <p>
         Änderungsrechte gelten nach dem Absenden im Fahrer-Portal. Blutgruppe
         und Notfallkontakt können Teilnehmende unabhängig davon jederzeit
