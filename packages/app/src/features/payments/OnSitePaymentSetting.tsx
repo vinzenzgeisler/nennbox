@@ -1,4 +1,4 @@
-import { AppCheckbox, AppSection, AppChip } from '@nennbox/ui';
+import { AppCheckbox, AppSection, AppChip, AppValueRow } from '@nennbox/ui';
 
 /** One existing setting covers both cash and the organizer's own card terminal. */
 export function OnSitePaymentSetting({

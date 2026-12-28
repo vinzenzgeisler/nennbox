@@ -112,7 +112,7 @@ it('hides module management without permission', () => {
 // Approved hub has full-width groups; editor subpages retain their local navigation.
 it('retains desktop editor navigation and cards without a mobile header', () => {
   mount(false);
-  expect(host.querySelector('.nb-app-settings-nav')).toBeNull();
+  expect(host.querySelectorAll('.nb-app-settings-nav')).toHaveLength(1);
   expect(host.querySelector('.nb-app-settings-card')).not.toBeNull();
   expect(host.querySelector('.nb-mheader')).toBeNull();
   const club = [...host.querySelectorAll('button')].find(

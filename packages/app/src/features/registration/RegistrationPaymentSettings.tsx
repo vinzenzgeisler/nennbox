@@ -7,6 +7,7 @@ import {
   AppOptionCards,
   AppSection,
   AppChip,
+  AppValueRow,
 } from '@nennbox/ui';
 import type { RegistrationFormConfig } from '@nennbox/contracts';
 import { RegistrationRefundSettings } from './RegistrationRefundSettings.js';
