@@ -83,25 +83,36 @@ Mitgliedschaft in der Datenbank.
 
 ## Mail
 
-### Supportformular (optional)
+### Hilfe über GitHub – kein Support in Community
 
-| Variable | Bedeutung |
+In der **Community-Edition gibt es keinen NENNBOX-Support**: kein Supportformular,
+keine Supportadresse in der Oberfläche und keinen Supportversand. Hilfe gibt es
+über die Dokumentation und GitHub. Im Profilmenü auf Desktop und Handy stehen
+„Dokumentation“, „Fehler melden“, „Repository“ und „Changelog / Releases“ als
+Links in einem neuen Tab (ohne Zugriff auf das Ursprungsfenster).
+
+Die folgenden optionalen Variablen werden von der **API** gelesen und über
+GET /runtime/bootstrap zur Laufzeit ausgeliefert; kein App-Neubau nötig.
+Es sind ausschließlich absolute HTTP(S)-URLs erlaubt. Im Docker-Stack genügt ein
+Eintrag in der .env (wird über env_file geladen), danach Container neu erstellen.
+
+| Variable | Standard |
 | --- | --- |
-| `SUPPORT_EMAIL` | Optionale feste Empfängeradresse für Supportanfragen angemeldeter Vereinsmitglieder. Ohne Wert ist das Formular deaktiviert. Benötigt aktiviertes SMTP, `CANONICAL_BASE_URL`, die Mailkonfiguration des Vereins und einen laufenden Mail-Worker. Nur in der API erforderlich. |
+| NENNBOX_HELP_DOCUMENTATION_URL | https://github.com/vinzenzgeisler/nennbox/tree/main/docs |
+| NENNBOX_HELP_ISSUES_URL | https://github.com/vinzenzgeisler/nennbox/issues |
+| NENNBOX_HELP_REPOSITORY_URL | https://github.com/vinzenzgeisler/nennbox |
+| NENNBOX_HELP_RELEASES_URL | https://github.com/vinzenzgeisler/nennbox/releases |
 
-Die API veröffentlicht unter `GET /admin/support/config` ausschließlich den
-Aktivierungsstatus, nicht die Empfängeradresse. `POST /admin/support/requests`
-nimmt Betreff (1–200 Zeichen, keine Steuerzeichen) und Nachricht (1–10.000 Zeichen)
-entgegen. Antworten gehen über `Reply-To` an die verifizierte E-Mail-Adresse des
-angemeldeten Kontos; Absender bleibt die konfigurierte Vereinsadresse. Empfänger
-und Antwortadresse sind nicht im Formular änderbar. Es gelten drei Anfragen pro
-Minute und Konto/Verein (persistenter Grenzwert). HTTP 202 bestätigt die Aufnahme
-in die bestehende Mail-Outbox, nicht die Zustellung. Inhalt und Antwortadresse
-liegen dort wie andere ausgehende Mails; keine Geheimnisse ins Formular eingeben.
+Die Dokumentation verweist bis zur eigenen nennbox.com-Dokumentation (#379) auf
+die offiziellen GitHub-Docs. Forks und Self-Hoster können jeden Link ersetzen.
+Bei direkter API-Komposition stehen dieselben Ziele als
+ProductApiOptions.helpLinks bzw. ApiDeps.runtimeBootstrap.helpLinks zur Verfügung.
 
-Bei direkter API-Komposition steht `ProductApiOptions.supportEmail` zur Verfügung.
-Containerbetreiber müssen `SUPPORT_EMAIL` explizit in die API-Containerumgebung
-übernehmen; ein Eintrag in einer Compose-`.env` allein reicht nicht aus.
+Das bestehende Supportformular ist ausschließlich für deploymentMode=cloud
+vorgesehen und bleibt dort zusätzlich hinter der Support- und Mailkonfiguration.
+Eine eventuell vorhandene SUPPORT_EMAIL aktiviert in Community keinen Support:
+GET /admin/support/config meldet immer enabled: false und
+POST /admin/support/requests antwortet ohne Versand mit HTTP 503.
 
 ### SMTP
 

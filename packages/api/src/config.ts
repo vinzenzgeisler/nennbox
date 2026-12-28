@@ -8,7 +8,7 @@ import {
   isSecureStaffOrigin,
   parseDeploymentMode,
 } from '@nennbox/core';
-import { healthResponseSchema } from '@nennbox/contracts';
+import { healthResponseSchema, HelpLinksSchema } from '@nennbox/contracts';
 
 export function health(version: string) {
   return healthResponseSchema.parse({ status: 'ok', version });
@@ -25,6 +25,10 @@ const configSchema = z.object({
   DATABASE_URL: z.string().url(),
   STAFF_EMAIL_CODE_ENABLED: z.enum(['true', 'false']).default('false'),
   SUPPORT_EMAIL: z.string().trim().email().max(254).optional(),
+  NENNBOX_HELP_DOCUMENTATION_URL: HelpLinksSchema.shape.documentation,
+  NENNBOX_HELP_ISSUES_URL: HelpLinksSchema.shape.issues,
+  NENNBOX_HELP_REPOSITORY_URL: HelpLinksSchema.shape.repository,
+  NENNBOX_HELP_RELEASES_URL: HelpLinksSchema.shape.releases,
   /** First-administrator proof; 32–200 URL-safe characters, matching SetupPage. Generated at start when unset. */
   SETUP_TOKEN: z
     .string()

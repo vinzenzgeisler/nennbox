@@ -1,0 +1,10 @@
+a.nb-sheet-option {
+  text-decoration: none;
+}
+
+.nb-account-help-title {
+  margin: var(--nb-space-3) var(--nb-space-2) var(--nb-space-1);
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+  font-weight: var(--weight-semibold);
+}

@@ -4,6 +4,9 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MobileAccountSheet } from './MobileAccountSheet.js';
 import { MobileShellHeader } from './MobileShellHeader.js';
+import { HelpLinksSchema } from '@nennbox/contracts';
+import { RuntimeHelp } from './RuntimeCapabilities.js';
+const mocks = vi.hoisted(() => ({ support: false }));
 
 vi.mock('../../passkeys.js', () => ({
   passkeysSupported: () => false,
@@ -12,7 +15,7 @@ vi.mock('../../passkeys.js', () => ({
 vi.mock('../../auth.js', () => ({
   signOut: vi.fn(),
   adminFetch: vi.fn(
-    async () => new Response(JSON.stringify({ enabled: false })),
+    async () => new Response(JSON.stringify({ enabled: mocks.support })),
   ),
   getEmailCodeAuth: vi.fn(() => ({})),
 }));
@@ -31,6 +34,7 @@ afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
   vi.restoreAllMocks();
+  mocks.support = false;
 });
 const events = [
   { id: 'a', name: 'Bergpreis 2027', status: 'open' as const },
@@ -89,7 +93,11 @@ it('shows name and e-mail-like identity as the head, then event, documents, sett
     'Dokumente',
     'Team verwalten',
     'Einstellungen',
-    'Hilfe öffnen',
+    // #378: actual external help links replace the help-dialog command.
+    'Dokumentation',
+    'Fehler melden',
+    'Repository',
+    'Changelog / Releases',
     'Abmelden',
   ]);
   expect(dialog.querySelector('.nb-account-danger .is-danger')).not.toBeNull();
@@ -105,6 +113,47 @@ it('shows name and e-mail-like identity as the head, then event, documents, sett
   press(dialog, 'Angemeldete Geräte');
   expect(onNavigate).toHaveBeenCalledWith('profile:devices');
 });
+
+it.each(['community', 'cloud'] as const)(
+  'shows help on the phone and gates enabled support by %s mode',
+  async (deploymentMode) => {
+    mocks.support = true;
+    await act(async () =>
+      mount(
+        <RuntimeHelp.Provider
+          value={{
+            deploymentMode,
+            helpLinks: HelpLinksSchema.parse({
+              issues: 'https://issues.example.test/new',
+            }),
+          }}
+        >
+          <MobileAccountSheet
+            sheet="account"
+            setSheet={vi.fn()}
+            identity={identity}
+            initials="AA"
+            events={events}
+            activeEvent="a"
+            canAdmin
+            onNavigate={vi.fn()}
+          />
+        </RuntimeHelp.Provider>,
+      ),
+    );
+    const dialog = document.querySelector('dialog')!;
+    const links = [...dialog.querySelectorAll<HTMLAnchorElement>('a')];
+    expect(links).toHaveLength(4);
+    expect(links[1]?.href).toBe('https://issues.example.test/new');
+    for (const link of links) {
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toContain('noopener');
+    }
+    expect(dialog.textContent?.includes('NENNBOX-Support kontaktieren')).toBe(
+      deploymentMode === 'cloud',
+    );
+  },
+);
 
 it('leaves out Einstellungen without the admin role', () => {
   mount(

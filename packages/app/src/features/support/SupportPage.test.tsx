@@ -3,6 +3,15 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { SupportPage } from './SupportPage.js';
+import { RuntimeHelp } from '../shell/RuntimeCapabilities.js';
+import { HelpLinksSchema } from '@nennbox/contracts';
+const cloudPage = (
+  <RuntimeHelp.Provider
+    value={{ deploymentMode: 'cloud', helpLinks: HelpLinksSchema.parse({}) }}
+  >
+    <SupportPage />
+  </RuntimeHelp.Provider>
+);
 vi.mock('../../auth.js', () => ({
   adminFetch: (...args: unknown[]) =>
     fetch(...(args as Parameters<typeof fetch>)),
@@ -27,7 +36,7 @@ async function render(enabled: boolean, status = 202) {
       : { ok: true, json: async () => ({ enabled }) },
   );
   vi.stubGlobal('fetch', fetch);
-  await act(async () => root.render(<SupportPage />));
+  await act(async () => root.render(cloudPage));
   return fetch;
 }
 async function fill() {
@@ -93,7 +102,14 @@ it('fails closed if availability cannot be loaded', async () => {
       throw new Error();
     }),
   );
-  await act(async () => root.render(<SupportPage />));
+  await act(async () => root.render(cloudPage));
   expect(container.querySelector('form')).toBeNull();
   expect(container.textContent).toContain('nicht geladen');
+});
+it('does not expose or fetch the support page in Community even if support is enabled', async () => {
+  const fetch = vi.fn(async () => Response.json({ enabled: true }));
+  vi.stubGlobal('fetch', fetch);
+  await act(async () => root.render(<SupportPage />));
+  expect(container.textContent).toBe('');
+  expect(fetch).not.toHaveBeenCalled();
 });

@@ -5,6 +5,7 @@ import { getEmailCodeAuth, signOut } from '../../auth.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
 import { SecuritySettings } from '../security/SecuritySettings.js';
 import type { EventOption } from './ShellEventPicker.js';
+import { HelpLinks } from './HelpLinks.js';
 
 type Sheet = 'account' | 'events' | 'security' | null;
 
@@ -116,11 +117,22 @@ export function MobileAccountSheet({
               onClick={() => go('account')}
             />
           )}
-          <SheetAction
-            label={english ? 'Help' : 'Hilfe öffnen'}
-            chevron
-            onClick={() => go('profile:help')}
-          />
+        </div>
+        <h3 className="nb-account-help-title">
+          {support
+            ? english
+              ? 'Help & support'
+              : 'Hilfe & Support'
+            : english
+              ? 'Help'
+              : 'Hilfe'}
+        </h3>
+        <div
+          className="nb-sheet-options"
+          role="group"
+          aria-label={english ? 'Help' : 'Hilfe'}
+        >
+          <HelpLinks english={english} mobile onFollow={close} />
           {support && (
             <SheetAction
               label={

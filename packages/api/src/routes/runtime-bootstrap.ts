@@ -58,6 +58,7 @@ export function registerRuntimeBootstrapRoute({
         configurationVersion:
           deps.runtimeBootstrap?.configurationVersion ?? '1',
         deploymentMode: context.deploymentMode,
+        helpLinks: deps.runtimeBootstrap?.helpLinks,
         organization: {
           id: organization.id,
           slug: organization.slug,

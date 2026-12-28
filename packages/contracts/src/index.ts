@@ -2,8 +2,9 @@ export {
   healthResponseSchema,
   RuntimeBootstrapResponse,
   RuntimeBootstrapError,
+  HelpLinksSchema,
 } from './runtime.js';
-export type { HealthResponse } from './runtime.js';
+export type { HealthResponse, HelpLinks } from './runtime.js';
 export { deriveAccessibleBrandColors } from './branding.js';
 export {
   RegistrationBrandingSchema,

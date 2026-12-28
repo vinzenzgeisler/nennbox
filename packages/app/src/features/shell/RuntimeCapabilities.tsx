@@ -5,9 +5,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { RuntimeBootstrapResponse } from '@nennbox/contracts';
+import { HelpLinksSchema, RuntimeBootstrapResponse } from '@nennbox/contracts';
 
 export const RuntimeCapabilities = createContext<readonly string[]>([]);
+export const RuntimeHelp = createContext<
+  Pick<RuntimeBootstrapResponse, 'deploymentMode' | 'helpLinks'>
+>({
+  deploymentMode: 'community',
+  helpLinks: HelpLinksSchema.parse({}),
+});
 
 export function useRuntimeCapability(capability: string) {
   return useContext(RuntimeCapabilities).includes(capability);
@@ -20,6 +26,7 @@ export function RuntimeCapabilitiesProvider({
   children: ReactNode;
 }) {
   const [capabilities, setCapabilities] = useState<readonly string[]>([]);
+  const [help, setHelp] = useState(useContext(RuntimeHelp));
   useEffect(() => {
     const controller = new AbortController();
     void fetch('/runtime/bootstrap', {
@@ -32,14 +39,20 @@ export function RuntimeCapabilitiesProvider({
         return RuntimeBootstrapResponse.parse(await response.json());
       })
       .then((config) => {
-        if (!controller.signal.aborted) setCapabilities(config.capabilities);
+        if (!controller.signal.aborted) {
+          setCapabilities(config.capabilities);
+          setHelp({
+            deploymentMode: config.deploymentMode,
+            helpLinks: config.helpLinks,
+          });
+        }
       })
       .catch(() => undefined);
     return () => controller.abort();
   }, []);
   return (
     <RuntimeCapabilities.Provider value={capabilities}>
-      {children}
+      <RuntimeHelp.Provider value={help}>{children}</RuntimeHelp.Provider>
     </RuntimeCapabilities.Provider>
   );
 }

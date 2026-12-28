@@ -6,6 +6,7 @@ import { useSupportAvailable } from './useSupportAvailable.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
 import './profile-menu.css';
 import { listStaffSessions } from '../../passkeys.js';
+import { HelpLinks } from './HelpLinks.js';
 
 type Identity = { name: string; role: string; organization?: string };
 export function ProfileMenu({
@@ -213,13 +214,16 @@ export function ProfileMenu({
                 ? 'Club, event and system'
                 : 'Verein, Veranstaltung und System',
             )}
-          <h3>{english ? 'Help & support' : 'Hilfe & Support'}</h3>
-          {action(
-            english ? 'Help' : 'Hilfe öffnen',
-            'profile:help',
-            'info',
-            english ? 'Browse guides' : 'Anleitungen durchsuchen',
-          )}
+          <h3>
+            {support
+              ? english
+                ? 'Help & support'
+                : 'Hilfe & Support'
+              : english
+                ? 'Help'
+                : 'Hilfe'}
+          </h3>
+          <HelpLinks english={english} onFollow={() => setOpen(false)} />
           {support &&
             action(
               english
