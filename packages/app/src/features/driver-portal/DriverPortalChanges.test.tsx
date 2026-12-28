@@ -3,6 +3,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DriverPortal } from './DriverPortal.js';
+import { DriverPortalChanges } from './DriverPortalChanges.js';
+import { countryOptions } from '../../shared/registration-fields/index.js';
 import type { View } from './driverPortalTypes.js';
 
 const entry = {
@@ -115,6 +117,92 @@ async function submit() {
 }
 
 describe('participant change rights', () => {
+  it('uses the registration country list and submits ISO country values', async () => {
+    const save = vi.fn(async () => true);
+    const countryEntry = { ...entry, values: { country: 'DE' } };
+    await act(async () =>
+      root.render(
+        <DriverPortalChanges
+          entry={countryEntry}
+          view={{ ...base, changeRights: { country: 'approval' } }}
+          working={false}
+          showHealthDelete={false}
+          actions={{
+            save,
+            withdraw: async () => {},
+            deleteHealth: async () => true,
+          }}
+        />,
+      ),
+    );
+    const select = container.querySelector('select')!;
+    expect(
+      [...select.options]
+        .slice(1)
+        .map((option) => ({ code: option.value, label: option.text })),
+    ).toEqual(countryOptions('de'));
+    expect(select.value).toBe('DE');
+    await act(async () => {
+      select.value = 'AT';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await submit();
+    expect(save).toHaveBeenCalledWith('one', { country: 'AT' });
+  });
+
+  it('shows invalid values beside the field without a correction banner', async () => {
+    await render();
+    await change('Hubraum (ccm)', '-1');
+    await submit();
+    const field = input('Hubraum (ccm)');
+    expect(field.getAttribute('aria-invalid')).toBe('true');
+    expect(
+      document.getElementById(field.getAttribute('aria-describedby')!)
+        ?.textContent,
+    ).toContain('Bitte prüfe das Feld Hubraum');
+    expect(container.querySelector('form .nb-banner')).toBeNull();
+    expect(
+      fetchMock.mock.calls.some(([, options]) => options?.method === 'PATCH'),
+    ).toBe(false);
+    await change('Hubraum (ccm)', '1800');
+    expect(field.getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('allows integration to hide requests while keeping them visible by default', async () => {
+    const actions = {
+      save: async () => true,
+      withdraw: async () => {},
+      deleteHealth: async () => true,
+    };
+    const view = { ...base, changes: [request] };
+    await act(async () =>
+      root.render(
+        <DriverPortalChanges
+          entry={entry}
+          view={view}
+          working={false}
+          actions={actions}
+          showHealthDelete={false}
+        />,
+      ),
+    );
+    expect(container.textContent).toContain('Wartet auf Freigabe');
+    await act(async () =>
+      root.render(
+        <DriverPortalChanges
+          entry={entry}
+          view={view}
+          working={false}
+          actions={actions}
+          showHealthDelete={false}
+          showRequests={false}
+        />,
+      ),
+    );
+    expect(container.textContent).not.toContain('Wartet auf Freigabe');
+    expect(input('Telefon')).not.toBeNull();
+  });
+
   it('shows distinct-person errors beside the edited contact fields and clears them live', async () => {
     await render();
     await change('Name Notfallkontakt', '  test   fahrer ');
@@ -197,7 +285,7 @@ describe('participant change rights', () => {
 
   it('renders exactly one independent health erasure action in the active portal', async () => {
     await render();
-    expect(container.querySelector('.driver-portal-edit')).not.toBeNull();
+    expect(container.querySelector('.driver-portal-correction')).not.toBeNull();
     expect(
       [...container.querySelectorAll('button')].filter(
         (button) => button.textContent === 'Gesundheitsdaten löschen',
@@ -298,7 +386,7 @@ describe('participant change rights', () => {
     current.eventStatus = 'archived';
     current.stepUpLocked = false;
     await render();
-    expect(container.querySelector('.driver-portal-edit')).toBeNull();
+    expect(container.querySelector('.driver-portal-correction')).toBeNull();
     expect(container.textContent).not.toContain('Änderungen speichern');
     expect(container.textContent).not.toContain('Nennung zurückziehen');
     await click('Gesundheitsdaten löschen');
@@ -360,7 +448,7 @@ describe('participant change rights', () => {
     expect(container.textContent).toContain(
       'Deine Gesundheitsdaten wurden gelöscht',
     );
-    expect(container.querySelector('.driver-portal-edit')).toBeNull();
+    expect(container.querySelector('.driver-portal-correction')).toBeNull();
     expect(current.stepUpLocked).toBe(true);
   });
 
@@ -446,7 +534,11 @@ describe('participant change rights', () => {
     await render();
     expect(input('Name Notfallkontakt')).toBeNull();
     expect(container.textContent).not.toContain('Secret');
-    expect(container.querySelector('select')).toBeNull();
+    expect(
+      [...container.querySelectorAll('label')].filter((label) =>
+        label.textContent?.startsWith('Blutgruppe'),
+      ),
+    ).toHaveLength(0);
     expect(container.textContent).toContain('Ohne Einwilligung');
   });
 });

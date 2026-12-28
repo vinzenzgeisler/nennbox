@@ -1,3 +1,4 @@
+export * from './participant/Participant.js';
 export * from './tokens.js';
 export * from './brand/Signet.js';
 export * from './brand/Wordmark.js';
@@ -24,3 +25,5 @@ export * from './registration/RegistrationButton.js';
 export * from './registration/RegistrationConsent.js';
 export * from './registration/RegistrationAddButton.js';
 export * from './registration/RegistrationSelect.js';
+
+export * from './participant/ParticipantIdentity.js';

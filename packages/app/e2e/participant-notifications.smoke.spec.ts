@@ -1,4 +1,8 @@
 import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
+import {
   expect,
   test,
   type APIRequestContext,
@@ -262,9 +266,8 @@ test('status mail links to the real portal; driver notes and class waitlist posi
     // Follow the URL as delivered, without rewriting the origin to hide a canonical-URL bug.
     // #291: the mailed personal link opens the portal directly, no second link.
     await driver.goto(portalLink);
-    await expect(
-      driver.getByRole('heading', { name: eventName, exact: true }),
-    ).toBeVisible();
+    await expectParticipantReady(driver, eventName);
+    await openParticipantSection(driver, 'entry');
     await expect(driver.locator(`#entry-${first.entryId}`)).toContainText(
       'Zugelassen',
     );
@@ -291,6 +294,7 @@ test('status mail links to the real portal; driver notes and class waitlist posi
     );
     await page.goto(absoluteLink(waitingVerification, '/registration/verify'));
     await expect(page.getByRole('status')).toContainText('E-Mail bestätigt');
+    await openParticipantSection(driver, 'settings');
     await driver.getByRole('button', { name: 'Abmelden', exact: true }).click();
     await driver.goto(portalLink);
     await driver.getByLabel('E-Mail-Adresse').fill(waitingAddress);
@@ -304,12 +308,15 @@ test('status mail links to the real portal; driver notes and class waitlist posi
       '/my-entry#token=',
     );
     await driver.goto(absoluteLink(waitingAccess, portalPath));
+    await expectParticipantReady(driver, eventName);
+    await openParticipantSection(driver, 'entry');
     const waitingEntry = driver.locator(`#entry-${waiting.entryId}`);
     await expect(waitingEntry).toContainText(
       'Warteliste (Historische Fahrzeuge):',
     );
     await expect(waitingEntry).toContainText('Platz 1');
     // No claim while waiting: no "Bezahlt 0,00 €", no payment reference.
+    await openParticipantSection(driver, 'payment');
     const payment = driver.locator('section', {
       has: driver.getByRole('heading', { name: 'Keine Zahlung fällig' }),
     });
@@ -320,6 +327,7 @@ test('status mail links to the real portal; driver notes and class waitlist posi
     await expect(driver.getByRole('heading', { name: 'Bezahlt' })).toHaveCount(
       0,
     );
+    await openParticipantSection(driver, 'entry');
     await expect(
       waitingEntry.getByText(waitingNote, { exact: true }),
     ).toBeVisible();

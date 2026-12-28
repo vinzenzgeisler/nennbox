@@ -11,9 +11,9 @@ Die Übersicht beantwortet zuerst, was die Person selbst erledigen kann:
 fehlende oder abgelehnte Pflichtunterlagen und ein offener Rechnungsbetrag.
 Hochgeladene Unterlagen sowie Freigabeanträge sind Wartezustände, keine erneute
 Upload-/Änderungsaufgabe. Starts zeigen Status, Startnummer und ggf.
-Wartelistenplatz. Ankernavigation führt zu Aufgaben, Starts, Daten, Zahlung und
-Veranstalternachrichten; alle Abschnitte bleiben ohne verschachtelte Navigation
-zugänglich. Unterlagen zeigen vorhandene Hinweise und den letzten Dateinamen.
+Wartelistenplatz. Die Bereichsnavigation führt zu Übersicht, Nennung, Unterlagen, Zahlungen und
+Einstellungen; Änderungsanträge und Veranstalternachrichten sind über die
+Bereichskarten erreichbar. Mobil bietet die Übersicht eine Bereichsliste. Unterlagen zeigen vorhandene Hinweise und den letzten Dateinamen.
 Es werden keine nicht konfigurierten Fristen oder Erstattungszusagen erfunden.
 
 Der Haftverzicht wird in 1.0 vor Ort ausgedruckt und unterschrieben. Es gibt
@@ -413,3 +413,41 @@ realen bekannten/unbekannten/deduplizierten Requests und zehn Gruppen vor.
 Die vorhandenen Timer-Tests belegen nur den Algorithmus. Der isolierte lokale
 Teststack ist kein repräsentatives Produktionslastprofil; jenseits der Untergrenze
 bleiben Laufzeitunterschiede möglich. Dies ist keine Zusicherung konstanter Laufzeit.
+
+
+## Neue öffentliche Oberfläche (#362)
+
+Der Teilnehmerbereich nutzt die öffentlichen Feldbausteine und die
+`Participant*`-Bausteine aus `packages/ui`. Die Kopfzeile und die getrennte,
+linksbündige Menüleiste folgen Variante B des abgenommenen Entwurfs (#362).
+App-CSS regelt ausschließlich die Anordnung der Bereiche.
+
+## Navigation
+
+- Übersicht, Nennung, Unterlagen, Zahlungen und Einstellungen sind eigene
+  Bereiche. Ohne Zahlungsforderung entfällt der Zahlungsreiter.
+- Änderungsanträge gehören zur Nennung; Nachrichten sind über
+  „Nennbüro kontaktieren“ erreichbar. Beide erhalten keinen zusätzlichen
+  Hauptreiter. Mobil stehen Bereichsliste und Rückweg zur Übersicht bereit.
+- `#portal-*` wählt nur den sichtbaren Bereich. Ein `#token=…` wird weiterhin
+  ausschließlich vom Zugangshook eingelöst. Browser-Zurück und direkte
+  Bereichslinks funktionieren ohne erneuten Session-Read.
+- Bereits geladene Bereiche bleiben verborgen montiert, damit Feldentwürfe
+  und ein laufender Checkout beim Bereichswechsel erhalten bleiben.
+
+## Daten und Sicherheit
+
+Begrüßung, Status, fehlende Unterlagen und offener Betrag werden nur aus der
+serverseitig auf die eigene Nenngruppe beschränkten Projektion abgeleitet.
+Die öffentliche Laufzeitkonfiguration liefert Vereinsnamen und Vereinslogo.
+Das konfigurierte Logo hat Vorrang; nur ohne Logo verwendet der bekannte
+Demo-Veranstaltungsschlüssel dasselbe Demologo wie das Nennformular. Ohne
+Vereinsnamen bleibt NENNBOX der neutrale Rückfall. Die Sprachwahl ist eine
+beschriftete Auswahl; der Einstellungslink zeigt die Initialen des Teilnehmers.
+Es werden keine Beispieldaten oder neuen Fristen in Produktdaten übernommen.
+
+Zugangsanforderung, geschützte Felder, Gesundheitslöschung, Freigaben, Rückzug,
+Zahlungen und Sitzungsbeendigung verwenden die vorhandenen Endpunkte.
+Die neutrale Zugangsantwort verrät nicht, ob eine Adresse bekannt ist.
+Gesperrte Werte und Beifahrerdaten werden nicht nachgeladen oder rekonstruiert.
+Die Sicherheitsentscheidung und Wartezeiten bleiben beim Server.

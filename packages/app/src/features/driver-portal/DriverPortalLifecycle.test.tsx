@@ -60,7 +60,7 @@ async function render(
   );
   const text = host.textContent;
   const uploads = host.querySelectorAll('input[type=file]').length;
-  const edits = host.querySelectorAll('.driver-portal-edit').length;
+  const edits = host.querySelectorAll('.driver-portal-correction').length;
   await act(async () => root.unmount());
   return { text, uploads, edits };
 }

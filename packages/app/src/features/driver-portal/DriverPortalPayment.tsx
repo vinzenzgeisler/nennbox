@@ -1,7 +1,7 @@
 import { DriverPortalReceipts } from './DriverPortalReceipts.js';
 import { useState } from 'react';
 import { usePortalLocale } from './PortalLocale.js';
-import { Button } from '@nennbox/ui';
+import { Button, ParticipantCard } from '@nennbox/ui';
 import {
   CheckoutStartError,
   EmbeddedCheckout,
@@ -83,16 +83,14 @@ export function DriverPortalPayment({
   // a paid status nor a payment reference or bank details make sense.
   if (payment.totalCents === 0 && payment.paidCents === 0)
     return (
-      <section className="driver-portal-panel">
-        <p className="driver-portal-eyebrow">{t.payment}</p>
+      <ParticipantCard>
         <h2>{t.noPaymentDue}</h2>
         {waitlisted && <p>{t.waitlistedPayment}</p>}
         <DriverPortalReceipts />
-      </section>
+      </ParticipantCard>
     );
   return (
-    <section className="driver-portal-panel">
-      <p className="driver-portal-eyebrow">{t.payment}</p>
+    <ParticipantCard>
       <h2>
         {payment.status === 'paid'
           ? t.paid
@@ -145,6 +143,6 @@ export function DriverPortalPayment({
         {payment.bic && <CopyableValue label={t.bic} value={payment.bic} />}
       </dl>
       <DriverPortalReceipts />
-    </section>
+    </ParticipantCard>
   );
 }

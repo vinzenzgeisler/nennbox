@@ -1,4 +1,8 @@
 import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
+import {
   continueRegistration,
   passOptionalRegistrationSteps,
   startRegistration,
@@ -257,18 +261,22 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   );
   expect(link).toBeTruthy();
   await guest.goto(link);
-  await expect(
-    guest.getByRole('heading', { name: 'Portal Rallye' }),
-  ).toBeVisible();
+  await expectParticipantReady(guest, 'Portal Rallye');
   expect(guest.url()).not.toContain('token=');
-  await expect(guest.getByText('Dir fehlt noch: Fahrzeugschein')).toBeVisible();
-  await assertLegalLinks(guest, '#portal-data');
+  await expect(
+    guest.getByRole('heading', { name: 'Fahrzeugschein', exact: true }),
+  ).toBeVisible();
+  await assertLegalLinks(guest, '.nb-participant-footer');
   await shoot(guest, 'portal-before-upload');
-  await guest.getByLabel('Jetzt hochladen').setInputFiles({
-    name: 'fahrzeugschein.pdf',
-    mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4 portal document'),
-  });
+  await openParticipantSection(guest, 'documents');
+  await guest
+    .locator('input[type=file]')
+    .first()
+    .setInputFiles({
+      name: 'fahrzeugschein.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('%PDF-1.4 portal document'),
+    });
   await expect(guest.getByText('Unterlage hochgeladen.')).toBeVisible();
   await expect(guest.getByText('Hochgeladen – wird geprüft')).toBeVisible();
   await shoot(guest, 'portal-uploaded');
@@ -313,11 +321,18 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   });
   await expect(documents.getByText('Fahrzeugschein')).toBeVisible();
   await expect(documents.getByText('Hochgeladen')).toBeVisible();
-  await guest.getByRole('button', { name: 'EN', exact: true }).click();
+  await openParticipantSection(guest, 'entry');
+  await guest
+    .getByLabel('Sprache', { exact: true })
+    .locator('visible=true')
+    .selectOption('en');
   await expect(
-    guest.getByRole('heading', { name: 'Your entries', exact: true }),
+    guest.getByRole('heading', { name: 'Your entry', exact: true }),
   ).toBeVisible();
-  await guest.getByRole('button', { name: 'DE', exact: true }).click();
+  await guest
+    .getByLabel('Language', { exact: true })
+    .locator('visible=true')
+    .selectOption('de');
   await guest
     .getByRole('button', { name: 'Nennung zurückziehen', exact: true })
     .click();

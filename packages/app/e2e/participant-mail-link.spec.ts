@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
 import { expireStepUp } from './support/database.js';
 
 import { registerAndMailLink } from './support/participant-mail-link.js';
@@ -17,10 +21,9 @@ test('personal mail link opens the portal twice and sign-out-everywhere ends bot
   // shows the authenticated portal.
   const first = await (await browser.newContext()).newPage();
   await first.goto(link);
-  await expect(
-    first.getByRole('heading', { level: 1, name: 'Persönliche-Link-Rallye' }),
-  ).toBeVisible({ timeout: 60_000 });
+  await expectParticipantReady(first, 'Persönliche-Link-Rallye');
   expect(new URL(first.url()).hash).toBe('');
+  await openParticipantSection(first, 'settings');
   await expect(
     first.getByRole('button', { name: 'Abmelden', exact: true }),
   ).toBeVisible();
@@ -28,9 +31,7 @@ test('personal mail link opens the portal twice and sign-out-everywhere ends bot
   // mail scanner that followed it earlier): still a full session of its own.
   const second = await (await browser.newContext()).newPage();
   await second.goto(link);
-  await expect(
-    second.getByRole('heading', { level: 1, name: 'Persönliche-Link-Rallye' }),
-  ).toBeVisible({ timeout: 60_000 });
+  await expectParticipantReady(second, 'Persönliche-Link-Rallye');
   // "Überall abmelden" in the first session kills every credential of the
   // registration, so the second session is gone after a reload.
   await first.getByRole('button', { name: 'Überall abmelden' }).click();
@@ -58,16 +59,10 @@ test('personal mail link: protected address is masked until the postal code is a
   );
   const portal = await (await browser.newContext()).newPage();
   await portal.goto(link);
-  await expect(portal.getByRole('heading', { level: 1, name })).toBeVisible({
-    timeout: 60_000,
-  });
+  await expectParticipantReady(portal, name);
   // A link younger than 15 minutes still unlocks on its own. Let that window
   // run out, as it does when the mail is opened later.
-  const openData = () =>
-    portal
-      .locator('details > summary', { hasText: 'Angaben und Änderungsanträge' })
-      .first()
-      .click();
+  const openData = () => openParticipantSection(portal, 'entry');
   await expireStepUp(address);
   await portal.reload();
   await openData();

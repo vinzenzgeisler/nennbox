@@ -1,3 +1,4 @@
+import { GalleryParticipant } from './GalleryParticipant.js';
 import { GalleryPublicForm } from './GalleryPublicForm.js';
 import { useState } from 'react';
 import {
@@ -146,6 +147,7 @@ export function GalleryRegistrationComponents() {
         <AppButton>Weiter</AppButton>
       </section>
       <GalleryPublicForm />
+      <GalleryParticipant />
     </>
   );
 }

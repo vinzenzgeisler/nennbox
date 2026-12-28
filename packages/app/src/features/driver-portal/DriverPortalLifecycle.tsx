@@ -18,6 +18,7 @@ export function DriverPortalLifecycle({ view }: { view: View }) {
     <>
       {(archived || ended || view.eventStatus === 'completed') && (
         <Banner
+          variant="line"
           tone="info"
           title={de ? 'Die Veranstaltung ist beendet' : 'The event has ended'}
         >
@@ -32,6 +33,7 @@ export function DriverPortalLifecycle({ view }: { view: View }) {
       )}
       {rejected && (
         <Banner
+          variant="line"
           tone="info"
           title={
             de ? 'Absage durch das Nennbüro' : 'Entry declined by the office'
@@ -44,6 +46,7 @@ export function DriverPortalLifecycle({ view }: { view: View }) {
       )}
       {withdrawn && (
         <Banner
+          variant="line"
           tone="info"
           title={de ? 'Zurückgezogene Nennung' : 'Withdrawn entry'}
         >

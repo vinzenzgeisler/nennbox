@@ -16,3 +16,14 @@
 .nb-banner > strong {
   font-weight: 600;
 }
+
+.nb-banner-line {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: var(--text-body);
+}
+
+.nb-banner-line.nb-banner-error {
+  color: var(--color-marshal-text);
+}
