@@ -170,6 +170,19 @@ for (const width of [1440, 390])
             list!.x + list!.width + 1,
           );
         }
+        const feedback = page.locator('.registration-validation-toast');
+        if (await feedback.isVisible()) {
+          const hint = await feedback.boundingBox();
+          const action = await next.boundingBox();
+          expect(hint).not.toBeNull();
+          expect(action).not.toBeNull();
+          expect(
+            hint!.x + hint!.width <= action!.x ||
+              action!.x + action!.width <= hint!.x ||
+              hint!.y + hint!.height <= action!.y ||
+              action!.y + action!.height <= hint!.y,
+          ).toBe(true);
+        }
         if (resetScroll) await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({
           path: directory + '/' + name + '-' + width + '-gesamt.png',

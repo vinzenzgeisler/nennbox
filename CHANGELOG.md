@@ -38,7 +38,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
-- **Öffentliches Nennformular, Teil 2:** Nummernfreie Schritte mit dünnem Fortschrittsbalken, persönliche Titel und großzügige Karten. Handy-Aktionen nennen den Zielschritt und bleiben unten erreichbar. Fehler erscheinen nur am Feld; der Fokus springt zum ersten Fehler, eine kurze Status-Einblendung ersetzt den dauerhaften Fehlerkasten. „Nennung offen“ bleibt eine schlichte Infozeile; Konfiguration und Vereinsbranding bleiben erhalten (Part of #365).
+- **Öffentliches Nennformular, Teil 2:** Nummernfreie Schritte mit dünnem Fortschrittsbalken, persönliche Titel und großzügige Karten. Handy-Aktionen nennen den Zielschritt und bleiben unten erreichbar. Fehler erscheinen nur am Feld; der Fokus springt zum ersten Fehler, eine kurze Status-Einblendung ersetzt den dauerhaften Fehlerkasten. „Nennung offen“ bleibt eine schlichte Infozeile; Konfiguration und Vereinsbranding bleiben erhalten (#387, Part of #365).
 
 - **Nennungsdetail am Desktop:** Fehlende Unterlagen direkt öffnen, Fahrer- und Fahrzeugdaten in bearbeitbaren Karten und gruppierte, klar erkennbare Aktionsknöpfe. Die schlanke Handy-Ansicht bleibt unverändert (#376, Closes #358).
 

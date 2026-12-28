@@ -40,8 +40,7 @@
   position: fixed;
   z-index: calc(var(--layer-sheet) + 2);
   bottom: var(--registration-card-gap);
-  left: 50%;
-  transform: translateX(-50%);
+  right: var(--registration-card-gap);
   max-width: calc(100% - 40px);
   padding: var(--registration-toast-y) var(--registration-field-gap);
   border-radius: 10px;
@@ -58,6 +57,9 @@
 
 @media (width <= 760px) {
   .registration .registration-validation-toast {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
     bottom: calc(128px + env(safe-area-inset-bottom));
   }
 }
