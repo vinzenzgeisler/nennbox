@@ -13,6 +13,7 @@ import type { View } from './driverPortalTypes.js';
 
 export function DriverPortalFrame({
   organizationName,
+  organizationLogo,
   eventSlug,
   locale,
   setLocale,
@@ -22,6 +23,7 @@ export function DriverPortalFrame({
   children,
 }: {
   organizationName: string;
+  organizationLogo?: string | undefined;
   eventSlug: string;
   locale: 'de' | 'en';
   setLocale: (locale: 'de' | 'en') => void;
@@ -68,6 +70,7 @@ export function DriverPortalFrame({
         brand={
           <DriverPortalBrand
             organizationName={organizationName}
+            organizationLogo={organizationLogo}
             eventSlug={eventSlug}
           />
         }

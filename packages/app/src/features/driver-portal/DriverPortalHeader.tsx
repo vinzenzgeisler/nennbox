@@ -6,18 +6,21 @@ import {
 
 export function DriverPortalBrand({
   organizationName,
+  organizationLogo,
   eventSlug,
 }: {
   organizationName: string;
+  organizationLogo?: string | undefined;
   eventSlug: string;
 }) {
   return (
     <ParticipantIdentity
-      name={organizationName}
+      name={organizationName.trim() || 'NENNBOX'}
       logo={
-        eventSlug === 'historischer-bergpreis-2027'
+        organizationLogo ??
+        (eventSlug === 'historischer-bergpreis-2027'
           ? '/registration-demo-logo.svg'
-          : undefined
+          : undefined)
       }
     />
   );

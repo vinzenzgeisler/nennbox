@@ -15,7 +15,7 @@ import { DriverPortalWithdrawDialog } from './DriverPortalWithdrawDialog.js';
 import { DriverPortalRequestSent } from './DriverPortalRequestSent.js';
 import './driver-portal.css';
 import { DriverPortalAccessForm } from './DriverPortalAccessForm.js';
-import type { NoticeTone } from './driverPortalTypes.js';
+import type { NoticeTone, PortalBranding } from './driverPortalTypes.js';
 import { usePortalChangeActions } from './usePortalChangeActions.js';
 
 import {
@@ -29,11 +29,10 @@ export function DriverPortalContent({
   locale,
   setLocale,
   organizationName = 'NENNBOX',
-}: {
-  eventSlug: string;
+  organizationLogo,
+}: PortalBranding & {
   locale: 'de' | 'en';
   setLocale: (locale: 'de' | 'en') => void;
-  organizationName?: string;
 }) {
   const page = usePortalPage();
   const t = portalTranslations[locale];
@@ -165,6 +164,7 @@ export function DriverPortalContent({
   return (
     <DriverPortalFrame
       organizationName={organizationName}
+      organizationLogo={organizationLogo}
       eventSlug={eventSlug}
       locale={locale}
       setLocale={setLocale}
@@ -281,10 +281,8 @@ export function DriverPortalContent({
 export function DriverPortal({
   eventSlug,
   organizationName,
-}: {
-  eventSlug: string;
-  organizationName?: string;
-}) {
+  organizationLogo,
+}: PortalBranding) {
   const [locale, setLocale] = useState<'de' | 'en'>(() =>
     new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'de',
   );
@@ -295,6 +293,7 @@ export function DriverPortal({
         locale={locale}
         setLocale={setLocale}
         {...(organizationName ? { organizationName } : {})}
+        organizationLogo={organizationLogo}
       />
     </PortalLocaleProvider>
   );

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import {
+  ParticipantLanguage,
   ParticipantAccount,
   ParticipantIdentity,
   ParticipantRecord,
@@ -37,4 +38,27 @@ it('escapes participant text and only shows supplied record actions', () => {
   expect(html).not.toContain('<script>');
   expect(html).toContain('href="/upload"');
   expect(html).toContain('Fehlt');
+});
+
+it('renders the language choices as a labelled select rather than text buttons', () => {
+  const html = renderToStaticMarkup(
+    <ParticipantLanguage
+      value="de"
+      label="Sprache"
+      options={[
+        { value: 'de', label: 'Deutsch' },
+        { value: 'en', label: 'English' },
+      ]}
+      onChange={() => {}}
+    />,
+  );
+  expect(html).toContain('<select');
+  expect(html).toContain('aria-label="Sprache"');
+  expect(html).toContain('value="de" selected=""');
+  expect(html).not.toContain('<button');
+  expect(
+    renderToStaticMarkup(
+      <ParticipantAccount name="  paul   hagedorn " label="Konto" />,
+    ),
+  ).toContain('>PH</a>');
 });

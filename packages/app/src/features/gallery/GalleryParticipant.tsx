@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Field,
   FormSection,
@@ -8,12 +9,14 @@ import {
   ParticipantShell,
   ParticipantIdentity,
   ParticipantAccount,
+  ParticipantLanguage,
   ParticipantRecord,
   RegistrationNotice,
 } from '@nennbox/ui';
 
 /** Participant production primitives; all example links resolve within the catalog. */
 export function GalleryParticipant() {
+  const [locale, setLocale] = useState('de');
   const links = [
     {
       label: 'Angaben ändern',
@@ -39,11 +42,22 @@ export function GalleryParticipant() {
           />
         }
         tools={
-          <ParticipantAccount
-            name="Paul Hagedorn"
-            label="Einstellungen öffnen"
-            href="#participant-fields"
-          />
+          <>
+            <ParticipantLanguage
+              label="Sprache"
+              value={locale}
+              options={[
+                { value: 'de', label: 'Deutsch' },
+                { value: 'en', label: 'English' },
+              ]}
+              onChange={setLocale}
+            />
+            <ParticipantAccount
+              name="Paul Hagedorn"
+              label="Einstellungen öffnen"
+              href="#participant-fields"
+            />
+          </>
         }
         tabs={[
           {

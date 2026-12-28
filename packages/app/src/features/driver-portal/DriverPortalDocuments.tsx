@@ -117,6 +117,7 @@ export function DriverPortalDocuments({
                   {writable ? (
                     <RegistrationUpload
                       label={doc.name}
+                      labelHidden
                       required={doc.required}
                       state={
                         uploading === id

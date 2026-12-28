@@ -83,6 +83,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Teilnehmerbereich:** Vereinslogo aus der Konfiguration, Sprachauswahl und Teilnehmerinitialen in der Kopfzeile; Angaben ändern in getrennten Karten und Uploads ohne doppelte Beschriftung (#402).
+
 - **Verwaltung:** Einstellungssuche mit abgesetzter Zählzeile und kompakter Desktop-Brotkrume; Drucken direkt in der Filterzeile der Desktop-Nennungsliste statt eigener Leiste. Fahrzeugbild und Platzhalter bleiben auch bei mehrzeiligen Hinweisen an der Namenszeile ausgerichtet. Handy-Nennungsliste und Druckeinstellungen bleiben unverändert (#383).
 
 - **Passkey hinzufügen:** Frische Anmeldung genügt; andernfalls E-Mail-Code oder vorhandenen Passkey direkt im Sicherheits-Sheet bestätigen und ohne Abmeldung fortfahren (#367, Closes #363).

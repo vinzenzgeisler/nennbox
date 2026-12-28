@@ -138,17 +138,20 @@
   gap: var(--space-2);
 }
 
-.nb-participant-language .nb-button {
+.nb-participant-language select {
+  min-height: var(--target-min);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: var(--space-2);
+  background: transparent;
   color: inherit;
   font: var(--participant-nav);
-  letter-spacing: var(--participant-tracking-normal);
-  text-transform: none;
+  cursor: pointer;
 }
 
-.nb-participant-language [aria-pressed='true'] {
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
+.nb-participant-language option {
+  background: var(--registration-panel);
+  color: var(--registration-ink);
 }
 
 .nb-stack > .nb-participant-heading {

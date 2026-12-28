@@ -439,8 +439,11 @@ App-CSS regelt ausschließlich die Anordnung der Bereiche.
 
 Begrüßung, Status, fehlende Unterlagen und offener Betrag werden nur aus der
 serverseitig auf die eigene Nenngruppe beschränkten Projektion abgeleitet.
-Die öffentliche Laufzeitkonfiguration liefert den Vereinsnamen. Der bekannte
-Demo-Veranstaltungsschlüssel verwendet dasselbe Demologo wie das Nennformular.
+Die öffentliche Laufzeitkonfiguration liefert Vereinsnamen und Vereinslogo.
+Das konfigurierte Logo hat Vorrang; nur ohne Logo verwendet der bekannte
+Demo-Veranstaltungsschlüssel dasselbe Demologo wie das Nennformular. Ohne
+Vereinsnamen bleibt NENNBOX der neutrale Rückfall. Die Sprachwahl ist eine
+beschriftete Auswahl; der Einstellungslink zeigt die Initialen des Teilnehmers.
 Es werden keine Beispieldaten oder neuen Fristen in Produktdaten übernommen.
 
 Zugangsanforderung, geschützte Felder, Gesundheitslöschung, Freigaben, Rückzug,

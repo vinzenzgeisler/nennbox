@@ -1,6 +1,6 @@
 export const portalDetailTranslations = {
   de: {
-    correctDetails: 'Angaben korrigieren',
+    correctDetails: 'Angaben ändern',
     yourDetails: 'Deine Angaben',
     correctionDescription:
       'Frei änderbare Angaben gelten sofort. Bei Freigabe nötig entscheidet das Nennbüro; bis dahin gilt der bisherige Wert.',

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button } from '../button/Button.js';
+import { RegistrationSelect } from '../registration/RegistrationSelect.js';
 
 export function ParticipantLanguage({
   value,
@@ -13,18 +13,20 @@ export function ParticipantLanguage({
   label: string;
 }) {
   return (
-    <div className="nb-participant-language" role="group" aria-label={label}>
-      {options.map((option) => (
-        <Button
-          key={option.value}
-          variant="text"
-          aria-pressed={option.value === value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </Button>
-      ))}
-    </div>
+    <label className="nb-participant-language">
+      <span className="nb-visually-hidden">{label}</span>
+      <RegistrationSelect
+        aria-label={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </RegistrationSelect>
+    </label>
   );
 }
 
@@ -56,9 +58,10 @@ export function ParticipantAccount({
 }) {
   const initials =
     name
-      ?.split(' ')
+      ?.trim()
+      .split(/\s+/)
       .filter(Boolean)
-      .map((part) => part[0])
+      .map((part) => part[0]?.toLocaleUpperCase())
       .slice(0, 2)
       .join('') || '↗';
   return (

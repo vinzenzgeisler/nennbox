@@ -68,6 +68,21 @@ test('participant area uses menu B, real country choices and stable section navi
 }) => {
   test.setTimeout(120_000);
   await openPortal(page, request);
+  await expect(
+    page.getByRole('link', { name: 'Einstellungen öffnen', exact: true }),
+  ).toHaveText('PH');
+  await expect(
+    page.getByRole('combobox', { name: 'Sprache', exact: true }),
+  ).toHaveValue('de');
+  await page
+    .getByRole('combobox', { name: 'Sprache', exact: true })
+    .selectOption('en');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Hello Paul', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('combobox', { name: 'Language', exact: true })
+    .selectOption('de');
   for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(route + '#portal-overview');
@@ -91,6 +106,11 @@ test('participant area uses menu B, real country choices and stable section navi
     else {
       await expect(navigation).toBeVisible();
       expect(await navigation.getByRole('link').count()).toBeLessThanOrEqual(5);
+      expect(
+        (await navigation.getByRole('link').allTextContents()).filter(
+          (label) => label !== 'Zahlungen',
+        ),
+      ).toEqual(['Übersicht', 'Nennung', 'Unterlagen', 'Einstellungen']);
       await expect(navigation.locator('[aria-current="page"]')).toHaveText(
         'Übersicht',
       );
@@ -129,6 +149,9 @@ test('participant area uses menu B, real country choices and stable section navi
       'Österreich',
     );
     await capture(page, 'aenderung', width);
+    await expect(
+      page.locator('.driver-portal-correction').first(),
+    ).not.toContainText('Angaben korrigieren');
     await country.selectOption('AT');
     await page
       .getByRole('link', { name: 'Zurück zur Übersicht', exact: true })
