@@ -1,3 +1,4 @@
+import { FieldFeedback } from '../field/FieldFeedback.js';
 import React, { cloneElement, isValidElement, useId, useState } from 'react';
 
 export type RegistrationStep = {
@@ -93,20 +94,10 @@ export function RegistrationField({ label, hint, error, required = false, requir
   {error ? ( <small className="nb-reg-field-error" id={`${controlId}-error`}> <span aria-hidden="true">ⓘ</span> {error} </small> ) : (
   hint && <small id={`${controlId}-hint`}>{hint}</small> )} </div> ); }
 
-export type RegistrationCardProps = {
-  title?: React.ReactNode;
-  description?: React.ReactNode;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-  inset?: boolean;
-};
-
-// prettier-ignore
-export function RegistrationCard({ title, description, action, children, className = '', inset, }: RegistrationCardProps) {
-  const id = useId(); return ( <section className={`nb-reg-card${inset ? ' is-inset' : ''} ${className}`}
-  aria-labelledby={title ? id : undefined} > {(title || action) && ( <header> <div> {title && <h2 id={id}>{title}</h2>}
-  {description && <p>{description}</p>} </div> {action} </header> )} <div className="nb-reg-card-body">{children}</div> </section> ); }
+export {
+  RegistrationCard,
+  type RegistrationCardProps,
+} from './RegistrationCard.js';
 
 export type RegistrationNoticeProps = {
   tone?: 'info' | 'warning' | 'error' | 'success';
@@ -115,10 +106,12 @@ export type RegistrationNoticeProps = {
   className?: string;
   /** Only dynamically inserted errors should interrupt the screen reader. */
   announce?: boolean;
+  variant?: 'default' | 'field';
+  id?: string;
 };
 
 // prettier-ignore
-export function RegistrationNotice({ tone = 'info', title, children, className = '', announce, }: RegistrationNoticeProps) { return (
+export function RegistrationNotice({ tone = 'info', title, children, className = '', announce, variant = 'default', id, }: RegistrationNoticeProps) { if (variant === 'field') return ( <FieldFeedback id={id} tone={tone} className={className}>{children}</FieldFeedback> ); return (
   <div className={`nb-reg-notice is-${tone} ${className}`} role={announce ? (tone === 'error' ? 'alert' : 'status') : undefined} >
   <span className="nb-reg-notice-icon" aria-hidden="true"> {tone === 'success' ? '✓' : tone === 'warning' ? '△' : 'ⓘ'} </span> <div>
   {title && <strong>{title}</strong>} <div>{children}</div> </div> </div> ); }

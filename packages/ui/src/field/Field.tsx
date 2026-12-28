@@ -1,3 +1,4 @@
+import { FieldFeedback } from '../field/FieldFeedback.js';
 import React, { useId } from 'react';
 
 export function Field({
@@ -25,11 +26,13 @@ export function Field({
           error ? `${id}-error` : hint ? `${id}-hint` : undefined
         }
       />
-      {hint && !error && <small id={`${id}-hint`}>{hint}</small>}
+      {hint && !error && (
+        <FieldFeedback id={`${id}-hint`}>{hint}</FieldFeedback>
+      )}
       {error && (
-        <small className="nb-error" id={`${id}-error`}>
+        <FieldFeedback tone="error" className="nb-error" id={`${id}-error`}>
           {error}
-        </small>
+        </FieldFeedback>
       )}
       {children}
     </label>

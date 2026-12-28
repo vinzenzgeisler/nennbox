@@ -1,0 +1,89 @@
+:root {
+  /* html must reserve room for the mobile dock before scrolling a descendant into view. */
+  --form-scroll-clearance: 140px;
+}
+
+.nb-public-form {
+  --registration-field-gap: 22px;
+  --registration-input-line: #7b8d82;
+  --registration-card-line: #e6ebe7;
+  --registration-summary-surface: color-mix(
+    in srgb,
+    var(--brand-primary) 6%,
+    white
+  );
+  --registration-action-top: 38px;
+  --registration-info-gap: 6px;
+  --registration-status-dot: 10px;
+  --registration-card-gap: 28px;
+  --registration-toast-y: 13px;
+  --registration-summary-y: 26px;
+  --registration-title-tracking: -1px;
+  --registration-error-input: #fffcfb;
+  --registration-fee-size: 24px;
+  --registration-mobile-title-line: 1.12;
+  --registration-content-max: 1216px;
+  --registration-panel: #fff;
+  --registration-tracking: normal;
+  --registration-title-font: 600 36px / 42px var(--font-plex);
+  --registration-canvas: #f4f6f5;
+  --registration-line: #dce4df;
+  --registration-muted: #5e6d66;
+  --registration-ink: #18201c;
+  --registration-radius: 20px;
+  --registration-control-radius: 9px;
+  --registration-text-title: 36px;
+  --registration-text-body: 16px;
+  --registration-text-meta: 13px;
+  --registration-line-title: 42px;
+  --registration-line-body: 23px;
+  --registration-line-meta: 18px;
+  --surface-page: var(--registration-canvas);
+  --surface-panel: var(--registration-panel);
+  --color-line: var(--registration-line);
+  --color-graphite: var(--registration-muted);
+  --color-ink: var(--registration-ink);
+  --type-small-size: var(--registration-text-meta);
+  --text-body: 400 var(--registration-text-body) / var(--registration-line-body)
+    var(--font-plex);
+  --text-label: 400 var(--registration-text-meta) /
+    var(--registration-line-meta) var(--font-plex);
+  --text-app-h2: 600 var(--registration-text-body) /
+    var(--registration-line-body) var(--font-plex);
+  --target-min: 48px;
+  --form-size-1: 1px;
+  --form-size-88: 88px;
+  --form-size-148: 148px;
+  --form-size-48: 48px;
+  --form-size-800: 800px;
+  --form-size-180: 180px;
+  --form-size-280: 280px;
+  --form-size-8: 8px;
+  --form-size-32: 32px;
+  --form-shadow-card-color: rgb(23 58 41 / 6%);
+  --form-size-16: 16px;
+  --form-size-3: 3px;
+  --form-size-68: 68px;
+  --form-size-104: 104px;
+  --form-size-160: 160px;
+  --form-size-44: 44px;
+  --form-size-5: 5px;
+  --form-size-26: 26px;
+  --form-size-20: 20px;
+  --form-size-52: 52px;
+  --form-size-negative-4: -4px;
+  --form-size-24: 24px;
+  --form-shadow-dock-color: rgb(24 32 28 / 4%);
+  --registration-error: #a12622;
+  --registration-error-surface: #fff5f3;
+  --form-size-40: 40px;
+  --form-size-10: 10px;
+  --form-shadow-toast-color: rgb(25 55 41 / 20%);
+  --form-size-128: 128px;
+  --registration-review-action-width: 120px;
+  --form-size-36: 36px;
+  --form-size-12: 12px;
+  --form-size-14: 14px;
+  --form-size-54: 54px;
+  --form-white: #fff;
+}

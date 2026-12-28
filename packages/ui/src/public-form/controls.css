@@ -1,37 +1,37 @@
-.registration :where(input, select, textarea, button) {
+.nb-public-form :where(input, select, textarea, button) {
   font: var(--text-body);
 }
 
-.registration
+.nb-public-form
   .nb-field
   :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
-  min-height: 52px;
+  min-height: var(--form-size-52);
   border-radius: var(--registration-control-radius);
   border-color: var(--registration-input-line);
   background: var(--registration-panel);
   color: var(--registration-ink);
 }
 
-.registration :where(h2, h3, h4) {
+.nb-public-form :where(h2, h3, h4) {
   font: var(--text-app-h2);
 }
 
-.registration .registration-form .nb-field > span,
-.registration .registration-form .nb-textarea > span {
+.nb-public-form .registration-form .nb-field > span,
+.nb-public-form .registration-form .nb-textarea > span {
   font: var(--text-label);
   font-weight: var(--weight-semibold);
   text-transform: none;
   letter-spacing: var(--registration-tracking);
 }
 
-.registration :where(small, .registration-draft-status) {
+.nb-public-form :where(small, .registration-draft-status) {
   font: var(--text-label);
   text-transform: none;
   letter-spacing: var(--registration-tracking);
 }
 
-.registration .nb-button {
-  min-height: 48px;
+.nb-public-form .nb-button {
+  min-height: var(--form-size-48);
   height: auto;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--registration-control-radius);
@@ -40,125 +40,128 @@
   font-weight: var(--weight-semibold);
 }
 
-.registration .nb-button-signal {
+.nb-public-form .nb-button-signal {
   display: none;
 }
 
-.registration .nb-primary {
+.nb-public-form .nb-primary {
   background: var(--brand-primary);
   color: var(--brand-primary-text);
 }
 
-.registration .nb-primary::before,
-.registration .registration-language .nb-button::before {
+.nb-public-form .nb-primary::before,
+.nb-public-form .registration-language .nb-button::before {
   background: transparent;
 }
 
-.registration .nb-secondary {
-  border: 1px solid var(--registration-line);
+.nb-public-form .nb-secondary {
+  border: var(--form-size-1) solid var(--registration-line);
   background: var(--registration-panel);
   color: var(--registration-ink);
 }
 
-.registration .registration-language [aria-pressed='true'] {
-  border: 1px solid var(--brand-primary-text);
+.nb-public-form .registration-language [aria-pressed='true'] {
+  border: var(--form-size-1) solid var(--brand-primary-text);
   background: var(--brand-primary-text);
   color: var(--brand-primary);
 }
 
-.registration .registration-language [aria-pressed='false'] {
-  border: 1px solid var(--brand-primary-text);
+.nb-public-form .registration-language [aria-pressed='false'] {
+  border: var(--form-size-1) solid var(--brand-primary-text);
   background: transparent;
   color: var(--brand-primary-text);
 }
 
-.registration .registration-language .nb-button {
-  min-width: 48px;
+.nb-public-form .registration-language .nb-button {
+  min-width: var(--form-size-48);
   padding: var(--space-2);
   font: var(--text-label);
 }
 
-.registration .registration-footer .registration-actions {
+.nb-public-form .registration-footer .registration-actions {
   align-items: center;
   gap: var(--space-3);
 }
 
-.registration .registration-footer [type='submit'] {
+.nb-public-form .registration-footer [type='submit'] {
   margin-left: auto;
 }
 
-@media (width <= 760px) {
+@media (width <= 47.5rem) {
   html:has(.registration) {
-    scroll-padding-bottom: calc(140px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(
+      var(--form-scroll-clearance) + env(safe-area-inset-bottom)
+    );
   }
 
-  .registration .registration-field {
+  .nb-public-form .registration-field {
     scroll-margin-bottom: var(--space-5);
   }
 
-  .registration :is(input, select, textarea, [tabindex]) {
+  .nb-public-form :is(input, select, textarea, [tabindex]) {
     /* Native focus scrolls the control, not its following inline error. */
     scroll-margin-bottom: calc(var(--space-5) + var(--space-12));
   }
 
-  .registration .registration-footer .registration-actions {
+  .nb-public-form .registration-footer .registration-actions {
     position: fixed;
     z-index: var(--layer-sheet);
     inset: auto 0 0;
     margin: 0;
     padding: var(--space-12) var(--space-5)
       calc(var(--space-4) + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--registration-line);
+    border-top: var(--form-size-1) solid var(--registration-line);
     border-radius: 0;
     background: var(--registration-panel);
-    box-shadow: 0 -4px 24px rgb(24 32 28 / 4%);
+    box-shadow: 0 var(--form-size-negative-4) var(--form-size-24)
+      var(--form-shadow-dock-color);
     display: flex;
     flex-wrap: nowrap;
     gap: var(--space-2);
   }
 
-  .registration .registration-footer .nb-button {
+  .nb-public-form .registration-footer .nb-button {
     border-radius: var(--registration-control-radius);
     min-width: 0;
     padding-inline: var(--space-3);
     white-space: normal;
   }
 
-  .registration .registration-footer [type='submit'] {
+  .nb-public-form .registration-footer [type='submit'] {
     flex: 1;
     margin-left: 0;
   }
 
-  .registration .registration-footer .nb-secondary {
+  .nb-public-form .registration-footer .nb-secondary {
     font: var(--text-label);
     border: 0;
     padding-left: 0;
   }
 
-  .registration .registration-draft-action {
+  .nb-public-form .registration-draft-action {
     position: fixed;
     z-index: calc(var(--layer-sheet) + 1);
-    bottom: calc(68px + env(safe-area-inset-bottom));
+    bottom: calc(var(--form-size-68) + env(safe-area-inset-bottom));
     left: var(--space-5);
     margin: 0;
   }
 
-  .registration .registration-draft-action .nb-button {
-    min-height: 44px;
+  .nb-public-form .registration-draft-action .nb-button {
+    min-height: var(--form-size-44);
     padding: 0;
     font: var(--text-label);
     color: var(--registration-muted);
   }
 
-  .registration .registration-actions > span {
+  .nb-public-form .registration-actions > span {
     display: none;
   }
 }
 
-.registration .registration-form small {
+.nb-public-form .registration-form small {
   font: var(--text-label);
 }
 
-.registration .registration-form fieldset fieldset > legend {
+.nb-public-form .registration-form fieldset fieldset > legend {
   font: var(--text-app-h2);
 }

@@ -1,0 +1,257 @@
+.nb-public-form {
+  min-height: 100dvh;
+  background: var(--registration-canvas);
+  color: var(--registration-ink);
+  font: var(--text-body);
+}
+
+.nb-public-form .registration-header {
+  border-bottom: var(--form-size-1) solid var(--brand-primary);
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+}
+
+.nb-public-form .registration-header-inner {
+  min-height: var(--form-size-88);
+}
+
+.nb-public-form .registration-brand {
+  min-width: 0;
+  margin: 0;
+  gap: var(--space-4);
+}
+
+.nb-public-form .registration-logo {
+  width: var(--form-size-148);
+  max-width: var(--form-size-148);
+  height: var(--form-size-48);
+  max-height: var(--form-size-48);
+  padding: 0;
+  border-radius: var(--registration-control-radius);
+  background: transparent;
+}
+
+.nb-public-form .registration-organization-name {
+  font: var(--text-body);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+  letter-spacing: var(--registration-tracking);
+  overflow-wrap: anywhere;
+}
+
+.nb-public-form .registration-language {
+  flex: none;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.nb-public-form .registration-event {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--registration-content-max);
+}
+
+.nb-public-form .registration-event-date {
+  display: block;
+  padding: 0;
+  margin: 0 0 var(--space-1);
+  background: transparent;
+  color: var(--registration-muted);
+  font: var(--text-label);
+  text-transform: none;
+}
+
+.nb-public-form .registration-event h1 {
+  margin: 0;
+  color: var(--registration-ink);
+  font: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-public-form .registration-welcome {
+  max-width: var(--form-size-800);
+  margin: var(--space-3) 0 0;
+  color: var(--registration-muted);
+}
+
+.nb-public-form .registration-header-image {
+  max-height: var(--form-size-180);
+  margin-bottom: var(--space-6);
+  border-radius: var(--registration-radius);
+}
+
+.nb-public-form .registration-form {
+  border-radius: var(--registration-radius);
+  padding: var(--registration-action-top) var(--space-10);
+  border-color: var(--registration-card-line);
+  box-shadow: 0 var(--form-size-8) var(--form-size-32)
+    var(--form-shadow-card-color);
+  background: var(--registration-panel);
+}
+
+.nb-public-form .registration-form > fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-5);
+}
+
+.nb-public-form .registration-form > fieldset > legend {
+  margin-bottom: var(--space-6);
+  color: var(--registration-ink);
+  font: var(--registration-title-font);
+}
+
+.nb-public-form .registration-summary {
+  position: sticky;
+  top: var(--space-6);
+  min-width: 0;
+  border: var(--form-size-1) solid var(--registration-line);
+  border-radius: var(--form-size-16);
+  padding: var(--registration-summary-y) var(--space-6);
+  background: var(--registration-summary-surface);
+}
+
+.nb-public-form .registration-summary h3 {
+  margin: 0 0 var(--space-6);
+  font: var(--text-app-h2);
+}
+
+.nb-public-form .registration-summary .registration-summary-row {
+  display: block;
+  border: 0;
+  padding: 0;
+  margin-bottom: var(--space-4);
+}
+
+.nb-public-form .registration-summary dt {
+  margin-bottom: var(--space-1);
+  color: var(--registration-muted);
+  font: var(--text-label);
+}
+
+.nb-public-form .registration-summary dd {
+  margin: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.nb-public-form .registration-extra {
+  border-top: var(--form-size-1) solid var(--registration-line);
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+.nb-public-form .registration-extra summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--form-size-48);
+  color: var(--brand-link);
+  cursor: pointer;
+  list-style: none;
+}
+
+.nb-public-form .registration-extra summary::after {
+  content: '+';
+}
+
+.nb-public-form .registration-form > fieldset > p,
+.nb-public-form .registration-form > fieldset > .registration-extra {
+  grid-column: 1 / -1;
+}
+
+.nb-public-form .registration-event-details {
+  border-top: var(--form-size-1) solid var(--registration-line);
+  margin-top: var(--space-6);
+  padding-top: var(--space-2);
+}
+
+.nb-public-form .registration-event-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--form-size-48);
+  color: var(--brand-link);
+  cursor: pointer;
+  list-style: none;
+}
+
+.nb-public-form .registration-event-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.nb-public-form .registration-event-details summary::after {
+  content: '+';
+}
+
+.nb-public-form .registration-event-details[open] summary::after {
+  content: '−';
+}
+
+.nb-public-form .registration-extra[open] summary::after {
+  content: '−';
+}
+
+.nb-public-form .registration-event-details dl > div {
+  margin-top: var(--space-4);
+}
+
+.nb-public-form .registration-event-details a {
+  color: var(--brand-link);
+  text-underline-offset: var(--form-size-3);
+}
+
+.nb-public-form .registration-site-footer {
+  background: var(--registration-canvas);
+  font: var(--text-label);
+}
+
+@media (width <= 47.5rem) {
+  .nb-public-form .registration-header-inner {
+    min-height: var(--form-size-68);
+  }
+
+  .nb-public-form .registration-logo {
+    width: var(--form-size-104);
+    max-width: var(--form-size-104);
+  }
+
+  .nb-public-form .registration-organization-name {
+    font: var(--text-label);
+    font-weight: var(--weight-semibold);
+  }
+
+  .nb-public-form .registration-brand {
+    gap: var(--space-2);
+  }
+
+  .nb-public-form .registration-form > fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nb-public-form .registration-form {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .nb-public-form .registration-summary {
+    position: static;
+    padding: var(--space-5);
+  }
+
+  .nb-public-form .registration-summary .registration-summary-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: var(--space-3);
+  }
+
+  .nb-public-form .registration-summary-row dd {
+    text-align: right;
+    font: var(--text-label);
+    font-weight: var(--weight-semibold);
+  }
+}
