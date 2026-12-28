@@ -1,6 +1,6 @@
 import { focusRegistrationError } from './registrationFormErrors.js';
 import { LegalLinks } from '../legal/PublicLegalText.js';
-import { Steps } from '@nennbox/ui';
+import { RegistrationProgress } from './RegistrationProgress.js';
 import { RegistrationFieldsProvider } from '../../shared/registration-fields/index.js';
 import type { RegistrationModel } from './RegistrationModel.js';
 import type { RegistrationActions } from './RegistrationActions.js';
@@ -81,27 +81,7 @@ export function RegistrationView({
           eventSlug={eventSlug}
         />
         <main className="registration-container">
-          <Steps
-            steps={steps.map((item) => item.title[locale])}
-            current={step}
-            label={de ? 'Anmeldeschritte' : 'Registration steps'}
-            completedLabel={de ? 'Abgeschlossen' : 'Completed'}
-            variant="registration"
-            compactLabel={
-              (de ? 'Schritt ' : 'Step ') +
-              (step + 1) +
-              (de ? ' von ' : ' of ') +
-              steps.length +
-              ' · ' +
-              (currentStep?.title[locale] ?? '')
-            }
-          />
-          <progress
-            className="registration-mobile-progress"
-            max={steps.length}
-            value={step + 1}
-            aria-label={de ? 'Fortschritt' : 'Progress'}
-          />
+          <RegistrationProgress model={model} />
           <div className="registration-layout">
             <form
               className="registration-form"
@@ -154,11 +134,8 @@ export function RegistrationView({
               {error && <p role="alert">{error}</p>}
               <fieldset key={id}>
                 <legend>
-                  {id === 'start'
-                    ? de
-                      ? 'Deine Nennung'
-                      : 'Your entry'
-                    : currentStep?.title[locale]}
+                  {t.stepTitles[id as keyof typeof t.stepTitles] ??
+                    currentStep?.title[locale]}
                 </legend>
                 {id === 'start' && <RegistrationStart model={model} />}
                 {id === 'driver' && (
