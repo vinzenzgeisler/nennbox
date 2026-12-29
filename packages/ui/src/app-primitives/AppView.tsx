@@ -36,10 +36,13 @@ export function AppSection({
   hideTitle,
   appearance = 'plain',
   status,
+  action,
 }: {
   role?: 'group';
   appearance?: 'plain' | 'card';
   status?: ReactNode;
+  /** The one main action of this section, shown beside its title. */
+  action?: ReactNode;
   title: string;
   /** The surrounding container (e.g. a sheet) already shows this title: keep only the accessible name. */
   hideTitle?: boolean;
@@ -54,10 +57,11 @@ export function AppSection({
       aria-labelledby={hideTitle ? undefined : id}
       aria-label={hideTitle ? title : undefined}
     >
-      <header>
+      <header className={action ? 'nb-app-section-head-action' : undefined}>
         {!hideTitle && <h2 id={id}>{title}</h2>}
         {status && <span className="nb-app-section-status">{status}</span>}
         {description && <p>{description}</p>}
+        {action && <div className="nb-app-section-action">{action}</div>}
       </header>
       <div className="nb-app-stack">{children}</div>
     </section>

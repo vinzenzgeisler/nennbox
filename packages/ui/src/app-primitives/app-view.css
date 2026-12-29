@@ -233,3 +233,17 @@
   grid-column: 2;
   grid-row: 1;
 }
+
+.nb-app-section-head-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--nb-space-4);
+}
+.nb-app-section-head-action > :not(.nb-app-section-action) {
+  grid-column: 1;
+}
+.nb-app-section-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}

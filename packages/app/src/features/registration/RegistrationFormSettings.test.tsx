@@ -18,6 +18,7 @@ async function mount(
   saveFails = false,
   eventConfig: object = {},
   participant = false,
+  publicEvent?: { slug: string; status: string },
 ) {
   const fetch = vi.fn(async (_url: string, init?: RequestInit) => ({
     ok: !(saveFails && init?.method === 'PUT'),
@@ -58,10 +59,14 @@ async function mount(
         eventId="event-one"
         embedded={embedded}
         participant={participant}
+        publicEvent={publicEvent}
       />,
     ),
   );
   return fetch;
+}
+function mountWith(publicEvent: { slug: string; status: string }) {
+  return mount(true, false, {}, false, publicEvent);
 }
 function button(text: string) {
   return [...container.querySelectorAll('button')].find(
@@ -437,4 +442,18 @@ it('shows field notes where they belong and no repeated section heading', async 
       ),
     ).toHaveLength(1);
   }
+});
+it('offers the public form in a new tab only for a published event', async () => {
+  await mountWith({ slug: 'sommer-2027', status: 'open' });
+  const link = container.querySelector<HTMLAnchorElement>(
+    'a.nb-app-btn-primary',
+  )!;
+  expect(link.textContent).toBe('Formular öffnen');
+  expect(link.getAttribute('href')).toBe('/events/sommer-2027/register');
+  expect(link.target).toBe('_blank');
+  expect(link.rel).toContain('noopener');
+  act(() => root.unmount());
+  container.remove();
+  await mountWith({ slug: 'sommer-2027', status: 'draft' });
+  expect(container.querySelector('a.nb-app-btn-primary')).toBeNull();
 });
