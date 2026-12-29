@@ -1,4 +1,4 @@
-import { openSettingsCard } from './support/settings.js';
+import { openProfileEntry, openSettingsCard } from './support/settings.js';
 import {
   continueRegistration,
   passOptionalRegistrationSteps,
@@ -73,9 +73,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   });
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
   // Existing-event terms have one editor in Formular, not in Einrichten.
-  await page
-    .getByRole('button', { name: 'Alle Einstellungen', exact: true })
-    .click();
+  await openProfileEntry(page, 'Einstellungen');
   await openSettingsCard(page, 'Formular');
   // The event starts with participation terms in both languages; edit the German one.
   await page
@@ -97,9 +95,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await expect(
     page.getByText('Einwilligungen gespeichert.', { exact: true }),
   ).toBeVisible();
-  await page
-    .getByRole('link', { name: 'Alle Einstellungen', exact: true })
-    .click();
+  await openProfileEntry(page, 'Einstellungen');
   await openSettingsCard(page, 'Eckdaten & Klassen');
   await page.getByLabel('Veranstaltername').fill(`MSC ${suffix}`);
   await page
@@ -327,9 +323,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
     `Anreise Tor ${suffix}`,
   );
   // The central editor shares the live participant preview.
-  await page
-    .getByRole('button', { name: 'Alle Einstellungen', exact: true })
-    .click();
+  await openProfileEntry(page, 'Einstellungen');
   await openSettingsCard(page, 'Formular');
   await page
     .locator('summary')

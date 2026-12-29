@@ -18,7 +18,7 @@ test('desktop settings search aligns its count and event breadcrumb', async ({
   });
   await expect(
     navigation.getByRole('link', { name: 'Alle Einstellungen' }),
-  ).toHaveAttribute('aria-current', 'true');
+  ).toHaveCount(0);
   await expect(
     navigation.getByRole('link', { name: 'Formular', exact: true }),
   ).toBeVisible();
@@ -74,7 +74,7 @@ for (const width of [1440, 390]) {
       else
         await expect(
           navigation.getByRole('link', { name: 'Alle Einstellungen' }),
-        ).toHaveAttribute('aria-current', 'true');
+        ).toHaveCount(0);
       const capture = async (name: string) => {
         await expect
           .poll(() =>

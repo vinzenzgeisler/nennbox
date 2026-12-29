@@ -43,20 +43,10 @@ for (const width of [1440, 390]) {
           await expect(
             navigation.getByRole('link', { name: title, exact: true }),
           ).toHaveAttribute('aria-current', 'true');
-          if (id === 'workflow')
-            await expect(
-              page.getByRole('button', {
-                name: 'Alle Einstellungen',
-                exact: true,
-              }),
-            ).toBeVisible();
-          else
-            await expect(
-              navigation.getByRole('link', {
-                name: 'Alle Einstellungen',
-                exact: true,
-              }),
-            ).toBeVisible();
+          // Owner 29.12.: "Alle Einstellungen" is gone (menu entry and button).
+          await expect(
+            page.getByText('Alle Einstellungen', { exact: true }),
+          ).toHaveCount(0);
         } else {
           if (id === 'workflow') await expect(navigation).toHaveCount(1);
           else await expect(navigation).toHaveCount(0);

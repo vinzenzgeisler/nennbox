@@ -48,7 +48,7 @@ for (const width of [1440, 390]) {
     if (width === 1440) {
       await expect(
         settingsNavigation.getByRole('link', { name: 'Alle Einstellungen' }),
-      ).toHaveAttribute('aria-current', 'true');
+      ).toHaveCount(0);
     } else {
       await expect(settingsNavigation).toHaveCount(0);
     }
