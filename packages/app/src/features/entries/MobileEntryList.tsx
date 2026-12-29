@@ -1,3 +1,4 @@
+import { EntryListEmpty } from './EntryListEmpty.js';
 import { EntryChangeApprovals } from './EntryChangeApprovals.js';
 import { useContext, useState } from 'react';
 import { useMobileEntrySearch } from './useMobileEntrySearch.js';
@@ -257,7 +258,7 @@ export function MobileEntryList(
         ))}
 
       {apiState === 'ready' && !approvals && !props.visibleItems.length && (
-        <p className="nb-mobile-empty">Keine Nennungen für diese Filter.</p>
+        <EntryListEmpty onReset={resetFilters} />
       )}
       <Pagination
         page={props.page}

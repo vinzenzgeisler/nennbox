@@ -182,6 +182,12 @@ describe('ClubSettings', () => {
     adminFetch.mockResolvedValue(json({ error: 'x' }, 500));
     await render(['organization:update']);
     expect(container.textContent).toContain('konnten nicht geladen werden');
-    expect(container.querySelector('button')).toBeNull();
+    const retry = container.querySelector('button')!;
+    expect(retry.textContent).toBe('Erneut versuchen');
+    expect(container.querySelector('input')).toBeNull();
+    adminFetch.mockResolvedValue(json(organization));
+    await act(async () => retry.click());
+    expect(field('club-name').value).toBe(organization.name);
+    expect(container.textContent).not.toContain('konnten nicht geladen werden');
   });
 });

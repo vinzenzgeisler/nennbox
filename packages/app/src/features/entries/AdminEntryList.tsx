@@ -1,3 +1,4 @@
+import { EntryListEmptyRow } from './EntryListEmpty.js';
 import { EntryChangeApprovals } from './EntryChangeApprovals.js';
 import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
@@ -177,13 +178,14 @@ export function AdminEntryList(props: AdminEntryListProps) {
           />
         ))}
       {apiState === 'ready' && !visibleItems.length && (
-        <tr>
-          <td colSpan={6}>
-            {warningFilter === 'all' || !items.length
-              ? 'Keine Nennungen für diese Filter.'
-              : 'Keine Nennungen für diese Filter auf dieser Seite.'}
-          </td>
-        </tr>
+        <EntryListEmptyRow
+          pageOnly={warningFilter !== 'all' && items.length > 0}
+          setDraft={setDraft}
+          onReset={() => {
+            setWarningFilter('all');
+            setPage(1);
+          }}
+        />
       )}
     </DataTable>
   );

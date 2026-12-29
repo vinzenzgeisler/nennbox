@@ -1,7 +1,10 @@
+import { initialRoute } from './ticketQueueRoute.js';
+import { TicketQueueEmpty } from './TicketQueueEmpty.js';
 import { TicketQueueFilters } from './TicketQueueFilters.js';
 import { useEffect, useState } from 'react';
 import {
   AppButton,
+  Skeleton,
   Menu,
   MenuItem,
   TabList,
@@ -26,13 +29,7 @@ import './desktop-tickets.css';
 import './desktop-ticket-controls.css';
 
 type Named = { id: string; name: string };
-const initialRoute = () => {
-  const query = new URLSearchParams(location.search);
-  return {
-    id: query.get('ticket'),
-    detail: query.get('ticketView') === 'detail',
-  };
-};
+
 export function DesktopTicketQueue({
   eventId,
   writable,
@@ -177,7 +174,7 @@ export function DesktopTicketQueue({
           onSaved={refresh}
         />
       ) : (
-        <p role="status">Wird geladen …</p>
+        <Skeleton label="Tickets werden geladen …" />
       )}
     </>
   );
@@ -232,21 +229,22 @@ export function DesktopTicketQueue({
           </AppButton>
         </p>
       ) : items === null ? (
-        <p role="status">Wird geladen …</p>
+        <Skeleton label="Tickets werden geladen …" />
       ) : !items.length ? (
-        <p>Keine Tickets für diese Auswahl.</p>
+        <TicketQueueEmpty
+          writable={writable}
+          onCreate={() => setCreating(true)}
+        />
       ) : (
-        <>
-          <TicketQueueList
-            items={items}
-            selectedId={route.id}
-            members={members}
-            onOpen={(id) => {
-              setSelected(null);
-              navigate(id);
-            }}
-          />
-        </>
+        <TicketQueueList
+          items={items}
+          selectedId={route.id}
+          members={members}
+          onOpen={(id) => {
+            setSelected(null);
+            navigate(id);
+          }}
+        />
       )}
     </>
   );

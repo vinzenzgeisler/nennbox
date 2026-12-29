@@ -1,3 +1,5 @@
+import { Skeleton } from '@nennbox/ui';
+import { SystemPage } from './features/remote/SystemPage.js';
 import { PublicLegalText } from './features/legal/PublicLegalText.js';
 import { legalTitles, type LegalKind } from './features/legal/legalTexts.js';
 import { InvitationAcceptance } from './features/invitation/InvitationAcceptance.js';
@@ -117,14 +119,14 @@ export function App({ renderContribution }: AppProps = {}) {
 
   if (isOnboardingPreview && OnboardingPreview)
     return (
-      <Suspense fallback={<p role="status">NENNBOX lädt…</p>}>
+      <Suspense fallback={<Skeleton label="NENNBOX lädt…" />}>
         <OnboardingPreview />
       </Suspense>
     );
 
   if (isRegistrationPreview && RegistrationPreview)
     return (
-      <Suspense fallback={<p role="status">NENNBOX lädt…</p>}>
+      <Suspense fallback={<Skeleton label="NENNBOX lädt…" />}>
         <RegistrationPreview />
       </Suspense>
     );
@@ -134,16 +136,10 @@ export function App({ renderContribution }: AppProps = {}) {
   if (state.kind === 'loading')
     return (
       <main className="shell" aria-busy="true">
-        <p role="status">NENNBOX lädt…</p>
+        <Skeleton label="NENNBOX lädt…" />
       </main>
     );
-  if (state.kind === 'unavailable')
-    return (
-      <main className="shell">
-        <h1>NENNBOX</h1>
-        <p role="alert">This service is currently unavailable.</p>
-      </main>
-    );
+  if (state.kind === 'unavailable') return <SystemPage code="500" />;
 
   const { config } = state;
   if (/^\/participant-memory(?:\/delete)?\/?$/.test(window.location.pathname))
@@ -203,6 +199,7 @@ export function App({ renderContribution }: AppProps = {}) {
         />
       </main>
     );
+  if (window.location.pathname !== '/') return <SystemPage code="404" />;
   return (
     <main
       className="shell"

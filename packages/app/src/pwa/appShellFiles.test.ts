@@ -80,7 +80,9 @@ describe('offline page', () => {
     expect(html).toContain('<h1>Keine Verbindung</h1>');
     expect(html).not.toMatch(/<script/i);
     expect(html).not.toMatch(/https?:\/\//);
-    expect(html).toContain('href="/app"');
+    expect(html).toContain('href=""');
+    expect(html).toContain('Verbindung erneut prüfen');
+    expect(html).toContain('NENNBOX_OFFLINE_STYLE');
   });
 });
 

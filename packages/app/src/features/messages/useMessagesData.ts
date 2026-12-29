@@ -13,6 +13,7 @@ import { MessageApiError, messagesApi } from './messagesApi.js';
 type Data<T> = { value: T; loading: boolean; error: string };
 function useRequest<T>(
   eventId: string,
+  revision: number,
   key: string,
   initial: T,
   load: (signal: AbortSignal) => Promise<T>,
@@ -26,14 +27,14 @@ function useRequest<T>(
   const generation = useRef(0);
   const loadCurrent = useEffectEvent(load);
   const failCurrent = useEffectEvent((error: unknown) => {
-    setData({
+    setData((current) => ({
       key: requestKey,
-      value: initial,
+      value: current.key === requestKey ? current.value : initial,
       error:
         error instanceof MessageApiError
           ? `${error.message}${error.details.length ? `: ${error.details.join(', ')}` : ''}`
           : 'Die Daten konnten nicht geladen werden.',
-    });
+    }));
   });
   useEffect(() => {
     const current = ++generation.current;
@@ -52,7 +53,7 @@ function useRequest<T>(
       controller.abort();
       generation.current = current + 1;
     };
-  }, [eventId, requestKey]);
+  }, [eventId, requestKey, revision]);
   return data.key === requestKey
     ? { value: data.value, loading: false, error: data.error }
     : { value: initial, loading: Boolean(eventId), error: '' };
@@ -68,40 +69,50 @@ export function useMessagesData(
   const filterKey = JSON.stringify(recipients);
   const candidates = useRequest(
     eventId,
+    revision,
     JSON.stringify({ ...recipients, entryIds: [] }),
     emptyRecipients,
     (signal) =>
       messagesApi.recipients(eventId, { ...recipients, entryIds: [] }, signal),
   );
-  const selection = useRequest(eventId, filterKey, emptyRecipients, (signal) =>
-    messagesApi.recipients(eventId, recipients, signal),
+  const selection = useRequest(
+    eventId,
+    revision,
+    filterKey,
+    emptyRecipients,
+    (signal) => messagesApi.recipients(eventId, recipients, signal),
   );
   const classes = useRequest<z.infer<typeof EventClassSchema>[]>(
     eventId,
+    revision,
     'classes',
     [],
     (signal) => messagesApi.classes(eventId, signal),
   );
   const templates = useRequest<MessageTemplateRecord[]>(
     eventId,
+    revision,
     'templates',
     [],
     (signal) => messagesApi.templates(eventId, signal),
   );
   const campaigns = useRequest<MessageCampaignRecord[]>(
     eventId,
-    String(revision),
+    revision,
+    'campaigns',
     [],
     (signal) => messagesApi.campaigns(eventId, signal),
   );
   const workflow = useRequest(
     eventId,
+    revision,
     'workflow',
     [] as Array<{ key: string; labels: { de: string } }>,
     (signal) => messagesApi.workflow(eventId, signal),
   );
   const paymentSelection = useRequest(
     eventId,
+    revision,
     filterKey + ':open',
     emptyRecipients,
     (signal) =>
@@ -115,6 +126,7 @@ export function useMessagesData(
   );
   const verificationSelection = useRequest(
     eventId,
+    revision,
     filterKey + ':unverified',
     emptyRecipients,
     (signal) =>
@@ -128,6 +140,7 @@ export function useMessagesData(
   );
   const rendered = useRequest<MessageRenderedPreview | null>(
     eventId,
+    revision,
     `${filterKey}:${subject}:${text}:${selection.value.count}`,
     null,
     (signal) =>

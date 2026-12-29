@@ -1,10 +1,12 @@
+import { Skeleton, ErrorPage, AppButton } from '@nennbox/ui';
+
 type AdminEntriesStateProps = {
   state: 'loading' | 'unauthorized' | 'forbidden' | 'unavailable';
 };
 
 export function AdminEntriesState({ state }: AdminEntriesStateProps) {
   if (state === 'loading')
-    return <p role="status">Verwaltung wird geladen …</p>;
+    return <Skeleton label="Verwaltung wird geladen …" />;
 
   const messages = {
     unauthorized: {
@@ -23,9 +25,23 @@ export function AdminEntriesState({ state }: AdminEntriesStateProps) {
   const message = messages[state];
 
   return (
-    <section className="admin-state">
-      <h2>{message.title}</h2>
-      <p role="alert">{message.detail}</p>
-    </section>
+    <ErrorPage
+      code={
+        state === 'forbidden'
+          ? '403'
+          : state === 'unavailable'
+            ? '500'
+            : undefined
+      }
+      title={message.title}
+      description={message.detail}
+      action={
+        state === 'unavailable' ? (
+          <AppButton tone="primary" onClick={() => window.location.reload()}>
+            Erneut versuchen
+          </AppButton>
+        ) : undefined
+      }
+    />
   );
 }

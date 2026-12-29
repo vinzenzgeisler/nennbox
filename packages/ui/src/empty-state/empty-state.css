@@ -8,6 +8,7 @@
 .nb-empty-state > div:first-child {
   color: var(--color-green);
 }
+.nb-empty-state h1,
 .nb-empty-state h2,
 .nb-empty-state p {
   margin: 0;

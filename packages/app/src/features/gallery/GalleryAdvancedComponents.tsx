@@ -1,11 +1,15 @@
+import { GalleryErrorBoundary } from './GalleryErrorBoundary.js';
 import { useState } from 'react';
 import {
   Banner,
   Button,
+  ButtonLink,
   DateInput,
   Dialog,
   Disclosure,
   EmptyState,
+  Skeleton,
+  ErrorPage,
   FileUpload,
   FilterBar,
   FormSection,
@@ -106,6 +110,21 @@ export function GalleryAdvancedComponents() {
         pageLabel={(current, count) => `Seite ${current} von ${count}`}
         onPageChange={setPage}
       />
+      <GalleryErrorBoundary />
+      <h2>Leer-, Lade- und Fehlerzustände</h2>
+      <Skeleton label="Nennungen werden geladen …" />
+      <Skeleton label="Formular wird geladen …" layout="form" rows={3} />
+      <ErrorPage
+        code="500"
+        title="Das hat nicht geklappt"
+        description="Bitte versuche es erneut."
+        action={
+          <Button onClick={() => window.location.reload()}>
+            Erneut versuchen
+          </Button>
+        }
+      />
+      <ButtonLink href="#">Zur Übersicht</ButtonLink>
       <Stack>
         <EmptyState
           title="Keine Nennungen"

@@ -1,3 +1,5 @@
+import { ErrorBoundary } from '@nennbox/ui';
+import { SystemPage } from './features/remote/SystemPage.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
@@ -11,7 +13,9 @@ import '@nennbox/ui/components.css';
 void selectAuthClient().then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <ErrorBoundary fallback={<SystemPage code="500" />}>
+        <App />
+      </ErrorBoundary>
       <PwaPrompts />
     </StrictMode>,
   ),

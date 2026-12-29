@@ -1,0 +1,51 @@
+.nb-skeleton {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-6);
+}
+.nb-skeleton-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nb-skeleton-row {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+.nb-skeleton-row span {
+  display: block;
+  height: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-line);
+}
+.nb-skeleton-row span + span {
+  width: 56%;
+}
+.nb-skeleton-form .nb-skeleton-row {
+  padding-block: var(--space-6);
+}
+.nb-error-page {
+  align-content: start;
+  border: 0;
+  border-radius: var(--space-4);
+  background: var(--color-white);
+}
+.nb-app-empty > div {
+  margin-top: var(--nb-space-4);
+}
+.nb-reg.is-surface {
+  background: var(--registration-canvas);
+}
+.nb-reg.is-surface .nb-reg-top {
+  background: var(--brand-primary, var(--color-green));
+  color: var(--brand-primary-text, var(--color-white));
+}
+.nb-reg.is-surface .nb-reg-flow-title {
+  color: inherit;
+}

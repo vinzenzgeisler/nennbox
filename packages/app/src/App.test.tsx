@@ -54,9 +54,7 @@ describe('App', () => {
       await act(async () => {
         root.render(<App />);
       });
-      expect(container.textContent).toContain(
-        'This service is currently unavailable.',
-      );
+      expect(container.textContent).toContain('Das hat nicht geklappt');
       expect(container.textContent).not.toContain('Demo Org');
     } finally {
       root.unmount();

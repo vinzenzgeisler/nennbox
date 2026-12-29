@@ -40,23 +40,23 @@ export function RegistrationShell({ brand, title = 'Nennformular', headerEnd, st
   `Schritt ${active + 1} von ${steps.length} · ${steps[active]?.label ?? ''}`; return ( <div
   className={`nb-reg${summary ? ' has-summary' : ''}${surface ? ' is-surface' : ''} ${className}`} style={style} > <header className="nb-reg-top">
   <div className="nb-reg-brand">{brand}</div> <span className="nb-reg-flow-title">{title}</span>
-  <div className="nb-reg-header-end">{headerEnd}</div> </header> <div className="nb-reg-mobile-progress"> <div role="progressbar"
+  <div className="nb-reg-header-end">{headerEnd}</div> </header> {!surface && <div className="nb-reg-mobile-progress"> <div role="progressbar"
   aria-label={position} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={active + 1} > <span style={{
   width: `${((active + 1) / Math.max(1, steps.length)) * 100}%`, }} /> </div> <button type="button" aria-expanded={stepsOpen}
   aria-controls={`${id}-steps`} onClick={() => setStepsOpen(!stepsOpen)} > {position}
-  <span aria-hidden="true">{stepsOpen ? '⌃' : '⌄'}</span> </button> </div> <div className="nb-reg-frame"> <aside
+  <span aria-hidden="true">{stepsOpen ? '⌃' : '⌄'}</span> </button> </div>} <div className="nb-reg-frame"> {!surface && <aside
   className={`nb-reg-sidebar${stepsOpen ? ' is-open' : ''}`} id={`${id}-steps`} > <nav aria-label={stepsLabel}> <ol>
   {steps.map((step, index) => ( <li key={step.id}> <button type="button"
   className={`nb-reg-step${step.id === currentStep ? ' is-current' : ''}${step.completed ? ' is-complete' : ''}`}
   aria-current={step.id === currentStep ? 'step' : undefined} disabled={ !step.completed || !onStepChange || step.id === currentStep }
   onClick={() => { onStepChange?.(step.id); setStepsOpen(false); }} > <span className="nb-reg-step-number" aria-hidden="true">
   {step.completed ? '✓' : index + 1} </span> <span>{step.label}</span> </button> </li> ))} </ol> </nav> {sidebarNote && (
-  <div className="nb-reg-sidebar-note">{sidebarNote}</div> )} </aside> <main className="nb-reg-main">
-  <div className="nb-reg-content">{children}</div> <div className="nb-reg-dock"> {summary && ( <button type="button"
+  <div className="nb-reg-sidebar-note">{sidebarNote}</div> )} </aside>} <main className="nb-reg-main">
+  <div className="nb-reg-content">{children}</div> {(summary || actions) && ( <div className="nb-reg-dock"> {summary && ( <button type="button"
   className="nb-reg-summary-toggle" aria-expanded={summaryOpen} aria-controls={`${id}-summary`}
   onClick={() => setSummaryOpen(!summaryOpen)} > <strong>{summaryTitle}</strong> <span>{summaryCount}</span>
   <span aria-hidden="true">{summaryOpen ? '⌄' : '⌃'}</span> </button> )} {actions && <div className="nb-reg-actions">{actions}</div>}
-  </div> </main> {summary && ( <aside id={`${id}-summary`} aria-label={summaryTitle}
+  </div> )} </main> {summary && ( <aside id={`${id}-summary`} aria-label={summaryTitle}
   className={`nb-reg-summary${summaryOpen ? ' is-open' : ''}`} > <div className="nb-reg-summary-heading"> <h2>{summaryTitle}</h2> <button
   type="button" className="nb-reg-summary-close" aria-label={summaryTitle} onClick={() => setSummaryOpen(false)} > × </button> </div>
   {summary} </aside> )} </div> {footer && <footer className="nb-reg-footer">{footer}</footer>} </div> ); }

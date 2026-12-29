@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   AppView,
+  AppButton,
   AppNotice,
   MessageLayout,
   useCompactTouch,
@@ -186,6 +187,11 @@ function EventMessages({
                 request.error && (
                   <AppNotice key={name} tone="error">
                     {request.error}
+                    <AppButton
+                      onClick={() => setRevision((value) => value + 1)}
+                    >
+                      Erneut versuchen
+                    </AppButton>
                   </AppNotice>
                 ),
             )}
@@ -255,6 +261,8 @@ function EventMessages({
         footer={
           <>
             <MessageOutbox
+              loading={data.campaigns.loading}
+              loadError={data.campaigns.error}
               campaigns={data.campaigns.value}
               onChanged={() => setRevision((value) => value + 1)}
             />

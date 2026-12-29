@@ -1,6 +1,9 @@
 import { useContext, useEffect, useState } from 'react';
 import {
   Menu,
+  Skeleton,
+  EmptyState,
+  Banner,
   MenuItem,
   Button,
   MobilePageHeader,
@@ -86,7 +89,7 @@ export function TicketInbox({
     if (!portal) ticketChanged();
   };
   const listMenu =
-    compact && !creating && !selectedId && writable ? (
+    compact && !creating && !selectedId && writable && items?.length !== 0 ? (
       <Menu label="Aktionen für die Ticketliste">
         <MenuItem onClick={() => setCreating(true)}>{t.new}</MenuItem>
       </Menu>
@@ -125,9 +128,13 @@ export function TicketInbox({
             {t.back}
           </Button>
         )}
-        {!creating && !selectedId && writable && !compact && (
-          <Button onClick={() => setCreating(true)}>{t.new}</Button>
-        )}
+        {!creating &&
+          !selectedId &&
+          writable &&
+          !compact &&
+          items?.length !== 0 && (
+            <Button onClick={() => setCreating(true)}>{t.new}</Button>
+          )}
         {!creating && !compact && (
           <Button variant="secondary" onClick={() => void refresh()}>
             {t.refresh}
@@ -169,12 +176,11 @@ export function TicketInbox({
           </div>
         ))}
       {error && (
-        <div role="alert">
-          <p>{t.error}</p>
+        <Banner tone="error" title={t.error}>
           <Button variant="secondary" onClick={() => void refresh()}>
             {t.retry}
           </Button>
-        </div>
+        </Banner>
       )}
       {creating ? (
         <TicketCreate
@@ -202,12 +208,20 @@ export function TicketInbox({
             onSaved={refresh}
           />
         ) : (
-          !error && <p role="status">{t.loading}</p>
+          !error && <Skeleton label={t.loading} />
         )
       ) : items === null ? (
-        !error && <p role="status">{t.loading}</p>
+        !error && <Skeleton label={t.loading} />
       ) : items.length === 0 ? (
-        <p>{t.empty}</p>
+        <EmptyState
+          title={t.empty}
+          description={t.intro}
+          action={
+            writable ? (
+              <Button onClick={() => setCreating(true)}>{t.new}</Button>
+            ) : undefined
+          }
+        />
       ) : compact ? (
         <MobileTicketList t={t} items={items} onOpen={setSelectedId} />
       ) : (

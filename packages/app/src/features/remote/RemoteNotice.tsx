@@ -4,6 +4,7 @@ import {
   AppNotice,
   AppButton,
   AppEmptyState,
+  Skeleton,
 } from '@nennbox/ui';
 import type { RemoteErrorKind } from './apiRequest.js';
 
@@ -12,7 +13,8 @@ const EXPLANATION: Record<RemoteErrorKind, string> = {
   forbidden: 'Dein Konto darf das nicht ansehen.',
   'not-found':
     'Dafür gibt es noch keine Daten. Prüfe, ob die Veranstaltung geöffnet ist.',
-  unavailable: 'Der Server antwortet gerade nicht.',
+  unavailable:
+    'Der Server antwortet gerade nicht. Bereits geladene Inhalte sind möglicherweise nicht aktuell.',
 };
 
 /** Failure of a loaded view; only a transient failure offers a retry. */
@@ -32,7 +34,7 @@ export function RemoteError({
       <AppNotice tone="error" title={`${subject} konnte nicht geladen werden.`}>
         <p>{EXPLANATION[kind]}</p>
         {kind === 'unavailable' && (
-          <AppButton onClick={onRetry}>Wiederholen</AppButton>
+          <AppButton onClick={onRetry}>Erneut versuchen</AppButton>
         )}
       </AppNotice>
     );
@@ -69,9 +71,5 @@ export function NoEventSelected({
 }
 
 export function LoadingNotice({ subject }: { subject: string }) {
-  return (
-    <p role="status" aria-live="polite">
-      {subject} wird geladen …
-    </p>
-  );
+  return <Skeleton label={`${subject} wird geladen …`} />;
 }

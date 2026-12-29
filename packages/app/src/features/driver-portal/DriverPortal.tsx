@@ -5,7 +5,7 @@ import { usePortalPage } from './usePortalPage.js';
 import { PortalLocaleProvider } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Banner, Button } from '@nennbox/ui';
+import { Banner, Button, Skeleton } from '@nennbox/ui';
 import { WithdrawnHealthErasure } from './WithdrawnHealthErasure.js';
 import { DriverPortalEmailChange } from './DriverPortalEmailChange.js';
 import { DriverPortalStepUp } from './DriverPortalStepUp.js';
@@ -178,7 +178,7 @@ export function DriverPortalContent({
             {notice}
           </Banner>
         )}
-        {phase === 'loading' && <p role="status">{t.loading}</p>}
+        {phase === 'loading' && <Skeleton label={t.loading} />}
         {phase === 'error' && (
           <Banner variant="line" tone="error" title={t.technicalError}>
             {t.loadError}
