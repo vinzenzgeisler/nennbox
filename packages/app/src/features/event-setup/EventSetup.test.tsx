@@ -115,6 +115,16 @@ describe('event setup', () => {
       'event form',
     ).parentElement;
     expect(eventView?.hidden).toBe(false);
+    for (const id of ['event', 'classes', 'terms', 'organizer', 'arrival']) {
+      expect(
+        container.querySelector(`#event-setup-${id} > .nb-app-section-card`),
+      ).not.toBeNull();
+    }
+    expect(
+      [...container.querySelectorAll('.nb-app-section-card h2')].some(
+        (heading) => heading.textContent === 'Nennzeitraum',
+      ),
+    ).toBe(true);
     expect(container.querySelector('#event-setup-form-fields')).toBeNull();
 
     expect(

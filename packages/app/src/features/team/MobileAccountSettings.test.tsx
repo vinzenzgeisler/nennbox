@@ -112,7 +112,7 @@ it('hides module management without permission', () => {
 // Approved hub has full-width groups; editor subpages retain their local navigation.
 it('retains desktop editor navigation and cards without a mobile header', () => {
   mount(false);
-  expect(host.querySelector('.nb-app-settings-nav')).toBeNull();
+  expect(host.querySelectorAll('.nb-app-settings-nav')).toHaveLength(1);
   expect(host.querySelector('.nb-app-settings-card')).not.toBeNull();
   expect(host.querySelector('.nb-mheader')).toBeNull();
   const club = [...host.querySelectorAll('button')].find(
@@ -121,4 +121,21 @@ it('retains desktop editor navigation and cards without a mobile header', () => 
   act(() => club.click());
   expect(host.querySelector('.nb-app-settings-nav')).not.toBeNull();
   expect(host.textContent).toContain('Club editor');
+});
+
+it('keeps routed settings in the same desktop submenu and preserves module permission', () => {
+  const navigate = mount(false, false);
+  const links = () => [...host.querySelectorAll<HTMLAnchorElement>('nav a')];
+  expect(links().find((link) => link.textContent === 'Module')).toBeUndefined();
+  const workflow = links().find(
+    (link) => link.textContent === 'Nennungsablauf',
+  );
+  expect(workflow).toBeDefined();
+  act(() => workflow!.click());
+  expect(navigate).toHaveBeenLastCalledWith('account:workflow:');
+  const setup = links().find(
+    (link) => link.textContent === 'Eckdaten & Klassen',
+  );
+  act(() => setup!.click());
+  expect(navigate).toHaveBeenLastCalledWith('account:setup:');
 });

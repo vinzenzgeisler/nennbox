@@ -15,6 +15,9 @@ it('links to the portal and directs change rights to the single form editor with
       root.render(<DriverPortalSettings eventId="event" slug="rallye" />),
     );
     expect(container.textContent).toContain('Einstellungen → Nennformular');
+    expect(
+      container.querySelector('.nb-app-section-card h2')?.textContent,
+    ).toBe('Fahrer-Portal');
     expect(container.querySelector('a')?.getAttribute('href')).toBe(
       '/events/rallye/my-entry',
     );

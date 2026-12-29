@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppButton, AppSection, AppNotice, AppDialog } from '@nennbox/ui';
+import {
+  AppButton,
+  AppSection,
+  AppNotice,
+  AppDialog,
+  AppValueRow,
+} from '@nennbox/ui';
 import { request, type SetupEvent } from './eventSetupApi.js';
 import { EventRetention } from './EventRetention.js';
 import { EventResponse } from '@nennbox/contracts';
@@ -68,8 +74,10 @@ export function EventLifecycle({
   }
   return (
     <>
-      <AppSection title="Lebenszyklus">
-        <p role="status">{labels[status]}</p>
+      <AppSection appearance="card" title="Lebenszyklus">
+        <AppValueRow label="Veranstaltungsstatus">
+          <span role="status">{labels[status]}</span>
+        </AppValueRow>
         {status === 'open' && (
           <AppButton
             type="button"

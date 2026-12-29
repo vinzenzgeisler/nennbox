@@ -69,6 +69,25 @@ afterEach(() => {
 describe('ClubSettings', () => {
   it('loads the saved address and saves a changed one through the organization endpoint', async () => {
     await render(['organization:read', 'organization:update']);
+    expect(container.querySelector('.nb-app-view')).not.toBeNull();
+    expect(
+      [...container.querySelectorAll('.nb-app-section-card h2')].map(
+        (heading) => heading.textContent,
+      ),
+    ).toEqual(['Name und Anschrift', 'Rechtliche Links']);
+    expect(
+      [...container.querySelectorAll('h2')].map(
+        (heading) => heading.textContent,
+      ),
+    ).toEqual(['Vereinsdaten', 'Name und Anschrift', 'Rechtliche Links']);
+    expect(
+      field('club-address').closest('section')?.querySelector('h2')
+        ?.textContent,
+    ).toBe('Name und Anschrift');
+    expect(
+      field('club-imprint').closest('section')?.querySelector('h2')
+        ?.textContent,
+    ).toBe('Rechtliche Links');
     expect(field('club-address').value).toBe(organization.address);
     await act(async () =>
       setValue(field('club-address'), ' Neue Straße 2\n54321 Ort '),

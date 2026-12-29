@@ -34,8 +34,12 @@ export function AppSection({
   children,
   role,
   hideTitle,
+  appearance = 'plain',
+  status,
 }: {
   role?: 'group';
+  appearance?: 'plain' | 'card';
+  status?: ReactNode;
   title: string;
   /** The surrounding container (e.g. a sheet) already shows this title: keep only the accessible name. */
   hideTitle?: boolean;
@@ -45,13 +49,14 @@ export function AppSection({
   const id = useId();
   return (
     <section
-      className="nb-app-section"
+      className={`nb-app-section${appearance === 'card' ? ' nb-app-section-card' : ''}`}
       role={role}
       aria-labelledby={hideTitle ? undefined : id}
       aria-label={hideTitle ? title : undefined}
     >
       <header>
         {!hideTitle && <h2 id={id}>{title}</h2>}
+        {status && <span className="nb-app-section-status">{status}</span>}
         {description && <p>{description}</p>}
       </header>
       <div className="nb-app-stack">{children}</div>

@@ -6,9 +6,51 @@ import {
   AppSettingsLayout,
   AppSettingsNav,
   AppPreviewCard,
+  AppSettingsList,
+  AppSettingsCard,
+  AppSettingsEditor,
+  AppSettingsFields,
 } from './AppSettings.js';
 import { SegmentedControl } from '../segmented-control/SegmentedControl.js';
-import { AppTextInput, AppTextarea } from './AppView.js';
+import { AppTextInput, AppTextarea, AppSection } from './AppView.js';
+
+it('keeps editor controls and the named live preview in separate responsive columns', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const changed = vi.fn();
+  act(() =>
+    root.render(
+      <AppSettingsEditor
+        preview={<AppPreviewCard>Öffentliche Felder</AppPreviewCard>}
+        secondary={<p>Weitere Feldmodi</p>}
+      >
+        <AppSettingsFields appearance="card">
+          <AppTextInput label="Telefon" onChange={changed} />
+          <AppTextInput label="Land" />
+        </AppSettingsFields>
+      </AppSettingsEditor>,
+    ),
+  );
+  expect(
+    host.querySelector('.nb-app-settings-editor-columns > .nb-app-stack input'),
+  ).not.toBeNull();
+  expect(host.querySelectorAll('.nb-app-settings-fields > label')).toHaveLength(
+    2,
+  );
+  expect(host.querySelector('aside')?.getAttribute('aria-label')).toBe(
+    'Live-Vorschau',
+  );
+  expect(host.querySelector('aside')?.textContent).toBe('Öffentliche Felder');
+  expect(host.querySelector('input')?.disabled).toBe(false);
+  expect(host.querySelector('.nb-app-settings-fields')?.className).toContain(
+    'nb-app-section-card',
+  );
+  expect(
+    host.querySelector('aside + .nb-app-settings-editor-secondary')
+      ?.textContent,
+  ).toBe('Weitere Feldmodi');
+  act(() => root.unmount());
+});
 
 beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
 afterEach(() => vi.unstubAllGlobals());
@@ -116,5 +158,65 @@ it('preserves native radio selection and disabled states in the opt-in app varia
   expect(host.querySelectorAll('[role="radiogroup"]')[1]?.className).toBe(
     'nb-segmented',
   );
+  act(() => root.unmount());
+});
+
+it('groups setting destinations with descriptions, status and working actions', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const selected: string[] = [];
+  act(() =>
+    root.render(
+      <AppSettingsList>
+        <AppSettingsCard
+          title="Formular"
+          description="Angaben festlegen"
+          status={<span>Eingerichtet</span>}
+          onClick={() => selected.push('form')}
+        />
+        <AppSettingsCard
+          title="Zahlungsarten"
+          description="Zahlungswege anbieten"
+          onClick={() => selected.push('payments')}
+        />
+      </AppSettingsList>,
+    ),
+  );
+  expect(host.querySelectorAll('.nb-app-settings-list button')).toHaveLength(2);
+  expect(host.textContent).toContain('Angaben festlegen');
+  expect(host.textContent).toContain('Eingerichtet');
+  expect(host.querySelector('[aria-hidden="true"]')?.textContent).toBe('›');
+  act(() => host.querySelectorAll('button')[1]!.click());
+  expect(selected).toEqual(['payments']);
+  act(() => root.unmount());
+});
+
+it('opts a section into a named card with status without changing plain sections', () => {
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  act(() =>
+    root.render(
+      <>
+        <AppSection
+          title="Überweisung"
+          appearance="card"
+          status={<span>Aktiv</span>}
+          description="Bankdaten verwenden"
+        >
+          Inhalt
+        </AppSection>
+        <AppSection title="Andere Einstellungen">Weitere Felder</AppSection>
+      </>,
+    ),
+  );
+  expect(host.querySelectorAll('.nb-app-section-card')).toHaveLength(1);
+  const card = host.querySelector('section')!;
+  expect(
+    host.querySelector('#' + card.getAttribute('aria-labelledby'))?.textContent,
+  ).toBe('Überweisung');
+  expect(card.querySelector('.nb-app-section-status')?.textContent).toBe(
+    'Aktiv',
+  );
+  expect(card.textContent).toContain('Bankdaten verwenden');
   act(() => root.unmount());
 });

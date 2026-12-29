@@ -50,6 +50,15 @@ it('shows all bilingual fields read-only for a non-admin', async () => {
     ),
   );
   expect(container.querySelectorAll('fieldset')).toHaveLength(18);
+  expect(container.querySelector('.nb-app-view')).not.toBeNull();
+  const cards = [...container.querySelectorAll('.nb-app-section-card')];
+  expect(cards).toHaveLength(participantNotificationKeys.length);
+  expect(
+    cards.every(
+      (card) =>
+        card.querySelectorAll('.nb-app-grid-two > fieldset').length === 2,
+    ),
+  ).toBe(true);
   expect(
     [...container.querySelectorAll('fieldset')].every(
       (field) => field.disabled,

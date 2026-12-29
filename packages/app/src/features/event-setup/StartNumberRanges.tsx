@@ -27,7 +27,7 @@ export function StartNumberRanges({
       ranges.map((item, i) => (i === index ? { ...item, ...patch } : item)),
     );
   return (
-    <AppSection title="Nummernbereiche">
+    <AppSection appearance="card" title="Nummernbereiche">
       {ranges.length > 0 && (
         <AppTable headers={['Nummernbereich']}>
           {ranges.map((range, index) => (

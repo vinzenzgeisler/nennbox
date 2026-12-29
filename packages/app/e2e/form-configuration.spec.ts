@@ -133,6 +133,10 @@ test('form settings → participant requests a change → office accepts with ma
   await openProfileEntry(page, 'Einstellungen');
   await openSettingsCard(page, 'Teilnehmerbereich');
   await page
+    .locator('summary')
+    .filter({ hasText: /^Änderungsrechte nach Nennung$/ })
+    .click();
+  await page
     .getByLabel('Modell · Änderung nach Nennung')
     .selectOption('locked');
   await page

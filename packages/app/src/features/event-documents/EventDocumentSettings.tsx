@@ -6,7 +6,6 @@ import {
   AppSection,
   AppView,
   AppGrid,
-  FormItem,
   AppTextInput,
   AppTextarea,
 } from '@nennbox/ui';
@@ -37,16 +36,19 @@ export function EventDocumentSettings({
       ),
     );
   return (
-    <section className="nb-app-view" aria-label="Nennungsunterlagen">
+    <section aria-label="Nennungsunterlagen">
       <AppView>
         <AppSection
           title="Unterlagentypen"
           description="Aktive Unterlagen erscheinen bei jeder Nennung. Deaktivierte Typen erscheinen nicht bei neuen Nennungen; vorhandene Uploads bleiben im Verlauf erhalten. Orga-Codes werden automatisch kurz und NENNBOX-weit eindeutig vergeben."
         >
           {settings.types.map((type, index) => (
-            <FormItem
+            <AppSection
+              appearance="card"
+              role="group"
               key={type.saved ? type.key : `new-${index}`}
-              label={`Unterlage ${index + 1}`}
+              title={`Unterlage ${index + 1}`}
+              description="Name, Hinweise und Anforderungen für diese Unterlage."
             >
               <AppGrid columns="two">
                 <AppTextInput
@@ -87,7 +89,7 @@ export function EventDocumentSettings({
               {settings.errors[index] && (
                 <AppNotice tone="error">{settings.errors[index]}</AppNotice>
               )}
-            </FormItem>
+            </AppSection>
           ))}
           <AppButton
             type="button"

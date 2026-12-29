@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import {
+  AppActions,
+  AppValueRow,
   AppButton,
   AppDialog,
   AppNotice,
@@ -129,33 +131,35 @@ export function EventRetention({
     }
   }
   return (
-    <AppSection title="Aufbewahrung und Löschung">
+    <AppSection appearance="card" title="Aufbewahrung und Löschung">
       <p>
         Gesundheitsdaten werden getrennt von den übrigen Teilnehmerdaten
         gelöscht. Buchhaltungsbelege bleiben entsprechend ihrer gesetzlichen
         Aufbewahrungspflicht erhalten.
       </p>
       {preview && (
-        <dl>
-          <dt>Gesundheitsdaten löschen am</dt>
-          <dd>{date(preview.healthDeleteOn)}</dd>
-          <dt>Teilnehmerdaten löschen am</dt>
-          <dd>{date(preview.participantDeleteOn)}</dd>
-          <dt>Gesundheitsdaten zur Löschung</dt>
-          <dd>{preview.counts.healthGroups} Anmeldungen</dd>
-          <dt>Teilnehmerdaten zur Anonymisierung</dt>
-          <dd>
+        <div className="nb-app-stack">
+          <AppValueRow label="Gesundheitsdaten löschen am">
+            {date(preview.healthDeleteOn)}
+          </AppValueRow>
+          <AppValueRow label="Teilnehmerdaten löschen am">
+            {date(preview.participantDeleteOn)}
+          </AppValueRow>
+          <AppValueRow label="Gesundheitsdaten zur Löschung">
+            {preview.counts.healthGroups} Anmeldungen
+          </AppValueRow>
+          <AppValueRow label="Teilnehmerdaten zur Anonymisierung">
             {preview.counts.groups} Anmeldungen, {preview.counts.entries} Starts
-          </dd>
-          <dt>Unterlagen zur Löschung</dt>
-          <dd>{preview.counts.documents} Unterlagen</dd>
+          </AppValueRow>
+          <AppValueRow label="Unterlagen zur Löschung">
+            {preview.counts.documents} Unterlagen
+          </AppValueRow>
           {preview.erasedAt && (
-            <>
-              <dt>Personenbezogene Daten gelöscht am</dt>
-              <dd>{date(preview.erasedAt)}</dd>
-            </>
+            <AppValueRow label="Personenbezogene Daten gelöscht am">
+              {date(preview.erasedAt)}
+            </AppValueRow>
           )}
-        </dl>
+        </div>
       )}
       <form
         onSubmit={(event) => {
@@ -176,13 +180,15 @@ export function EventRetention({
           onChange={(event) => setMonths(event.target.value)}
           hint="3 bis 36 Monate nach Veranstaltungsende. Diese Einstellung gilt für den gesamten Verein."
         />
-        <AppButton
-          type="submit"
-          tone="secondary"
-          disabled={!preview || !valid || busy || disabled}
-        >
-          Aufbewahrungsfrist speichern
-        </AppButton>
+        <AppActions>
+          <AppButton
+            type="submit"
+            tone="secondary"
+            disabled={!preview || !valid || busy || disabled}
+          >
+            Aufbewahrungsfrist speichern
+          </AppButton>
+        </AppActions>
       </form>
       {archived && preview && !preview.erasedAt && (
         <AppButton

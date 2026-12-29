@@ -8,7 +8,7 @@ export function DriverPortalSettings({
   slug: string;
 }) {
   return (
-    <AppSection title="Fahrer-Portal">
+    <AppSection appearance="card" title="Fahrer-Portal">
       <p>
         Verifizierte Teilnehmende können ihren Status und ihre Unterlagen
         einsehen. Änderungsrechte legst du für jedes Feld unter Einstellungen →

@@ -3,6 +3,10 @@ import type { AuthLocale } from '../../auth.js';
 export type ClubSettingsCopy = {
   title: string;
   description: string;
+  identityTitle: string;
+  identityDescription: string;
+  legalTitle: string;
+  legalDescription: string;
   loading: string;
   loadFailed: string;
   readOnly: string;
@@ -20,6 +24,11 @@ export const clubSettingsCopy: Record<AuthLocale, ClubSettingsCopy> = {
     title: 'Vereinsdaten',
     description:
       'Name, Anschrift und rechtliche Links deines Vereins. Sie erscheinen in der Fußzeile der Mails an Teilnehmende.',
+    identityTitle: 'Name und Anschrift',
+    identityDescription: 'Die Kontaktdaten deines Vereins für Teilnehmende.',
+    legalTitle: 'Rechtliche Links',
+    legalDescription:
+      'Verweise auf Impressum und Datenschutzerklärung deines Vereins.',
     loading: 'Vereinsdaten werden geladen …',
     loadFailed:
       'Die Vereinsdaten konnten nicht geladen werden. Bitte versuche es gleich erneut.',
@@ -37,6 +46,10 @@ export const clubSettingsCopy: Record<AuthLocale, ClubSettingsCopy> = {
     title: 'Club details',
     description:
       'Name, postal address and legal links of your club. They appear in the footer of emails to participants.',
+    identityTitle: 'Name and address',
+    identityDescription: 'Your club’s contact details for participants.',
+    legalTitle: 'Legal links',
+    legalDescription: 'Links to your club’s legal notice and privacy policy.',
     loading: 'Loading club details …',
     loadFailed: 'The club details could not be loaded. Please try again.',
     readOnly: 'Only administrators can change the club details.',

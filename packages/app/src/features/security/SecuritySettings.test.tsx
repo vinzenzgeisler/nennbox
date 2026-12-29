@@ -117,6 +117,8 @@ describe('SecuritySettings', () => {
     await act(async () => root.render(<SecuritySettings locale="de" />));
     await flush();
     expect(host.textContent).toContain('iPhone');
+    expect(host.querySelector('.nb-app-view')).not.toBeNull();
+    expect(host.querySelectorAll('.nb-app-section-card')).toHaveLength(3);
     expect(host.textContent).toContain('Chrome · Windows');
     expect(host.textContent).toContain('Dieses Gerät');
     expect(button('Passkey hinzufügen')).toBeTruthy();

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  AppView,
+  AppActions,
   AppButton,
   AppNotice,
   AppSection,
@@ -126,8 +128,9 @@ export function DomainSettings() {
     status.certificate.status === 'valid' &&
     status.canonicalMatches;
   return (
-    <div className="nb-app-stack">
+    <AppView>
       <AppSection
+        appearance="card"
         title="Domain"
         description="Unter dieser Adresse erreichen Teilnehmende und Team NENNBOX."
       >
@@ -193,13 +196,14 @@ export function DomainSettings() {
             )}
           </>
         )}
-        <div>
+        <AppActions>
           <AppButton onClick={check} disabled={state === 'loading'}>
             {state === 'loading' ? 'Wird geprüft…' : 'Erneut prüfen'}
           </AppButton>
-        </div>
+        </AppActions>
       </AppSection>
       <AppSection
+        appearance="card"
         title="Domain ändern"
         description="In Version 1.0 geschieht das auf dem Server, nicht hier."
       >
@@ -222,6 +226,6 @@ export function DomainSettings() {
           </li>
         </ol>
       </AppSection>
-    </div>
+    </AppView>
   );
 }

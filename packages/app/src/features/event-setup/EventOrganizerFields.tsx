@@ -21,7 +21,10 @@ export function EventOrganizerFields({
   return (
     <>
       <section id="event-setup-organizer" className="nb-app-anchor">
-        <AppSection title="Veranstalter und Zahlungsempfänger">
+        <AppSection
+          appearance="card"
+          title="Veranstalter und Zahlungsempfänger"
+        >
           <AppTextInput
             label="Veranstaltername"
             value={draft.organizerName}
@@ -116,7 +119,7 @@ export function EventOrganizerFields({
         {paymentSettings}
       </section>
       <section id="event-setup-arrival" className="nb-app-anchor">
-        <AppSection title="Anreise und Fahrerlager">
+        <AppSection appearance="card" title="Anreise und Fahrerlager">
           <AppTextarea
             label="Anreisehinweise"
             rows={5}

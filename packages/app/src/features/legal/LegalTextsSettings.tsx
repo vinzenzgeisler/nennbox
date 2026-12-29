@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  AppView,
+  AppValueRow,
   AppActions,
   AppButton,
   AppGrid,
@@ -64,6 +66,7 @@ function LegalEditor({ document }: { document: LegalDocument }) {
   return (
     <section id={`legal-texts-${document.kind}`} className="nb-app-stack">
       <AppSection
+        appearance="card"
         title={legalTitles[document.kind]}
         description={`Aktuelle Vorlage: ${document.templateVersion}`}
       >
@@ -93,7 +96,7 @@ function LegalEditor({ document }: { document: LegalDocument }) {
             setNotice(null);
           }}
         />
-        <p>Basisversion des Entwurfs: {version}</p>
+        <AppValueRow label="Basisversion des Entwurfs">{version}</AppValueRow>
         <AppActions>
           <AppButton onClick={() => setCompared(!compared)}>
             {compared ? 'Vergleich schließen' : 'Vorlagenvergleich anzeigen'}
@@ -112,20 +115,25 @@ function LegalEditor({ document }: { document: LegalDocument }) {
           )}
         </AppActions>
         {compared && (
-          <AppGrid columns="two">
-            <AppTextarea
-              label="Bisher übernommener Text"
-              rows={12}
-              readOnly
-              value={adopted?.text ?? ''}
-            />
-            <AppTextarea
-              label="Aktueller Vorschlag"
-              rows={12}
-              readOnly
-              value={document.suggestedText}
-            />
-          </AppGrid>
+          <AppSection
+            title="Vorlagenvergleich"
+            description="Übernommener Stand und aktueller Vorschlag zum Prüfen vor der Übernahme."
+          >
+            <AppGrid columns="two">
+              <AppTextarea
+                label="Bisher übernommener Text"
+                rows={12}
+                readOnly
+                value={adopted?.text ?? ''}
+              />
+              <AppTextarea
+                label="Aktueller Vorschlag"
+                rows={12}
+                readOnly
+                value={document.suggestedText}
+              />
+            </AppGrid>
+          </AppSection>
         )}
         {canEdit && (
           <AppActions>
@@ -182,7 +190,7 @@ export function LegalTextsSettings() {
         ?.scrollIntoView?.();
   }, [data]);
   return (
-    <div className="nb-app-stack">
+    <AppView>
       <AppSection
         title="Rechtstexte"
         description="Vorlage, keine Rechtsberatung"
@@ -202,13 +210,17 @@ export function LegalTextsSettings() {
           </nav>
         )}
         {data && (
-          <p>
-            SMTP-Anbieter: {data.context.smtpProvider || 'Nicht angegeben'} ·
-            Hosting-Betreiber:{' '}
-            {data.context.hostingOperator || 'Nicht angegeben'} · Aufbewahrung
-            von Teilnehmerdaten: {data.context.participantRetentionMonths}{' '}
-            Monate
-          </p>
+          <AppSection appearance="card" title="Grundlagen der Vorlagen">
+            <AppValueRow label="SMTP-Anbieter">
+              {data.context.smtpProvider || 'Nicht angegeben'}
+            </AppValueRow>
+            <AppValueRow label="Hosting-Betreiber">
+              {data.context.hostingOperator || 'Nicht angegeben'}
+            </AppValueRow>
+            <AppValueRow label="Aufbewahrung von Teilnehmerdaten">
+              {data.context.participantRetentionMonths} Monate
+            </AppValueRow>
+          </AppSection>
         )}
       </AppSection>
       {failed ? (
@@ -222,6 +234,6 @@ export function LegalTextsSettings() {
           <LegalEditor key={document.kind} document={document} />
         ))
       )}
-    </div>
+    </AppView>
   );
 }
