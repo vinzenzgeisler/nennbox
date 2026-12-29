@@ -1,4 +1,4 @@
-import { RegistrationCard, Toast } from '@nennbox/ui';
+import { RegistrationCard, RegistrationNotice, Toast } from '@nennbox/ui';
 import { useEffect, useRef } from 'react';
 import { LegalLinks } from '../legal/PublicLegalText.js';
 import { RegistrationProgress } from './RegistrationProgress.js';
@@ -27,11 +27,13 @@ export function RegistrationView({
   actions,
   organizationId,
   eventSlug,
+  memoryImported = false,
 }: {
   model: RegistrationModel;
   actions: RegistrationActions;
   organizationId: string;
   eventSlug: string;
+  memoryImported?: boolean;
 }) {
   const {
     payload,
@@ -87,6 +89,13 @@ export function RegistrationView({
           eventSlug={eventSlug}
         />
         <main className="registration-container">
+          {memoryImported && (
+            <RegistrationNotice variant="field" tone="success">
+              {locale === 'de'
+                ? 'Übernommen – bitte prüfen. Nur ausgewählte Angaben wurden eingesetzt. Deine E-Mail-Adresse, Klasse und Einwilligungen gibst du selbst an. Noch nichts abgesendet.'
+                : 'Reused — please review. Only selected details were filled in. Enter your email address, class and consents yourself. Nothing submitted yet.'}
+            </RegistrationNotice>
+          )}
           <RegistrationProgress model={model} />
           <div className="registration-layout">
             <RegistrationCard

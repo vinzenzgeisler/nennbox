@@ -1,4 +1,5 @@
 export * from './participant/Participant.js';
+export * from './participant/ParticipantMemory.js';
 export * from './participant/ParticipantDocument.js';
 export * from './tokens.js';
 export * from './brand/Signet.js';

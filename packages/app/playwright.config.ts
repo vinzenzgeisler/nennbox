@@ -20,12 +20,23 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'shared-data', testIgnore: destructive },
+    {
+      name: 'shared-data',
+      testIgnore: destructive,
+      // Organization-wide memory consent/settings must not race any other spec.
+      testMatch: /^(?!.*participant-memory\.spec\.ts$).*\.spec\.ts$/,
+    },
     {
       name: 'destructive',
       workers: 1,
       testMatch: destructive,
       dependencies: ['shared-data'],
+    },
+    {
+      name: 'participant-memory',
+      workers: 1,
+      testMatch: /participant-memory\.spec\.ts$/,
+      dependencies: ['destructive'],
     },
   ],
   reporter: [['list']],

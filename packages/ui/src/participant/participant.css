@@ -5,6 +5,7 @@
 @import url('./participant-documents.css');
 @import url('./participant-dialog.css');
 @import url('./participant-controls.css');
+@import url('./participant-memory.css');
 
 .nb-participant {
   min-height: 100dvh;

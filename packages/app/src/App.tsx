@@ -6,6 +6,7 @@ import { InvitationAcceptance } from './features/invitation/InvitationAcceptance
 import { isInvitationRoute } from './features/invitation/invitation-session.js';
 import { SetupPage } from './features/setup/SetupPage.js';
 import { DriverPortal } from './features/driver-portal/DriverPortal.js';
+import { ParticipantMemoryPage } from './features/participant-memory/ParticipantMemoryPage.js';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   RuntimeBootstrapResponse,
@@ -141,10 +142,24 @@ export function App({ renderContribution }: AppProps = {}) {
   if (state.kind === 'unavailable') return <SystemPage code="500" />;
 
   const { config } = state;
+  if (/^\/participant-memory(?:\/delete)?\/?$/.test(window.location.pathname))
+    return (
+      <main className="shell registration-shell">
+        <ParticipantMemoryPage
+          organizationId={config.organization.id}
+          organizationName={config.organization.name}
+          organizationLogo={config.branding.logoUrl ?? undefined}
+          eventSlug={config.activeEvent?.slug}
+        />
+      </main>
+    );
   if (window.location.pathname === '/registration/verify')
     return (
       <main className="shell">
-        <RegistrationVerification locale={config.locale} />
+        <RegistrationVerification
+          locale={config.locale}
+          memoryEventSlug={config.activeEvent?.slug}
+        />
       </main>
     );
   const driverPortalMatch = window.location.pathname.match(

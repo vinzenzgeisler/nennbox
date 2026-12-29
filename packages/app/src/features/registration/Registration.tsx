@@ -20,11 +20,13 @@ export function Registration({
   eventSlug,
   defaultLocale,
   initialDraft,
+  memoryImported = false,
 }: {
   organizationId: string;
   eventSlug: string;
   defaultLocale: string;
   initialDraft?: RegistrationDraft;
+  memoryImported?: boolean;
 }) {
   const state = useRegistrationState({
     organizationId,
@@ -103,6 +105,7 @@ export function Registration({
       actions={actions}
       organizationId={organizationId}
       eventSlug={eventSlug}
+      memoryImported={memoryImported}
     />
   );
 }

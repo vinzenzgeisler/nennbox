@@ -9,6 +9,8 @@ import type { View } from './driverPortalTypes.js';
 import { usePortalLocale } from './PortalLocale.js';
 import { portalTranslations } from './portalTranslations.js';
 import { LegalLinks } from '../legal/PublicLegalText.js';
+import { MemorySettings } from '../participant-memory/MemorySettings.js';
+import { useState } from 'react';
 
 export function DriverPortalSettings({
   view,
@@ -18,8 +20,12 @@ export function DriverPortalSettings({
   onLogout,
   onLogoutAll,
   onLocaleChange,
+  memoryActive = false,
+  memoryEventSlug,
 }: {
   view: View;
+  memoryActive?: boolean;
+  memoryEventSlug?: string | undefined;
   working: boolean;
   onEmailChange?: (() => void) | undefined;
   onUnlock: () => void;
@@ -30,6 +36,7 @@ export function DriverPortalSettings({
   const { locale } = usePortalLocale();
   const de = locale === 'de';
   const t = portalTranslations[locale];
+  const [memoryOpened, setMemoryOpened] = useState(false);
   return (
     <Stack gap={6}>
       <ParticipantHeading
@@ -41,6 +48,33 @@ export function DriverPortalSettings({
             : 'Your email address, signed-in devices and protected details.'
         }
       />
+      {memoryActive && !memoryOpened && (
+        <ParticipantCard
+          title={
+            de
+              ? 'Meine Fahrzeuge und gespeicherte Angaben'
+              : 'My vehicles and stored details'
+          }
+        >
+          <Stack gap={4}>
+            <p>
+              {de
+                ? 'Freiwilliges Gedächtnis nur für diesen Verein, mit eigener Einwilligung. Keine Gesundheitsdaten und keine Angaben anderer Personen.'
+                : 'Optional memory for this club only, with your own consent. No health data or other people’s details.'}
+            </p>
+            <Button variant="secondary" onClick={() => setMemoryOpened(true)}>
+              {de ? 'Gespeicherte Angaben öffnen' : 'Open stored details'}
+            </Button>
+          </Stack>
+        </ParticipantCard>
+      )}
+      {memoryActive && memoryOpened && (
+        <MemorySettings
+          locale={locale}
+          eventSlug={view.eventStatus === 'open' ? memoryEventSlug : undefined}
+          entryId={view.entries.length === 1 ? view.entries[0]?.id : undefined}
+        />
+      )}
       <ParticipantCard title={de ? 'E-Mail-Adresse' : 'Email address'}>
         <p>
           {de
