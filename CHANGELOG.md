@@ -40,7 +40,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Security
 
-- **Teilnehmer-Gedächtnis:** Gemeinsame Sitzungs-/Clientlimits, begrenzte Wartezeit beim Bestätigen und zusätzliche Vereinsgrenzen schützen den bestehenden Zugang. Gemeinsam genutzte Adressen zeigen auch nach einer früheren Einwilligung keinen persönlichen Status; mehrfache Unterlagenübernahme bleibt atomar. Ein eigener Verwaltungsread erlaubt Widerruf auch ohne offene Veranstaltung (Part of #401, Refs #246).
+- **Teilnehmer-Gedächtnis:** Gemeinsame Sitzungs-/Clientlimits, begrenzte Wartezeit beim Bestätigen und zusätzliche Vereinsgrenzen schützen den bestehenden Zugang. Gemeinsam genutzte Adressen zeigen auch nach einer früheren Einwilligung keinen persönlichen Status; mehrfache Unterlagenübernahme bleibt atomar. Ein eigener Verwaltungsread erlaubt Widerruf auch ohne offene Veranstaltung (#410, Part of #401, Refs #246).
 
 - **Konto-Sicherheit:** Passwortänderungen und Sitzungswechsel verlängern die fünfminütige Bestätigungsfrist nicht. Unterstützte ältere Passwort-Hashes werden bei erfolgreicher Anmeldung sicher aktualisiert, statt die Anmeldung nach Parameterwechseln zu verhindern (#367).
 
