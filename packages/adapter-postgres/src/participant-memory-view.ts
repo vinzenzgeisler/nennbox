@@ -32,6 +32,7 @@ import {
 } from './participant-memory-support.js';
 
 type Scalar = string | number | null;
+class MemoryTakeRejected extends Error {}
 /** Identifiers that are masked in previews; the participant sees them in full only after taking them. */
 const masked = new Set(['licenseNumber', 'vin']);
 const preview = (
@@ -151,10 +152,11 @@ export function createParticipantMemoryView(
       );
   return {
     async view(
-      _ctx: RequestContext,
+      ctx: RequestContext,
       identity: ParticipantMemoryIdentity,
       eventSlug: string,
     ): Promise<ParticipantMemoryView | null> {
+      if (ctx.organizationId !== identity.organizationId) return null;
       return db.transaction(async (tx) => {
         const state = await gate(tx, identity, eventSlug);
         if (!state) return null;
@@ -212,89 +214,97 @@ export function createParticipantMemoryView(
       });
     },
     async take(
-      _ctx: RequestContext,
+      ctx: RequestContext,
       identity: ParticipantMemoryIdentity,
       input: ParticipantMemoryTakeInput,
     ): Promise<ParticipantMemoryTaken | null> {
-      return db.transaction(async (tx) => {
-        await lockParticipant(tx, identity.organizationId, identity.email);
-        const state = await gate(tx, identity, input.eventSlug);
-        if (!state?.consent || !state.owner) return null;
-        const taken: ParticipantMemoryTaken = {
-          driver: {},
-          vehicles: [],
-          passenger: {},
-          documents: [],
-        };
-        const driverKeys = (input.driver ?? []).filter((key) =>
-          participantMemoryDriverFields.includes(key),
-        );
-        if (driverKeys.length) {
-          const [profile] = await tx
-            .select()
-            .from(participantMemoryProfiles)
-            .where(ownedBy(participantMemoryProfiles, identity, state.cutoff));
-          if (!profile) return null;
-          taken.driver = values(
-            {
-              ...profile,
-              bloodGroup: null,
-              emergencyContactName: null,
-              emergencyContactPhone: null,
-            },
-            driverKeys,
+      if (ctx.organizationId !== identity.organizationId) return null;
+      return db
+        .transaction(async (tx) => {
+          await lockParticipant(tx, identity.organizationId, identity.email);
+          const state = await gate(tx, identity, input.eventSlug);
+          if (!state?.consent || !state.owner) return null;
+          const taken: ParticipantMemoryTaken = {
+            driver: {},
+            vehicles: [],
+            passenger: {},
+            documents: [],
+          };
+          const driverKeys = (input.driver ?? []).filter((key) =>
+            participantMemoryDriverFields.includes(key),
           );
-        }
-        for (const wanted of input.vehicles ?? []) {
-          const [vehicle] = await tx
-            .select()
-            .from(participantMemoryVehicles)
+          if (driverKeys.length) {
+            const [profile] = await tx
+              .select()
+              .from(participantMemoryProfiles)
+              .where(
+                ownedBy(participantMemoryProfiles, identity, state.cutoff),
+              );
+            if (!profile) return null;
+            taken.driver = values(
+              {
+                ...profile,
+                bloodGroup: null,
+                emergencyContactName: null,
+                emergencyContactPhone: null,
+              },
+              driverKeys,
+            );
+          }
+          for (const wanted of input.vehicles ?? []) {
+            const [vehicle] = await tx
+              .select()
+              .from(participantMemoryVehicles)
+              .where(
+                and(
+                  ownedBy(participantMemoryVehicles, identity, state.cutoff),
+                  eq(participantMemoryVehicles.id, wanted.id),
+                ),
+              );
+            if (!vehicle) return null;
+            taken.vehicles.push({
+              id: vehicle.id,
+              values: values(
+                vehicle,
+                wanted.fields.filter((key) =>
+                  participantMemoryVehicleFields.includes(key),
+                ),
+              ),
+            });
+          }
+          if (input.documents?.length) {
+            const offered = await documentsFor(tx, identity, state);
+            for (const wanted of input.documents) {
+              const adopted = await adoptMemoryDocument(
+                tx,
+                identity,
+                state,
+                wanted,
+                offered.find((row) => row.id === wanted.id),
+              );
+              if (!adopted) throw new MemoryTakeRejected();
+              taken.documents.push(adopted);
+            }
+          }
+          await tx
+            .update(participantMemoryConsents)
+            .set({ lastUsedAt: new Date() })
             .where(
               and(
-                ownedBy(participantMemoryVehicles, identity, state.cutoff),
-                eq(participantMemoryVehicles.id, wanted.id),
+                eq(
+                  participantMemoryConsents.organizationId,
+                  identity.organizationId,
+                ),
+                eq(participantMemoryConsents.email, identity.email),
+                sql`${participantMemoryConsents.revokedAt} is null`,
               ),
             );
-          if (!vehicle) return null;
-          taken.vehicles.push({
-            id: vehicle.id,
-            values: values(
-              vehicle,
-              wanted.fields.filter((key) =>
-                participantMemoryVehicleFields.includes(key),
-              ),
-            ),
-          });
-        }
-        if (input.documents?.length) {
-          const offered = await documentsFor(tx, identity, state);
-          for (const wanted of input.documents) {
-            const adopted = await adoptMemoryDocument(
-              tx,
-              identity,
-              state,
-              wanted,
-              offered.find((row) => row.id === wanted.id),
-            );
-            if (!adopted) return null;
-            taken.documents.push(adopted);
-          }
-        }
-        await tx
-          .update(participantMemoryConsents)
-          .set({ lastUsedAt: new Date() })
-          .where(
-            and(
-              eq(
-                participantMemoryConsents.organizationId,
-                identity.organizationId,
-              ),
-              eq(participantMemoryConsents.email, identity.email),
-              sql`${participantMemoryConsents.revokedAt} is null`,
-            ),
-          );
-        return taken;
-      });
+          return taken;
+        })
+        .catch((error: unknown) => {
+          if (error instanceof MemoryTakeRejected) return null;
+          throw error;
+        });
     },
   };
 }

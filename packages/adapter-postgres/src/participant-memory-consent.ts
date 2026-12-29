@@ -164,10 +164,11 @@ export function createParticipantMemoryConsent(
       });
     },
     async grantConsent(
-      _ctx: RequestContext,
+      ctx: RequestContext,
       identity: ParticipantMemoryIdentity,
       wordingVersion: string,
     ) {
+      if (ctx.organizationId !== identity.organizationId) return false;
       return db.transaction(async (tx) => {
         const terms = await currentMemoryTerms(tx, identity.organizationId);
         if (wordingVersion !== terms.version) return false;
@@ -213,14 +214,16 @@ export function createParticipantMemoryConsent(
       });
     },
     revokeConsent: (
-      _ctx: RequestContext,
+      ctx: RequestContext,
       identity: ParticipantMemoryIdentity,
     ) =>
-      db.transaction(async (tx) => {
-        const { organizationId: org, email } = identity;
-        await lockParticipant(tx, org, email);
-        await purgeParticipant(tx, org, email);
-        await closeConsent(tx, org, email, 'withdrawn');
-      }),
+      ctx.organizationId !== identity.organizationId
+        ? Promise.resolve()
+        : db.transaction(async (tx) => {
+            const { organizationId: org, email } = identity;
+            await lockParticipant(tx, org, email);
+            await purgeParticipant(tx, org, email);
+            await closeConsent(tx, org, email, 'withdrawn');
+          }),
   };
 }
