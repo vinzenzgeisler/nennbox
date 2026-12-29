@@ -135,7 +135,7 @@ try {
     fullPage: true,
   });
   await page
-    .getByRole('button', { name: 'Weiter zur ersten Veranstaltung' })
+    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
     .click();
   await expect(
     page.getByRole('heading', { name: 'Bereit für deine Veranstaltung' }),
