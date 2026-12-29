@@ -63,7 +63,7 @@ it('keeps transport failures as errors with retry rather than masking them as em
   );
   expect(host.textContent).toContain('konnte nicht geladen werden');
   expect(host.textContent).not.toContain('Noch keine Nennungen');
-  expect(host.querySelector('button')?.textContent).toContain('Wiederholen');
+  expect(host.querySelector('button')?.textContent).toContain('Erneut versuchen');
   vi.mocked(overviewApi.load).mockResolvedValue(empty);
   await act(async () => host.querySelector('button')!.click());
   expect(host.textContent).toContain('Noch keine Nennungen');
