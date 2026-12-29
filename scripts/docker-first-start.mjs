@@ -71,6 +71,11 @@ try {
     path: 'test-results/docker/setup-mobile.png',
     fullPage: true,
   });
+  await expect(
+    page.getByRole('heading', { name: 'Am Computer einrichten' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Einrichtungscode')).toHaveCount(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByRole('button', { name: 'English', exact: true }).click();
   await expect(
     page.getByRole('heading', { name: 'First-time setup', exact: true }),
@@ -130,7 +135,16 @@ try {
     fullPage: true,
   });
   await page
-    .getByRole('button', { name: 'Weiter zur ersten Veranstaltung' })
+    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Bereit für deine Veranstaltung' }),
+  ).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(
+    'Mailversand erfolgreich getestet.',
+  );
+  await page
+    .getByRole('button', { name: 'Veranstaltung einrichten', exact: true })
     .click();
   await expect(
     page.getByRole('heading', { name: 'Wie heißt eure Veranstaltung?' }),

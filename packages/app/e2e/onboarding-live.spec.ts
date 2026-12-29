@@ -18,18 +18,29 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   await page.unroute('**/admin/events');
   const suffix = randomUUID().slice(0, 8);
   const title = `Onboarding ${suffix}`;
+  // Named actions replace the old generic button; all save/retry assertions remain.
+  await expect(
+    page.getByRole('navigation', { name: 'Einrichtungsschritte' }),
+  ).toContainText('Veranstaltung');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value', '1');
   await page.getByLabel('Name der Veranstaltung').fill(title);
   await page.getByLabel('Beginn', { exact: true }).fill('2027-07-01');
   await page.getByLabel('Ende', { exact: true }).fill('2027-07-02');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Weiter zu Klassen', exact: true })
+    .click();
   await page.getByLabel('Klassenname').fill('Offene Klasse');
   await page.getByLabel('Kürzel', { exact: true }).fill('OFFEN');
   await page.getByLabel('Startgeld in Euro').fill('37,50');
   await page.getByLabel('Kapazität Klasse 1').fill('42');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Weiter zur Zahlung', exact: true })
+    .click();
   await page.getByLabel('Name des Zahlungsempfängers').fill('MSC Test');
   await page.getByLabel('IBAN', { exact: true }).fill('DE89370400440532013000');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
+    .click();
   let creates = 0;
   await page.route(
     '**/admin/events/setup',
@@ -53,7 +64,7 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
     { times: 1 },
   );
   await page
-    .getByRole('button', { name: 'Entwurf anlegen', exact: true })
+    .getByRole('button', { name: 'Veranstaltung anlegen', exact: true })
     .click();
   await expect(page.getByRole('alert')).toContainText(
     'Payment save unavailable',
@@ -62,7 +73,7 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
     page.getByText('Der Entwurf ist bereits angelegt.', { exact: false }),
   ).toBeVisible();
   await page
-    .getByRole('button', { name: 'Entwurf anlegen', exact: true })
+    .getByRole('button', { name: 'Veranstaltung anlegen', exact: true })
     .click();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(title);
   expect(creates).toBe(1);
@@ -78,7 +89,9 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   await page.getByLabel('Name der Veranstaltung').fill(`Folge ${suffix}`);
   await page.getByLabel('Beginn', { exact: true }).fill('2028-07-01');
   await page.getByLabel('Ende', { exact: true }).fill('2028-07-02');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Weiter zu Klassen', exact: true })
+    .click();
   await expect(page.getByLabel('Klassenname')).toHaveValue('Offene Klasse');
   await expect(page.getByLabel('Startgeld in Euro')).toHaveValue('37,50');
   await expect(page.getByLabel('Kapazität Klasse 1')).toHaveValue('42');
@@ -86,15 +99,19 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(1024);
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Weiter zur Zahlung', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
+    .click();
   const response = page.waitForResponse(
     (response) =>
       response.url().endsWith('/admin/events/setup') &&
       response.request().method() === 'POST',
   );
   await page
-    .getByRole('button', { name: 'Entwurf anlegen', exact: true })
+    .getByRole('button', { name: 'Veranstaltung anlegen', exact: true })
     .click();
   const created = (await (await response).json()) as {
     id: string;
@@ -132,7 +149,5 @@ test('phone shows setup hint instead of the onboarding assistant', async ({
     page.getByRole('heading', { name: 'Am Computer einrichten' }),
   ).toBeVisible();
   await expect(page.getByLabel('Name der Veranstaltung')).toHaveCount(0);
-  await expect(
-    page.getByRole('button', { name: 'Weiter', exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Weiter/ })).toHaveCount(0);
 });

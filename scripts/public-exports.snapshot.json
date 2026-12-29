@@ -1403,6 +1403,8 @@
     "SelectField",
     "SelectModeBar",
     "SelectionBar",
+    "SetupDeviceHint",
+    "SetupWizard",
     "SheetAction",
     "SheetOption",
     "SheetOptions",

@@ -39,9 +39,7 @@ export function AdminApplication() {
   const [selectedEvent, setSelectedEvent] = useState(readEntryEvent);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const [messageSeed, setMessageSeed] = useState<MessageSeed | null>(null);
-  const [previewWorkflow, setPreviewWorkflow] = useState<WorkflowView | null>(
-    null,
-  );
+  const [workflow, setWorkflow] = useState<WorkflowView | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewOpen, setPreviewOpen] = usePreviewPreference();
   const [detailOpen, setDetailOpen] = useState(false);
@@ -124,7 +122,7 @@ export function AdminApplication() {
   const entryPreview = selectedEntry ? (
     <EntryPreview
       entry={selectedEntry}
-      workflow={previewWorkflow}
+      workflow={workflow}
       busy={previewBusy}
       onClose={closePreview}
       onMessage={() =>
@@ -159,7 +157,7 @@ export function AdminApplication() {
   });
   const archived =
     events.find((event) => event.id === selectedEvent)?.status === 'archived';
-  if (onboarding.wizard) return onboarding.wizard;
+  if (onboarding.wizard && !events.length) return onboarding.wizard;
   return (
     <SessionPermissions.Provider
       value={eventPermissions(identity?.permissions, archived)}
@@ -193,7 +191,9 @@ export function AdminApplication() {
         onClosePreview={closePreview}
       >
         {(view, navigate) =>
-          view === 'overview' ? (
+          onboarding.wizard ? (
+            onboarding.wizard
+          ) : view === 'overview' ? (
             <AdminOverview
               name={identity?.name}
               onOpenPayments={() => navigate('payments')}
@@ -260,7 +260,7 @@ export function AdminApplication() {
               onClosePreview={closePreview}
               onMessage={openMessages}
               onSelectionChange={handleSelectionChange}
-              onWorkflowChange={setPreviewWorkflow}
+              onWorkflowChange={setWorkflow}
               entriesRevision={entriesRevision}
               previewAdvance={previewAdvance}
               onPreviewAdvanceHandled={() => setPreviewAdvance(null)}

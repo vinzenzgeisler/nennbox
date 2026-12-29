@@ -73,7 +73,12 @@ export function MailTest({
           </div>
         </AppNotice>
       )}
-      <Button type="submit" size={48} disabled={busy || !to.trim()}>
+      <Button
+        type="submit"
+        variant={actions && outcome?.ok ? 'secondary' : 'primary'}
+        size={48}
+        disabled={busy || !to.trim()}
+      >
         {busy ? copy.mailSending : outcome ? copy.mailResend : copy.mailSend}
       </Button>
       {actions?.(outcome?.ok === true)}

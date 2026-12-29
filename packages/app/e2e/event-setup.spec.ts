@@ -35,27 +35,34 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page.getByLabel('Name der Veranstaltung', { exact: true }).fill(name);
   await page.getByLabel('Beginn', { exact: true }).fill('2027-06-01');
   await page.getByLabel('Ende', { exact: true }).fill('2027-06-02');
+  // Named setup actions replace generic labels; all domain assertions stay unchanged.
   await page
     .getByLabel('Nennbeginn', { exact: true })
     .fill('2026-01-15T09:30:15');
   await page
     .getByLabel('Nennschluss', { exact: true })
     .fill('2027-05-31T18:45:30');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Weiter zu Klassen', exact: true })
+    .click();
   // Previous event provides actual classes, never invented race categories.
   await page.getByLabel('Klassenname').first().fill('Motorrad');
   await page.getByLabel('Kürzel', { exact: true }).first().fill('MOTO');
   await page.getByLabel('Fahrzeugtyp').first().selectOption('motorcycle');
   await page.getByLabel('Startgeld in Euro').first().fill('25,50');
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
-  await page.getByRole('button', { name: 'Weiter', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Weiter zur Zahlung', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Weiter zur Prüfung', exact: true })
+    .click();
   const creation = page.waitForResponse(
     (response) =>
       response.url().endsWith('/admin/events/setup') &&
       response.request().method() === 'POST',
   );
   await page
-    .getByRole('button', { name: 'Entwurf anlegen', exact: true })
+    .getByRole('button', { name: 'Veranstaltung anlegen', exact: true })
     .click();
   const created = await creation;
   expect(created.status(), await created.text()).toBe(201);

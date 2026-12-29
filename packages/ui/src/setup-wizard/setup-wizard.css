@@ -1,0 +1,117 @@
+.nb-setup-wizard {
+  display: grid;
+  gap: var(--nb-space-6);
+  width: 100%;
+  max-width: 56rem;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.nb-setup-wizard > h1 {
+  margin: 0;
+  font-size: var(--nb-text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-setup-wizard > .nb-app-section {
+  padding: var(--nb-space-6);
+  border: 1px solid var(--nb-border);
+  border-radius: var(--nb-radius-lg);
+  background: var(--nb-bg);
+}
+
+.nb-setup-wizard > .nb-app-section > header {
+  display: none;
+}
+
+.nb-setup-wizard-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nb-space-4) var(--nb-space-6);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+}
+
+.nb-setup-wizard-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--nb-space-2);
+}
+
+.nb-setup-wizard-steps [aria-current='step'] {
+  color: var(--nb-brand);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-setup-wizard-steps button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nb-setup-wizard-check {
+  color: var(--nb-ok-fg);
+}
+
+.nb-setup-wizard progress {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: var(--nb-space-1);
+  border: 0;
+  border-radius: var(--nb-radius-full);
+  overflow: hidden;
+  background: var(--nb-bg-hover);
+  color: var(--nb-brand);
+}
+
+.nb-setup-wizard progress::-webkit-progress-bar {
+  background: var(--nb-bg-hover);
+}
+
+.nb-setup-wizard progress::-webkit-progress-value {
+  background: var(--nb-brand);
+}
+
+.nb-setup-wizard progress::-moz-progress-bar {
+  background: var(--nb-brand);
+}
+
+.nb-setup-wizard-content,
+.nb-setup-wizard-content form {
+  display: grid;
+  min-width: 0;
+  gap: var(--nb-space-4);
+}
+
+.nb-setup-wizard-content h1,
+.nb-setup-wizard-content h2 {
+  margin: 0;
+  font-size: var(--nb-text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-setup-wizard-content .nb-app-btn {
+  justify-self: start;
+}
+
+.nb-setup-wizard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--nb-space-3);
+  margin-top: var(--nb-space-2);
+}
+
+.nb-setup-wizard-actions > .nb-app-btn-primary {
+  margin-inline-start: auto;
+}
+
+.nb-setup-wizard-content .nb-onb-fields {
+  max-width: none;
+}

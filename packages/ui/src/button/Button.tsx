@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
+import { SetupFormContext } from '../setup-wizard/SetupFormContext.js';
 import { Dialog } from '../dialog/Dialog.js';
 import { Textarea } from '../textarea/Textarea.js';
 export type ButtonVariant =
@@ -41,6 +42,13 @@ export function Button({
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
   const isDanger = variant === 'danger';
+  const app = useContext(SetupFormContext);
+  const tone =
+    variant === 'text'
+      ? 'ghost'
+      : variant === 'primary-dark'
+        ? 'primary'
+        : variant;
   const finish = () => {
     setConfirming(false);
     setReason('');
@@ -50,7 +58,11 @@ export function Button({
       <button
         {...props}
         type={props.type ?? 'button'}
-        className={`nb-button nb-${variant} nb-size-${size} ${className}`}
+        className={
+          app
+            ? `nb-app-btn nb-app-btn-${tone} ${className}`
+            : `nb-button nb-${variant} nb-size-${size} ${className}`
+        }
         onClick={(event) => {
           if (isDanger) {
             event.preventDefault();
@@ -61,7 +73,7 @@ export function Button({
         }}
       >
         {children}
-        {variant.startsWith('primary') && (
+        {!app && variant.startsWith('primary') && (
           <i aria-hidden="true" className="nb-button-signal" />
         )}
       </button>

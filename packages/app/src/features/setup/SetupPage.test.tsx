@@ -272,7 +272,7 @@ describe('first-start assistant after the account exists', () => {
     expect(container.textContent).toContain(
       'Die Testmail ist unterwegs an a@example.test',
     );
-    expect(container.textContent).toContain('Weiter zur ersten Veranstaltung');
+    expect(container.textContent).toContain('Weiter zur Prüfung');
   });
 
   it('resumes after a reload once the account exists', async () => {
@@ -330,4 +330,91 @@ describe('first-start assistant after the account exists', () => {
     expect(container.textContent).toContain('First-time setup');
     expect(container.textContent).toContain('Email delivery');
   });
+});
+
+describe('first-start review', () => {
+  it('keeps the unauthenticated phone on a read-only computer hint', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    vi.stubGlobal('fetch', config({ setup: true }));
+    await act(async () => root.render(<SetupPage />));
+    expect(container.textContent).toContain('Am Computer einrichten');
+    expect(container.querySelector('input')).toBeNull();
+    expect(container.querySelector('button')).toBeNull();
+    expect(container.querySelector('nav')).toBeNull();
+  });
+
+  beforeEach(() => window.sessionStorage.clear());
+
+  it('reuses the existing mobile hint for the authenticated assistant', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({
+        matches: true,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    window.sessionStorage.setItem('nennbox.setup.stage', 'mail');
+    vi.stubGlobal('fetch', config({}));
+    client.adminFetch.mockResolvedValue(json({ role: 'admin' }));
+    await act(async () => root.render(<SetupPage />));
+    expect(container.textContent).toContain('Am Computer einrichten');
+    // The device hint reuses the card frame, not the interactive assistant.
+    expect(container.querySelector('.nb-setup-device-hint')).not.toBeNull();
+    expect(container.querySelector('progress')).toBeNull();
+    expect(container.querySelector('input[name=test-mail-to]')).toBeNull();
+    expect(container.querySelector('nav')).toBeNull();
+  });
+
+  it.each([true, false])(
+    'shows an honest mail result on review (sent=%s)',
+    async (sent) => {
+      window.sessionStorage.setItem('nennbox.setup.stage', 'mail');
+      vi.stubGlobal('fetch', config({}));
+      client.adminFetch.mockImplementation(async (url) =>
+        String(url) === '/admin/setup/mail-test'
+          ? json(sent ? { ok: true } : { ok: false, code: 'auth' })
+          : json({ role: 'admin' }),
+      );
+      await act(async () => root.render(<SetupPage />));
+      expect(container.querySelector('nav')?.textContent).toBe(
+        '✓Zugang✓VereinE-MailPrüfen',
+      );
+      expect(container.querySelector('progress')?.value).toBe(3);
+      await act(async () =>
+        setValue(
+          container.querySelector('input[name=test-mail-to]')!,
+          'admin@example.test',
+        ),
+      );
+      await act(async () => click('Testmail senden'));
+      expect(container.querySelectorAll('.nb-app-btn-primary')).toHaveLength(1);
+      await act(async () =>
+        click(sent ? 'Weiter zur Prüfung' : 'Trotzdem weiter'),
+      );
+      expect(container.querySelector('[aria-current=step]')?.textContent).toBe(
+        'Prüfen',
+      );
+      expect(container.querySelector('progress')?.value).toBe(4);
+      expect(container.textContent).toContain(
+        sent
+          ? 'Mailversand erfolgreich getestet'
+          : 'Mailversand nicht bestätigt',
+      );
+      expect(container.textContent).toContain('Veranstaltung einrichten');
+      if (!sent)
+        expect(container.querySelector('.nb-app-notice-success')).toBeNull();
+      await act(async () => click('Zurück zum Mailtest'));
+      expect(
+        container.querySelector('input[name=test-mail-to]'),
+      ).not.toBeNull();
+    },
+  );
 });

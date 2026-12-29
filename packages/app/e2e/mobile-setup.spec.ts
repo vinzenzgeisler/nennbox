@@ -29,11 +29,11 @@ for (const role of ['admin', 'office']) {
     ).toHaveCount(role === 'admin' ? 1 : 0);
     if (role === 'admin') {
       mkdirSync('.openclaw/evidence', { recursive: true });
-      await expect(page.locator('.nb-text-input > span')).toHaveCSS(
+      await expect(page.locator('.nb-app-input > span')).toHaveCSS(
         'font-size',
-        '13px',
+        '12.5px',
       );
-      await expect(page.locator('.nb-text-input > span')).toHaveCSS(
+      await expect(page.locator('.nb-app-input > span')).toHaveCSS(
         'text-transform',
         'none',
       );
@@ -50,7 +50,7 @@ for (const role of ['admin', 'office']) {
       await expect(page.getByRole('status')).toContainText('Der Link wurde');
       await expect(page.getByRole('status')).toHaveCSS(
         'background-color',
-        'rgb(255, 255, 255)',
+        'rgb(247, 247, 245)',
       );
       await expect(
         page.getByRole('button', { name: 'Erneut senden' }),

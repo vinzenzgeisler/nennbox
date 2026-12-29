@@ -1,13 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  AppButton,
-  AppNotice,
-  OnboardingShell,
-  OnboardingSections,
-  QuestionStep,
-  Signet,
-  StepActions,
-} from '@nennbox/ui';
+import { AppButton, AppNotice, SetupWizard } from '@nennbox/ui';
 import { defaultRegistrationFormConfig } from '@nennbox/contracts';
 import { initialState } from '../event-setup/eventSetupState.js';
 import type { SetupEvent } from '../event-setup/eventSetupApi.js';
@@ -15,7 +7,6 @@ import { LiveClasses } from './LiveClasses.js';
 import { RegistrationWindowFields } from '../event-setup/RegistrationWindowFields.js';
 import { EventOrganizerFields } from '../event-setup/EventOrganizerFields.js';
 import { RegistrationPaymentSettings } from '../registration/RegistrationPaymentSettings.js';
-import { LiveEmerging } from './LiveEmerging.js';
 import { LiveBasics } from './LiveBasics.js';
 import { loadLiveDraft } from './liveDraft.js';
 import { saveLiveDraft } from './saveLiveDraft.js';
@@ -105,185 +96,150 @@ export function LiveOnboarding({
     }
   };
   return (
-    <OnboardingShell
-      brand={
-        <span className="nb-app-brand">
-          <span className="nb-app-brand-icon">
-            <Signet />
-          </span>
-          <strong>NENNBOX</strong>
-        </span>
-      }
-      title="Veranstaltung einrichten"
-      position={`${step + 1} von 4`}
-      progress={(step + 1) / 4}
+    <SetupWizard
+      title="Neue Veranstaltung einrichten"
+      steps={['Veranstaltung', 'Klassen', 'Zahlung', 'Prüfen']}
+      current={step}
+      label="Einrichtungsschritte"
+      completedLabel="erledigt"
       progressLabel="Fortschritt der Einrichtung"
-      headerEnd={
-        onCancel && (
-          <AppButton tone="ghost" disabled={busy} onClick={onCancel}>
-            Zurück zur App
-          </AppButton>
-        )
-      }
-      emerging={
-        step < 3 ? (
-          <LiveEmerging draft={draft} payments={payments} />
-        ) : undefined
-      }
-      emergingBar={{
-        title: 'Das entsteht',
-        summary: draft.name || 'Neue Veranstaltung',
-        open: 'Anzeigen',
-        close: 'Schließen',
-      }}
-      wide={step === 3}
-      sections={
-        <OnboardingSections
-          label="Einrichtungsschritte"
-          doneLabel="erledigt"
-          sections={titles.map((label, index) => ({
-            id: String(index),
-            label,
-            state: index < step ? 'done' : index === step ? 'active' : 'todo',
-          }))}
-          onSelect={(id) => {
-            const index = Number(id);
-            if (!busy && !draft.id && index < step) setStep(index);
-          }}
-          note={{
-            title: 'Als Entwurf starten',
-            text: 'Klassen und Preise werden nur aus euren tatsächlichen Angaben oder der vorigen Veranstaltung übernommen.',
-          }}
-        />
-      }
+      onSelect={!busy && !draft.id ? (index) => setStep(index) : undefined}
       actions={
-        <StepActions
-          backLabel="Zurück"
-          onBack={
-            step > 0 && !busy && (!draft.id || step === 3)
-              ? () => setStep(draft.id ? 2 : step - 1)
-              : undefined
-          }
-          continueLabel={
-            busy
+        <>
+          {step > 0 && (!draft.id || step === 3) && (
+            <AppButton
+              disabled={busy}
+              onClick={() => setStep(draft.id ? 2 : step - 1)}
+            >
+              Zurück
+            </AppButton>
+          )}
+          {onCancel && (
+            <AppButton tone="ghost" disabled={busy} onClick={onCancel}>
+              Abbrechen
+            </AppButton>
+          )}
+          <AppButton
+            tone="primary"
+            disabled={!loaded || busy}
+            onClick={() => void next()}
+          >
+            {busy
               ? 'Wird gespeichert …'
-              : step === 3
-                ? 'Entwurf anlegen'
-                : 'Weiter'
-          }
-          onContinue={() => void next()}
-          continueDisabled={!loaded || busy}
-        />
+              : [
+                  'Weiter zu Klassen',
+                  'Weiter zur Zahlung',
+                  'Weiter zur Prüfung',
+                  'Veranstaltung anlegen',
+                ][step]}
+          </AppButton>
+        </>
       }
     >
-      <QuestionStep
-        eyebrow={`Schritt ${step + 1} · Veranstaltung`}
-        title={titles[step]!}
-        lead={
-          templateId
-            ? 'Einstellungen der vorigen Veranstaltung als Ausgangspunkt. Keine Nennungen oder Teilnehmerdaten werden übernommen.'
-            : 'Eure Angaben werden als echte Veranstaltung gespeichert. Die Nennung bleibt geschlossen.'
-        }
-      >
-        {error && <AppNotice tone="error">{error}</AppNotice>}
-        {!loaded ? (
-          <p role="status">Einstellungen werden geladen …</p>
-        ) : (
-          <form
-            ref={form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              void next();
-            }}
-          >
-            <div className="nb-onb-fields">
-              {step === 0 && (
-                <>
-                  <LiveBasics draft={draft} setDraft={setDraft} />
-                  <RegistrationWindowFields
-                    draft={draft}
-                    setDraft={setDraft}
-                    busy={busy}
-                  />
-                </>
-              )}
-              {step === 1 && (
-                <LiveClasses draft={draft} setDraft={setDraft} busy={busy} />
-              )}
-              {step === 2 && (
-                <EventOrganizerFields
+      <h2>{titles[step]}</h2>
+      <p>
+        {templateId
+          ? 'Einstellungen der vorigen Veranstaltung als Ausgangspunkt. Keine Nennungen oder Teilnehmerdaten werden übernommen.'
+          : 'Eure Angaben werden als echte Veranstaltung gespeichert. Die Nennung bleibt geschlossen.'}
+      </p>
+      {error && <AppNotice tone="error">{error}</AppNotice>}
+      {!loaded ? (
+        <p role="status">Einstellungen werden geladen …</p>
+      ) : (
+        <form
+          ref={form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void next();
+          }}
+        >
+          <div className="nb-onb-fields">
+            {step === 0 && (
+              <>
+                <LiveBasics draft={draft} setDraft={setDraft} />
+                <RegistrationWindowFields
                   draft={draft}
                   setDraft={setDraft}
                   busy={busy}
-                  allowRecipientRemoval={false}
-                  onClearRecipient={() =>
-                    setDraft((current) => ({
-                      ...current,
-                      accountName: '',
-                      recipientAddress: '',
-                      iban: '',
-                      bic: '',
-                    }))
-                  }
-                  paymentSettings={
-                    <RegistrationPaymentSettings
-                      config={{ ...defaultRegistrationFormConfig, payments }}
-                      updateConfig={(update) =>
-                        setPayments(
-                          update({ ...defaultRegistrationFormConfig, payments })
-                            .payments,
-                        )
-                      }
-                      onRefundProblem={setRefundProblem}
-                      showProblems
-                    />
-                  }
                 />
-              )}
-              {step === 3 && (
-                <>
-                  <dl className="nb-onb-summary">
-                    <dt>Veranstaltung</dt>
-                    <dd>{draft.name}</dd>
-                    <dt>Termin</dt>
-                    <dd>
-                      {draft.startsOn} – {draft.endsOn}
-                    </dd>
-                    <dt>Klassen</dt>
-                    <dd>
-                      {draft.classes
-                        .map((item) => `${item.name}: ${item.fee} €`)
-                        .join(', ')}
-                    </dd>
-                    <dt>Zahlung</dt>
-                    <dd>
-                      {payments.bankTransfer
-                        ? 'Überweisung'
-                        : 'Keine Überweisung'}{' '}
-                      ·{' '}
-                      {payments.onlineEnabled
-                        ? 'Online (Stripe)'
-                        : 'Keine Online-Zahlung'}{' '}
-                      · Bar/Karte vor Ort möglich
-                    </dd>
-                  </dl>
+              </>
+            )}
+            {step === 1 && (
+              <LiveClasses draft={draft} setDraft={setDraft} busy={busy} />
+            )}
+            {step === 2 && (
+              <EventOrganizerFields
+                draft={draft}
+                setDraft={setDraft}
+                busy={busy}
+                allowRecipientRemoval={false}
+                onClearRecipient={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    accountName: '',
+                    recipientAddress: '',
+                    iban: '',
+                    bic: '',
+                  }))
+                }
+                paymentSettings={
+                  <RegistrationPaymentSettings
+                    config={{ ...defaultRegistrationFormConfig, payments }}
+                    updateConfig={(update) =>
+                      setPayments(
+                        update({ ...defaultRegistrationFormConfig, payments })
+                          .payments,
+                      )
+                    }
+                    onRefundProblem={setRefundProblem}
+                    showProblems
+                  />
+                }
+              />
+            )}
+            {step === 3 && (
+              <>
+                <dl className="nb-onb-summary">
+                  <dt>Veranstaltung</dt>
+                  <dd>{draft.name}</dd>
+                  <dt>Termin</dt>
+                  <dd>
+                    {draft.startsOn} – {draft.endsOn}
+                  </dd>
+                  <dt>Klassen</dt>
+                  <dd>
+                    {draft.classes
+                      .map((item) => `${item.name}: ${item.fee} €`)
+                      .join(', ')}
+                  </dd>
+                  <dt>Zahlung</dt>
+                  <dd>
+                    {payments.bankTransfer
+                      ? 'Überweisung'
+                      : 'Keine Überweisung'}{' '}
+                    ·{' '}
+                    {payments.onlineEnabled
+                      ? 'Online (Stripe)'
+                      : 'Keine Online-Zahlung'}{' '}
+                    · Bar/Karte vor Ort möglich
+                  </dd>
+                </dl>
+                <p>
+                  Die Veranstaltung bleibt ein Entwurf. Danach kannst du
+                  Teilnahmebedingungen, Formular und Nennungsablauf in den
+                  Einstellungen prüfen und die Nennung öffnen.
+                </p>
+                {draft.id && (
                   <p>
-                    Die Veranstaltung bleibt ein Entwurf. Danach kannst du
-                    Teilnahmebedingungen, Formular und Nennungsablauf in den
-                    Einstellungen prüfen und die Nennung öffnen.
+                    Der Entwurf ist bereits angelegt. Erneut versuchen ergänzt
+                    nur die noch fehlenden Zahlungseinstellungen.
                   </p>
-                  {draft.id && (
-                    <p>
-                      Der Entwurf ist bereits angelegt. Erneut versuchen ergänzt
-                      nur die noch fehlenden Zahlungseinstellungen.
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
-          </form>
-        )}
-      </QuestionStep>
-    </OnboardingShell>
+                )}
+              </>
+            )}
+          </div>
+        </form>
+      )}
+    </SetupWizard>
   );
 }
