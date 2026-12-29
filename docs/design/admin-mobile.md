@@ -60,7 +60,12 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
   Doppelnennung steht genau einmal unter „Was fehlt“ bzw. „Zu prüfen“: „Mögliche
   Doppelnennung · Nr. …“. Die Zeile öffnet die verknüpfte Nennung (bei mehreren einen
   Vergleich mit Links); die ausführlichen Warnkästen an den Feldern bleiben dem Desktop
-  vorbehalten. Andere Warnungsarten bleiben unverändert.
+  vorbehalten. Andere Warnungsarten bleiben unverändert. Offene Änderungsanfragen
+  erscheinen je Feld als Zeile „Änderungsanfrage · Feld“ in derselben Box, bei
+  mehreren mit Anzahl. Die Zeile öffnet das vorhandene BottomSheet mit Bisher/Beantragt
+  und Übernehmen/Ablehnen (Ablehnung weiterhin mit Begründung). Nach der Entscheidung
+  werden Zeilen, Anzahl und Verlauf aktualisiert; entschiedene Anfragen und der
+  frühere separate Block unter den Daten entfallen. Desktop nutzt denselben Ablauf.
 
 ## Teil 2: Zahlungen, Übersicht, Tickets, Nachrichten
 
@@ -219,6 +224,11 @@ Die Handy-Tests folgen den Gruppen-Unterseiten statt dem bisherigen Bereich-Shee
 Sucheinstieg, Gesten ohne Datenänderung, Menüalternativen und Browser-Zurück geprüft; Desktop-
 Erwartungen bleiben unverändert. Ein physischer iOS-/Android-Gerätetest ist zusätzlich zur
 Touch-Emulation erforderlich und wird nicht als durch Chromium ersetzt dargestellt.
+
+Änderungsanfragen prüft `entry-change-requests.destructive.spec.ts` (Übernehmen am
+Desktop, Ablehnen auf dem Handy, aktualisierte Anzahl und Verlauf). Ein gezielter
+lokaler Lauf zusammen mit `participant-rest.spec.ts` verwendet `--no-deps --workers=1`,
+damit keine weiteren Specs über Projektabhängigkeiten starten.
 
 Die kompakte Zahlungsbuchung verwendet den vorhandenen FormDialog mit optionaler
 BottomSheet-Hülle. Browser-Zurück schließt zunächst die Buchung, danach die

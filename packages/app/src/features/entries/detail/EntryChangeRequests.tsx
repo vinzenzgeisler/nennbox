@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   EntryResponse,
   type EntryChange,
@@ -8,14 +14,16 @@ import {
   AppActions,
   AppButton,
   AppNotice,
-  DetailSection,
+  BottomSheet,
+  Icon,
+  MobileGlyph,
   FieldGrid,
   FieldItem,
   ReasonDialog,
 } from '@nennbox/ui';
 import { useSessionPermission } from '../../shell/SessionPermissions.js';
 import { apiRequest } from '../../remote/apiRequest.js';
-import { LoadingNotice, RemoteError } from '../../remote/RemoteNotice.js';
+import { RemoteError } from '../../remote/RemoteNotice.js';
 import { useRemoteResource } from '../../remote/useRemoteResource.js';
 import {
   changeFieldLabels,
@@ -28,14 +36,26 @@ type Props = {
   entry: Entry;
   busy: boolean;
   onUpdated: (entry: Entry | null, refresh?: boolean) => void;
+  compact?: boolean;
+  children: (rows: ReactNode, count: number) => ReactNode;
 };
 
 export function EntryChangeRequests(props: Props) {
   const canRead = useSessionPermission('entry:read');
-  return canRead ? <RequestsForEntry key={props.entry.id} {...props} /> : null;
+  return canRead ? (
+    <RequestsForEntry key={props.entry.id} {...props} />
+  ) : (
+    props.children(null, 0)
+  );
 }
 
-function RequestsForEntry({ entry, busy, onUpdated }: Props) {
+function RequestsForEntry({
+  entry,
+  busy,
+  onUpdated,
+  compact,
+  children,
+}: Props) {
   const canWrite = useSessionPermission('entry:write');
   const load = useCallback(
     (signal: AbortSignal) => loadEntryChanges(entry.id, signal),
@@ -48,6 +68,7 @@ function RequestsForEntry({ entry, busy, onUpdated }: Props) {
   const [rejecting, setRejecting] = useState<EntryChange | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [selected, setSelected] = useState<EntryChange | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     scope.current = controller;
@@ -71,6 +92,7 @@ function RequestsForEntry({ entry, busy, onUpdated }: Props) {
       await decideEntryChange(change.id, decision, reason.trim(), signal);
       if (signal.aborted) return;
       setRejecting(null);
+      setSelected(null);
       setNotice(
         decision === 'accept'
           ? 'Änderung übernommen.'
@@ -108,78 +130,98 @@ function RequestsForEntry({ entry, busy, onUpdated }: Props) {
       }
     }
   }
-  if (state.status === 'loading')
-    return <LoadingNotice subject="Die Änderungsanfragen" />;
+  // An independent advisory read must not shift already usable detail fields.
+  if (state.status === 'loading') return children(null, 0);
   if (state.status === 'error')
     return (
-      <RemoteError
-        appDesign
-        subject="Die Änderungsanfragen"
-        kind={state.kind}
-        onRetry={reload}
-      />
+      <>
+        {children(null, 0)}
+        <RemoteError
+          appDesign
+          subject="Die Änderungsanfragen"
+          kind={state.kind}
+          onRetry={reload}
+        />
+      </>
     );
   const pending = state.data.items.filter((item) => item.status === 'pending');
-  if (!pending.length && !notice && !error) return null;
+  const change = selected && pending.find((item) => item.id === selected.id);
+  const rows = pending.map((item) => (
+    <li key={item.id} className={compact ? 'nb-mreview' : undefined}>
+      <AppButton tone="ghost" onClick={() => setSelected(item)}>
+        {!compact && <Icon name="document" />}
+        <span>
+          <strong>Änderungsanfrage · {changeFieldLabels[item.fieldKey]}</strong>
+          {pending.length > 1 && (
+            <small>{pending.length} offene Änderungsanfragen</small>
+          )}
+        </span>
+        {compact ? <MobileGlyph name="chevron" /> : <Icon name="next" />}
+      </AppButton>
+    </li>
+  ));
   return (
-    <DetailSection
-      title={`Änderungsanfragen (${pending.length})`}
-      action={
-        <AppButton tone="ghost" disabled={saving} onClick={reload}>
-          Aktualisieren
-        </AppButton>
-      }
-    >
+    <>
+      {children(rows, pending.length)}
       {notice && <p role="status">{notice}</p>}
-      {error && !rejecting && <AppNotice tone="error">{error}</AppNotice>}
-      {!canWrite && (
-        <p>Du kannst die Anfragen lesen, aber nicht entscheiden.</p>
+      {error && !rejecting && !change && (
+        <AppNotice tone="error">{error}</AppNotice>
       )}
-      {pending.map((change) => (
-        <section
-          key={change.id}
-          aria-label={`Änderungsanfrage: ${changeFieldLabels[change.fieldKey]}`}
-        >
-          <h4>{changeFieldLabels[change.fieldKey]}</h4>
-          <p>
-            Angefragt am {new Date(change.requestedAt).toLocaleString('de-DE')}
-          </p>
-          <FieldGrid>
-            <FieldItem label="Bisher">
-              {changeValueText(change.oldValue)}
-            </FieldItem>
-            <FieldItem label="Beantragt">
-              {changeValueText(change.newValue)}
-            </FieldItem>
-          </FieldGrid>
-          {change.effect === 'class' && (
-            <AppNotice tone="warning">
-              Diese Änderung kann die Klassenzuordnung beeinflussen. Bitte prüfe
-              die Klasse nach der Übernahme.
-            </AppNotice>
-          )}
-          {canWrite && (
-            <AppActions>
-              <AppButton
-                disabled={busy || saving}
-                onClick={() => void decide(change, 'accept')}
-              >
-                Änderung übernehmen
-              </AppButton>
-              <AppButton
-                tone="secondary"
-                disabled={busy || saving}
-                onClick={() => {
-                  setError('');
-                  setRejecting(change);
-                }}
-              >
-                Ablehnen
-              </AppButton>
-            </AppActions>
-          )}
-        </section>
-      ))}
+      <BottomSheet
+        open={Boolean(change) && !rejecting}
+        title={`Änderungsanfrage · ${change ? changeFieldLabels[change.fieldKey] : ''}`}
+        closeLabel="Schließen"
+        onClose={() => {
+          if (!saving) setSelected(null);
+        }}
+      >
+        {change && (
+          <>
+            {error && <AppNotice tone="error">{error}</AppNotice>}
+            {!canWrite && (
+              <p>Du kannst die Anfragen lesen, aber nicht entscheiden.</p>
+            )}
+            <p>
+              Angefragt am{' '}
+              {new Date(change.requestedAt).toLocaleString('de-DE')}
+            </p>
+            <FieldGrid>
+              <FieldItem label="Bisher">
+                {changeValueText(change.oldValue)}
+              </FieldItem>
+              <FieldItem label="Beantragt">
+                {changeValueText(change.newValue)}
+              </FieldItem>
+            </FieldGrid>
+            {change.effect === 'class' && (
+              <AppNotice tone="warning">
+                Diese Änderung kann die Klassenzuordnung beeinflussen. Bitte
+                prüfe die Klasse nach der Übernahme.
+              </AppNotice>
+            )}
+            {canWrite && (
+              <AppActions>
+                <AppButton
+                  disabled={busy || saving}
+                  onClick={() => void decide(change, 'accept')}
+                >
+                  Übernehmen
+                </AppButton>
+                <AppButton
+                  tone="secondary"
+                  disabled={busy || saving}
+                  onClick={() => {
+                    setError('');
+                    setRejecting(change);
+                  }}
+                >
+                  Ablehnen
+                </AppButton>
+              </AppActions>
+            )}
+          </>
+        )}
+      </BottomSheet>
       {rejecting && (
         <ReasonDialog
           open
@@ -202,6 +244,6 @@ function RequestsForEntry({ entry, busy, onUpdated }: Props) {
           }}
         />
       )}
-    </DetailSection>
+    </>
   );
 }

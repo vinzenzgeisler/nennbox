@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { EntryWarning } from '../warnings/entryWarnings.js';
 import { AppButton, Icon, BottomSheet } from '@nennbox/ui';
 import type { EntryResponse } from '@nennbox/contracts';
@@ -10,9 +11,13 @@ export function EntryDesktopMissing({
   onTab,
   warnings = [],
   onOpenRelated,
+  children,
+  changeCount = 0,
 }: {
   entry: EntryResponse;
   warnings?: EntryWarning[];
+  children?: ReactNode;
+  changeCount?: number;
   onOpenRelated?: ((id: string) => Promise<void>) | undefined;
   onTab: (tab: string) => void;
 }) {
@@ -64,11 +69,12 @@ export function EntryDesktopMissing({
       ? [{ title: 'Abnahme fehlt', detail: 'Abnahme prüfen', tab: 'documents' }]
       : []),
   ];
-  if (!rows.length && !duplicate) return null;
+  if (!rows.length && !duplicate && !changeCount) return null;
   return (
     <section className="nb-entry-desktop-missing" aria-label="Was fehlt">
       <h2>Was fehlt</h2>
       <ul>
+        {children}
         {duplicate && (
           <li>
             <AppButton

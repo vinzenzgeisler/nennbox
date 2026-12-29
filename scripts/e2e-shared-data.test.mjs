@@ -25,6 +25,12 @@ const confirmsEventDeletion = (source) =>
 const changesAccountProfile = (source) =>
   /getByLabel\('Display name'/.test(source) &&
   /selectOption\('de'\)/.test(source);
+// Accepting a request changes the seeded vehicle even when the spec restores it.
+const decidesSharedEntryChange = (source) =>
+  source.includes('FROM entry e JOIN event') &&
+  /getByRole\('button',\s*\{\s*name:\s*'Übernehmen',\s*exact:\s*true\s*\}\)\s*\.click\(\)/.test(
+    source,
+  );
 const picksRowByPosition = (source) =>
   /nb-entry-list-row'\)\s*\.(?:first|nth)\(/.test(source);
 
@@ -48,6 +54,19 @@ describe('browser specs and shared demo data', () => {
     (file) => expect(confirmsCampaign(read(file))).toBe(false),
   );
 
+  it.each(specs.filter((file) => !isDestructive(file)))(
+    '%s does not accept changes on shared seeded entries',
+    (file) => expect(decidesSharedEntryChange(read(file))).toBe(false),
+  );
+
+  it('recognizes the shared-entry decision fixture as destructive', () => {
+    expect(
+      decidesSharedEntryChange(
+        read('entry-change-requests.destructive.spec.ts'),
+      ),
+    ).toBe(true);
+  });
+
   it('runs destructive specs in a project that waits for all others', () => {
     const config = readFileSync(
       new URL('../packages/app/playwright.config.ts', import.meta.url),
@@ -61,7 +80,8 @@ describe('browser specs and shared demo data', () => {
         confirmsDeletion(read(file)) ||
           confirmsCampaign(read(file)) ||
           confirmsEventDeletion(read(file)) ||
-          changesAccountProfile(read(file)),
+          changesAccountProfile(read(file)) ||
+          decidesSharedEntryChange(read(file)),
       ).toBe(true);
   });
 });

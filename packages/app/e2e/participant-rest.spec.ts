@@ -141,10 +141,14 @@ test('office queue shows batched requested fields, opens decisions and refreshes
       exact: true,
     });
     await expect(detail).toBeVisible();
+    await detail
+      .getByRole('button', { name: /Änderungsanfrage ·/ })
+      .first()
+      .click();
     await expect(
-      detail
-        .getByRole('button', { name: 'Änderung übernehmen', exact: true })
-        .first(),
+      page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Übernehmen', exact: true }),
     ).toBeVisible();
     // Reject through the same decision API; reload exercises the canonical queue read.
     const headers = await adminApiHeaders(page.context());

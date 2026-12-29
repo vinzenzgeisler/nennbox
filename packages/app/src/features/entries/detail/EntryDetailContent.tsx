@@ -1,4 +1,3 @@
-import { EntryChangeRequests } from './EntryChangeRequests.js';
 import { PrintDocuments } from '../../print-documents/PrintDocuments.js';
 import { EntryWaiver } from '../../print-documents/EntryWaiver.js';
 import { useSessionPermission } from '../../shell/SessionPermissions.js';
@@ -101,13 +100,6 @@ export function EntryDetailContent({
           <EntryWarnings warnings={warnings} fields={['documentValidUntil']} />
           <EntryPassengerBlocks details={entry.adminDetails!} />
           <EntryCustomAnswers answers={entry.adminDetails!.customAnswers} />
-          {/* This independent read must not move the already usable driver/vehicle fields. */}
-          <EntryChangeRequests
-            key={entry.id}
-            entry={entry}
-            busy={busy || api.busy}
-            onUpdated={onUpdated}
-          />
         </>
       )}
       {tab === 'documents' && (

@@ -233,7 +233,11 @@ test('form settings → participant requests a change → office accepts with ma
   });
   await expect(detail).toBeVisible();
   await detail
-    .getByRole('button', { name: 'Änderung übernehmen', exact: true })
+    .getByRole('button', { name: 'Änderungsanfrage · Modell', exact: true })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Änderungsanfrage · Modell', exact: true })
+    .getByRole('button', { name: 'Übernehmen', exact: true })
     .click();
   await expect
     .poll(async () => {
