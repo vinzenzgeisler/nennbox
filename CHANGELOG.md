@@ -96,6 +96,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Teilnehmerbereich:** Kopfzeile, Menü und alle Unterseiten haben gemeinsame Außenkanten; die beiden Übersichtskarten stehen auf gleicher Höhe (#416).
+
 - **Teilnehmerbereich:** Unterlagen mit ruhigen Status-Pillen und getrennten Karten, Kamera nur auf dem Handy, Sicherheitsdialog mit Feldfehlern und neutralem Hintergrund; Zahlungen bleiben auch ohne Forderung erreichbar (#404).
 
 - **Teilnehmerbereich:** Vereinslogo aus der Konfiguration, Sprachauswahl und Teilnehmerinitialen in der Kopfzeile; Angaben ändern in getrennten Karten und Uploads ohne doppelte Beschriftung (#402).
