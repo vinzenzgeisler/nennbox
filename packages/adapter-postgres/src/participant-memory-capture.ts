@@ -227,30 +227,42 @@ export async function refreshParticipantMemoryForGroup(
 ): Promise<void> {
   try {
     await tx.transaction(async (savepoint) => {
-      if (!(await memoryEnabled(savepoint, organizationId))) return;
-      const [group] = await savepoint
-        .select({ email: registrationGroups.contactEmail })
-        .from(registrationGroups)
-        .where(
-          and(
-            eq(registrationGroups.organizationId, organizationId),
-            eq(registrationGroups.id, registrationGroupId),
-          ),
-        );
-      if (!group?.email) return;
-      const email = normalizeTeamEmail(group.email);
-      await lockParticipant(savepoint, organizationId, email);
-      if (await captureParticipantMemory(savepoint, organizationId, email)) {
-        await savepoint
-          .update(participantMemoryConsents)
-          .set({ lastUsedAt: new Date() })
+      const previous = await savepoint.execute<{ timeout: string }>(
+        sql`select current_setting('lock_timeout') as timeout`,
+      );
+      await savepoint.execute(sql`set local lock_timeout = '250ms'`);
+      try {
+        if (!(await memoryEnabled(savepoint, organizationId))) return;
+        const [group] = await savepoint
+          .select({ email: registrationGroups.contactEmail })
+          .from(registrationGroups)
           .where(
             and(
-              eq(participantMemoryConsents.organizationId, organizationId),
-              eq(participantMemoryConsents.email, email),
-              sql`${participantMemoryConsents.revokedAt} is null`,
+              eq(registrationGroups.organizationId, organizationId),
+              eq(registrationGroups.id, registrationGroupId),
             ),
           );
+        if (!group?.email) return;
+        const email = normalizeTeamEmail(group.email);
+        await lockParticipant(savepoint, organizationId, email);
+        if (await captureParticipantMemory(savepoint, organizationId, email)) {
+          await savepoint
+            .update(participantMemoryConsents)
+            .set({ lastUsedAt: new Date() })
+            .where(
+              and(
+                eq(participantMemoryConsents.organizationId, organizationId),
+                eq(participantMemoryConsents.email, email),
+                sql`${participantMemoryConsents.revokedAt} is null`,
+              ),
+            );
+        }
+      } finally {
+        // A failed statement aborts this savepoint; its rollback restores the
+        // setting even when PostgreSQL rejects this restoration statement.
+        await savepoint.execute(
+          sql`select set_config('lock_timeout', ${previous.rows[0]!.timeout}, true)`,
+        );
       }
     });
   } catch {

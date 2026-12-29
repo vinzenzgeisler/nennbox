@@ -1,4 +1,5 @@
 import { noStore } from './no-store.js';
+import { createHash } from 'node:crypto';
 import type { Context } from 'hono';
 import { z } from 'zod';
 import {
@@ -97,7 +98,11 @@ export function registerParticipantMemoryRoutes(
     const token = cookieToken(request);
     const identity =
       context && token ? await memory.session(context, token) : null;
-    return context && token && identity ? { context, token, identity } : null;
+    return context &&
+      token &&
+      identity?.organizationId === context.organizationId
+      ? { context, token, identity }
+      : null;
   };
   const link = (purpose: 'access' | 'delete') => async (c: Context) => {
     noStore(c);
@@ -173,6 +178,7 @@ export function registerParticipantMemoryRoutes(
   app.post('/public/participant-memory/delete', redeem('delete'));
   app.post('/public/participant-memory/logout', async (c) => {
     noStore(c);
+    if (!(await sameOrigin(c))) return c.json({ error: 'Not available' }, 404);
     const current = await access(c.req.raw);
     if (current) await memory.endSession(current.context, current.token);
     c.header(
@@ -181,6 +187,46 @@ export function registerParticipantMemoryRoutes(
     );
     return c.json({ done: true });
   });
+  // Shared across reads and mutations. Rotating cookies cannot bypass the
+  // client cap; raw session bearers never enter rate-limit storage.
+  for (const path of [
+    '/public/participant-memory',
+    '/public/participant-memory/manage',
+    '/public/participant-memory/take',
+    '/public/participant-memory/consent',
+    '/public/participant-memory/consent/revoke',
+  ]) {
+    app.use(path, async (c, next) => {
+      noStore(c);
+      if (c.req.method !== 'GET' && !(await sameOrigin(c)))
+        return c.json({ error: 'Not available' }, 404);
+      const context = await resolvePublicContext(c.req.raw);
+      if (!context) return c.json({ error: 'Not available' }, 404);
+      const token = cookieToken(c.req.raw);
+      const scope = 'participant-memory-session:' + context.organizationId;
+      const result = await registration.consumeRegistrationBudget(c, [
+        { key: scope, limit: 60, windowMs: 60_000 },
+        ...(token
+          ? [
+              {
+                key:
+                  scope +
+                  ':' +
+                  createHash('sha256').update(token).digest('hex'),
+                limit: 30,
+                windowMs: 60_000,
+              },
+            ]
+          : []),
+      ]);
+      if (result.unavailable) return c.json({ error: 'Unavailable' }, 503);
+      if (!result.allowed) {
+        registration.setRetryAfter(c, result.retryAfterMs);
+        return c.json({ error: 'Unavailable' }, 429);
+      }
+      await next();
+    });
+  }
   app.get('/public/participant-memory', async (c) => {
     noStore(c);
     const current = await access(c.req.raw);

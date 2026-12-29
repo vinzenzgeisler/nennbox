@@ -11,6 +11,7 @@ import { createParticipantMemoryConsent } from './participant-memory-consent.js'
 import { createParticipantMemoryErase } from './participant-memory-erase.js';
 import { setParticipantMemoryProcessBounds } from './participant-memory-support.js';
 import { createParticipantMemoryView } from './participant-memory-view.js';
+import { createParticipantMemoryManage } from './participant-memory-manage.js';
 
 export function createParticipantMemoryRepository(
   db: Database,
@@ -28,5 +29,11 @@ export function createParticipantMemoryRepository(
   const consent = createParticipantMemoryConsent(db, bounds, options.tokenKey);
   const erase = createParticipantMemoryErase(db, options);
   const view = createParticipantMemoryView(db, bounds);
-  return { ...access, ...consent, ...erase, ...view };
+  return {
+    ...access,
+    ...consent,
+    ...erase,
+    ...view,
+    ...createParticipantMemoryManage(db, bounds),
+  };
 }
