@@ -89,7 +89,7 @@ export function TicketInbox({
     if (!portal) ticketChanged();
   };
   const listMenu =
-    compact && !creating && !selectedId && writable ? (
+    compact && !creating && !selectedId && writable && items?.length !== 0 ? (
       <Menu label="Aktionen für die Ticketliste">
         <MenuItem onClick={() => setCreating(true)}>{t.new}</MenuItem>
       </Menu>
@@ -128,9 +128,13 @@ export function TicketInbox({
             {t.back}
           </Button>
         )}
-        {!creating && !selectedId && writable && !compact && (
-          <Button onClick={() => setCreating(true)}>{t.new}</Button>
-        )}
+        {!creating &&
+          !selectedId &&
+          writable &&
+          !compact &&
+          items?.length !== 0 && (
+            <Button onClick={() => setCreating(true)}>{t.new}</Button>
+          )}
         {!creating && !compact && (
           <Button variant="secondary" onClick={() => void refresh()}>
             {t.refresh}
