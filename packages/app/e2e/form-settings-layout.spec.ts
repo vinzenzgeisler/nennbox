@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
+import { ensurePaymentRecipient } from './support/payment-recipient.js';
 import { openProfileEntry, openSettingsCard } from './support/settings.js';
 
 const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
@@ -11,24 +12,70 @@ test('settings › form: one line, one heading, notes at the field, form button 
 }) => {
   test.setTimeout(120_000);
   await signInAsAdmin(page);
-  const call = async (path: string, data: unknown) => {
+  const call = async (
+    path: string,
+    method: string,
+    data?: unknown,
+    status = 200,
+  ) => {
     const response = await request.fetch(`${api}${path}`, {
-      method: 'POST',
+      method,
       headers: {
         ...(await adminApiHeaders(page.context())),
         'content-type': 'application/json',
       },
-      data,
+      ...(data === undefined ? {} : { data }),
     });
-    expect(response.ok(), `${path}: ${await response.text()}`).toBe(true);
+    expect(
+      response.status(),
+      `${method} ${path}: ${await response.text()}`,
+    ).toBe(status);
     return response.json();
   };
   const slug = `form-${randomUUID().slice(0, 8)}`;
-  const event = await call('/admin/events', {
-    slug,
-    name: 'Formular Layout Rallye',
-    startsOn: '2027-06-01',
-    endsOn: '2027-06-02',
+  await ensurePaymentRecipient(call);
+  const event = await call(
+    '/admin/events',
+    'POST',
+    {
+      slug,
+      name: 'Formular Layout Rallye',
+      startsOn: '2027-06-01',
+      endsOn: '2027-06-02',
+    },
+    201,
+  );
+  const klass = await call(
+    `/admin/events/${event.id}/classes`,
+    'POST',
+    {
+      name: 'Rallye',
+      code: 'RAL',
+      vehicleType: 'car',
+      sortOrder: 0,
+      maxParticipants: null,
+      closed: false,
+    },
+    201,
+  );
+  await call(`/admin/events/${event.id}/pricing/${klass.id}`, 'PUT', {
+    baseCents: 5000,
+    additionalEntryAdjustmentCents: 0,
+    earlyBirdDeadline: null,
+    earlyBirdDiscountCents: 0,
+  });
+  const terms = 'Ich akzeptiere die Teilnahmebedingungen des Formular-Tests.';
+  await call(`/admin/events/${event.id}/consents`, 'PUT', {
+    terms: [
+      {
+        key: 'participation',
+        version: '1',
+        language: 'de',
+        text: terms,
+        hash: createHash('sha256').update(terms).digest('hex'),
+        required: true,
+      },
+    ],
   });
   const open = async () => {
     await page.goto('/app');
@@ -51,6 +98,11 @@ test('settings › form: one line, one heading, notes at the field, form button 
   const dobRow = page
     .locator('.nb-app-value-row')
     .filter({ hasText: /^Geburtsdatum/ });
+  await expect(dobRow.locator('.nb-app-value-hint')).toHaveCount(0);
+  await page
+    .getByRole('radiogroup', { name: 'Geburtsdatum', exact: true })
+    .locator('input[value="optional"]')
+    .check({ force: true });
   await expect(dobRow.locator('.nb-app-value-hint')).toContainText(
     'Alter und Erziehungsberechtigte werden nur geprüft',
   );
@@ -99,7 +151,9 @@ test('settings › form: one line, one heading, notes at the field, form button 
   expect(second).toBe('0px');
 
   // Published event: the button opens the public form in a new tab.
-  await call(`/admin/events/${event.id}/transitions`, { status: 'open' });
+  await call(`/admin/events/${event.id}/transitions`, 'POST', {
+    status: 'open',
+  });
   await open();
   const link = page.getByRole('link', { name: 'Formular öffnen', exact: true });
   await expect(link).toHaveAttribute('href', `/events/${slug}/register`);
