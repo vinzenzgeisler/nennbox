@@ -23,7 +23,7 @@ import {
 } from '@nennbox/ui';
 import { useSessionPermission } from '../../shell/SessionPermissions.js';
 import { apiRequest } from '../../remote/apiRequest.js';
-import { LoadingNotice, RemoteError } from '../../remote/RemoteNotice.js';
+import { RemoteError } from '../../remote/RemoteNotice.js';
 import { useRemoteResource } from '../../remote/useRemoteResource.js';
 import {
   changeFieldLabels,
@@ -130,13 +130,8 @@ function RequestsForEntry({
       }
     }
   }
-  if (state.status === 'loading')
-    return (
-      <>
-        {children(null, 0)}
-        <LoadingNotice subject="Die Änderungsanfragen" />
-      </>
-    );
+  // An independent advisory read must not shift already usable detail fields.
+  if (state.status === 'loading') return children(null, 0);
   if (state.status === 'error')
     return (
       <>
