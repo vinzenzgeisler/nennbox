@@ -4,14 +4,39 @@
   display: grid;
   grid-template-columns: var(--nb-nav-width) minmax(0, 1fr);
   min-height: 100vh;
+  min-height: 100dvh;
   align-items: stretch;
   background: var(--nb-bg);
   color: var(--nb-fg);
+}
+/* The page never rubber-bands behind the shell (#414). */
+html:has(.nb-admin-workspace) {
+  overscroll-behavior: none;
 }
 .nb-admin-workspace-body,
 .nb-admin-workspace-main {
   min-width: 0;
   max-width: 100%;
+}
+/* Desktop and tablet: the shell is exactly one viewport tall. Navigation and header stay put,
+   the main area is the only scroll container and never hands its scroll chain to the page. */
+@media (width > 860px) {
+  .nb-admin-workspace {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .nb-admin-workspace-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .nb-admin-workspace-main {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 .nb-admin-workspace-main.is-inset {
   --nb-content-inset: var(--nb-space-4);

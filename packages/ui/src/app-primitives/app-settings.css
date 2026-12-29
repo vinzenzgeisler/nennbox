@@ -16,6 +16,10 @@
   top: var(--nb-space-4);
   display: grid;
   gap: var(--nb-space-1);
+  /* Static column: never taller than the viewport, scrolls on its own if it must (#414). */
+  max-height: calc(100dvh - 2 * var(--nb-space-4));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--nb-space-2);
   border-radius: var(--nb-radius-md);
   background: var(--nb-bg-subtle);

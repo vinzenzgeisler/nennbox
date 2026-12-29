@@ -1,6 +1,6 @@
 .nb-selection {
   position: fixed;
-  z-index: var(--layer-toast);
+  z-index: var(--layer-float);
   right: auto;
   bottom: var(--nb-space-6);
   left: 50%;

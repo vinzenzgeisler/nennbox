@@ -59,19 +59,23 @@ async function mount(
   return { navigate, events };
 }
 const item = (name: string) =>
-  Array.from(host.querySelectorAll<HTMLButtonElement>('button[role]')).find(
+  Array.from(document.querySelectorAll<HTMLButtonElement>('button[role]')).find(
     (button) => button.textContent?.startsWith(name),
   );
 it('opens an anchored menu with real self-service targets, no modal overlay and support disabled by default', async () => {
   const { navigate } = await mount();
   // #378 replaces the single help dialog entry with four external links.
-  expect(host.querySelectorAll('[role=menuitem]')).toHaveLength(11);
-  expect(host.querySelector('dialog')).toBeNull();
-  expect(host.querySelector('[aria-modal]')).toBeNull();
+  expect(document.querySelectorAll('[role=menuitem]')).toHaveLength(11);
+  expect(document.querySelector('dialog')).toBeNull();
+  expect(document.querySelector('[aria-modal]')).toBeNull();
   expect(item('NENNBOX-Support')).toBeUndefined();
+  // Portalled to the document end: no sidebar stacking context can cover it (#414).
+  expect(document.querySelector('[role=menu]')?.parentElement).toBe(
+    document.body,
+  );
   act(() => item('Konto · Name')!.click());
   expect(navigate).toHaveBeenCalledWith('profile:account');
-  expect(host.querySelector('[role=menu]')).toBeNull();
+  expect(document.querySelector('[role=menu]')).toBeNull();
 });
 it('supports keyboard navigation, Escape focus restoration and outside dismissal', async () => {
   await mount();
@@ -92,7 +96,7 @@ it('supports keyboard navigation, Escape focus restoration and outside dismissal
   act(() =>
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })),
   );
-  expect(host.querySelector('[role=menu]')).toBeNull();
+  expect(document.querySelector('[role=menu]')).toBeNull();
 });
 it('hides administrative targets for readers and exposes configured support only', async () => {
   mocks.support = true;
@@ -106,8 +110,8 @@ it('shows configured help links but never support in Community, even when enable
   mocks.support = true;
   await mount();
   expect(item('NENNBOX-Support')).toBeUndefined();
-  expect(host.querySelector('h3:last-of-type')?.textContent).toBe('Hilfe');
-  const links = [...host.querySelectorAll<HTMLAnchorElement>('a')];
+  expect(document.querySelector('h3:last-of-type')?.textContent).toBe('Hilfe');
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('a')];
   expect(links.map((link) => link.textContent?.replace('↗', ''))).toEqual([
     'Dokumentation',
     'Fehler melden',
@@ -123,6 +127,6 @@ it('shows configured help links but never support in Community, even when enable
 it('shows help links alongside support in Cloud', async () => {
   mocks.support = true;
   await mount(true, 'cloud');
-  expect(host.querySelectorAll('a')).toHaveLength(4);
+  expect(document.querySelectorAll('a')).toHaveLength(4);
   expect(item('NENNBOX-Support')).toBeDefined();
 });
