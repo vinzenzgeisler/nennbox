@@ -167,3 +167,94 @@ it('requires explicit final confirmation, supports cancel, and prevents duplicat
   expect(host.querySelector('dialog')).toBeNull();
   act(() => root.unmount());
 });
+
+it('requires a separate archive confirmation, allows cancellation and preserves conflicts', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.mocked(adminFetch).mockResolvedValue(
+    new Response(JSON.stringify({ error: 'Archivkonflikt' }), { status: 409 }),
+  );
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const changed = vi.fn();
+  await act(async () =>
+    root.render(
+      <EventLifecycle
+        eventId={event.id}
+        status="completed"
+        disabled={false}
+        onChanged={changed}
+      />,
+    ),
+  );
+  await act(async () => host.querySelector('button')!.click());
+  expect(adminFetch).not.toHaveBeenCalled();
+  expect(host.querySelector('dialog')?.textContent).toContain(
+    'Zahlungen, Erstattungen und Korrekturen bleiben möglich',
+  );
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('dialog footer button')!.click(),
+  );
+  expect(host.querySelector('dialog')).toBeNull();
+  await act(async () => host.querySelector('button')!.click());
+  await act(async () =>
+    host
+      .querySelector<HTMLButtonElement>('dialog footer button:last-child')!
+      .click(),
+  );
+  expect(adminFetch).toHaveBeenCalledWith(
+    '/admin/events/' + event.id + '/transitions',
+    expect.objectContaining({ body: JSON.stringify({ status: 'archived' }) }),
+  );
+  expect(host.querySelector('dialog')?.textContent).toContain('Archivkonflikt');
+  expect(changed).not.toHaveBeenCalled();
+  act(() => root.unmount());
+});
+
+it('shows actual prerequisites without treating payment review as a new gate and connects navigation', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  const payments = vi.fn();
+  const exports = vi.fn();
+  await act(async () =>
+    root.render(
+      <EventLifecycle
+        eventId={event.id}
+        endsOn="2000-01-01"
+        status="closed"
+        disabled={false}
+        onChanged={vi.fn()}
+        onOpenPayments={payments}
+        onExport={exports}
+      />,
+    ),
+  );
+  expect(host.textContent).toContain('2 von 2 Voraussetzungen erfüllt');
+  expect(host.textContent).toContain('keine zusätzliche Abschlusssperre');
+  await act(async () =>
+    Array.from(host.querySelectorAll('button'))
+      .find((button) => button.textContent === 'Zahlungen prüfen')!
+      .click(),
+  );
+  expect(payments).toHaveBeenCalledOnce();
+  await act(async () =>
+    root.render(
+      <EventLifecycle
+        eventId={event.id}
+        status="archived"
+        disabled={false}
+        onChanged={vi.fn()}
+        onExport={exports}
+      />,
+    ),
+  );
+  expect(host.textContent).toContain('archiviert und schreibgeschützt');
+  await act(async () =>
+    Array.from(host.querySelectorAll('button'))
+      .find((button) => button.textContent === 'Daten exportieren')!
+      .click(),
+  );
+  expect(exports).toHaveBeenCalledOnce();
+  expect(adminFetch).not.toHaveBeenCalled();
+  act(() => root.unmount());
+});

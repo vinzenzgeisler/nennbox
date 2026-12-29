@@ -90,6 +90,7 @@ export function SettingsViews(props: Props) {
         title={view === 'workflow' ? 'Nennungsablauf' : 'Veranstaltung'}
       >
         <EventSetup
+          onNavigate={navigate}
           key={view + ':' + readSettingsLocation().field}
           initialView={
             view === 'workflow'
