@@ -244,6 +244,10 @@ export function registerParticipantMemoryRoutes(
       ...view,
       consent: {
         ...view.consent,
+        // The private consent record is not a public known-person signal.
+        // With no usable offer, return one neutral preview state.
+        granted: view.offer ? view.consent.granted : false,
+        grantedAt: view.offer ? view.consent.grantedAt : null,
         terms: view.consent.terms ?? participantMemoryConsentTerms.text,
       },
     });

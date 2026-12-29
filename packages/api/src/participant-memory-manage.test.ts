@@ -22,6 +22,14 @@ function fixture(limiter?: RegistrationRateLimiter) {
       vehicles: [],
     })),
     endSession: vi.fn(async () => {}),
+    view: vi.fn(async () => ({
+      consent: {
+        granted: true,
+        grantedAt: '2026-01-01T00:00:00Z',
+        wordingVersion: 'v1',
+      },
+      offer: null,
+    })),
   };
   const app = createApp(
     testDeps({
@@ -51,6 +59,18 @@ function fixture(limiter?: RegistrationRateLimiter) {
   return { memory, send };
 }
 describe('participant memory management API', () => {
+  it('does not expose a private earlier consent when no public offer is usable', async () => {
+    const f = fixture();
+    const response = await f.send(
+      true,
+      '/public/participant-memory?eventSlug=race',
+    );
+    expect(await response.json()).toMatchObject({
+      consent: { granted: false, grantedAt: null },
+      offer: null,
+    });
+    expect(f.memory.view).toHaveBeenCalledOnce();
+  });
   it('requires its own scoped session; no event or portal cookie grants access', async () => {
     const f = fixture();
     expect((await f.send(false)).status).toBe(404);

@@ -162,10 +162,8 @@ export function createParticipantMemoryView(
         if (!state) return null;
         const terms = await currentMemoryTerms(tx, identity.organizationId);
         const consent = {
-          granted: Boolean(state.consent && state.owner),
-          grantedAt: state.owner
-            ? (state.consent?.grantedAt.toISOString() ?? null)
-            : null,
+          granted: Boolean(state.consent),
+          grantedAt: state.consent?.grantedAt.toISOString() ?? null,
           wordingVersion: terms.version,
           terms: terms.text,
         };

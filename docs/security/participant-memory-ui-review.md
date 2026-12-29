@@ -20,7 +20,7 @@ typisierten Gedächtnis-Repositories und Routen.
 - view, take, grant und revoke ignorierten den Request-Mandanten im Adapter.
   Widersprüchliche Request-/Identitätsorganisationen werden vor DB-Zugriff verworfen.
 - Eine später gemeinsam genutzte Adresse konnte trotz leerem Angebot den früheren
-  Einwilligungsstatus sehen. view/manage geben dann denselben neutralen Zustand
+  Einwilligungsstatus sehen. Öffentliche view-Route und manage geben dann denselben neutralen Zustand
   wie ohne nutzbare Einwilligung zurück, ohne Personen- oder Shared-Flag.
 - Die bestehende view verlangt ein offenes Ziel-Event. Der neue Read
   GET /public/participant-memory/manage nutzt ausschließlich die eigene
@@ -37,7 +37,7 @@ typisierten Gedächtnis-Repositories und Routen.
 | Anforderung | Ergebnis / Beleg | Fix / Test |
 | --- | --- | --- |
 | Strikt je Organisation | erfüllt: participant-memory-manage.ts:25, participant-memory-view.ts:159 und participant-memory-consent.ts:171/220 | Neue Zwei-Org-Tests in participant-memory-hardening.integration.test.ts und participant-memory-manage.integration.test.ts; gleicher Mailwert in beiden Vereinen, gekreuzte Identitäten abgewiesen. |
-| Geteilte Adresse, keine Übernahme/kein Bekanntheitshinweis | erfüllt: participant-memory-view.ts:165; participant-memory-manage.ts:32/55 | Gleiche neutrale Linkantwort bleibt bestehend; Shared- und spätere Shared-Regressionen, keine Personenauswahl oder Shared-Marker. |
+| Geteilte Adresse, keine Übernahme/kein Bekanntheitshinweis | erfüllt: packages/api/src/routes/participant-memory.ts:249; participant-memory-manage.ts:32/55 | Gleiche neutrale Linkantwort bleibt bestehend; Shared- und spätere Shared-Regressionen, keine Personenauswahl oder Shared-Marker. |
 | Eigener Zweck/eigene Einwilligung, ohne Gesundheitsdaten | erfüllt: participant-memory-consent.ts:166; bestehende Capture-Allowlist | Explizite aktuelle Wortlautversion; getrennte Cookie-Zwecke; neue Management-Datenform enthält nur Fahrzeugtitel. Tests prüfen No-Consent/No-Health. |
 | Vollständiges Löschen der Gedächtniskopien | erfüllt: participant-memory-consent.ts:216 und bestehendes purgeParticipant/closeConsent | Test mit gespeichertem Profil, Fahrzeug und Dokumentverweis prüft alle vier Kopientabellen leer, Einwilligung ohne Klartextadresse/Personenbindung, Bestandsnennung und zweiter Verein unverändert. Kurzlebige Zugangsmetadaten und gesetzlicher Hash-Nachweis folgen weiterhin der dokumentierten separaten Frist. |
 | Standard AUS, nur Verein aktiviert | erfüllt: participant-memory-consent.ts:70/107 | Bestehende Admin-Berechtigung unverändert; neuer Off-by-default/No-Consent-Test. |
@@ -73,3 +73,13 @@ bestätigte Zielnennung; offene/unbestätigte Formulare erhalten keine Dateianh�
 Schnitt C (Vereinssteuerung, Admin-Löschoberfläche und Fristabgleich) bleibt offen.
 Outbox-Aufbewahrung folgt unverändert dem allgemeinen Mail-Löschbetrieb. Der
 bestehende Löschlink-Vergleich wird nicht verändert.
+
+### CI-Vertragskorrektur vor Review
+
+Der erste API-CI-Lauf fand eine echte Regression, keinen #392-Flake: die
+unveränderte Scope-Spec erwartet bei später geteilter Adresse weiterhin den
+privaten erteilten Einwilligungsstatus bei leerem Angebot. Der Adaptervertrag
+wurde erhalten; allein die öffentliche Vorschau maskiert bei fehlendem Angebot
+Status und Datum neutral. Die neue HTTP-Regression schützt diese Grenze.
+Gezielte Nachprüfung: 47 API-Tests und 15 DB-Tests (11 neue plus die 4 Fälle der
+unveränderten betroffenen Scope-Spec) grün. Keine Sicherheitserwartung geändert.
