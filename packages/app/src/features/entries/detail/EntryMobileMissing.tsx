@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { EntryWarning } from '../warnings/entryWarnings.js';
 import { useState } from 'react';
 import { AppButton, BottomSheet, MobileGlyph } from '@nennbox/ui';
@@ -16,9 +17,13 @@ export function EntryMobileMissing({
   onTab,
   warnings = [],
   onOpenRelated,
+  children,
+  changeCount = 0,
 }: {
   entry: Entry;
   warnings?: EntryWarning[];
+  children?: ReactNode;
+  changeCount?: number;
   onOpenRelated?: ((id: string) => Promise<void>) | undefined;
   onTab: (tab: string) => void;
 }) {
@@ -77,7 +82,7 @@ export function EntryMobileMissing({
         ]
       : []),
   ];
-  if (!rows.length) return null;
+  if (!rows.length && !changeCount) return null;
   return (
     <section className="nb-mmissing" aria-labelledby="nb-mmissing-title">
       <h2 id="nb-mmissing-title" className="nb-mlabel">
@@ -86,6 +91,7 @@ export function EntryMobileMissing({
           : 'Was fehlt'}
       </h2>
       <ul className="nb-mgroup">
+        {children}
         {rows.map((row) => (
           <li
             key={row.key}

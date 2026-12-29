@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { SessionPermissions } from '../../shell/SessionPermissions.js';
-import { EntryChangeRequests } from './EntryChangeRequests.js';
+import { EntryMissing } from './EntryMissing.js';
+import { ActionsSheetProvider } from './EntryActionsSheetState.js';
 
 const request = vi.hoisted(() => vi.fn());
 vi.mock('../../../auth.js', () => ({ adminFetch: request }));
@@ -44,15 +45,26 @@ afterEach(() => {
 const mount = (
   permissions = ['entry:read', 'entry:write'],
   id = pending.entryId,
+  compact = false,
 ) =>
   act(async () =>
     root.render(
       <SessionPermissions.Provider value={permissions}>
-        <EntryChangeRequests
-          entry={{ id } as Entry}
-          busy={false}
-          onUpdated={updated}
-        />
+        <ActionsSheetProvider>
+          <EntryMissing
+            entry={
+              {
+                id,
+                waiverReceived: true,
+                statusProjection: { dimensions: [] },
+              } as unknown as Entry
+            }
+            compact={compact}
+            onTab={vi.fn()}
+            busy={false}
+            onUpdated={updated}
+          />
+        </ActionsSheetProvider>
       </SessionPermissions.Provider>,
     ),
   );
@@ -74,6 +86,7 @@ it('does not fetch without read permission and never offers decisions to a reade
   await mount([]);
   expect(request).not.toHaveBeenCalled();
   await mount(['entry:read']);
+  await act(async () => button('Änderungsanfrage · Baujahr').click());
   expect(host.textContent).toContain('1960');
   expect(host.textContent).toContain('1961');
   expect(host.textContent).toContain('Klassenzuordnung');
@@ -84,6 +97,7 @@ it('does not fetch without read permission and never offers decisions to a reade
 
 it('requires a rejection reason and submits only the selected request', async () => {
   await mount();
+  await act(async () => button('Änderungsanfrage · Baujahr').click());
   await act(async () => button('Ablehnen').click());
   const confirm = button('Änderung ablehnen');
   expect(confirm.disabled).toBe(true);
@@ -115,6 +129,7 @@ it('requires a rejection reason and submits only the selected request', async ()
 
 it('does not repeat a saved acceptance when refreshing the entry fails', async () => {
   await mount();
+  await act(async () => button('Änderungsanfrage · Baujahr').click());
   request.mockImplementation((path: string) =>
     Promise.resolve(
       path.endsWith('/decision')
@@ -124,7 +139,7 @@ it('does not repeat a saved acceptance when refreshing the entry fails', async (
           : Response.json({ error: 'Unavailable' }, { status: 503 }),
     ),
   );
-  await act(async () => button('Änderung übernehmen').click());
+  await act(async () => button('Übernehmen').click());
   expect(host.textContent).toContain('Entscheidung wurde gespeichert');
   expect(host.textContent).not.toContain('Änderung übernehmen');
   expect(
@@ -134,6 +149,7 @@ it('does not repeat a saved acceptance when refreshing the entry fails', async (
 
 it('ignores a late decision after switching entries', async () => {
   await mount();
+  await act(async () => button('Änderungsanfrage · Baujahr').click());
   let resolve!: (response: Response) => void;
   request.mockImplementation((path: string) =>
     path.endsWith('/decision')
@@ -142,7 +158,7 @@ it('ignores a late decision after switching entries', async () => {
         })
       : Promise.resolve(Response.json({ items: [] })),
   );
-  await act(async () => button('Änderung übernehmen').click());
+  await act(async () => button('Übernehmen').click());
   await mount(
     ['entry:read', 'entry:write'],
     '00000000-0000-4000-8000-000000000004',
@@ -151,3 +167,58 @@ it('ignores a late decision after switching entries', async () => {
   expect(updated).not.toHaveBeenCalled();
   expect(host.textContent).not.toContain('Änderung übernommen');
 });
+
+for (const compact of [false, true]) {
+  it(`shows only pending requests inside the missing box (compact=${compact})`, async () => {
+    request.mockResolvedValue(
+      Response.json({ items: [{ ...pending, status: 'rejected' }] }),
+    );
+    await mount(undefined, undefined, compact);
+    expect(host.querySelector('section')).toBeNull();
+    request.mockResolvedValue(
+      Response.json({
+        items: [
+          pending,
+          {
+            ...pending,
+            id: '00000000-0000-4000-8000-000000000005',
+            fieldKey: 'make',
+          },
+        ],
+      }),
+    );
+    await mount(undefined, '00000000-0000-4000-8000-000000000006', compact);
+    const box = host.querySelector(
+      compact ? '.nb-mmissing' : '.nb-entry-desktop-missing',
+    )!;
+    expect(box.querySelectorAll('li')).toHaveLength(2);
+    expect(box.textContent).toContain('2 offene Änderungsanfragen');
+    expect(host.querySelector('dialog')).toBeNull();
+    await act(async () =>
+      box.querySelector<HTMLButtonElement>('button')!.click(),
+    );
+    expect(host.querySelector('dialog')!.textContent).toContain('1961');
+    request.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith('/decision')
+          ? Response.json({ change: { ...pending, status: 'accepted' } })
+          : path.endsWith('/changes')
+            ? Response.json({
+                items: [
+                  {
+                    ...pending,
+                    id: '00000000-0000-4000-8000-000000000005',
+                    fieldKey: 'make',
+                  },
+                ],
+              })
+            : Response.json({ error: 'Unavailable' }, { status: 503 }),
+      ),
+    );
+    await act(async () => button('Übernehmen').click());
+    expect(box.querySelectorAll('li')).toHaveLength(1);
+    expect(box.textContent).toContain('Änderungsanfrage · Marke');
+    expect(box.textContent).not.toContain('2 offene');
+    expect(host.querySelector('dialog')).toBeNull();
+  });
+}

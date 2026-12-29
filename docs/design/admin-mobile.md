@@ -60,7 +60,12 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
   Doppelnennung steht genau einmal unter „Was fehlt“ bzw. „Zu prüfen“: „Mögliche
   Doppelnennung · Nr. …“. Die Zeile öffnet die verknüpfte Nennung (bei mehreren einen
   Vergleich mit Links); die ausführlichen Warnkästen an den Feldern bleiben dem Desktop
-  vorbehalten. Andere Warnungsarten bleiben unverändert.
+  vorbehalten. Andere Warnungsarten bleiben unverändert. Offene Änderungsanfragen
+  erscheinen je Feld als Zeile „Änderungsanfrage · Feld“ in derselben Box, bei
+  mehreren mit Anzahl. Die Zeile öffnet das vorhandene BottomSheet mit Bisher/Beantragt
+  und Übernehmen/Ablehnen (Ablehnung weiterhin mit Begründung). Nach der Entscheidung
+  werden Zeilen, Anzahl und Verlauf aktualisiert; entschiedene Anfragen und der
+  frühere separate Block unter den Daten entfallen. Desktop nutzt denselben Ablauf.
 
 ## Teil 2: Zahlungen, Übersicht, Tickets, Nachrichten
 

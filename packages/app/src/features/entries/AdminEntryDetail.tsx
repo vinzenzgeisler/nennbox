@@ -10,7 +10,7 @@ import { useMemo, useState, type ComponentProps } from 'react';
 import { AppButton, EntryDetailPage, useCompactTouch } from '@nennbox/ui';
 import { EntryMobileActions } from './detail/EntryMobileActions.js';
 import { EntryDesktopActions } from './detail/EntryDesktopActions.js';
-import { EntryDesktopMissing } from './detail/EntryDesktopMissing.js';
+import { EntryMissing } from './detail/EntryMissing.js';
 import { EntryAdmissionProgress } from './detail/EntryAdmissionProgress.js';
 import './detail/entry-desktop.css';
 import { entryDetailTabs } from './detail/entryDetailTabs.js';
@@ -34,7 +34,6 @@ import { EntryStatusToast } from './EntryStatusToast.js';
 import { EntryDetailActions } from './detail/EntryDetailActions.js';
 import { EntryDetailHeader } from './detail/EntryDetailHeader.js';
 import { ActionsSheetProvider } from './detail/EntryActionsSheetState.js';
-import { EntryMobileMissing } from './detail/EntryMobileMissing.js';
 import { MobileEntryHeader } from './detail/MobileEntryHeader.js';
 import { useEntryDetailApi } from './detail/useEntryDetailApi.js';
 import {
@@ -237,16 +236,11 @@ export function AdminEntryDetail({
             )
           }
         >
-          {!compact && tab === 'overview' && (
-            <EntryDesktopMissing
-              entry={selected}
-              onTab={setTab}
-              warnings={warnings.warnings}
-              onOpenRelated={onOpenRelated}
-            />
-          )}
-          {compact && tab === 'overview' && (
-            <EntryMobileMissing
+          {tab === 'overview' && (
+            <EntryMissing
+              compact={compact}
+              busy={busy || api.busy}
+              onUpdated={onUpdated}
               entry={selected}
               onTab={setTab}
               warnings={warnings.warnings}
