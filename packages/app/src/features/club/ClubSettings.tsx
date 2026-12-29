@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   AppView,
+  Skeleton,
   AppActions,
   AppButton,
   AppNotice,
@@ -28,6 +29,7 @@ export function ClubSettings() {
   const text = clubSettingsCopy[locale];
   const [details, setDetails] = useState<ClubDetails | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
   const [state, setState] = useState<'idle' | 'saved' | 'failed'>('idle');
@@ -41,7 +43,7 @@ export function ClubSettings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [revision]);
   const set = (key: keyof ClubDetails) => (value: string) => {
     setState('idle');
     setDetails((current) => (current ? { ...current, [key]: value } : current));
@@ -84,9 +86,22 @@ export function ClubSettings() {
           <AppSection title={text.title} description={text.description}>
             {!canEdit && <AppNotice>{text.readOnly}</AppNotice>}
             {loadFailed && (
-              <AppNotice tone="error">{text.loadFailed}</AppNotice>
+              <AppNotice tone="error">
+                {text.loadFailed}
+                <AppButton
+                  type="button"
+                  onClick={() => {
+                    setLoadFailed(false);
+                    setRevision((value) => value + 1);
+                  }}
+                >
+                  {locale === 'de' ? 'Erneut versuchen' : 'Try again'}
+                </AppButton>
+              </AppNotice>
             )}
-            {!details && !loadFailed && <p role="status">{text.loading}</p>}
+            {!details && !loadFailed && (
+              <Skeleton label={text.loading} layout="form" />
+            )}
             {details && (
               <>
                 <AppSection

@@ -1,4 +1,4 @@
-import { AppNotice, AppSection, AppSelectionList } from '@nennbox/ui';
+import { AppNotice, AppSection, AppSelectionList, Skeleton } from '@nennbox/ui';
 import type { useMessagesData } from './useMessagesData.js';
 
 type Data = ReturnType<typeof useMessagesData>;
@@ -26,7 +26,9 @@ export function MessagePreviewPanel({ data }: { data: Data }) {
         )}
       </AppSection>
       <AppSection title="Nachrichtenvorschau">
-        {data.rendered.loading && <p role="status">Vorschau wird geladen…</p>}
+        {data.rendered.loading && (
+          <Skeleton label="Vorschau wird geladen…" rows={3} />
+        )}
         {data.rendered.error && (
           <AppNotice tone="error">{data.rendered.error}</AppNotice>
         )}

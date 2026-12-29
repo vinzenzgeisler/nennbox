@@ -1,6 +1,8 @@
 import { relativeEntryTime } from '../entries/detail/relativeEntryTime.js';
 import {
   AppButton,
+  AppEmptyState,
+  Skeleton,
   AppTable,
   AppStatusPill,
   AppSection,
@@ -16,7 +18,11 @@ import { useState } from 'react';
 export function MessageOutbox({
   campaigns,
   onChanged,
+  loading = false,
+  loadError = '',
 }: {
+  loading?: boolean;
+  loadError?: string;
   campaigns: MessageCampaignRecord[];
   onChanged: () => void;
 }) {
@@ -46,57 +52,73 @@ export function MessageOutbox({
         </AppActions>
       )}
       {error && <AppNotice tone="error">{error}</AppNotice>}
-      {compact ? (
-        <MobileOutbox
-          campaigns={campaigns}
-          busy={Boolean(busy)}
-          onRetry={retry}
-        />
-      ) : (
-        <AppTable
-          headers={['Betreff', 'Status', 'Empfänger', 'Erstellt', 'Aktion']}
-        >
-          {campaigns.map((campaign) => (
-            <tr key={campaign.id}>
-              <td>{campaign.subject}</td>
-              <td>
-                <AppStatusPill
-                  status={
-                    campaign.status === 'sent'
-                      ? 'zu'
-                      : campaign.status === 'failed'
-                        ? 'neg'
-                        : 'vor'
-                  }
-                >
-                  {campaignStatusLabel[campaign.status]}
-                </AppStatusPill>
-              </td>
-              <td>
-                {campaign.sent}/{campaign.total}
-                {campaign.failed ? ` · ${campaign.failed} fehlgeschlagen` : ''}
-              </td>
-              <td>
-                <time dateTime={campaign.createdAt}>
-                  {relativeEntryTime(campaign.createdAt)}
-                </time>
-              </td>
-              <td>
-                {campaign.status === 'failed' && (
-                  <AppButton
-                    tone="secondary"
-                    disabled={Boolean(busy)}
-                    onClick={() => retry(campaign.id)}
-                  >
-                    Fehlgeschlagene erneut senden
-                  </AppButton>
-                )}
-              </td>
-            </tr>
-          ))}
-        </AppTable>
+      {loading && <Skeleton label="Postausgang wird geladen …" />}
+      {loadError && (
+        <AppNotice tone="error">
+          {loadError}
+          <AppButton onClick={onChanged}>Erneut versuchen</AppButton>
+        </AppNotice>
       )}
-      {!campaigns.length && <p>Noch keine Nachrichten versendet.</p>}
+      {!loading &&
+        campaigns.length > 0 &&
+        (compact ? (
+          <MobileOutbox
+            campaigns={campaigns}
+            busy={Boolean(busy)}
+            onRetry={retry}
+          />
+        ) : (
+          <AppTable
+            headers={['Betreff', 'Status', 'Empfänger', 'Erstellt', 'Aktion']}
+          >
+            {campaigns.map((campaign) => (
+              <tr key={campaign.id}>
+                <td>{campaign.subject}</td>
+                <td>
+                  <AppStatusPill
+                    status={
+                      campaign.status === 'sent'
+                        ? 'zu'
+                        : campaign.status === 'failed'
+                          ? 'neg'
+                          : 'vor'
+                    }
+                  >
+                    {campaignStatusLabel[campaign.status]}
+                  </AppStatusPill>
+                </td>
+                <td>
+                  {campaign.sent}/{campaign.total}
+                  {campaign.failed
+                    ? ` · ${campaign.failed} fehlgeschlagen`
+                    : ''}
+                </td>
+                <td>
+                  <time dateTime={campaign.createdAt}>
+                    {relativeEntryTime(campaign.createdAt)}
+                  </time>
+                </td>
+                <td>
+                  {campaign.status === 'failed' && (
+                    <AppButton
+                      tone="secondary"
+                      disabled={Boolean(busy)}
+                      onClick={() => retry(campaign.id)}
+                    >
+                      Fehlgeschlagene erneut senden
+                    </AppButton>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </AppTable>
+        ))}
+      {!loading && !loadError && !campaigns.length && (
+        <AppEmptyState
+          title="Noch keine Nachrichten versendet."
+          description="Verfasse oben eine Nachricht und wähle die Empfänger aus."
+        />
+      )}
     </AppSection>
   );
 }

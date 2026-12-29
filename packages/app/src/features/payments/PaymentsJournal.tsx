@@ -68,7 +68,10 @@ export function PaymentsJournal({ eventId }: { eventId: string }) {
     void downloadFile(journalCsvPath(eventId, params), 'buchungen.csv').then(
       (ok) => setExportFailed(!ok),
     );
-  const data = state.status === 'ready' ? state.data : null;
+  const data =
+    state.status === 'ready' || state.status === 'error'
+      ? (state.data ?? null)
+      : null;
   return (
     <AppView className={compact ? 'nb-mobile-area' : undefined}>
       {compact ? (
@@ -101,7 +104,18 @@ export function PaymentsJournal({ eventId }: { eventId: string }) {
       {data && data.items.length === 0 && (
         <AppEmptyState
           title="Keine Buchungen"
-          description="Zu dieser Auswahl gibt es keine Buchungen."
+          description="Buchungen erscheinen nach der ersten Zahlung. Prüfe bei Bedarf deine Filter."
+          action={
+            <AppButton
+              tone="secondary"
+              onClick={() => {
+                setFields({ from: '', to: '', method: '', kind: '' });
+                setPage(1);
+              }}
+            >
+              Filter zurücksetzen
+            </AppButton>
+          }
         />
       )}
       {data && data.items.length > 0 && (

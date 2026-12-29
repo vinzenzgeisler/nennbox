@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@nennbox/ui';
+import { Button, Skeleton } from '@nennbox/ui';
 import { signIn } from '../../auth.js';
 import type { ApiState } from './AdminEntriesModel.js';
 
@@ -47,14 +47,12 @@ export function AdminEntryListStatus({
     );
   return (
     <>
-      {(apiState === 'ready' || apiState === 'loading') && (
-        <p
-          aria-live="polite"
-          className={apiState === 'ready' ? 'nb-visually-hidden' : undefined}
-        >
-          {apiState === 'loading'
-            ? 'Nennungen werden geladen …'
-            : `${total} Nennungen`}
+      {apiState === 'loading' && (
+        <Skeleton label="Nennungen werden geladen …" />
+      )}
+      {apiState === 'ready' && (
+        <p aria-live="polite" className="nb-visually-hidden">
+          {total} Nennungen
         </p>
       )}
       {apiState !== 'ready' && apiState !== 'loading' && (

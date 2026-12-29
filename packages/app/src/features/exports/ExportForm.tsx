@@ -138,6 +138,7 @@ export function ExportForm({
         </AppChoiceGroup>
         <div>
           <AppButton
+            id="create-csv-export"
             tone="primary"
             onClick={onSubmit}
             disabled={busy || draft.fields.length === 0}
