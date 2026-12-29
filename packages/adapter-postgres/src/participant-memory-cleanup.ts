@@ -4,7 +4,6 @@ import {
 } from './participant-memory-terms.js';
 import { and, eq, lt, sql } from 'drizzle-orm';
 import {
-  assertParticipantMemoryRetention,
   effectiveParticipantMemoryRetentionDays,
   type ParticipantMemoryRetention,
 } from '@nennbox/core';
@@ -17,13 +16,13 @@ import {
   participantMemoryDocuments,
   participantMemoryPassengers,
   participantMemoryProfiles,
+  participantMemorySettings,
   participantMemoryVehicles,
 } from './participant-memory-schema.js';
 import {
   CONSENT_LOG_RETENTION_DAYS,
   DAY_MS,
   lockOrganization,
-  loadSettings,
   purgeParticipantData,
 } from './participant-memory-support.js';
 
@@ -42,7 +41,6 @@ export function createParticipantMemoryCleanup(
   bounds: ParticipantMemoryRetention,
   batchSize = 500,
 ) {
-  assertParticipantMemoryRetention(bounds);
   if (!Number.isSafeInteger(batchSize) || batchSize < 1)
     throw new Error('Invalid cleanup batch size');
   return {
@@ -52,10 +50,15 @@ export function createParticipantMemoryCleanup(
     ): Promise<ParticipantMemoryCleanupResult> {
       return db.transaction(async (tx) => {
         await lockOrganization(tx, organizationId);
-        const legacyDays = effectiveParticipantMemoryRetentionDays(
-          (await loadSettings(tx, organizationId))?.retentionDays,
+        const [settings] = await tx
+          .select()
+          .from(participantMemorySettings)
+          .where(eq(participantMemorySettings.organizationId, organizationId));
+        const days = effectiveParticipantMemoryRetentionDays(
+          settings?.retentionDays,
           bounds,
         );
+        const cutoff = new Date(now.getTime() - days * DAY_MS);
         let removed = 0;
         let supersededClosed = 0;
         const terms = await currentMemoryTerms(tx, organizationId);
@@ -125,10 +128,7 @@ export function createParticipantMemoryCleanup(
           if (
             !consent ||
             !honorsMemoryVersion(terms, consent.wordingVersion) ||
-            consent.lastUsedAt <=
-              new Date(
-                now.getTime() - (consent.retentionDays ?? legacyDays) * DAY_MS,
-              )
+            consent.lastUsedAt <= cutoff
           )
             removed += await purgeParticipantData(tx, organizationId, email);
         }
@@ -145,7 +145,7 @@ export function createParticipantMemoryCleanup(
             and(
               eq(participantMemoryConsents.organizationId, organizationId),
               sql`${participantMemoryConsents.revokedAt} is null`,
-              sql`${participantMemoryConsents.lastUsedAt} < ${now}::timestamptz - (coalesce(${participantMemoryConsents.retentionDays}, ${legacyDays}) * interval '24 hours')`,
+              lt(participantMemoryConsents.lastUsedAt, cutoff),
               ...[
                 participantMemoryProfiles,
                 participantMemoryVehicles,

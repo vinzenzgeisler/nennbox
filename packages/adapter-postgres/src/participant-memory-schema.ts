@@ -57,8 +57,6 @@ export const participantMemoryConsents = pgTable(
     /** Organization-bound HMAC of the address (same key as the invitation tokens). */
     emailHash: text('email_hash'),
     ownerPersonId: uuid('owner_person_id'),
-    /** Null only on legacy rows; frozen from effective settings before any configuration change. */
-    retentionDays: integer('retention_days'),
     lastUsedAt: timestamp('last_used_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -72,10 +70,6 @@ export const participantMemoryConsents = pgTable(
     revokedReason: text('revoked_reason'),
   },
   (t) => [
-    check(
-      'participant_memory_consent_retention_check',
-      sql`${t.retentionDays} is null or ${t.retentionDays} between 365 and 1095`,
-    ),
     uniqueIndex('participant_memory_consent_active_unique')
       .on(t.organizationId, t.email)
       .where(sql`${t.revokedAt} is null`),

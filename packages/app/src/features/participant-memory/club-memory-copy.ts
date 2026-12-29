@@ -20,7 +20,7 @@ export const clubMemoryCopy = {
       bounds:
         '12–36 Monate, Standard 24 Monate. Engere Installationsgrenzen werden berücksichtigt. Nach Ablauf ohne Nutzung wird das Gedächtnis gelöscht.',
       future:
-        'Eine geänderte Frist gilt nur für künftige Einwilligungen. Bestehende Einwilligungen und ihre Löschfristen bleiben unverändert; bereits gelöschte Angaben werden nicht wiederhergestellt.',
+        'Eine geänderte Frist gilt auch für bereits gespeicherte Angaben. Eine Verkürzung löscht diese entsprechend früher; bereits gelöschte Angaben werden nicht wiederhergestellt.',
       privacy: 'Freiwillig und vereinsintern',
       consent:
         'Das Einschalten ersetzt keine persönliche Einwilligung. Teilnehmende entscheiden selbst über Übernahme, Widerruf und Löschen. Bestehende Nennungen werden dadurch nicht geändert.',
@@ -64,7 +64,7 @@ export const clubMemoryCopy = {
       bounds:
         '12–36 months, default 24 months. Narrower installation limits apply. Memory is deleted after this period without use.',
       future:
-        'A changed period applies only to future consents. Existing consents and their deletion periods remain unchanged; previously deleted details are not restored.',
+        'A changed period also applies to details already stored. Shortening it deletes them correspondingly earlier; previously deleted details are not restored.',
       privacy: 'Optional and club-internal',
       consent:
         'Enabling memory does not replace personal consent. Participants choose whether to reuse details, withdraw consent or delete memory. Existing entries are not changed.',

@@ -76,7 +76,7 @@ it('loads off by default, displays months, explains scope and sends the selected
   expect(host.textContent).toContain(
     'Keine Gesundheitsdaten und keine Angaben Dritter',
   );
-  expect(host.textContent).toContain('nur für künftige Einwilligungen');
+  expect(host.textContent).toContain('auch für bereits gespeicherte Angaben');
   await act(async () => {
     select.value = '548';
     select.dispatchEvent(new Event('change', { bubbles: true }));

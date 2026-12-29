@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   defaultParticipantMemoryRetention,
@@ -37,7 +37,7 @@ describe.skipIf(!url)('club participant memory settings', () => {
     }
     await handle.pool.end();
   });
-  it('preserves the effective deployment default of legacy consents before the first club change', async () => {
+  it('uses the deployment default until a dynamic club override', async () => {
     const fx = memoryFixture(handle.db, orgs);
     const t = await fx.tenant('LegacyDefault');
     const email = 'legacy@example.test';
@@ -57,23 +57,13 @@ describe.skipIf(!url)('club participant memory settings', () => {
         participantMemoryConsentTerms.version,
       ),
     ).toBe(true);
-    // Exactly the state produced by upgrading a pre-snapshot consent.
-    await handle.db
-      .update(participantMemoryConsents)
-      .set({ retentionDays: null })
-      .where(eq(participantMemoryConsents.organizationId, t.org.id));
     expect(
       (await memory.manage!(publicContext(t.org.id), identity))?.retentionDays,
     ).toBe(548);
     await memory.configure(admin, { retentionDays: 1095 });
     expect(
       (await memory.manage!(publicContext(t.org.id), identity))?.retentionDays,
-    ).toBe(548);
-    const [row] = await handle.db
-      .select()
-      .from(participantMemoryConsents)
-      .where(eq(participantMemoryConsents.organizationId, t.org.id));
-    expect(row?.retentionDays).toBe(548);
+    ).toBe(1095);
   });
   it('is off/730 without a row, rejects other roles and enforces 365–1095 including integer limits', async () => {
     const fx = memoryFixture(handle.db, orgs);
@@ -121,7 +111,7 @@ describe.skipIf(!url)('club participant memory settings', () => {
         .where(eq(organizationAudit.organizationId, t.org.id)),
     ).toHaveLength(2);
   });
-  it('changes only future consents, never revives expired memory, and leaves other tenants untouched', async () => {
+  it('dynamically extends and shortens existing consent, never restores deleted data, and isolates tenants', async () => {
     const fx = memoryFixture(handle.db, orgs);
     const a = await fx.tenant('FutureLocal');
     const b = await fx.tenant('FutureForeign');
@@ -147,14 +137,6 @@ describe.skipIf(!url)('club participant memory settings', () => {
     const foreignBefore = await memory.settings(adminContext(b.org.id));
     await memory.configure(adminContext(a.org.id), { retentionDays: 1095 });
     expect(await grant(a.org.id, laterEmail)).toBe(true);
-    const rows = await handle.db
-      .select()
-      .from(participantMemoryConsents)
-      .where(eq(participantMemoryConsents.organizationId, a.org.id));
-    expect(rows.find((row) => row.email === email)?.retentionDays).toBe(365);
-    expect(rows.find((row) => row.email === laterEmail)?.retentionDays).toBe(
-      1095,
-    );
     await handle.db
       .update(participantMemoryConsents)
       .set({ lastUsedAt: sql.raw("now() - interval '366 days'") })
@@ -167,7 +149,7 @@ describe.skipIf(!url)('club participant memory settings', () => {
           a.next.event.slug,
         )
       )?.offer,
-    ).toBeNull();
+    ).not.toBeNull();
     expect(
       (
         await memory.manage!(publicContext(a.org.id), {
@@ -184,24 +166,28 @@ describe.skipIf(!url)('club participant memory settings', () => {
           email: laterEmail,
         })
       )?.retentionDays,
-    ).toBe(1095);
+    ).toBe(365);
     const cleanup = createParticipantMemoryCleanup(
       handle.db,
       defaultParticipantMemoryRetention,
     );
     expect((await cleanup.cleanupOrganization(a.org.id)).consentsClosed).toBe(
-      1,
+      2,
     );
     const profiles = await handle.db
       .select()
       .from(participantMemoryProfiles)
       .where(eq(participantMemoryProfiles.organizationId, a.org.id));
-    expect(profiles.map((row) => row.email)).toEqual([laterEmail]);
-    expect(profiles[0]).toMatchObject({
-      bloodGroup: null,
-      emergencyContactName: null,
-      emergencyContactPhone: null,
-    });
+    expect(profiles).toEqual([]);
+    await memory.configure(adminContext(a.org.id), { retentionDays: 1095 });
+    expect(
+      (
+        await memory.manage!(publicContext(a.org.id), {
+          organizationId: a.org.id,
+          email,
+        })
+      )?.consent.granted,
+    ).toBe(false);
     expect(await memory.settings(adminContext(b.org.id))).toEqual(
       foreignBefore,
     );
@@ -217,12 +203,7 @@ describe.skipIf(!url)('club participant memory settings', () => {
       await handle.db
         .select()
         .from(participantMemoryProfiles)
-        .where(
-          and(
-            eq(participantMemoryProfiles.organizationId, a.org.id),
-            eq(participantMemoryProfiles.email, laterEmail),
-          ),
-        ),
+        .where(eq(participantMemoryProfiles.organizationId, a.org.id)),
     ).toEqual([]);
   });
 });

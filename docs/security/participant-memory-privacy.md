@@ -53,15 +53,9 @@ Die Auswahl 12/18/24/30/36 Monate entspricht 365/548/730/913/1095 Tagen.
 Engere Installationsgrenzen begrenzen die Auswahl. Individuelle vorhandene
 Tageswerte bleiben beim Speichern anderer Änderungen erhalten.
 
-Neue Einwilligungen halten die zu diesem Zeitpunkt wirksame Frist fest.
-Änderungen der Vereinseinstellung ändern bestehende Einwilligungen oder ihre
-Löschfristen nicht und stellen gelöschte Angaben nicht wieder her. Auch eine
-erneute Nutzung setzt nur den Nutzungsanker, nicht die vereinbarte Frist neu.
-Migration 0093 markiert Alt-Einwilligungen ohne Frist-Snapshot mit Null. Diese
-verwenden weiterhin die bisher wirksame Vereins-/Installationsfrist, niemals
-eine unbegrenzte Aufbewahrung. Vor jeder Vereinsänderung wird diese wirksame
-Altfrist atomar festgehalten. Dadurch bleibt auch ein abweichender
-Installationsstandard erhalten, den eine SQL-Migration nicht kennen kann.
+Die Vereinsfrist gilt dynamisch auch für bereits gespeicherte Angaben. Eine
+Verkürzung führt entsprechend früher zum Ablauf und zur Löschung; eine
+Verlängerung stellt bereits gelöschte Angaben nicht wieder her.
 Bestehende Widerrufe und Löschungen bleiben erhalten.
 
 Standard: 730 Tage (24 Monate). Konfigurierbar: 365 bis 1095 Tage

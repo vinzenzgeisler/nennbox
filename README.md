@@ -18,8 +18,8 @@ modes:
 Administratoren steuern das freiwillige Teilnehmer-Gedächtnis unter
 **Einstellungen → Nennung & Teilnehmer → Teilnehmer-Gedächtnis**. Standard ist
 **Aus**. Die Oberfläche zeigt 12–36 Monate (Standard 24), die API verwendet
-unverändert 365–1095 Tage (Standard 730). Friständerungen gelten für neue
-Einwilligungen; Abschalten löscht das Gedächtnis, nicht bestehende Nennungen.
+unverändert 365–1095 Tage (Standard 730). Friständerungen gelten auch für bereits gespeicherte
+Angaben; Abschalten löscht das Gedächtnis, nicht bestehende Nennungen.
 Details: [Datenschutz des Teilnehmer-Gedächtnisses](docs/security/participant-memory-privacy.md).
 
 The following documents form the baseline:
