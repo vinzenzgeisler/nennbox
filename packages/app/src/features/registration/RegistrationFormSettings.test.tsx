@@ -403,3 +403,38 @@ it('configures participant change rights beside field visibility and persists on
     expect(container.textContent).toContain(label);
   }
 });
+it('shows field notes where they belong and no repeated section heading', async () => {
+  await mount(true, false, {
+    fields: { dateOfBirth: { state: 'optional' } },
+  });
+  const dobRow = [...container.querySelectorAll('.nb-app-value-row')].find(
+    (row) => row.textContent?.startsWith('Geburtsdatum'),
+  )!;
+  expect(dobRow.querySelector('.nb-app-value-hint')?.textContent).toContain(
+    'Alter und Erziehungsberechtigte werden nur geprüft',
+  );
+  expect(container.querySelectorAll('.nb-app-value-hint').length).toBe(1);
+  const health = [...container.querySelectorAll('details')].find(
+    (item) =>
+      item.querySelector('summary')?.textContent === 'Notfall und Gesundheit',
+  )!;
+  expect(health.textContent).toContain(
+    'Änderungsrechte gelten nach dem Absenden',
+  );
+  for (const title of [
+    'Weitere Fahrerangaben',
+    'Fahrzeug und Start',
+    'Notfall und Gesundheit',
+  ]) {
+    expect(
+      [...container.querySelectorAll('h2')].filter(
+        (heading) => heading.textContent === title,
+      ),
+    ).toHaveLength(0);
+    expect(
+      [...container.querySelectorAll('summary')].filter(
+        (summary) => summary.textContent === title,
+      ),
+    ).toHaveLength(1);
+  }
+});

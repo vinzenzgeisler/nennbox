@@ -102,14 +102,18 @@ export function AppEmptyState({
 export function AppValueRow({
   label,
   children,
+  hint,
 }: {
   label: ReactNode;
   children: ReactNode;
+  /** Note directly under this row (pattern "Am Feld"). */
+  hint?: ReactNode;
 }) {
   return (
     <div className="nb-app-value-row">
       <span>{label}</span>
       <strong>{children}</strong>
+      {hint && <p className="nb-app-value-hint">{hint}</p>}
     </div>
   );
 }

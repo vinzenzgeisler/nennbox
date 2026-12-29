@@ -1,6 +1,14 @@
 .nb-disclosure {
   border-block: 1px solid var(--color-line);
 }
+.nb-disclosure + .nb-disclosure {
+  border-top: 0;
+}
+.nb-app-stack > .nb-disclosure + .nb-disclosure,
+.nb-app-section > .nb-disclosure + .nb-disclosure {
+  /* One line between neighbours: pull the next summary up over the container gap. */
+  margin-top: calc(-1 * var(--nb-space-4));
+}
 .nb-disclosure summary {
   display: flex;
   align-items: center;
