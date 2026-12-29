@@ -1,7 +1,11 @@
-.nb-setup {
-  min-width: 0;
+.nb-setup-page {
   display: grid;
+  justify-items: center;
+  align-content: start;
   gap: var(--nb-space-5);
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: var(--nb-space-10) var(--nb-space-6);
 }
 
 .nb-setup-detail {
@@ -12,13 +16,4 @@
 
 .nb-setup-detail code {
   font-family: var(--nb-font-mono);
-}
-
-.nb-setup .nb-steps {
-  flex-wrap: wrap;
-  font-size: var(--nb-text-sm);
-}
-
-.nb-setup > * {
-  min-width: 0;
 }

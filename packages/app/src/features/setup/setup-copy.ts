@@ -11,6 +11,15 @@ export type MailFailure =
   | 'unknown';
 
 export type SetupCopy = {
+  accessTitle: string;
+  progressLabel: string;
+  reviewTitle: string;
+  reviewAccess: string;
+  reviewClub: string;
+  reviewMail: string;
+  reviewMailUnchecked: string;
+  reviewFinish: string;
+  reviewBack: string;
   stepsLabel: string;
   stepsDone: string;
   steps: [string, string, string, string];
@@ -49,8 +58,18 @@ export type SetupCopy = {
 export const setupCopy: Record<AuthLocale, SetupCopy> = {
   de: {
     stepsLabel: 'Ersteinrichtung',
+    accessTitle: 'Willkommen bei NENNBOX',
     stepsDone: 'erledigt',
-    steps: ['Einrichtungscode', 'Administrator', 'Verein', 'E-Mail-Versand'],
+    steps: ['Zugang', 'Verein', 'E-Mail', 'Prüfen'],
+    progressLabel: 'Fortschritt der Einrichtung',
+    reviewTitle: 'Bereit für deine Veranstaltung',
+    reviewAccess: 'Zugang bestätigt',
+    reviewClub: 'Vereinsdaten gespeichert',
+    reviewMail: 'Mailversand erfolgreich getestet. Prüfe deinen Posteingang.',
+    reviewMailUnchecked:
+      'Mailversand nicht bestätigt. Du kannst den Test wiederholen oder die Einrichtung trotzdem abschließen.',
+    reviewFinish: 'Veranstaltung einrichten',
+    reviewBack: 'Zurück zum Mailtest',
     clubTitle: 'Dein Verein',
     clubLoading: 'Vereinsdaten werden geladen…',
     clubLead:
@@ -80,7 +99,7 @@ export const setupCopy: Record<AuthLocale, SetupCopy> = {
     mailResend: 'Noch einmal senden',
     mailSuccess: (to) =>
       `Die Testmail ist unterwegs an ${to}. Schau in dein Postfach, auch im Spam-Ordner.`,
-    mailContinue: 'Weiter zur ersten Veranstaltung',
+    mailContinue: 'Weiter zur Prüfung',
     mailContinueAnyway: 'Trotzdem weiter',
     mailTooMany:
       'Zu viele Versuche. Warte eine Minute und versuche es noch einmal.',
@@ -109,8 +128,18 @@ export const setupCopy: Record<AuthLocale, SetupCopy> = {
   },
   en: {
     stepsLabel: 'First-time setup',
+    accessTitle: 'Welcome to NENNBOX',
     stepsDone: 'done',
-    steps: ['Setup code', 'Administrator', 'Club', 'Email delivery'],
+    steps: ['Access', 'Club', 'Email delivery', 'Review'],
+    progressLabel: 'Setup progress',
+    reviewTitle: 'Ready for your event',
+    reviewAccess: 'Access confirmed',
+    reviewClub: 'Club details saved',
+    reviewMail: 'Test email sent successfully. Check your inbox.',
+    reviewMailUnchecked:
+      'Email delivery is not confirmed. You can repeat the test or finish setup anyway.',
+    reviewFinish: 'Set up an event',
+    reviewBack: 'Back to email test',
     clubTitle: 'Your club',
     clubLoading: 'Loading club details…',
     clubLead:
@@ -139,7 +168,7 @@ export const setupCopy: Record<AuthLocale, SetupCopy> = {
     mailResend: 'Send again',
     mailSuccess: (to) =>
       `The test email is on its way to ${to}. Check your inbox, including spam.`,
-    mailContinue: 'Continue to your first event',
+    mailContinue: 'Continue to review',
     mailContinueAnyway: 'Continue anyway',
     mailTooMany: 'Too many attempts. Wait a minute and try again.',
     mailServerDown:

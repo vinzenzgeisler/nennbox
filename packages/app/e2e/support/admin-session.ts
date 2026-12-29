@@ -95,6 +95,16 @@ export async function claimFirstAdministrator(
   if (!(await clubName.inputValue())) await clubName.fill('NENNBOX');
   await page.getByRole('button', { name: 'Speichern und weiter' }).click();
   await page.getByRole('button', { name: 'Trotzdem weiter' }).click();
+  // The new review step does not claim that skipping the mail test succeeded.
+  await expect(
+    page.getByRole('heading', { name: 'Bereit für deine Veranstaltung' }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Mailversand nicht bestätigt.', { exact: false }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Veranstaltung einrichten', exact: true })
+    .click();
 }
 
 /** Administrator session established once by global setup (see global-setup.ts). */

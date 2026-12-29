@@ -1,4 +1,5 @@
-import React, { useId } from 'react';
+import React, { useContext, useId } from 'react';
+import { SetupFormContext } from '../setup-wizard/SetupFormContext.js';
 export type TextInputProps = React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   hint?: string | undefined;
@@ -12,6 +13,7 @@ export function TextInput({
   ...props
 }: TextInputProps) {
   const generated = useId();
+  const app = useContext(SetupFormContext);
   const inputId = id ?? `text-${generated}`;
   const describedBy = error
     ? `${inputId}-error`
@@ -19,10 +21,13 @@ export function TextInput({
       ? `${inputId}-hint`
       : undefined;
   return (
-    <label className="nb-text-input" htmlFor={inputId}>
+    <label className={app ? 'nb-app-input' : 'nb-text-input'} htmlFor={inputId}>
       <span>{label}</span>
       <input
         {...props}
+        className={
+          app ? `nb-app-field ${props.className ?? ''}` : props.className
+        }
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}

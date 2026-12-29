@@ -1,10 +1,10 @@
 {
   "version": 1,
   "totals": {
-    "lines": 3653,
+    "lines": 3578,
     "hex": 10,
     "colorFunctions": 2,
-    "px": 129,
+    "px": 128,
     "eslintExceptions": 0,
     "stylelintExceptions": 0
   },
@@ -194,7 +194,7 @@
       "stylelintExceptions": 0
     },
     "packages/app/src/features/setup/setup.css": {
-      "lines": 24,
+      "lines": 19,
       "hex": 0,
       "colorFunctions": 0,
       "px": 0,
@@ -210,10 +210,10 @@
       "stylelintExceptions": 0
     },
     "packages/app/src/features/shell/mobile-setup-hint.css": {
-      "lines": 76,
+      "lines": 6,
       "hex": 0,
       "colorFunctions": 0,
-      "px": 1,
+      "px": 0,
       "eslintExceptions": 0,
       "stylelintExceptions": 0
     },
