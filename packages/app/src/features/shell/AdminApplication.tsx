@@ -71,6 +71,7 @@ export function AdminApplication() {
       setSelectedEntry(entry);
       setDetailOpen(!previewViewport);
       setPreviewOpen(previewViewport);
+      if (!previewViewport) routing.open(entry);
       setEntriesTarget((current) => ({
         revision: current.revision + 1,
         filters: {
@@ -78,7 +79,7 @@ export function AdminApplication() {
         },
       }));
     },
-    [previewViewport, setPreviewOpen],
+    [previewViewport, setPreviewOpen, routing],
   );
   const handleSelectionChange = useCallback(
     (entry: Entry | null) => {

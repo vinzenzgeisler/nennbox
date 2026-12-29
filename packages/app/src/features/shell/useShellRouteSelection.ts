@@ -24,9 +24,9 @@ export function useShellRouteSelection(
   useEffect(() => {
     if (previous.current === revision) return;
     previous.current = revision;
-    if (eventSlug)
+    if (eventSlug && !route?.entryId)
       navigateAdmin(buildAdminRoute({ eventSlug, view: 'entries' }));
-  }, [revision, eventSlug]);
+  }, [revision, eventSlug, route?.entryId]);
   useEffect(() => {
     if (messageEntryId && eventSlug)
       navigateAdmin(buildAdminRoute({ eventSlug, view: 'messages' }));

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AppButton } from '@nennbox/ui';
+import { AppButton, Toast } from '@nennbox/ui';
 import { buildAdminRoute, readAdminRoute } from '../../shell/adminRoute.js';
 import { detectAuthLocale } from '../../signin/signin-copy.js';
 export function EntryShareButton({ entryId }: { entryId: string }) {
@@ -32,7 +32,14 @@ export function EntryShareButton({ entryId }: { entryId: string }) {
       <AppButton tone="secondary" onClick={() => void share()}>
         {en ? 'Share link' : 'Link teilen'}
       </AppButton>
-      {notice && <span role="status">{notice}</span>}
+      {notice && (
+        <Toast
+          dismissLabel={en ? 'Dismiss' : 'Schließen'}
+          onDismiss={() => setNotice('')}
+        >
+          {notice}
+        </Toast>
+      )}
     </>
   );
 }

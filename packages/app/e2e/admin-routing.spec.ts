@@ -86,7 +86,14 @@ for (const width of [1440, 390]) {
     expect(
       await page.evaluate(() => sessionStorage.getItem('test-native-share')),
     ).toBe(link);
-    await page.getByRole('button', { name: 'Nennungen', exact: true }).click();
+    if (width === 390)
+      await page
+        .getByRole('button', { name: 'Zurück zu den Nennungen', exact: true })
+        .click();
+    else
+      await page
+        .getByRole('button', { name: 'Nennungen', exact: true })
+        .click();
     await expect(detail).not.toBeVisible();
     await expect(row).toBeVisible();
     if (width === 1440) {
@@ -129,7 +136,7 @@ for (const width of [1440, 390]) {
 test('signed-out deep link returns after login and missing IDs are quiet', async ({
   browser,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const context = await browser.newContext({ locale: 'de-DE' });
   const page = await context.newPage();
   await signInAsAdmin(page);
@@ -145,6 +152,9 @@ test('signed-out deep link returns after login and missing IDs are quiet', async
   await expect(page.locator('.nb-entry-page')).toBeVisible();
   const link = new URL(page.url()).pathname;
   await context.clearCookies();
+  // Global setup uses this account too. Honor the real server's 60s resend budget,
+  // rather than bypassing rate limits or repeatedly requesting a code.
+  await page.waitForTimeout(61_000);
   await signInThroughUi(page, undefined, link);
   await expect(page.locator('.nb-entry-page')).toBeVisible();
   expect(new URL(page.url()).pathname).toBe(link);
