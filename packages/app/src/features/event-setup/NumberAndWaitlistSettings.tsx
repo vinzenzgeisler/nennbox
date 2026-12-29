@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
+  AppView,
+  AppActions,
   AppSection,
   AppNotice,
   AppButton,
@@ -83,96 +85,97 @@ export function NumberAndWaitlistSettings({ eventId }: { eventId: string }) {
   };
 
   return (
-    <section className="nb-app-section" aria-labelledby="number-waitlist-title">
-      <header>
-        <h2 id="number-waitlist-title">Startnummern & Warteliste</h2>
-        <p>
-          Lege Nummernbereiche und Reservierungen fest. Volle Klassen führen
-          automatisch eine Warteliste.
-        </p>
-      </header>
-      {message && (
-        <AppNotice tone={failed ? 'error' : 'info'}>{message}</AppNotice>
-      )}
-      {!loaded ? (
-        !failed && <p role="status">Einstellungen werden geladen …</p>
-      ) : (
-        <>
-          <ClassCapacities classes={classes} onChange={setClasses} />
-          <StartNumberRanges
-            ranges={ranges}
-            classes={classes}
-            onChange={setRanges}
-          />
-          <AppSection title="Warteliste">
-            <AppCheckbox
-              label="Bei freiem Platz automatisch nachrücken lassen"
-              checked={settings.automaticPromotion}
-              onChange={(event) =>
-                setSettings((current) => ({
-                  ...current,
-                  automaticPromotion: event.target.checked,
-                }))
-              }
-            />
-            <AppTextInput
-              label="Bestätigungsfrist (Stunden)"
-              type="number"
-              min="1"
-              max="720"
-              value={settings.confirmationHours}
-              onChange={(event) =>
-                setSettings((current) => ({
-                  ...current,
-                  confirmationHours: Number(event.target.value),
-                }))
-              }
-            />
-            <p>
-              Standard: 48 Stunden. Manuelles Nachrücken bleibt jederzeit
-              möglich.
-            </p>
-          </AppSection>
-          <footer className="nb-app-inline">
-            <AppButton
-              tone="primary"
-              disabled={busy}
-              onClick={() => void save()}
-            >
-              Speichern
-            </AppButton>
-            <AppButton
-              tone="secondary"
-              disabled={busy}
-              onClick={() => void planAssign()}
-            >
-              Alle offenen Nummern vergeben
-            </AppButton>
-          </footer>
-        </>
-      )}
-      <AppDialog
-        open={pendingAssign !== null}
-        title="Startnummern vergeben?"
-        closeLabel="Dialog schließen"
-        onClose={() => setPendingAssign(null)}
-        actions={
-          <>
-            <AppButton tone="secondary" onClick={() => setPendingAssign(null)}>
-              Abbrechen
-            </AppButton>
-            <AppButton onClick={() => void confirmAssign()}>
-              {pendingAssign} Startnummern vergeben
-            </AppButton>
-          </>
-        }
+    <AppView>
+      <AppSection
+        title="Startnummern & Warteliste"
+        description="Lege Nummernbereiche und Reservierungen fest. Volle Klassen führen automatisch eine Warteliste."
       >
-        <p>
-          {pendingAssign} offene Startnummern werden automatisch aus den
-          gespeicherten Nummernbereichen vergeben. Speichere geänderte Bereiche
-          vorher.
-        </p>
-      </AppDialog>
-    </section>
+        {message && (
+          <AppNotice tone={failed ? 'error' : 'info'}>{message}</AppNotice>
+        )}
+        {!loaded ? (
+          !failed && <p role="status">Einstellungen werden geladen …</p>
+        ) : (
+          <>
+            <ClassCapacities classes={classes} onChange={setClasses} />
+            <StartNumberRanges
+              ranges={ranges}
+              classes={classes}
+              onChange={setRanges}
+            />
+            <AppSection appearance="card" title="Warteliste">
+              <AppCheckbox
+                label="Bei freiem Platz automatisch nachrücken lassen"
+                checked={settings.automaticPromotion}
+                onChange={(event) =>
+                  setSettings((current) => ({
+                    ...current,
+                    automaticPromotion: event.target.checked,
+                  }))
+                }
+              />
+              <AppTextInput
+                label="Bestätigungsfrist (Stunden)"
+                type="number"
+                min="1"
+                max="720"
+                value={settings.confirmationHours}
+                onChange={(event) =>
+                  setSettings((current) => ({
+                    ...current,
+                    confirmationHours: Number(event.target.value),
+                  }))
+                }
+              />
+              <p>
+                Standard: 48 Stunden. Manuelles Nachrücken bleibt jederzeit
+                möglich.
+              </p>
+            </AppSection>
+            <AppActions>
+              <AppButton
+                tone="primary"
+                disabled={busy}
+                onClick={() => void save()}
+              >
+                Speichern
+              </AppButton>
+              <AppButton
+                tone="secondary"
+                disabled={busy}
+                onClick={() => void planAssign()}
+              >
+                Alle offenen Nummern vergeben
+              </AppButton>
+            </AppActions>
+          </>
+        )}
+        <AppDialog
+          open={pendingAssign !== null}
+          title="Startnummern vergeben?"
+          closeLabel="Dialog schließen"
+          onClose={() => setPendingAssign(null)}
+          actions={
+            <>
+              <AppButton
+                tone="secondary"
+                onClick={() => setPendingAssign(null)}
+              >
+                Abbrechen
+              </AppButton>
+              <AppButton onClick={() => void confirmAssign()}>
+                {pendingAssign} Startnummern vergeben
+              </AppButton>
+            </>
+          }
+        >
+          <p>
+            {pendingAssign} offene Startnummern werden automatisch aus den
+            gespeicherten Nummernbereichen vergeben. Speichere geänderte
+            Bereiche vorher.
+          </p>
+        </AppDialog>
+      </AppSection>
+    </AppView>
   );
 }

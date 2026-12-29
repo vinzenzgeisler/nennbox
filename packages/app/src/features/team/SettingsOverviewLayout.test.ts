@@ -7,13 +7,20 @@ it('keeps the result count outside the bordered rows while retaining live status
     'utf8',
   );
   const styles = readFileSync(
-    new URL('./settings-overview.css', import.meta.url),
+    new URL(
+      '../../../../ui/src/app-primitives/app-settings.css',
+      import.meta.url,
+    ),
     'utf8',
   );
-  expect(
-    component.indexOf('role="status" className="nb-settings-results-count"'),
-  ).toBeLessThan(component.indexOf('<div className="nb-settings-rows">'));
-  expect(styles).toContain('.nb-settings-results-count {');
+  const count = component.indexOf(
+    'role="status" className="nb-app-settings-results-count"',
+  );
+  const list = component.indexOf('<AppSettingsList>');
+  expect(count).toBeGreaterThanOrEqual(0);
+  expect(list).toBeGreaterThan(count);
+  expect(component.slice(count, list)).toContain('</p>');
+  expect(styles).toContain('.nb-app-settings-results-count {');
   expect(styles).toContain('color: var(--nb-fg-muted);');
 });
 

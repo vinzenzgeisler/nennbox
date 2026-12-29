@@ -164,6 +164,9 @@ test('Admin configures document activation persistently', async ({ page }) => {
   });
   await expect(settings).toBeVisible();
   const type = settings.getByRole('group', { name: 'Unterlage 2' });
+  await expect(
+    type.getByRole('heading', { name: 'Unterlage 2', exact: true }),
+  ).toBeVisible();
   await expect(type.getByRole('textbox', { name: 'Name' })).toHaveValue(
     'Fahrzeugschein',
   );

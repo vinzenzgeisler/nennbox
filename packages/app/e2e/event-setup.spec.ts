@@ -325,6 +325,10 @@ test('admin creates a class, terms and opens its public registration in the UI',
     .click();
   await openSettingsCard(page, 'Formular');
   await page
+    .locator('summary')
+    .filter({ hasText: /^Notfall und Gesundheit$/ })
+    .click();
+  await page
     .getByRole('radiogroup', { name: 'Blutgruppe' })
     .getByRole('radio', { name: 'Pflicht' })
     .check();

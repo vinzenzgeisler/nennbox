@@ -92,7 +92,11 @@ function ConsentEditor({ eventId }: { eventId: string }) {
       description="Teilnahmebedingungen, Datenschutz und weitere Einwilligungen in Deutsch und Englisch. Änderungen veröffentlichen eine neue Version; bestehende Zustimmungen bleiben dokumentiert."
     >
       {terms.map((term, index) => (
-        <AppSection key={index} title={`Einwilligung ${index + 1}`}>
+        <AppSection
+          key={index}
+          title={`Einwilligung ${index + 1}`}
+          description="Schlüssel und Sprache ordnen den Text zu. Lege fest, ob die Zustimmung erforderlich ist."
+        >
           <AppTextInput
             label="Schlüssel"
             maxLength={80}

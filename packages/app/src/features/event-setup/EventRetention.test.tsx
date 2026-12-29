@@ -53,6 +53,11 @@ async function input(value: string) {
 }
 it('shows separate deadlines and saves organization-wide retention before reloading the preview', async () => {
   await mount();
+  expect(host.querySelector('.nb-app-section-card')).not.toBeNull();
+  expect(host.querySelectorAll('.nb-app-value-row')).toHaveLength(5);
+  expect(
+    host.querySelector('button[type="submit"]')?.closest('.nb-app-actions'),
+  ).not.toBeNull();
   expect(host.textContent).toContain('02.07.2027');
   expect(host.textContent).toContain('02.06.2028');
   expect(host.textContent).toContain('3 Anmeldungen, 4 Starts');

@@ -90,6 +90,12 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 it('shows names, roles, status, last login and invitation actor; protects the last administrator', () => {
+  expect(container.querySelector('.nb-app-view')).not.toBeNull();
+  expect(
+    [...container.querySelectorAll('.nb-app-section-card h2')].map(
+      (heading) => heading.textContent,
+    ),
+  ).toEqual(['Mitglieder (3)', 'Offene Einladungen (1)']);
   expect(container.textContent).toContain('Anna Admin');
   expect(container.textContent).toContain('Noch keine Anmeldung');
   expect(container.textContent).toContain('gestern 10:30');

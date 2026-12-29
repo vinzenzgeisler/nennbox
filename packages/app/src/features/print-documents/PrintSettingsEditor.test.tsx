@@ -47,7 +47,25 @@ afterEach(() => {
 });
 it('loads and saves existing settings inline without a print dialog', async () => {
   await render();
+  expect(host.querySelector('.nb-app-view')).not.toBeNull();
+  expect(
+    [...host.querySelectorAll('.nb-app-section-card h2')].map(
+      (heading) => heading.textContent,
+    ),
+  ).toEqual(['Haftverzicht', 'Stempelkarte']);
+  expect(host.querySelectorAll('.nb-app-grid-two > fieldset')).toHaveLength(2);
   expect(host.querySelector('[role=dialog]')).toBeNull();
+  expect(
+    [...host.querySelectorAll('h2')].map((heading) => heading.textContent),
+  ).toEqual(['Druckeinstellungen', 'Haftverzicht', 'Stempelkarte']);
+  expect(
+    host.querySelector('textarea')?.closest('section')?.querySelector('h2')
+      ?.textContent,
+  ).toBe('Haftverzicht');
+  expect(
+    host.querySelector('fieldset')?.closest('section')?.querySelector('h2')
+      ?.textContent,
+  ).toBe('Stempelkarte');
   expect(host.querySelector('textarea')?.value).toBe('Vereinstext');
   await act(async () => button('Druckeinstellungen speichern').click());
   expect(savePrintSettings).toHaveBeenCalledWith(

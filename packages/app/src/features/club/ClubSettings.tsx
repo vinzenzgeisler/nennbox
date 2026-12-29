@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  AppView,
   AppActions,
   AppButton,
   AppNotice,
@@ -74,76 +75,96 @@ export function ClubSettings() {
 
   return (
     <div lang={locale}>
-      <form
-        className="nb-app-stack"
-        noValidate
-        onSubmit={(event) => void submit(event)}
-      >
-        <AppSection title={text.title} description={text.description}>
-          {!canEdit && <AppNotice>{text.readOnly}</AppNotice>}
-          {loadFailed && <AppNotice tone="error">{text.loadFailed}</AppNotice>}
-          {!details && !loadFailed && <p role="status">{text.loading}</p>}
-          {details && (
-            <>
-              <AppTextInput
-                label={copy.clubName}
-                hint={nameError ?? copy.clubNameHint}
-                aria-invalid={nameError ? true : undefined}
-                disabled={locked}
-                name="club-name"
-                autoComplete="organization"
-                required
-                value={details.name}
-                onChange={(event) => set('name')(event.target.value)}
-              />
-              <AppTextarea
-                label={copy.clubAddress}
-                hint={addressError ?? text.addressHint}
-                aria-invalid={addressError ? true : undefined}
-                disabled={locked}
-                name="club-address"
-                autoComplete="street-address"
-                rows={3}
-                value={details.address}
-                onChange={(event) => set('address')(event.target.value)}
-              />
-              <AppTextInput
-                label={copy.clubImprint}
-                hint={urlError(details.imprintUrl) ?? copy.clubLegalHint}
-                aria-invalid={urlError(details.imprintUrl) ? true : undefined}
-                disabled={locked}
-                name="club-imprint"
-                type="url"
-                inputMode="url"
-                value={details.imprintUrl}
-                onChange={(event) => set('imprintUrl')(event.target.value)}
-              />
-              <AppTextInput
-                label={copy.clubPrivacy}
-                {...hintOf(urlError(details.privacyUrl))}
-                aria-invalid={urlError(details.privacyUrl) ? true : undefined}
-                disabled={locked}
-                name="club-privacy"
-                type="url"
-                inputMode="url"
-                value={details.privacyUrl}
-                onChange={(event) => set('privacyUrl')(event.target.value)}
-              />
-            </>
+      <AppView>
+        <form
+          className="nb-app-stack"
+          noValidate
+          onSubmit={(event) => void submit(event)}
+        >
+          <AppSection title={text.title} description={text.description}>
+            {!canEdit && <AppNotice>{text.readOnly}</AppNotice>}
+            {loadFailed && (
+              <AppNotice tone="error">{text.loadFailed}</AppNotice>
+            )}
+            {!details && !loadFailed && <p role="status">{text.loading}</p>}
+            {details && (
+              <>
+                <AppSection
+                  appearance="card"
+                  title={text.identityTitle}
+                  description={text.identityDescription}
+                >
+                  <AppTextInput
+                    label={copy.clubName}
+                    hint={nameError ?? copy.clubNameHint}
+                    aria-invalid={nameError ? true : undefined}
+                    disabled={locked}
+                    name="club-name"
+                    autoComplete="organization"
+                    required
+                    value={details.name}
+                    onChange={(event) => set('name')(event.target.value)}
+                  />
+                  <AppTextarea
+                    label={copy.clubAddress}
+                    hint={addressError ?? text.addressHint}
+                    aria-invalid={addressError ? true : undefined}
+                    disabled={locked}
+                    name="club-address"
+                    autoComplete="street-address"
+                    rows={3}
+                    value={details.address}
+                    onChange={(event) => set('address')(event.target.value)}
+                  />
+                </AppSection>
+                <AppSection
+                  appearance="card"
+                  title={text.legalTitle}
+                  description={text.legalDescription}
+                >
+                  <AppTextInput
+                    label={copy.clubImprint}
+                    hint={urlError(details.imprintUrl) ?? copy.clubLegalHint}
+                    aria-invalid={
+                      urlError(details.imprintUrl) ? true : undefined
+                    }
+                    disabled={locked}
+                    name="club-imprint"
+                    type="url"
+                    inputMode="url"
+                    value={details.imprintUrl}
+                    onChange={(event) => set('imprintUrl')(event.target.value)}
+                  />
+                  <AppTextInput
+                    label={copy.clubPrivacy}
+                    {...hintOf(urlError(details.privacyUrl))}
+                    aria-invalid={
+                      urlError(details.privacyUrl) ? true : undefined
+                    }
+                    disabled={locked}
+                    name="club-privacy"
+                    type="url"
+                    inputMode="url"
+                    value={details.privacyUrl}
+                    onChange={(event) => set('privacyUrl')(event.target.value)}
+                  />
+                </AppSection>
+              </>
+            )}
+            {state === 'failed' && (
+              <AppNotice tone="error">{text.saveFailed}</AppNotice>
+            )}
+          </AppSection>
+          {canEdit && details && (
+            <AppActions>
+              <AppButton type="submit" tone="primary" disabled={busy}>
+                {busy ? text.saving : text.save}
+              </AppButton>
+            </AppActions>
           )}
-          {state === 'failed' && (
-            <AppNotice tone="error">{text.saveFailed}</AppNotice>
-          )}
-        </AppSection>
-        {canEdit && details && (
-          <AppActions>
-            <AppButton type="submit" tone="primary" disabled={busy}>
-              {busy ? text.saving : text.save}
-            </AppButton>
-          </AppActions>
-        )}
-        {state === 'saved' && <p role="status">{text.saved}</p>}
-      </form>
+          {state === 'saved' && <p role="status">{text.saved}</p>}
+        </form>
+      </AppView>
     </div>
   );
 }

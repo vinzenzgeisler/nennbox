@@ -12,7 +12,7 @@ export function RegistrationWindowFields({
 }) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
-    <AppSection title="Nennzeitraum">
+    <AppSection appearance="card" title="Nennzeitraum">
       <p>
         Alle Uhrzeiten in {zone}. Ohne Nennbeginn ist die Nennung nach dem
         Öffnen sofort möglich; ohne Nennschluss bleibt sie bis zum manuellen

@@ -62,6 +62,13 @@ const render = (permissions = ['organization:update']) =>
   );
 it('preserves the adopted text on template updates and only publishes explicitly', async () => {
   await render();
+  expect(host.querySelector('.nb-app-view')).not.toBeNull();
+  expect(
+    host.querySelector('#legal-texts-privacy .nb-app-section-card'),
+  ).not.toBeNull();
+  expect(
+    host.querySelectorAll('.nb-app-value-row').length,
+  ).toBeGreaterThanOrEqual(3);
   expect(host.textContent).toContain('Vorlage, keine Rechtsberatung');
   expect(host.textContent).toContain('Eine neue Vorlage ist verfügbar');
   expect(host.querySelector('textarea')!.value).toBe(oldText);

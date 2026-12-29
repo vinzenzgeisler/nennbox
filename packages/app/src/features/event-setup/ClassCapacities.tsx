@@ -11,7 +11,7 @@ export function ClassCapacities({
   onChange: (classes: ClassOption[]) => void;
 }) {
   return (
-    <AppSection title="Kapazität pro Klasse">
+    <AppSection appearance="card" title="Kapazität pro Klasse">
       <p>Leer lassen, wenn die Klasse nicht begrenzt ist.</p>
       <AppTable headers={['Klasse', 'Kapazität']}>
         {classes.map((eventClass, index) => (

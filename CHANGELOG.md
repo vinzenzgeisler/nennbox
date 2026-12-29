@@ -44,6 +44,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Einstellungen:** Das vertraute Untermenü steht auch neben der Desktop-Übersicht. Formularregeln mit Aus/Freiwillig/Pflicht, Geltungsbereich, Live-Vorschau und getrennte Zahlungswege einschließlich Kasse vor Ort sowie alle übrigen Einstellungsseiten verwenden gemeinsame Library-Bausteine. Der Teilnehmerbereich beginnt mit den Änderungsrechten; sämtliche bisherigen Optionen, Berechtigungen und der Verwaltungsrahmen bleiben erhalten (#403, Refs #396).
 - **Teilnehmerbereich, Teil 1:** Luftige Kopfzeile und Menüleiste, persönliche Begrüßung mit nächstem Schritt, sichtbare Einstellungen und Änderungsanträge mit Status. Angaben verwenden die gemeinsamen Formularfelder einschließlich vollständiger Land-Auswahl; Schutz und Freigaben bleiben unverändert (#402, Part of #362).
 
 - **Nennformular:** Schrittanzeige, Feldhinweise, Einblendungen, Aktionsleiste und Karten verwenden gemeinsame Design-Library-Bausteine; Aussehen und Ablauf bleiben unverändert (#393).

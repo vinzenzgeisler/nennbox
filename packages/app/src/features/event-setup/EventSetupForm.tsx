@@ -77,7 +77,7 @@ export function EventSetupForm({
             disabled={busy}
           >
             <section id="event-setup-event" className="nb-app-anchor">
-              <AppSection title="Veranstaltung">
+              <AppSection appearance="card" title="Veranstaltung">
                 <AppTextInput
                   required
                   label="Name"
@@ -146,7 +146,7 @@ export function EventSetupForm({
               busy={busy}
             />
             <section id="event-setup-classes" className="nb-app-anchor">
-              <AppSection title="Klassen und Startgeld">
+              <AppSection appearance="card" title="Klassen und Startgeld">
                 <EventSetupClasses
                   key={draft.id ?? 'new'}
                   draft={draft}
@@ -174,7 +174,7 @@ export function EventSetupForm({
             </section>
             {!draft.id && (
               <section id="event-setup-terms" className="nb-app-anchor">
-                <AppSection title="Teilnahmebedingungen">
+                <AppSection appearance="card" title="Teilnahmebedingungen">
                   <AppTextarea
                     label="Text der Bedingungen"
                     rows={7}
@@ -199,7 +199,10 @@ export function EventSetupForm({
                 draft.id ? (
                   <EventPaymentSettings key={draft.id} eventId={draft.id} />
                 ) : (
-                  <AppSection title="Zahlungsarten und Erstattung">
+                  <AppSection
+                    appearance="card"
+                    title="Zahlungsarten und Erstattung"
+                  >
                     <p>
                       Speichere die Veranstaltung zuerst als Entwurf, dann legst
                       du hier Zahlungsarten und die Erstattungsregel fest.

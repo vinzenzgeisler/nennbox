@@ -17,6 +17,7 @@ async function mount(
   embedded = false,
   saveFails = false,
   eventConfig: object = {},
+  participant = false,
 ) {
   const fetch = vi.fn(async (_url: string, init?: RequestInit) => ({
     ok: !(saveFails && init?.method === 'PUT'),
@@ -53,7 +54,11 @@ async function mount(
   root = createRoot(container);
   await act(async () =>
     root.render(
-      <RegistrationFormSettings eventId="event-one" embedded={embedded} />,
+      <RegistrationFormSettings
+        eventId="event-one"
+        embedded={embedded}
+        participant={participant}
+      />,
     ),
   );
   return fetch;
@@ -82,6 +87,24 @@ async function select(element: HTMLSelectElement, value: string) {
     element.dispatchEvent(new Event('change', { bubbles: true }));
   });
 }
+it('prioritizes participant change rights without removing form configuration', async () => {
+  await mount(false, false, {}, true);
+  expect(container.querySelector('h2')?.textContent).toBe('Teilnehmerbereich');
+  const rights = [...container.querySelectorAll('summary')].find(
+    (item) => item.textContent === 'Änderungsrechte nach Nennung',
+  )!;
+  const editor = container.querySelector('.nb-app-settings-editor')!;
+  expect(
+    rights.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(control('Telefon · Änderung nach Nennung')).toBeDefined();
+  expect(
+    container.querySelector('[role="radiogroup"][aria-label="Telefon"]'),
+  ).not.toBeNull();
+  expect(container.textContent).toContain('Eigene Fragen');
+  expect(container.textContent).toContain('Erscheinungsbild und Begrüßung');
+});
+
 it('preserves standard radio selectors, updates the live public preview, and persists event overrides only', async () => {
   const fetch = await mount(true);
   const group = container.querySelector(
@@ -101,6 +124,72 @@ it('preserves standard radio selectors, updates the live public preview, and per
     fields: { bloodGroup: { state: 'required' } },
   });
   expect(container.textContent).toContain('Einstellungen gespeichert.');
+});
+it('locks identity base fields, retains vehicle rules and immediately previews configurable modes', async () => {
+  await mount(true);
+  expect(container.textContent).toContain('Name und E-Mail');
+  const editor = container.querySelector('.nb-app-settings-editor-columns')!;
+  expect(editor.children[0]?.textContent).toContain('Name und E-Mail');
+  expect(editor.children[1]?.getAttribute('aria-label')).toBe('Live-Vorschau');
+  expect(editor.children[2]?.textContent).toContain('Weitere Fahrerangaben');
+  for (const label of ['Hersteller', 'Modell']) {
+    expect(
+      container.querySelector(`[role="radiogroup"][aria-label="${label}"]`),
+    ).not.toBeNull();
+    expect(
+      container.querySelector<HTMLInputElement>(
+        `.registration [aria-label="${label}"]`,
+      )?.required,
+    ).toBe(true);
+  }
+  for (const label of ['Vorname', 'Nachname', 'E-Mail']) {
+    expect(
+      container.querySelector(`[role="radiogroup"][aria-label="${label}"]`),
+    ).toBeNull();
+    expect(
+      (
+        container.querySelector(
+          `.registration [aria-label="${label}"]`,
+        ) as HTMLInputElement
+      ).required,
+    ).toBe(true);
+  }
+  const group = container.querySelector(
+    '[role="radiogroup"][aria-label="Telefon"]',
+  )!;
+  for (const state of ['hidden', 'optional', 'required']) {
+    await act(async () =>
+      group.querySelector<HTMLInputElement>(`input[value="${state}"]`)!.click(),
+    );
+    const preview = container.querySelector<HTMLInputElement>(
+      '.registration [aria-label="Telefon"]',
+    );
+    if (state === 'hidden') expect(preview).toBeNull();
+    else expect(preview?.required).toBe(state === 'required');
+  }
+});
+it('discards only the active scope and retains the most recently saved draft', async () => {
+  const fetch = await mount(true);
+  const mode = (state: string) =>
+    container.querySelector<HTMLInputElement>(
+      `[role="radiogroup"][aria-label="Telefon"] input[value="${state}"]`,
+    )!;
+  await act(async () => mode('required').click());
+  expect(container.textContent).toContain('Änderungen nur im Entwurf');
+  await select(control('Geltungsbereich') as HTMLSelectElement, 'organization');
+  await act(async () => mode('hidden').click());
+  await act(async () => button('Verwerfen').click());
+  expect(mode('optional').checked).toBe(true);
+  await select(control('Geltungsbereich') as HTMLSelectElement, 'event');
+  expect(mode('required').checked).toBe(true);
+  await act(async () => button('Änderungen speichern').click());
+  expect(button('Verwerfen').disabled).toBe(true);
+  await act(async () => mode('hidden').click());
+  await act(async () => button('Verwerfen').click());
+  expect(mode('required').checked).toBe(true);
+  expect(
+    fetch.mock.calls.filter(([, init]) => init?.method === 'PUT'),
+  ).toHaveLength(1);
 });
 it('opens existing custom fields on demand, retains edits while collapsed, and opens added fields immediately', async () => {
   await mount();

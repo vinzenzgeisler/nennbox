@@ -70,6 +70,60 @@ describe('payment settings in the event setup', () => {
     );
   });
 
+  it('separates payment paths with their configured status before the refund editor', () => {
+    const titles = [...container.querySelectorAll('section h2')].map(
+      (node) => node.textContent,
+    );
+    expect(titles).toEqual([
+      'Zahlungsarten für diese Veranstaltung',
+      'Überweisung',
+      'Onlinezahlung',
+      'Kasse vor Ort',
+      'Erstattung',
+    ]);
+    const section = (title: string) =>
+      [...container.querySelectorAll('section')].find(
+        (node) => node.querySelector('h2')?.textContent === title,
+      )!;
+    expect(section('Überweisung').textContent).toContain('Aktiv');
+    expect(section('Überweisung').textContent).toContain(
+      'hinterlegter Bankverbindung',
+    );
+    expect(section('Onlinezahlung').textContent).toContain('Aus');
+    expect(section('Kasse vor Ort').textContent).toContain('Aus');
+    expect(container.textContent).toContain(
+      'werden von der Organisation übernommen',
+    );
+  });
+
+  it('saves the existing shared onsite setting without inventing cash or terminal flags', async () => {
+    await act(async () => checkbox('Kasse vor Ort anbieten').click());
+    expect(container.textContent).toContain(
+      'bis zur Buchung der Zahlung offen',
+    );
+    await act(async () => button('Zahlungseinstellungen speichern').click());
+    expect(JSON.parse(String(puts()[0]![1]?.body))).toEqual({
+      payments: { ...defaultRegistrationFormConfig.payments, onSite: true },
+    });
+  });
+
+  it('saves bank transfer without changing the other payment paths or latest form fields', async () => {
+    await act(async () => checkbox('Überweisung anbieten').click());
+    vi.mocked(adminFetch).mockImplementation(async (_input, init) =>
+      init?.method === 'PUT'
+        ? json({})
+        : json({ config: { fields: { phone: { state: 'required' } } } }),
+    );
+    await act(async () => button('Zahlungseinstellungen speichern').click());
+    expect(JSON.parse(String(puts()[0]![1]?.body))).toEqual({
+      fields: { phone: { state: 'required' } },
+      payments: {
+        ...defaultRegistrationFormConfig.payments,
+        bankTransfer: false,
+      },
+    });
+  });
+
   it('saves only the event override for the payments the organizer changed', async () => {
     await act(async () => checkbox(onlineLabel).click());
     await act(async () =>

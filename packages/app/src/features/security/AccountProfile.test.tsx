@@ -42,6 +42,12 @@ it('loads own details and saves the language, refreshes identity and notifies th
     root.render(<AccountProfile locale="de" onSaved={onSaved} />),
   );
   expect(host.querySelector('input')!.value).toBe('Alex');
+  expect(
+    host.querySelector('.nb-app-view .nb-app-section-card h2')?.textContent,
+  ).toBe('Persönliche Angaben');
+  expect(
+    host.querySelector('button[type="submit"]')?.closest('.nb-app-actions'),
+  ).not.toBeNull();
   await act(async () => {
     const select = host.querySelector('select')!;
     select.value = 'en';
