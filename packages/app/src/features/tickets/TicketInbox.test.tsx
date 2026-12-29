@@ -114,6 +114,11 @@ it('creates a general participant question without accepting scope or internal f
     response(init?.method === 'POST' ? ticket : { tickets: [] }),
   );
   await act(async () => root.render(<TicketInbox portal locale="en" />));
+  const createActions = [...host.querySelectorAll('button')].filter(
+    (button) => button.textContent === 'New question',
+  );
+  expect(createActions).toHaveLength(1);
+  expect(createActions[0]!.closest('.nb-empty-state')).not.toBeNull();
   await click('New question');
   await set('Subject', 'My question');
   await set('Message', 'Please help');
