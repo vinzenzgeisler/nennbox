@@ -27,7 +27,7 @@ describe('shellCommands', () => {
       ...settingsIndex
         .filter((entry) => entry.section !== 'modules')
         .map((entry) => ['Einstellungen', entry.label]),
-      ['Einstellungen', 'Alle Einstellungen'],
+      ['Einstellungen', 'Einstellungen'],
       ['Einstellungen', 'Nennungsablauf bearbeiten'],
       ['Einstellungen', 'Veranstaltung einrichten'],
       ['Einstellungen', 'Nennungsunterlagen bearbeiten'],

@@ -1,9 +1,13 @@
+import { useShellRouteSelection } from './useShellRouteSelection.js';
+import { navigateAdmin } from './adminRoute.js';
+import { AdminRouteStatus } from './AdminRouteStatus.js';
 import { ShellContent } from './ShellContent.js';
 import type { AppShellProps } from './app-shell-props.js';
-import { initialShellView, clearLegalHash } from './shellLocation.js';
+import { clearLegalHash } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
-import { ShellEventPicker } from './ShellEventPicker.js';
+import { ShellBreadcrumbs } from './ShellBreadcrumbs.js';
+import { viewRootUrl } from './adminNavigation.js';
 import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
 import { useEffect, useRef, useState } from 'react';
@@ -61,6 +65,7 @@ export function AppShell({
   onEntrySearch,
   onEntrySelect,
 }: AppShellProps) {
+  const [rootRevision, setRootRevision] = useState(0);
   const [commandOpen, setCommandOpen] = useState(false);
   const [profileDialog, setProfileDialog] = useState<ProfileDialog>(null);
   const compact = useCompactTouch();
@@ -71,28 +76,12 @@ export function AppShell({
     listSearch,
   );
   useCommandShortcut(() => setCommandOpen((open) => !open));
-  const [selection, setSelection] = useState<{ view: View; revision: number }>({
-    view: initialShellView(initialView),
-    revision: 0,
-  });
-  useEffect(() => {
-    const openLegal = () => {
-      if (
-        window.location.hash.startsWith('#legal-texts') ||
-        window.location.hash.startsWith('#settings/')
-      )
-        setSelection({
-          view: initialShellView('account'),
-          revision: entriesNavigationRevision ?? 0,
-        });
-    };
-    window.addEventListener('hashchange', openLegal);
-    return () => window.removeEventListener('hashchange', openLegal);
-  }, [entriesNavigationRevision]);
-  const view =
-    (entriesNavigationRevision ?? 0) > selection.revision
-      ? 'entries'
-      : selection.view;
+  const { route, setSelection, view } = useShellRouteSelection(
+    initialView,
+    entriesNavigationRevision ?? 0,
+    messageEntryId,
+    events.find((event) => event.id === activeEvent)?.slug,
+  );
   const requestedView =
     messageEntryId && view === 'entries' ? 'messages' : view;
   const canWrite = permissions.includes('entry:write');
@@ -121,17 +110,14 @@ export function AppShell({
       )
     : null;
   const eventBreadcrumb = (
-    <span className="nb-app-breadcrumb nb-shell-event-breadcrumb">
-      <ShellEventPicker
-        events={events}
-        activeEvent={activeEvent}
-        canAdmin={canAdmin}
-        onNewEvent={onNewEvent}
-        onEventChange={onEventChange}
-      />
-      <span aria-hidden="true">/</span>
-      <span>{settingsView ? 'Einstellungen' : VIEW_TITLES[currentView]}</span>
-    </span>
+    <ShellBreadcrumbs
+      view={currentView}
+      events={events}
+      activeEvent={activeEvent}
+      canAdmin={canAdmin}
+      onNewEvent={onNewEvent}
+      onEventChange={onEventChange}
+    />
   );
   const navigationItems = navigationGroups
     .flatMap((group) => group.items)
@@ -152,20 +138,20 @@ export function AppShell({
       writeSettingsLocation(section, decodeURIComponent(field ?? ''));
       if (['setup', 'workflow', 'modules'].includes(section)) id = section;
     } else clearLegalHash();
-    if (id === 'tickets') {
-      const query = new URLSearchParams(location.search);
-      if (activeEvent) query.set('eventId', activeEvent);
-      history.pushState(null, '', '/app/tickets?' + query.toString());
-    } else if (/\/tickets\/?$/.test(location.pathname)) {
-      history.pushState(null, '', '/app' + location.search);
+    if (!section && selectedEvent?.slug) {
+      const targetView = navigationItems.find((item) => item.id === id)?.id;
+      if (targetView)
+        navigateAdmin(viewRootUrl(targetView, selectedEvent.slug, activeEvent));
     }
     onClearMessageSelection?.();
     const item = navigationItems.find((entry) => entry.id === id);
-    if (item)
+    if (item) {
+      setRootRevision((value) => value + 1);
       setSelection({
         view: item.id,
         revision: entriesNavigationRevision ?? 0,
       });
+    }
   };
   const palette = (
     <ShellPalette
@@ -291,7 +277,14 @@ export function AppShell({
             </>
           }
         >
-          <ShellContent {...{ view: currentView, navigate, children }} />
+          {route && permissions.length && !allowed(route.view) ? (
+            <AdminRouteStatus code="403" />
+          ) : (
+            <ShellContent
+              key={rootRevision}
+              {...{ view: currentView, navigate, children }}
+            />
+          )}
         </AdminWorkspace>
       </EntrySelectionProvider>
     </MobileShellContext.Provider>

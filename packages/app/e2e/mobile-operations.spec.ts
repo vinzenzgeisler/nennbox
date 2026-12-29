@@ -308,12 +308,9 @@ test('phone messages: form end clears the complete fixed action stack', async ({
   try {
     await signInAsAdmin(page);
     await gotoArea(page, 'Nachrichten');
-    // Reload after event selection: its sheet history must not restore scroll during the geometry check.
+    // The area's URL now survives reload; sheet history must not restore scroll during geometry checks.
     await page.reload();
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
-    ).toBeVisible();
-    await openTab(page, 'Nachrichten');
+    await expect(page).toHaveURL(/\/messages(?:\?|$)/);
     await expect(
       page.getByRole('heading', { level: 1, name: 'Nachrichten' }),
     ).toBeVisible();

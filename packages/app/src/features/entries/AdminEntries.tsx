@@ -1,5 +1,6 @@
 import { useEntryQuickRequest } from './useEntryQuickRequest.js';
 import { useEntryBulkSelection } from './EntrySelectionState.js';
+import { useEntryRouteTab } from './useEntryRouteTab.js';
 import { EntryDetailHost } from './detail/EntryDetailHost.js';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EntryEventPicker } from './EntryEventPicker.js';
@@ -49,7 +50,7 @@ function AdminEntriesView({
   onEventChange: onSharedEventChange,
 }: AdminEntriesProps) {
   const [internalDetailOpen, setInternalDetailOpen] = useState(false);
-  const [detailTab, setDetailTab] = useState('overview');
+  const [detailTab, setDetailTab] = useEntryRouteTab();
   const isDetailOpen = detailOpen ?? internalDetailOpen;
   const openDetail = useCallback(() => {
     if (onOpenDetail) onOpenDetail();
@@ -245,8 +246,7 @@ function AdminEntriesView({
           preview={preview}
           mobilePreviewOpen={mobilePreviewOpen}
           eventId={eventId}
-          apiState={apiState}
-          workflowError={workflowError}
+          {...{ apiState, workflowError }}
           onRetryWorkflow={retryWorkflow}
           onRetry={retryEntries}
           printFilters={applied}

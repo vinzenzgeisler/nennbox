@@ -1,3 +1,4 @@
+import { restoreAdminReturnTo } from '../../adminReturnTo.js';
 import { RuntimeCapabilitiesProvider } from './RuntimeCapabilities.js';
 import { Button } from '@nennbox/ui';
 import { useEffect, useState } from 'react';
@@ -22,7 +23,10 @@ export function AuthenticatedAdmin() {
     let active = true;
     void restoreAdminSession()
       .then((result) => {
-        if (active) setSession(result);
+        if (active) {
+          if (result === 'ready') restoreAdminReturnTo();
+          setSession(result);
+        }
       })
       .catch(() => {
         if (active) setSession('error');

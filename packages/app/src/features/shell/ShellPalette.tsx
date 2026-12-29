@@ -69,6 +69,7 @@ export function ShellPalette({
             queryItems: entrySearchCommand((search) => {
               focusHeadingAfterJump();
               onClearMessageSelection?.();
+              navigate('entries');
               onEntrySearch(search);
             }),
           }

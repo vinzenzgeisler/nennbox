@@ -1,14 +1,14 @@
+import { useAdminRouting } from './useAdminRouting.js';
+import { AdminRouteStatus } from './AdminRouteStatus.js';
+import { navigateEvent, navigateEntriesRoot } from './adminNavigation.js';
 import { useEventOnboarding } from './useEventOnboarding.js';
 import { SessionPermissions, eventPermissions } from './SessionPermissions.js';
 import {
-  pushEntryEvent,
   usePreviewPreference,
-  useEntryEventHistory,
   readEntryEvent,
   type ShellEvent,
 } from './entryWorkspacePreferences.js';
 import { usePreviewStatusChange } from './usePreviewStatusChange.js';
-import { EntryStatusToast } from '../entries/EntryStatusToast.js';
 import { useWorkspacePreview } from '@nennbox/ui';
 import { SettingsViews } from './SettingsViews.js';
 import { useCallback, useRef, useState } from 'react';
@@ -23,7 +23,7 @@ import { AdminExports } from '../exports/AdminExports.js';
 import { emptyEntriesTarget } from '../overview/overviewModel.js';
 import { AdminCommunication } from '../tickets/AdminCommunication.js';
 import type { MessageSeed } from '../messages/messageSeed.js';
-import { EntryPreview } from './EntryPreview.js';
+import { ShellEntryPreview } from './ShellEntryPreview.js';
 import { useLoadShellEvents } from './useLoadShellEvents.js';
 import { useAdminIdentity } from './useAdminIdentity.js';
 export function AdminApplication() {
@@ -42,23 +42,36 @@ export function AdminApplication() {
   const [detailOpen, setDetailOpen] = useState(false);
   const closePreview = () => setPreviewOpen(false);
   const activeEvent = useRef('');
-  const changeEvent = useCallback((id: string) => {
-    pushEntryEvent(id);
-    activeEvent.current = id;
-    setSelectedEvent(id);
-    setEntriesTarget((current) => ({ ...current, filters: {} }));
-    setSelectedEntry(null);
-    setMessageSeed(null);
-    setDetailOpen(false);
-    setPreviewBusy(false);
-  }, []);
-  useEntryEventHistory(events, activeEvent, changeEvent);
+  const changeEvent = useCallback(
+    (id: string, restore = false) => {
+      if (!restore) navigateEvent(id, events);
+      activeEvent.current = id;
+      setSelectedEvent(id);
+      setEntriesTarget((current) => ({ ...current, filters: {} }));
+      setSelectedEntry(null);
+      setMessageSeed(null);
+      setDetailOpen(false);
+      setPreviewBusy(false);
+    },
+    [events],
+  );
+  const routing = useAdminRouting({
+    events,
+    loaded: eventsLoaded,
+    selectedEvent,
+    changeEvent,
+    selectedEntry,
+    setSelectedEntry,
+    setDetailOpen,
+    setPreviewOpen,
+  });
   const selectPaletteEntry = useCallback(
     (entry: Entry) => {
       if (entry.eventId !== activeEvent.current) return;
       setSelectedEntry(entry);
       setDetailOpen(!previewViewport);
       setPreviewOpen(previewViewport);
+      if (!previewViewport) routing.open(entry);
       setEntriesTarget((current) => ({
         revision: current.revision + 1,
         filters: {
@@ -66,18 +79,19 @@ export function AdminApplication() {
         },
       }));
     },
-    [previewViewport, setPreviewOpen],
+    [previewViewport, setPreviewOpen, routing],
   );
   const handleSelectionChange = useCallback(
     (entry: Entry | null) => {
       setSelectedEntry(entry);
+      if (detailOpen && entry) routing.open(entry);
       if (entry) setPreviewOpen(true);
       else {
         setDetailOpen(false);
         setPreviewOpen(false);
       }
     },
-    [setPreviewOpen],
+    [setPreviewOpen, detailOpen, routing],
   );
   const upsertEvent = useLoadShellEvents(
     setEvents,
@@ -116,34 +130,17 @@ export function AdminApplication() {
     previewAccepted,
     entriesChanged,
   });
-  const entryPreview = selectedEntry ? (
-    <EntryPreview
+  const entryPreview = (
+    <ShellEntryPreview
       entry={selectedEntry}
       workflow={workflow}
       busy={previewBusy}
       onClose={closePreview}
-      onMessage={() =>
-        openMessages({
-          entryId: selectedEntry.id,
-          subject: 'Bitte reiche deine Unterlagen nach',
-          body: 'Hallo {{firstName}},\n\nbitte reiche die noch fehlenden Unterlagen für deine Nennung nach, damit wir sie vollständig bearbeiten können.',
-        })
-      }
-      onOpenDetail={() => {
-        setDetailOpen(true);
-        setPreviewOpen(false);
-      }}
-      onNextAction={previewStatus.changeStatus}
-      feedback={
-        previewStatus.notice && (
-          <EntryStatusToast
-            notice={previewStatus.notice}
-            clear={previewStatus.clearNotice}
-          />
-        )
-      }
+      onMessage={openMessages}
+      onOpenDetail={() => routing.open(selectedEntry)}
+      status={previewStatus}
     />
-  ) : undefined;
+  );
   const onboarding = useEventOnboarding({
     admin: identity?.permissions?.includes('role:admin') ?? false,
     eventsLoaded,
@@ -154,6 +151,8 @@ export function AdminApplication() {
   });
   const archived =
     events.find((event) => event.id === selectedEvent)?.status === 'archived';
+  if (routing.error || routing.resolving)
+    return <AdminRouteStatus code={routing.error} />;
   if (onboarding.wizard && !events.length) return onboarding.wizard;
   return (
     <SessionPermissions.Provider
@@ -211,6 +210,7 @@ export function AdminApplication() {
                 )
                   return;
                 selectPaletteEntry(entry);
+                routing.open(entry);
                 setDetailOpen(true);
               }}
               onOpenEntries={(filters) => {
@@ -247,10 +247,10 @@ export function AdminApplication() {
               autoPreview={previewViewport}
               autoSelectFirst={previewViewport && previewOpen}
               onOpenDetail={() => {
-                setDetailOpen(true);
-                setPreviewOpen(false);
+                routing.open(selectedEntry);
               }}
               onCloseDetail={() => {
+                navigateEntriesRoot();
                 setDetailOpen(false);
                 setPreviewOpen(previewViewport);
               }}

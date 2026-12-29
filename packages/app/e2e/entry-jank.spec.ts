@@ -306,6 +306,7 @@ test('phone inline search dismisses without Fertig and keeps first-tap controls 
   await button.tap();
   await expect(search).toBeVisible();
   await openTab(page, 'Zahlungen');
+  await expect(page).toHaveURL(/\/payments(?:\?|$)/);
   await expect(search).toHaveCount(0);
   await expect(
     page.getByRole('heading', { name: 'Zahlungen', exact: true }),

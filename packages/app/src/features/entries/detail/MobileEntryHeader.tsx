@@ -1,3 +1,4 @@
+import { EntryShareButton } from './EntryShareButton.js';
 import { MobilePageHeader } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { WorkflowView } from '../AdminEntriesModel.js';
@@ -31,6 +32,7 @@ export function MobileEntryHeader({
     <MobilePageHeader
       title={details.driver.name}
       onBack={onBack}
+      trailing={<EntryShareButton entryId={entry.id} />}
       backLabel="Zurück zu den Nennungen"
       kicker={
         <div className="nb-mdetail-kicker">

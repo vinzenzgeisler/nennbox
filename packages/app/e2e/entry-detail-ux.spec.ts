@@ -39,7 +39,10 @@ for (const width of [1440, 1024, 390]) {
     const detail = page.locator('.nb-entry-page');
     await expect(detail).toBeVisible();
     let navigations = 0;
-    page.on('framenavigated', () => navigations++);
+    page.on('request', (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+        navigations++;
+    });
     const tabs = detail.getByRole('tab');
     await expect(tabs).toHaveCount(4);
     await tabs.first().focus();

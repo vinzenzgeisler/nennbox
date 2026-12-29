@@ -1,3 +1,4 @@
+import { readAdminRoute } from '../shell/adminRoute.js';
 import { useEffect, useRef, useState } from 'react';
 import { initialQuery, type EntryQuery } from './AdminEntriesModel.js';
 import type { EntryFilters } from '../overview/overviewModel.js';
@@ -96,7 +97,7 @@ export function useEntryFilters(
   useEntrySearch(draft, applied, setApplied, setPage, clearSelection);
 
   useEffect(() => {
-    if (!eventId) return;
+    if (!eventId || readAdminRoute()?.entryId) return;
     const url = new URL(window.location.href);
     url.searchParams.set('eventId', eventId);
     for (const key of keys) {

@@ -68,6 +68,7 @@ it('accepts palette entry hits immediately after creating an event', async () =>
         (item) => item.textContent === label,
       )!;
     act(() => button('Veranstaltung anlegen').click());
+    expect(location.pathname).toBe('/app/events/new-event/settings/setup');
     expect(host.querySelector('output')?.textContent).toBe('0');
     act(() => button('Nennungstreffer').click());
     expect(host.querySelector('output')?.textContent).toBe('1');

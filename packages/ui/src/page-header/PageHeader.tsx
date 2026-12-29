@@ -21,7 +21,7 @@ export function PageHeader({
 }) {
   return (
     <header {...props} className={`nb-page-header ${props.className ?? ''}`}>
-      {eyebrow && <p>{eyebrow}</p>}
+      {eyebrow && <div className="nb-page-eyebrow">{eyebrow}</div>}
       <div>
         <div>
           <h1 id={titleId} tabIndex={-1}>

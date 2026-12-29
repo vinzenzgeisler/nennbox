@@ -1,6 +1,7 @@
 import { useCompactTouch } from '@nennbox/ui';
 import { MobileSetupHint } from './MobileSetupHint.js';
 import { useState } from 'react';
+import { buildAdminRoute, navigateAdmin } from './adminRoute.js';
 import { LiveOnboarding } from '../onboarding/LiveOnboarding.js';
 import type { SetupEvent } from '../event-setup/eventSetupApi.js';
 import type { ShellEvent } from './entryWorkspacePreferences.js';
@@ -26,6 +27,7 @@ export function useEventOnboarding({
   const eventCreated = (event: SetupEvent) => {
     upsertEvent(event);
     changeEvent(event.id);
+    navigateAdmin(buildAdminRoute({ eventSlug: event.slug, view: 'setup' }));
     setCreated(true);
     setActive(null);
   };
