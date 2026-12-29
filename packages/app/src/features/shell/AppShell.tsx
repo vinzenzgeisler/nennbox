@@ -6,7 +6,8 @@ import type { AppShellProps } from './app-shell-props.js';
 import { clearLegalHash } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
-import { ShellEventPicker } from './ShellEventPicker.js';
+import { ShellBreadcrumbs } from './ShellBreadcrumbs.js';
+import { entriesRootUrl } from './adminNavigation.js';
 import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
 import { useEffect, useRef, useState } from 'react';
@@ -64,6 +65,7 @@ export function AppShell({
   onEntrySearch,
   onEntrySelect,
 }: AppShellProps) {
+  const [rootRevision, setRootRevision] = useState(0);
   const [commandOpen, setCommandOpen] = useState(false);
   const [profileDialog, setProfileDialog] = useState<ProfileDialog>(null);
   const compact = useCompactTouch();
@@ -108,17 +110,14 @@ export function AppShell({
       )
     : null;
   const eventBreadcrumb = (
-    <span className="nb-app-breadcrumb nb-shell-event-breadcrumb">
-      <ShellEventPicker
-        events={events}
-        activeEvent={activeEvent}
-        canAdmin={canAdmin}
-        onNewEvent={onNewEvent}
-        onEventChange={onEventChange}
-      />
-      <span aria-hidden="true">/</span>
-      <span>{settingsView ? 'Einstellungen' : VIEW_TITLES[currentView]}</span>
-    </span>
+    <ShellBreadcrumbs
+      view={currentView}
+      events={events}
+      activeEvent={activeEvent}
+      canAdmin={canAdmin}
+      onNewEvent={onNewEvent}
+      onEventChange={onEventChange}
+    />
   );
   const navigationItems = navigationGroups
     .flatMap((group) => group.items)
@@ -143,16 +142,23 @@ export function AppShell({
       const targetView = navigationItems.find((item) => item.id === id)?.id;
       if (targetView)
         navigateAdmin(
-          buildAdminRoute({ eventSlug: selectedEvent.slug, view: targetView }),
+          targetView === 'entries'
+            ? entriesRootUrl()
+            : buildAdminRoute({
+                eventSlug: selectedEvent.slug,
+                view: targetView,
+              }),
         );
     }
     onClearMessageSelection?.();
     const item = navigationItems.find((entry) => entry.id === id);
-    if (item)
+    if (item) {
+      setRootRevision((value) => value + 1);
       setSelection({
         view: item.id,
         revision: entriesNavigationRevision ?? 0,
       });
+    }
   };
   const palette = (
     <ShellPalette
@@ -281,7 +287,10 @@ export function AppShell({
           {route && permissions.length && !allowed(route.view) ? (
             <AdminRouteStatus code="403" />
           ) : (
-            <ShellContent {...{ view: currentView, navigate, children }} />
+            <ShellContent
+              key={rootRevision}
+              {...{ view: currentView, navigate, children }}
+            />
           )}
         </AdminWorkspace>
       </EntrySelectionProvider>

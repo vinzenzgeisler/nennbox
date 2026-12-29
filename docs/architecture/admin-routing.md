@@ -18,6 +18,19 @@ nicht in die Detail-URL übernommen. Der Teilen-Button erzeugt ausschließlich d
 kanonischen Veranstaltungspfad mit der Nennungs-ID, ohne Query, Namen, E-Mail,
 Zugriffstoken oder Dokumentlinks. Er nutzt Web Share, sonst Clipboard mit Bestätigung.
 
+## Navigation und Brotkrümel
+
+Ein erneuter Klick auf einen Hauptmenüpunkt öffnet immer die Bereichswurzel,
+auch auf dem Handy. Der Nennungsbereich übernimmt nach Möglichkeit die letzte
+Listen-URL mit ihren Filtern. Einstellungen führen zurück zur Übersicht.
+Desktop-Brotkrümel sind ein nav-Landmark mit geordneter Liste: Veranstaltung
+bleibt die Wechsel-Auswahl, Vorfahren sind echte Links und das letzte Segment
+trägt aria-current=page. Modifizierte Klicks öffnen Links browserüblich separat.
+Handys behalten die vorhandenen kompakten Zurück-Köpfe; die Hauptnavigation
+verwendet denselben Wurzelwechsel. „Alle Einstellungen“ heißt „Einstellungen“.
+Der neue Breadcrumbs-Baustein gehört zur UI-Bibliothek (bewusste öffentliche
+API-Erweiterung); Feature-CSS und CSS-Ratchet bleiben unverändert.
+
 ## Defensive Grenzen
 
 Ein Link ist keine Berechtigung. AuthenticatedAdmin stellt zuerst die Sitzung

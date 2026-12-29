@@ -27,6 +27,9 @@ for (const width of [1440, 390]) {
       });
     });
     await signInAsAdmin(page);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+    ).toBeVisible();
     await chooseEvent(page, 'Historischer Bergpreis 2027');
     const row = page
       .locator(width === 390 ? '.nb-mrow' : '.nb-entry-list-row')
@@ -83,6 +86,42 @@ for (const width of [1440, 390]) {
     expect(
       await page.evaluate(() => sessionStorage.getItem('test-native-share')),
     ).toBe(link);
+    await page.getByRole('button', { name: 'Nennungen', exact: true }).click();
+    await expect(detail).not.toBeVisible();
+    await expect(row).toBeVisible();
+    if (width === 1440) {
+      await page.goto(link);
+      const crumbs = page.getByRole('navigation', {
+        name: 'Brotkrümel',
+        exact: true,
+      });
+      await expect(crumbs.locator('ol > li')).toHaveCount(3);
+      await expect(crumbs.locator('[aria-current="page"]')).toHaveText(
+        'Nennung',
+      );
+      await crumbs
+        .getByRole('link', { name: 'Nennungen', exact: true })
+        .click();
+      await expect(row).toBeVisible();
+      const settings =
+        new URL(link).pathname.split('/entries')[0] + '/settings/memory';
+      await page.goto(settings);
+      await expect(crumbs.locator('[aria-current="page"]')).toHaveText(
+        'Teilnehmer-Gedächtnis',
+      );
+      await page.screenshot({
+        path: 'test-results/routing-breadcrumbs.jpg',
+        type: 'jpeg',
+        quality: 80,
+      });
+      await crumbs
+        .getByRole('link', { name: 'Einstellungen', exact: true })
+        .click();
+      await expect(page).toHaveURL(new RegExp('/settings$'));
+      await expect(crumbs.locator('[aria-current="page"]')).toHaveText(
+        'Einstellungen',
+      );
+    }
     await context.close();
   });
 }
@@ -94,6 +133,9 @@ test('signed-out deep link returns after login and missing IDs are quiet', async
   const context = await browser.newContext({ locale: 'de-DE' });
   const page = await context.newPage();
   await signInAsAdmin(page);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Nennungen', exact: true }),
+  ).toBeVisible();
   await chooseEvent(page, 'Historischer Bergpreis 2027');
   await page
     .locator('.nb-entry-list-row')

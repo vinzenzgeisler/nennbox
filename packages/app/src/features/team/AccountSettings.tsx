@@ -47,9 +47,11 @@ export function AccountSettings({
     const update = () => setLocation(readSettingsLocation());
     window.addEventListener('hashchange', update);
     window.addEventListener('popstate', update);
+    window.addEventListener('nennbox:navigate', update);
     return () => {
       window.removeEventListener('hashchange', update);
       window.removeEventListener('popstate', update);
+      window.removeEventListener('nennbox:navigate', update);
     };
   }, []);
   useSettingFocus(content, location.field, location.section);

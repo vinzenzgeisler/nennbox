@@ -5,7 +5,11 @@ import { adminFetch } from '../../auth.js';
 import { buildAdminRoute, navigateAdmin } from './adminRoute.js';
 import { useAdminRoute } from './useAdminRoute.js';
 import type { ShellEvent } from './entryWorkspacePreferences.js';
-import { settingsSections } from '../team/settingsIndex.js';
+import {
+  settingsSections,
+  readSettingsLocation,
+} from '../team/settingsIndex.js';
+import { initialShellView } from './shellLocation.js';
 
 type Options = {
   events: ShellEvent[];
@@ -50,7 +54,13 @@ export function useAdminRouting(options: Options) {
           navigateAdmin(
             buildAdminRoute({
               eventSlug: current.slug,
-              view: path === '/app/tickets' ? 'tickets' : 'entries',
+              view: initialShellView(
+                path === '/app/tickets' ? 'tickets' : 'entries',
+              ),
+              ...(window.location.hash.startsWith('#settings/') ||
+              window.location.hash.startsWith('#legal-texts')
+                ? { section: readSettingsLocation().section }
+                : {}),
             }) +
               window.location.search +
               window.location.hash,

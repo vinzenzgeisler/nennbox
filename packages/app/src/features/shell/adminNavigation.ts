@@ -20,6 +20,8 @@ export function navigateEvent(
 export function entriesRootUrl() {
   const route = readAdminRoute();
   if (!route) return '/app';
+  if (route.view === 'entries' && !route.entryId)
+    return window.location.pathname + window.location.search;
   const stored: unknown = window.history.state?.nbEntryList;
   if (typeof stored === 'string') {
     const url = new URL(stored, window.location.origin);

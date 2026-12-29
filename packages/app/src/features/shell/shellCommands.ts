@@ -25,7 +25,7 @@ const SETTING_COMMANDS: Array<{
   {
     id: 'settings-hub',
     target: 'account',
-    label: 'Alle Einstellungen',
+    label: 'Einstellungen',
     detail: 'Verein, Veranstaltung und System',
     keywords: ['Einstellungen'],
   },
