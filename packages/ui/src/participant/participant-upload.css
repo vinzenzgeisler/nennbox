@@ -1,0 +1,40 @@
+.nb-participant .nb-reg-upload {
+  --ak: var(--participant-primary);
+  --ak-fg: var(--participant-primary-text);
+  --ak-link: var(--participant-primary);
+  --ak-ring: var(--participant-primary);
+
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--registration-control-radius);
+  background: var(--registration-panel);
+}
+
+.nb-participant .nb-reg-upload-copy strong {
+  font: var(--participant-nav);
+  font-weight: var(--weight-semibold);
+}
+
+.nb-participant .nb-reg-upload small {
+  font: var(--participant-meta);
+}
+
+.nb-participant .nb-reg-upload-actions :where(button, label) {
+  min-height: var(--target-min);
+  padding-inline: var(--space-4);
+  font: var(--participant-nav);
+}
+
+.nb-participant .nb-reg-upload-actions .nb-reg-camera-action {
+  display: none;
+}
+
+@media (width <= 700px) {
+  .nb-participant .nb-reg-upload-actions .nb-reg-camera-action {
+    display: inline-flex;
+  }
+
+  .nb-participant .nb-reg-upload-actions {
+    padding-left: 0;
+  }
+}

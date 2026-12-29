@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Banner, Button } from '@nennbox/ui';
+import { ParticipantCard, Button } from '@nennbox/ui';
 import { portalTranslations } from './portalTranslations.js';
 
 const RESEND_SECONDS = 60;
@@ -30,26 +30,26 @@ export function DriverPortalRequestSent({
   }, [counting]);
   const time = `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
   return (
-    <section className="driver-portal-sent">
-      <Banner tone="success" title={t.sent}>
-        {t.sentTo.replace('{email}', () => email)}
-      </Banner>
-      <p>
-        {t.sentSpam}{' '}
-        <Button variant="text" onClick={otherAddress}>
-          {t.otherAddress}
+    <ParticipantCard title={t.sent}>
+      <div className="driver-portal-sent">
+        <p role="status">{t.sentTo.replace('{email}', () => email)}</p>
+        <p>
+          {t.sentSpam}{' '}
+          <Button variant="text" onClick={otherAddress}>
+            {t.otherAddress}
+          </Button>
+        </p>
+        <Button
+          variant="secondary"
+          disabled={working || remaining > 0}
+          onClick={() => {
+            resend();
+            setRemaining(RESEND_SECONDS);
+          }}
+        >
+          {remaining > 0 ? t.resendIn.replace('{time}', time) : t.resend}
         </Button>
-      </p>
-      <Button
-        variant="secondary"
-        disabled={working || remaining > 0}
-        onClick={() => {
-          resend();
-          setRemaining(RESEND_SECONDS);
-        }}
-      >
-        {remaining > 0 ? t.resendIn.replace('{time}', time) : t.resend}
-      </Button>
-    </section>
+      </div>
+    </ParticipantCard>
   );
 }

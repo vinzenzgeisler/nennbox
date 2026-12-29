@@ -148,7 +148,18 @@ describe('protected participant details (#291)', () => {
     await press('Anzeigen');
     expect(dialogText()).toContain('Du hast noch 4 Versuche.');
     expect(dialogText()).not.toContain('kurzen Sicherheitsabfrage');
-    expect(stepUpDialog()!.querySelectorAll('.nb-banner')).toHaveLength(1);
+    expect(
+      stepUpDialog()!.querySelectorAll('.nb-field .nb-error[role="alert"]'),
+    ).toHaveLength(1);
+    expect(stepUpDialog()!.querySelectorAll('.nb-banner')).toHaveLength(0);
+    const answerField = stepUpDialog()!.querySelector(
+      'input[aria-label="Postleitzahl"]',
+    )!;
+    expect(answerField.getAttribute('aria-invalid')).toBe('true');
+    expect(
+      document.getElementById(answerField.getAttribute('aria-describedby')!)
+        ?.textContent,
+    ).toContain('Du hast noch 4 Versuche.');
     // The wrong answer is gone from the field and no hint names what was off.
     expect(
       stepUpDialog()!.querySelector<HTMLInputElement>(

@@ -1,4 +1,15 @@
 .nb-participant {
+  --participant-pill-radius: 99px;
+  --participant-status-needed-surface: #eef1ed;
+  --participant-status-needed-ink: #556459;
+  --participant-status-received-surface: #edf1fa;
+  --participant-status-received-ink: #345a8b;
+  --participant-status-rejected-surface: #f9edeb;
+  --participant-status-rejected-ink: #9a3e34;
+  --participant-status-reviewed-surface: #e6f1e8;
+  --participant-status-reviewed-ink: #285d3b;
+  --participant-dialog-width: 38rem;
+  --participant-dialog-backdrop: rgb(24 32 28 / 48%);
   --participant-primary: var(--brand-primary, var(--color-green));
   --participant-primary-text: var(--brand-primary-text, var(--color-white));
   --participant-content-max: 1024px;

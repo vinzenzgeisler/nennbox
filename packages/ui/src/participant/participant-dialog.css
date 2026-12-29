@@ -1,0 +1,81 @@
+.nb-participant-dialog {
+  width: min(var(--participant-dialog-width), calc(100vw - var(--space-8)));
+  max-height: calc(100dvh - var(--space-8));
+  box-sizing: border-box;
+  padding: var(--participant-card-padding);
+  border: var(--line-row) solid var(--participant-card-line);
+  border-radius: var(--participant-radius);
+  background: var(--registration-panel);
+  color: var(--registration-ink);
+  box-shadow: var(--participant-card-shadow);
+  font: var(--participant-nav);
+}
+
+.nb-participant-dialog::backdrop {
+  background: var(--participant-dialog-backdrop);
+}
+
+.nb-participant-dialog > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.nb-participant-dialog h2 {
+  margin: 0;
+  font: var(--participant-card-title-mobile);
+  text-transform: none;
+  letter-spacing: var(--participant-card-tracking);
+}
+
+.nb-participant-dialog > header button {
+  flex: none;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  border: var(--line-row) solid var(--registration-line);
+  border-radius: var(--registration-control-radius);
+  background: var(--registration-panel);
+  color: var(--registration-ink);
+}
+
+.nb-participant-dialog form {
+  display: grid;
+  gap: var(--space-5);
+  margin-block: var(--space-5);
+}
+
+.nb-participant-dialog p {
+  margin: 0;
+  color: var(--participant-muted);
+}
+
+.nb-participant-dialog footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--space-3);
+}
+
+.nb-participant-dialog :focus-visible {
+  outline: var(--participant-active-line) solid var(--participant-primary);
+  outline-offset: var(--space-1);
+}
+
+@media (width <= 700px) {
+  .nb-participant-dialog {
+    padding: var(--participant-mobile-card-padding);
+  }
+
+  .nb-participant-dialog footer {
+    display: grid;
+  }
+}
+
+.nb-participant-dialog .nb-button {
+  min-height: var(--target-min);
+  border-radius: var(--registration-control-radius);
+  font: var(--participant-nav);
+  letter-spacing: normal;
+  text-transform: none;
+}

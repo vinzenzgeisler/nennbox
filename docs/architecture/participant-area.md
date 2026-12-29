@@ -425,7 +425,8 @@ App-CSS regelt ausschließlich die Anordnung der Bereiche.
 ## Navigation
 
 - Übersicht, Nennung, Unterlagen, Zahlungen und Einstellungen sind eigene
-  Bereiche. Ohne Zahlungsforderung entfällt der Zahlungsreiter.
+  Bereiche. Der Zahlungsreiter bleibt auch ohne Forderung erreichbar; die Seite
+  erklärt dann ausdrücklich, dass keine Zahlung fällig ist.
 - Änderungsanträge gehören zur Nennung; Nachrichten sind über
   „Nennbüro kontaktieren“ erreichbar. Beide erhalten keinen zusätzlichen
   Hauptreiter. Mobil stehen Bereichsliste und Rückweg zur Übersicht bereit.
@@ -451,3 +452,23 @@ Zahlungen und Sitzungsbeendigung verwenden die vorhandenen Endpunkte.
 Die neutrale Zugangsantwort verrät nicht, ob eine Adresse bekannt ist.
 Gesperrte Werte und Beifahrerdaten werden nicht nachgeladen oder rekonstruiert.
 Die Sicherheitsentscheidung und Wartezeiten bleiben beim Server.
+
+## Unterseiten und Feldzustände (#362, Schnitt 2)
+
+Unterlagen zeigen den serverseitigen Prüfstatus, vorhandene Dateinamen und
+Ablehnungsgründe. Ein fehlgeschlagener Upload bleibt am betroffenen Nachweis
+wiederholbar. Absage, Rückzug und Archiv bieten weiterhin keinen Upload an.
+Zahlungs- und Erstattungsbelege stammen ausschließlich aus gebuchten Ledgerzeilen;
+sie werden nicht als Rechnung bezeichnet. Ohne Forderung erscheint keine
+Zahlungsaktion. Nicht projizierte Erstattungsfristen oder Zusagen werden nicht erfunden.
+
+Nachrichten zeigen nur ausgelieferte Mitteilungen mit vorhandenem Versandzeitpunkt.
+Fragen und Antworten verwenden die bestehende autorisierte Ticket-Komponente;
+im Archiv entfällt das Schreiben. Der Einstieg bleibt „Nennbüro kontaktieren“,
+ohne weiteren Hauptreiter.
+
+Zugang, neutrale Versandantwort und ungültiger Link nutzen dieselbe Teilnehmerhülle.
+Sicherheitsabfrage und Code bleiben im bestehenden Dialog und verwenden dieselben
+Endpunkte und serverseitigen Versuchszähler. Fehler sind mit dem jeweiligen Feld
+über `aria-invalid`/`aria-describedby` verbunden und werden als Live-Fehler gemeldet.
+Ein falscher Versuch schaltet keine geschützten Angaben frei.

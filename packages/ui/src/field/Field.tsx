@@ -4,12 +4,14 @@ import React, { useId } from 'react';
 export function Field({
   label,
   error,
+  announceError = false,
   hint,
   children,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   error?: string;
+  announceError?: boolean;
   hint?: string;
 }) {
   const generatedId = useId();
@@ -30,7 +32,12 @@ export function Field({
         <FieldFeedback id={`${id}-hint`}>{hint}</FieldFeedback>
       )}
       {error && (
-        <FieldFeedback tone="error" className="nb-error" id={`${id}-error`}>
+        <FieldFeedback
+          tone="error"
+          announce={announceError}
+          className="nb-error"
+          id={`${id}-error`}
+        >
           {error}
         </FieldFeedback>
       )}
