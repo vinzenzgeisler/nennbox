@@ -73,7 +73,10 @@ export function PaymentsReceivables({
     [eventId, key],
   );
   const { state, reload } = useRemoteResource(load);
-  const data = state.status === 'ready' ? state.data : null;
+  const data =
+    state.status === 'ready' || state.status === 'error'
+      ? (state.data ?? null)
+      : null;
   const toggle = (id: string) =>
     setSelected((current) => {
       const next = new Set(current);
@@ -193,7 +196,22 @@ export function PaymentsReceivables({
       {data && data.items.length === 0 && (
         <AppEmptyState
           title="Keine Posten"
-          description="Zu dieser Auswahl gibt es keine Rechnungen."
+          description="Offene Beträge erscheinen nach der ersten Zahlungsaufforderung. Prüfe bei Bedarf deine Filter."
+          action={
+            <AppButton
+              tone="secondary"
+              onClick={() =>
+                changeFilters({
+                  filter: 'all',
+                  scope: 'all',
+                  search: '',
+                  method: '',
+                })
+              }
+            >
+              Alle Posten ansehen
+            </AppButton>
+          }
         />
       )}
       {data && data.items.length > 0 && (

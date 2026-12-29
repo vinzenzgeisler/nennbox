@@ -39,6 +39,16 @@ export function ExportHistory({
         <AppEmptyState
           title="Noch keine Exporte"
           description="Erstelle einen CSV-Export für diese Veranstaltung."
+          action={
+            <AppButton
+              tone="secondary"
+              onClick={() =>
+                document.getElementById('create-csv-export')?.focus()
+              }
+            >
+              Export vorbereiten
+            </AppButton>
+          }
         />
       ) : (
         <AppTable headers={['Erstellt', 'Filter', 'Status', 'Datei']}>

@@ -4,7 +4,7 @@ import { errorKindOf, type RemoteErrorKind } from './apiRequest.js';
 export type RemoteState<T> =
   | { status: 'loading' }
   | { status: 'ready'; data: T }
-  | { status: 'error'; kind: RemoteErrorKind };
+  | { status: 'error'; kind: RemoteErrorKind; data?: T };
 
 type Stored<T> = {
   load: (signal: AbortSignal) => Promise<T>;
@@ -33,9 +33,22 @@ export function useRemoteResource<T>(
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted)
-          setStored({
-            load,
-            state: { status: 'error', kind: errorKindOf(error) },
+          setStored((current) => {
+            const kind = errorKindOf(error);
+            const data =
+              current.load === load &&
+              'data' in current.state &&
+              kind === 'unavailable'
+                ? current.state.data
+                : undefined;
+            return {
+              load,
+              state: {
+                status: 'error',
+                kind,
+                ...(data !== undefined ? { data } : {}),
+              },
+            };
           });
       });
     return () => controller.abort();
