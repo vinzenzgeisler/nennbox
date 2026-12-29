@@ -5,6 +5,24 @@ const entryId = '11111111-1111-4111-8111-111111111111';
 const jobId = '33333333-3333-4333-8333-333333333333';
 const fixture = '/e2e/fixtures/print-documents.html';
 
+const waiverProjection = (received: boolean) => ({
+  dimensions: [
+    {
+      key: 'waiver',
+      value: received ? 'f_signed' : 'f_pending',
+      label: {
+        de: received ? 'F · Unterschrieben' : 'F · Ausstehend',
+        en: received ? 'F · Signed' : 'F · Pending',
+      },
+      meaning: received ? 'done' : 'missing',
+      required: true,
+      nextAction: null,
+    },
+  ],
+  documents: { complete: received ? 1 : 0, total: 1 },
+  hints: [],
+});
+
 test('bulk filters, all entries, single PDFs, settings, receipt and download', async ({
   page,
 }) => {
@@ -61,6 +79,7 @@ test('bulk filters, all entries, single PDFs, settings, receipt and download', a
           acceptanceStatus: 'accepted',
           verificationStatus: 'verified',
           waiverReceived: received,
+          statusProjection: waiverProjection(received),
           createdAt: '2026-01-01T00:00:00Z',
         },
       });
@@ -147,14 +166,19 @@ test('bulk filters, all entries, single PDFs, settings, receipt and download', a
   expect(settings.waiverText).toBe('Eigener Text des Vereins.');
   expect(settings.stations).not.toContain('transponder');
   expect(settings.fields).not.toContain('orgaCode');
-  const receipt = page.getByRole('checkbox', {
-    name: 'Unterschriebener Haftverzicht eingegangen',
+  const waiver = page
+    .locator('.admin-detail-view .nb-document-list li')
+    .filter({ hasText: 'Haftverzicht Fahrer' });
+  await waiver
+    .getByRole('button', { name: 'Als unterschrieben markieren' })
+    .click();
+  await expect(waiver).toContainText('Unterschrieben');
+  const undo = waiver.getByRole('button', {
+    name: 'Unterschrift zurücknehmen',
   });
-  await receipt.check();
-  await expect(receipt).toBeChecked();
-  await expect(receipt).toBeEnabled();
-  await receipt.uncheck();
-  await expect(receipt).not.toBeChecked();
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(waiver).toContainText('Ausstehend');
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   await page
     .getByRole('combobox', { name: 'Haftverzicht', exact: true })
@@ -203,9 +227,11 @@ test('read-only users see receipt status without print or editing actions', asyn
   page,
 }) => {
   await page.goto(`${fixture}?readOnly`);
-  await expect(
-    page.getByText('Haftverzicht: Ausstehend', { exact: true }),
-  ).toBeVisible();
+  const waiver = page
+    .locator('.nb-document-list li')
+    .filter({ hasText: 'Haftverzicht Fahrer' });
+  await expect(waiver).toContainText('Ausstehend');
+  await expect(waiver.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Erzeugen' })).toHaveCount(0);
   await expect(
     page.getByRole('button', { name: 'Druckeinstellungen' }),

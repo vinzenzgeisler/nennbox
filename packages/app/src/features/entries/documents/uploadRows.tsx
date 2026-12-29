@@ -1,4 +1,5 @@
-import { Button, StatusLabel } from '@nennbox/ui';
+import { AppButton } from '@nennbox/ui';
+import { DocumentStatusPill } from './DocumentStatusPill.js';
 import { EntryDocumentDownload } from './EntryDocumentDownload.js';
 import { documentStatusView, type UploadLine } from './documentLines.js';
 
@@ -38,34 +39,31 @@ function Actions({
       )}
       {line.status === 'uploaded' && onReview && onReject && (
         <>
-          <Button
-            variant="text"
-            size={32}
+          <AppButton
+            tone="secondary"
             disabled={busy}
             onClick={() => onReview(line)}
           >
             Prüfen
-          </Button>
-          <Button
-            variant="text"
-            size={32}
+          </AppButton>
+          <AppButton
+            tone="ghost"
             disabled={busy}
             onClick={() => onReject(line)}
           >
             Ablehnen …
-          </Button>
+          </AppButton>
         </>
       )}
       {onRequest &&
         (line.status === 'missing' || line.status === 'rejected') && (
-          <Button
-            variant="text"
-            size={32}
+          <AppButton
+            tone="secondary"
             disabled={busy}
             onClick={() => onRequest(line)}
           >
             Nachfordern
-          </Button>
+          </AppButton>
         )}
     </>
   );
@@ -85,7 +83,7 @@ export function uploadRows(
       label: line.label,
       ...(note ? { note } : {}),
       emphasis: line.required && line.status === 'missing',
-      status: <StatusLabel status={view.status} label={view.label} />,
+      status: <DocumentStatusPill status={view.status} label={view.label} />,
       action: <Actions entryId={entryId} line={line} {...handlers} />,
     };
   });

@@ -1,21 +1,15 @@
 import { useSessionPermission } from '../../shell/SessionPermissions.js';
-import {
-  Button,
-  DetailNote,
-  DetailSection,
-  DocumentList,
-  StatusLabel,
-} from '@nennbox/ui';
+import { AppButton, AppNotice, DetailSection, DocumentList } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { AdminFileDownload } from '../AdminFileDownload.js';
 import { uploadLines, type UploadLine } from '../documents/documentLines.js';
 import { uploadRows } from '../documents/uploadRows.js';
+import { PrintDocuments } from '../../print-documents/PrintDocuments.js';
+import { DocumentStatusPill } from '../documents/DocumentStatusPill.js';
+import { useWaiverReceipt } from '../documents/useWaiverReceipt.js';
+import { waiverRow } from '../documents/waiverRow.js';
 import { formatMoney } from './entryDetailModel.js';
-import {
-  overpaymentText,
-  refundIntentText,
-  stuckRefundText,
-} from './refundIntentText.js';
+import { EntryPaymentNotes } from './EntryPaymentNotes.js';
 
 type Dimension = NonNullable<Entry['statusProjection']>['dimensions'][number];
 export type DimensionAction = {
@@ -36,7 +30,7 @@ export function dimensionAction(item: Dimension): DimensionAction | null {
 export function EntryDocumentsSection({
   entry,
   busy,
-  onDimensionAction,
+  onUpdated,
   onRecordPayment,
   onRefundPayment,
   onAbandonRefund,
@@ -47,7 +41,8 @@ export function EntryDocumentsSection({
 }: {
   entry: Entry;
   busy: boolean;
-  onDimensionAction: (action: DimensionAction) => void;
+  /** Receives the refreshed entry after the waiver receipt changed. */
+  onUpdated: (entry: Entry) => void;
   onRecordPayment: () => void;
   onRefundPayment: () => void;
   onReconcileRefund?:
@@ -61,6 +56,7 @@ export function EntryDocumentsSection({
   const canWrite = useSessionPermission('entry:write');
   const canInspect = useSessionPermission('entry:inspect');
   const canPay = useSessionPermission('payment:write');
+  const waiver = useWaiverReceipt(entry, onUpdated);
   const projection = entry.statusProjection?.dimensions ?? [];
   const uploads = (entry.adminDetails?.customAnswers ?? []).filter(
     (answer) => answer.fileDownloadUrl,
@@ -77,32 +73,14 @@ export function EntryDocumentsSection({
     ...uploads.map((answer) => ({
       id: `upload-${answer.key}`,
       label: answer.label,
-      status: <StatusLabel status="done" label="Vorhanden" />,
+      status: <DocumentStatusPill status="done" label="Vorhanden" />,
       action: <AdminFileDownload url={answer.fileDownloadUrl!} />,
     })),
     ...projection
       .filter(
         (item) => item.key === 'waiver' && item.meaning !== 'not_relevant',
       )
-      .map((item) => {
-        const action = dimensionAction(item);
-        return {
-          id: item.key,
-          label: 'Haftverzicht Fahrer',
-          emphasis: item.meaning === 'missing',
-          status: <StatusLabel status={item.meaning} label={item.label.de} />,
-          action:
-            canInspect && action ? (
-              <Button
-                variant="text"
-                size={32}
-                onClick={() => onDimensionAction(action)}
-              >
-                {action.label}
-              </Button>
-            ) : undefined,
-        };
-      }),
+      .map((item) => waiverRow(item, canInspect ? waiver : undefined)),
     ...(payment && payment.meaning !== 'not_relevant'
       ? [
           {
@@ -115,7 +93,10 @@ export function EntryDocumentsSection({
                   : ''
             }`,
             status: (
-              <StatusLabel status={payment.meaning} label={payment.label.de} />
+              <DocumentStatusPill
+                status={payment.meaning}
+                label={payment.label.de}
+              />
             ),
             action:
               canPay &&
@@ -123,88 +104,52 @@ export function EntryDocumentsSection({
               invoice &&
               (invoice.status === 'open' ||
                 invoice.status === 'partially_paid') ? (
-                <Button variant="text" size={32} onClick={onRecordPayment}>
+                <AppButton tone="secondary" onClick={onRecordPayment}>
                   Zahlung erfassen
-                </Button>
+                </AppButton>
               ) : undefined,
           },
         ]
       : []),
   ];
   return (
-    <DetailSection title="Unterlagen und Zahlung">
+    <DetailSection
+      title="Unterlagen und Zahlung"
+      action={
+        <PrintDocuments
+          key={entry.id}
+          eventId={entry.eventId}
+          entryId={entry.id}
+          presentation="button"
+        />
+      }
+    >
       <DocumentList
         items={rows}
         empty={<p>Für diese Nennung sind keine Unterlagen erforderlich.</p>}
       />
+      {waiver.error && <AppNotice tone="error">{waiver.error}</AppNotice>}
       {canPay &&
         invoice &&
         (invoice.providerPayments.some((item) => item.refundableCents > 0) ||
           invoice.manualPayments?.some((item) => item.refundableCents > 0)) && (
-          <Button variant="text" onClick={onRefundPayment}>
-            {invoice.manualPayments?.some((item) => item.refundableCents > 0)
-              ? 'Erstattung / Rückzahlung'
-              : 'Erstattung auslösen'}
-          </Button>
+          <div>
+            <AppButton tone="secondary" onClick={onRefundPayment}>
+              {invoice.manualPayments?.some((item) => item.refundableCents > 0)
+                ? 'Erstattung / Rückzahlung'
+                : 'Erstattung auslösen'}
+            </AppButton>
+          </div>
         )}
-      {invoice && overpaymentText(invoice, hasRefundablePayment(invoice)) && (
-        <DetailNote>
-          {overpaymentText(invoice, hasRefundablePayment(invoice))}
-        </DetailNote>
-      )}
-      {invoice?.refundIntent && (
-        <DetailNote>
-          {refundIntentText(invoice.refundIntent, invoice.currency)}
-        </DetailNote>
-      )}
-      {invoice?.stuckRefunds?.map((stuck) => (
-        <DetailNote key={stuck.key}>
-          {stuckRefundText(
-            stuck.amountCents,
-            invoice.currency,
-            stuck.providerRefundId,
-          )}{' '}
-          {canPay && onReconcileRefund && (
-            <Button
-              variant="text"
-              size={32}
-              disabled={busy}
-              onClick={() =>
-                onReconcileRefund(
-                  stuck.key,
-                  stuck.amountCents,
-                  invoice.currency,
-                )
-              }
-            >
-              Klärung anfordern
-            </Button>
-          )}
-          {canPay && onAbandonRefund && !stuck.providerRefundId && (
-            <Button
-              variant="text"
-              size={32}
-              disabled={busy}
-              onClick={() =>
-                onAbandonRefund(stuck.key, stuck.amountCents, invoice.currency)
-              }
-            >
-              Erstattung abbrechen
-            </Button>
-          )}
-        </DetailNote>
-      ))}
-      {invoice && invoice.paidCents > 0 && (
-        <DetailNote>
-          Bezahlt: {formatMoney(invoice.paidCents, invoice.currency)} von{' '}
-          {formatMoney(invoice.totalCents, invoice.currency)} · Verwendungszweck{' '}
-          {invoice.paymentReference}
-        </DetailNote>
+      {invoice && (
+        <EntryPaymentNotes
+          invoice={invoice}
+          busy={busy}
+          canPay={canPay}
+          onReconcileRefund={onReconcileRefund}
+          onAbandonRefund={onAbandonRefund}
+        />
       )}
     </DetailSection>
   );
 }
-
-const hasRefundablePayment = (
-  invoice: NonNullable<NonNullable<Entry['adminDetails']>['invoice']>,
-) => invoice.providerPayments.some((item) => item.refundableCents > 0);

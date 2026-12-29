@@ -90,12 +90,15 @@ test('office prints real waiver, stamp card and confirmation artifacts', async (
   });
   await expect(detail).toBeVisible();
   await detail.getByRole('tab', { name: /Unterlagen/ }).click();
-  const receipt = detail.getByRole('checkbox', {
-    name: 'Unterschriebener Haftverzicht eingegangen',
+  const waiver = detail
+    .locator('.nb-document-list li')
+    .filter({ hasText: 'Haftverzicht Fahrer' });
+  const mark = waiver.getByRole('button', {
+    name: 'Als unterschrieben markieren',
   });
-  await expect(receipt).toBeVisible();
-  await receipt.check();
-  await expect(receipt).toBeChecked();
+  await expect(mark).toBeVisible();
+  await mark.click();
+  await expect(waiver).toContainText('Unterschrieben');
   await page.screenshot({
     path: evidence + '/detail-1440.png',
     fullPage: true,

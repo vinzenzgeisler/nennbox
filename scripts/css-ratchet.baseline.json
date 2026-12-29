@@ -1,7 +1,7 @@
 {
   "version": 1,
   "totals": {
-    "lines": 3538,
+    "lines": 3525,
     "hex": 10,
     "colorFunctions": 2,
     "px": 124,
@@ -50,7 +50,7 @@
       "stylelintExceptions": 0
     },
     "packages/app/src/features/entries/rows.css": {
-      "lines": 46,
+      "lines": 33,
       "hex": 0,
       "colorFunctions": 0,
       "px": 3,

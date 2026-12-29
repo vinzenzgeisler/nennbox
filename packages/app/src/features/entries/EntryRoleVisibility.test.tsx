@@ -155,7 +155,7 @@ describe.each(Object.keys(teamRoles) as TeamRole[])('%s visibility', (role) => {
         <EntryDocumentsSection
           entry={entry}
           busy={false}
-          onDimensionAction={vi.fn()}
+          onUpdated={vi.fn()}
           onRecordPayment={vi.fn()}
           onRefundPayment={vi.fn()}
           onReviewDocument={vi.fn()}

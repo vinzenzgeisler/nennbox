@@ -1,25 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Checkbox } from '@nennbox/ui';
 import { EntryResponse, type EntryResponse as Entry } from '@nennbox/contracts';
-import { request } from '../entries/AdminEntriesModel.js';
-import { useSessionPermission } from '../shell/SessionPermissions.js';
-import { printPath } from './printApi.js';
+import { request } from '../AdminEntriesModel.js';
+import { printPath } from '../../print-documents/printApi.js';
 
-export function waiverReceived(entry: Entry): boolean {
-  return (
-    (entry as Entry & { waiverReceived?: boolean }).waiverReceived === true
-  );
-}
-export function EntryWaiver({
-  entry,
-  onUpdated,
-}: {
-  entry: Entry;
-  onUpdated: (entry: Entry) => void;
-}) {
-  const canWrite = useSessionPermission('entry:inspect');
+/** Paper receipt of the signed waiver: the canonical waiver dimension, set through the print API. */
+export function useWaiverReceipt(
+  entry: Pick<Entry, 'id' | 'eventId'>,
+  onUpdated: (entry: Entry) => void,
+) {
   const [busy, setBusy] = useState(false);
-  const [pendingReceived, setPendingReceived] = useState(false);
   const [error, setError] = useState('');
   const scope = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -30,17 +19,12 @@ export function EntryWaiver({
   async function change(received: boolean) {
     if (busy || !scope.current) return;
     const signal = scope.current.signal;
-    setPendingReceived(received);
     setBusy(true);
     setError('');
     try {
       const response = await request(
         `${printPath(entry.eventId)}/entries/${encodeURIComponent(entry.id)}/waiver`,
-        {
-          method: 'PATCH',
-          body: JSON.stringify({ received }),
-          signal,
-        },
+        { method: 'PATCH', body: JSON.stringify({ received }), signal },
       );
       if (!response.ok) throw new Error();
       const detail = await request(
@@ -59,21 +43,5 @@ export function EntryWaiver({
       if (!signal.aborted) setBusy(false);
     }
   }
-  return (
-    <div>
-      {canWrite ? (
-        <Checkbox
-          label="Unterschriebener Haftverzicht eingegangen"
-          checked={busy ? pendingReceived : waiverReceived(entry)}
-          disabled={busy}
-          onChange={(event) => void change(event.target.checked)}
-        />
-      ) : (
-        <p>
-          Haftverzicht: {waiverReceived(entry) ? 'Eingegangen' : 'Ausstehend'}
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
-    </div>
-  );
+  return { busy, error, change };
 }
