@@ -36,12 +36,15 @@
   --mobile-nav-clearance: calc(
     var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px)
   );
-  /* One stacking scale. Content stays below the bar; popovers, toasts and dialogs may cover it. */
+  /* One stacking scale: shell < float < dropdown < popover < dialog < toast. Plain numbers (sticky heads,
+     resize handles) stay below --layer-sheet; overlays render in a portal at the document end. */
   --layer-sheet: 9;
   --layer-bottom-nav: 30;
-  --layer-toast: 35;
+  --layer-float: 35;
+  --layer-dropdown: 38;
   --layer-popover: 40;
   --layer-modal: 50;
+  --layer-toast: 60;
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;

@@ -26,23 +26,32 @@ const zIndexes = [...css(src), ...css(appSrc)].flatMap((file) =>
   ].map((match) => ({
     selector: match[1]!.trim(),
     value: layer(match[2]!.trim()),
+    raw: match[2]!.trim(),
     file,
   })),
 );
 const read = (path: string) => readFileSync(join(src, path), 'utf8');
 
-it('defines one ordered layer scale: content < sheet < bottom bar < toast < popover < modal', () => {
-  const [sheet, bar, toast, popover, modal] = [
+it('defines one ordered layer scale: content < sheet < bottom bar < float < dropdown < popover < dialog < toast', () => {
+  const order = [
     'layer-sheet',
     'layer-bottom-nav',
-    'layer-toast',
+    'layer-float',
+    'layer-dropdown',
     'layer-popover',
     'layer-modal',
+    'layer-toast',
   ].map(token);
-  expect(sheet).toBeLessThan(bar!);
-  expect(bar).toBeLessThan(toast!);
-  expect(toast).toBeLessThan(popover!);
-  expect(popover).toBeLessThan(modal!);
+  expect(order.every(Number.isFinite)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  expect(new Set(order).size).toBe(order.length);
+});
+
+it('keeps plain numeric z-indexes (sticky heads, resize handles) below every overlay layer', () => {
+  const plain = zIndexes.filter((entry) => /^\d+$/.test(entry.raw));
+  expect(plain.length).toBeGreaterThan(0);
+  for (const entry of plain)
+    expect(entry.value, entry.selector).toBeLessThan(token('layer-sheet'));
 });
 
 it('keeps every in-content layer below the fixed bottom bar', () => {

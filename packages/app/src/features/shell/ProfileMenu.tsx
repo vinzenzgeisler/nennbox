@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AppButton, Icon, type IconName } from '@nennbox/ui';
 import { getEmailCodeAuth, signOut } from '../../auth.js';
 import { ShellUser } from './ShellParts.js';
@@ -26,6 +27,7 @@ export function ProfileMenu({
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState({ left: 0, bottom: 0 });
   const root = useRef<HTMLDivElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLDivElement>(null);
   const support = useSupportAvailable();
   const english = detectAuthLocale() === 'en';
@@ -57,7 +59,11 @@ export function ProfileMenu({
     position();
     window.addEventListener('resize', position);
     const close = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target))
+      if (
+        event.target instanceof Node &&
+        !root.current?.contains(event.target) &&
+        !menu.current?.contains(event.target)
+      )
         setOpen(false);
     };
     const keys = (event: KeyboardEvent) => {
@@ -68,7 +74,7 @@ export function ProfileMenu({
       }
       if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
         const items = Array.from(
-          root.current?.querySelectorAll<HTMLButtonElement>(
+          menu.current?.querySelectorAll<HTMLButtonElement>(
             '[role="menuitem"]',
           ) ?? [],
         );
@@ -87,16 +93,18 @@ export function ProfileMenu({
       }
       if (event.key === 'Tab') setOpen(false);
     };
-    root.current
+    menu.current
       ?.querySelector<HTMLButtonElement>('[role="menuitem"]')
       ?.focus();
     document.addEventListener('pointerdown', close);
-    root.current?.addEventListener('keydown', keys);
-    const current = root.current;
+    // The menu lives in a portal, so the trigger and the menu each need the key handler.
+    const targets = [root.current, menu.current];
+    for (const target of targets) target?.addEventListener('keydown', keys);
     return () => {
       window.removeEventListener('resize', position);
       document.removeEventListener('pointerdown', close);
-      current?.removeEventListener('keydown', keys);
+      for (const target of targets)
+        target?.removeEventListener('keydown', keys);
     };
   }, [open]);
   if (!identity) return null;
@@ -136,120 +144,125 @@ export function ProfileMenu({
           menuOpen={open}
         />
       </div>
-      {open && (
-        <div
-          role="menu"
-          aria-label={english ? 'Profile menu' : 'Profilmenü'}
-          className="nb-profile-menu"
-          style={anchor}
-        >
-          <div className="nb-profile-heading">
-            <strong>{identity.name}</strong>
-            <small>
-              {identity.role} · {identity.organization}
-            </small>
-          </div>
-          <h3>{english ? 'My account' : 'Mein Konto'}</h3>
-          {builtin &&
-            action(
-              english ? 'Account · Name & language' : 'Konto · Name & Sprache',
-              'profile:account',
-              'person',
-              identity.name.split(/\s+/)[0] +
-                ' · ' +
-                (english ? 'English' : 'Deutsch'),
-            )}
-          {builtin &&
-            action(
-              english ? 'Passkeys & password' : 'Passkeys & Passwort',
-              'profile:security',
-              'link',
-              english
-                ? 'Manage passkeys or change password'
-                : 'Passkeys verwalten oder Passwort ändern',
-            )}
-          {builtin &&
-            action(
-              english ? 'Signed-in devices' : 'Angemeldete Geräte',
-              'profile:devices',
-              'approval',
-              sessionCount === undefined
-                ? undefined
-                : sessionCount +
-                    (english ? ' active sessions' : ' aktive Sitzungen'),
-            )}
-          <h3>{english ? 'Event' : 'Veranstaltung'}</h3>
-          <AppButton
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              onEvents();
-            }}
+      {open &&
+        createPortal(
+          <div
+            ref={menu}
+            role="menu"
+            aria-label={english ? 'Profile menu' : 'Profilmenü'}
+            className="nb-profile-menu"
+            style={anchor}
           >
-            <Icon name="calendar" />
-            <span className="nb-profile-copy">
-              <strong>
-                {english ? 'Switch event' : 'Veranstaltung wechseln'}
-              </strong>
-              {eventName && <small>{eventName}</small>}
-            </span>
-            <span aria-hidden="true">›</span>
-          </AppButton>
-          {canAdmin &&
-            action(
-              english ? 'Team' : 'Team verwalten',
-              'account:team',
-              'person',
-              english
-                ? 'Members and invitations'
-                : 'Mitglieder und Einladungen',
-            )}
-          {canAdmin &&
-            action(
-              english ? 'Settings' : 'Einstellungen',
-              'account',
-              'settings',
-              english
-                ? 'Club, event and system'
-                : 'Verein, Veranstaltung und System',
-            )}
-          <h3>
-            {support
-              ? english
-                ? 'Help & support'
-                : 'Hilfe & Support'
-              : english
-                ? 'Help'
-                : 'Hilfe'}
-          </h3>
-          <HelpLinks english={english} onFollow={() => setOpen(false)} />
-          {support &&
-            action(
-              english
-                ? 'Contact NENNBOX support'
-                : 'NENNBOX-Support kontaktieren',
-              'profile:support',
-              'mail',
-              english
-                ? 'Question about the app, not for participants'
-                : 'Frage zur App, nicht an Teilnehmende',
-            )}
-          <div className="nb-profile-signout">
+            <div className="nb-profile-heading">
+              <strong>{identity.name}</strong>
+              <small>
+                {identity.role} · {identity.organization}
+              </small>
+            </div>
+            <h3>{english ? 'My account' : 'Mein Konto'}</h3>
+            {builtin &&
+              action(
+                english
+                  ? 'Account · Name & language'
+                  : 'Konto · Name & Sprache',
+                'profile:account',
+                'person',
+                identity.name.split(/\s+/)[0] +
+                  ' · ' +
+                  (english ? 'English' : 'Deutsch'),
+              )}
+            {builtin &&
+              action(
+                english ? 'Passkeys & password' : 'Passkeys & Passwort',
+                'profile:security',
+                'link',
+                english
+                  ? 'Manage passkeys or change password'
+                  : 'Passkeys verwalten oder Passwort ändern',
+              )}
+            {builtin &&
+              action(
+                english ? 'Signed-in devices' : 'Angemeldete Geräte',
+                'profile:devices',
+                'approval',
+                sessionCount === undefined
+                  ? undefined
+                  : sessionCount +
+                      (english ? ' active sessions' : ' aktive Sitzungen'),
+              )}
+            <h3>{english ? 'Event' : 'Veranstaltung'}</h3>
             <AppButton
+              type="button"
               role="menuitem"
-              tone="ghost"
-              onClick={() => void signOut()}
+              onClick={() => {
+                setOpen(false);
+                onEvents();
+              }}
             >
-              <Icon name="next" />
+              <Icon name="calendar" />
               <span className="nb-profile-copy">
-                {english ? 'Sign out' : 'Abmelden'}
+                <strong>
+                  {english ? 'Switch event' : 'Veranstaltung wechseln'}
+                </strong>
+                {eventName && <small>{eventName}</small>}
               </span>
               <span aria-hidden="true">›</span>
             </AppButton>
-          </div>
-        </div>
-      )}
+            {canAdmin &&
+              action(
+                english ? 'Team' : 'Team verwalten',
+                'account:team',
+                'person',
+                english
+                  ? 'Members and invitations'
+                  : 'Mitglieder und Einladungen',
+              )}
+            {canAdmin &&
+              action(
+                english ? 'Settings' : 'Einstellungen',
+                'account',
+                'settings',
+                english
+                  ? 'Club, event and system'
+                  : 'Verein, Veranstaltung und System',
+              )}
+            <h3>
+              {support
+                ? english
+                  ? 'Help & support'
+                  : 'Hilfe & Support'
+                : english
+                  ? 'Help'
+                  : 'Hilfe'}
+            </h3>
+            <HelpLinks english={english} onFollow={() => setOpen(false)} />
+            {support &&
+              action(
+                english
+                  ? 'Contact NENNBOX support'
+                  : 'NENNBOX-Support kontaktieren',
+                'profile:support',
+                'mail',
+                english
+                  ? 'Question about the app, not for participants'
+                  : 'Frage zur App, nicht an Teilnehmende',
+              )}
+            <div className="nb-profile-signout">
+              <AppButton
+                role="menuitem"
+                tone="ghost"
+                onClick={() => void signOut()}
+              >
+                <Icon name="next" />
+                <span className="nb-profile-copy">
+                  {english ? 'Sign out' : 'Abmelden'}
+                </span>
+                <span aria-hidden="true">›</span>
+              </AppButton>
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

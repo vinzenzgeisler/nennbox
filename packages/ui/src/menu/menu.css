@@ -26,7 +26,7 @@
 }
 .nb-menu-disclosure {
   position: absolute;
-  z-index: var(--layer-popover);
+  z-index: var(--layer-dropdown);
   top: calc(100% + var(--nb-space-1));
   right: 0;
   min-width: 236px;

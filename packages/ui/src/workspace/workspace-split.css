@@ -12,7 +12,8 @@
 }
 .nb-workspace-split-content .nb-table th:last-child,
 .nb-workspace-split-content .nb-table td:last-child {
-  padding-right: var(--space-6);
+  /* Same right inset as the toolbar above, so the row menu ends flush with „Drucken“ (#413). */
+  padding-right: var(--nb-space-7);
 }
 .nb-workspace-split-content .nb-tab-panel {
   padding: 0;
