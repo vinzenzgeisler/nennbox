@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import {
+  AppButton,
+  SetupWizard,
+  SetupDeviceHint,
   AppSettingsLayout,
   AppSettingsNav,
   AppSettingsCard,
@@ -7,7 +10,6 @@ import {
   AppSettingsEditor,
   AppSettingsFields,
   AppActions,
-  AppButton,
   AppValueRow,
   AppStatusPill,
   AppSection,
@@ -20,6 +22,7 @@ import {
 
 export function GalleryAppSettings() {
   const [active, setActive] = useState('gallery-event');
+  const [wizardStep, setWizardStep] = useState(0);
   const [state, setState] = useState('optional');
   return (
     <AppSection title="App-Design · Einrichtung und Hilfe">
@@ -77,6 +80,38 @@ export function GalleryAppSettings() {
           Telefonfeld auf den freiwilligen Standardwert zurücksetzen
         </AppButton>
       </AppActions>
+      <SetupWizard
+        title="Einrichtungsassistent"
+        steps={['Zugang', 'Verein', 'E-Mail', 'Prüfen']}
+        current={wizardStep}
+        label="Einrichtungsschritte"
+        completedLabel="erledigt"
+        progressLabel="Fortschritt der Einrichtung"
+        onSelect={setWizardStep}
+        actions={
+          <AppButton
+            tone="primary"
+            onClick={() => setWizardStep((wizardStep + 1) % 4)}
+          >
+            {wizardStep === 3 ? 'Erneut ansehen' : 'Weiter'}
+          </AppButton>
+        }
+      >
+        <p>
+          Benannte Schritte, Haken und Fortschritt. Die Demonstration speichert
+          keine Daten.
+        </p>
+        <AppTextInput
+          label="Name des Vereins"
+          defaultValue="MSC Beispiel e. V."
+        />
+      </SetupWizard>
+      <SetupDeviceHint title="Am Computer einrichten">
+        <p>
+          Die Einrichtung ist für größere Bildschirme gedacht. Am Handy kannst
+          du danach Nennungen, Zahlungen und Fragen bearbeiten.
+        </p>
+      </SetupDeviceHint>
       <AppView>
         <AppSettingsLayout
           navigation={

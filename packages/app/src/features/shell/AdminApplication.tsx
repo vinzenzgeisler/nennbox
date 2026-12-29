@@ -157,7 +157,7 @@ export function AdminApplication() {
   });
   const archived =
     events.find((event) => event.id === selectedEvent)?.status === 'archived';
-  if (onboarding.wizard) return onboarding.wizard;
+  if (onboarding.wizard && !events.length) return onboarding.wizard;
   return (
     <SessionPermissions.Provider
       value={eventPermissions(identity?.permissions, archived)}
@@ -191,7 +191,9 @@ export function AdminApplication() {
         onClosePreview={closePreview}
       >
         {(view, navigate) =>
-          view === 'overview' ? (
+          onboarding.wizard ? (
+            onboarding.wizard
+          ) : view === 'overview' ? (
             <AdminOverview
               name={identity?.name}
               onOpenPayments={() => navigate('payments')}

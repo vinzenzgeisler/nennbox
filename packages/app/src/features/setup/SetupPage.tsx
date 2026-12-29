@@ -1,14 +1,22 @@
 import { MobileSetupHint } from '../shell/MobileSetupHint.js';
 import { useCompactTouch } from '@nennbox/ui';
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Disclosure, Steps, TextInput } from '@nennbox/ui';
+import {
+  AppButton,
+  AppNotice,
+  Button,
+  Disclosure,
+  SetupWizard,
+  TextInput,
+  Wordmark,
+} from '@nennbox/ui';
 import {
   adminFetch,
   getEmailCodeAuth,
   type EmailCodeAuth,
 } from '../../auth.js';
 import { EmailCodeSignIn } from '../signin/EmailCodeSignIn.js';
-import { SignInFrame, useAuthLocale } from '../signin/SignInFrame.js';
+import { useAuthLocale } from '../signin/SignInFrame.js';
 import { ClubStep } from './ClubStep.js';
 import { MailTest } from './MailTest.js';
 import { setupCopy } from './setup-copy.js';
@@ -17,12 +25,13 @@ import './setup.css';
 const tokenPattern = /^[A-Za-z0-9_-]{32,200}$/;
 /** Survives a reload between the account step and the end of the assistant. */
 const stageKey = 'nennbox.setup.stage';
-type Stage = 'token' | 'admin' | 'club' | 'mail';
+type Stage = 'token' | 'admin' | 'club' | 'mail' | 'review';
 const stageIndex: Record<Stage, number> = {
   token: 0,
-  admin: 1,
-  club: 2,
-  mail: 3,
+  admin: 0,
+  club: 1,
+  mail: 2,
+  review: 3,
 };
 
 /** Keep the secret out of requests and referrers: only the fragment carries it. */
@@ -65,6 +74,8 @@ export function SetupPage() {
   const [open, setOpen] = useState<'loading' | 'open' | 'closed'>('loading');
   const [signedIn, setSignedIn] = useState<'club' | 'mail' | null>(null);
   const [address, setAddress] = useState('');
+  const [review, setReview] = useState(false);
+  const [mailChecked, setMailChecked] = useState(false);
   const base = getEmailCodeAuth();
   useEffect(() => {
     let active = true;
@@ -99,7 +110,9 @@ export function SetupPage() {
         : null,
     [base, token],
   );
-  const stage: Stage = signedIn ?? (entered ? 'admin' : 'token');
+  const stage: Stage = review
+    ? 'review'
+    : (signedIn ?? (entered ? 'admin' : 'token'));
   const goTo = (next: 'club' | 'mail') => {
     rememberStage(next);
     setSignedIn(next);
@@ -109,15 +122,12 @@ export function SetupPage() {
     window.location.assign('/app');
   };
 
-  if (compact && signedIn) return <MobileSetupHint admin />;
+  if (compact)
+    return <MobileSetupHint admin authenticated={Boolean(signedIn)} />;
 
   return (
-    <SignInFrame
-      copy={copy}
-      locale={locale}
-      onToggleLocale={toggleLocale}
-      participantHint={false}
-    >
+    <main className="nb-setup-page nb-app-design" lang={locale}>
+      <Wordmark />
       {open === 'loading' ? (
         <p role="status">{copy.loading}</p>
       ) : open === 'closed' || !auth ? (
@@ -128,14 +138,30 @@ export function SetupPage() {
           </p>
         </>
       ) : (
-        <div className="nb-setup">
-          <Steps
-            steps={text.steps}
-            current={stageIndex[stage]}
-            label={text.stepsLabel}
-            completedLabel={text.stepsDone}
-          />
-          {stage === 'club' ? (
+        <SetupWizard
+          title={text.stepsLabel}
+          steps={text.steps}
+          current={stageIndex[stage]}
+          label={text.stepsLabel}
+          completedLabel={text.stepsDone}
+          progressLabel={text.progressLabel}
+        >
+          {stage === 'review' ? (
+            <section className="nb-signin-form">
+              <h2>{text.reviewTitle}</h2>
+              <p>✓ {text.reviewAccess}</p>
+              <p>✓ {text.reviewClub}</p>
+              <AppNotice tone={mailChecked ? 'success' : 'warning'}>
+                {mailChecked ? text.reviewMail : text.reviewMailUnchecked}
+              </AppNotice>
+              <AppButton tone="primary" onClick={finish}>
+                {text.reviewFinish}
+              </AppButton>
+              <AppButton tone="ghost" onClick={() => setReview(false)}>
+                {text.reviewBack}
+              </AppButton>
+            </section>
+          ) : stage === 'club' ? (
             <ClubStep copy={text} onSaved={() => goTo('mail')} />
           ) : stage === 'mail' ? (
             <section className="nb-signin-form">
@@ -150,7 +176,10 @@ export function SetupPage() {
                     type="button"
                     variant={sent ? 'primary' : 'secondary'}
                     size={48}
-                    onClick={finish}
+                    onClick={() => {
+                      setMailChecked(sent);
+                      setReview(true);
+                    }}
                   >
                     {sent ? text.mailContinue : text.mailContinueAnyway}
                   </Button>
@@ -163,7 +192,7 @@ export function SetupPage() {
                 auth={auth}
                 copy={copy}
                 locale={locale}
-                title={copy.setupTitle}
+                title={text.accessTitle}
                 subtitle={copy.setupLead}
                 emailHint={copy.setupEmailHint}
                 allowPasskey={false}
@@ -194,7 +223,7 @@ export function SetupPage() {
                 }
               }}
             >
-              <h1>{copy.setupTitle}</h1>
+              <h2>{text.accessTitle}</h2>
               <p className="nb-signin-lead">{copy.setupLead}</p>
               <TextInput
                 label={copy.setupTokenLabel}
@@ -214,8 +243,16 @@ export function SetupPage() {
               </Button>
             </form>
           )}
-        </div>
+        </SetupWizard>
       )}
-    </SignInFrame>
+      <AppButton
+        tone="ghost"
+        onClick={toggleLocale}
+        lang={locale === 'de' ? 'en' : 'de'}
+      >
+        {copy.switchLocale}
+      </AppButton>
+      <small>{copy.edition(window.location.hostname)}</small>
+    </main>
   );
 }

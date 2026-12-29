@@ -1,13 +1,20 @@
 import { useState } from 'react';
-import { AppNotice, Button, TextInput } from '@nennbox/ui';
+import {
+  AppNotice,
+  AppButton,
+  AppTextInput,
+  SetupDeviceHint,
+} from '@nennbox/ui';
 import { adminFetch, signOut } from '../../auth.js';
 import './mobile-setup-hint.css';
 
 export function MobileSetupHint({
   admin,
   onCancel,
+  authenticated = true,
 }: {
   admin: boolean;
+  authenticated?: boolean;
   onCancel?: (() => void) | undefined;
 }) {
   const [notice, setNotice] = useState('');
@@ -41,64 +48,71 @@ export function MobileSetupHint({
   }
   return (
     <main className="nb-admin-workspace nb-mobile-setup-hint" data-compact>
-      <h1>
-        {admin
-          ? 'Am Computer einrichten'
-          : 'Dein Verein richtet NENNBOX gerade ein.'}
-      </h1>
-      {admin && (
-        <>
-          <p>
-            Die Einrichtung deines Vereins und der ersten Veranstaltung machst
-            du am Computer. Danach kannst du hier alles verwalten.
-          </p>
-          <TextInput
-            label="Adresse der App"
-            id="setup-app-url"
-            readOnly
-            value={appUrl}
-            onFocus={(event) => event.target.select()}
-          />
-          <Button
-            variant="secondary"
-            onClick={() => {
-              void navigator.clipboard
-                .writeText(appUrl)
-                .then(() => {
-                  setSuccess(true);
-                  setNotice('Adresse kopiert.');
-                })
-                .catch(() => {
-                  setSuccess(false);
-                  setNotice('Bitte markiere und kopiere die Adresse.');
-                });
-            }}
-          >
-            Adresse kopieren
-          </Button>
-          {notice && (
-            <AppNotice tone={success ? 'success' : 'warning'}>
-              {notice}
-            </AppNotice>
-          )}
-          <Button
-            size={48}
-            variant={sent ? 'secondary' : 'primary'}
-            disabled={busy}
-            onClick={() => void send()}
-          >
-            {sent ? 'Erneut senden' : 'Link an meine E-Mail senden'}
-          </Button>
-        </>
-      )}
-      {onCancel && (
-        <Button variant="secondary" onClick={onCancel}>
-          Zurück zur Veranstaltung
-        </Button>
-      )}
-      <Button variant="text" onClick={() => void signOut()}>
-        Abmelden
-      </Button>
+      <SetupDeviceHint
+        title={
+          admin
+            ? 'Am Computer einrichten'
+            : 'Dein Verein richtet NENNBOX gerade ein.'
+        }
+      >
+        <p>
+          Die Einrichtung ist für größere Bildschirme gedacht. Öffne NENNBOX am
+          Computer, um Verein und Veranstaltung einzurichten.
+        </p>
+        <p>
+          Am Handy kannst du danach Nennungen, Zahlungen und Fragen bearbeiten.
+        </p>
+        {admin && authenticated && (
+          <>
+            <AppTextInput
+              label="Adresse der App"
+              id="setup-app-url"
+              readOnly
+              value={appUrl}
+              onFocus={(event) => event.target.select()}
+            />
+            <AppButton
+              tone="secondary"
+              onClick={() => {
+                void navigator.clipboard
+                  .writeText(appUrl)
+                  .then(() => {
+                    setSuccess(true);
+                    setNotice('Adresse kopiert.');
+                  })
+                  .catch(() => {
+                    setSuccess(false);
+                    setNotice('Bitte markiere und kopiere die Adresse.');
+                  });
+              }}
+            >
+              Adresse kopieren
+            </AppButton>
+            {notice && (
+              <AppNotice tone={success ? 'success' : 'warning'}>
+                {notice}
+              </AppNotice>
+            )}
+            <AppButton
+              tone={sent ? 'secondary' : 'primary'}
+              disabled={busy}
+              onClick={() => void send()}
+            >
+              {sent ? 'Erneut senden' : 'Link an meine E-Mail senden'}
+            </AppButton>
+          </>
+        )}
+        {onCancel && (
+          <AppButton tone="secondary" onClick={onCancel}>
+            Zurück zur Veranstaltung
+          </AppButton>
+        )}
+        {authenticated && (
+          <AppButton tone="ghost" onClick={() => void signOut()}>
+            Abmelden
+          </AppButton>
+        )}
+      </SetupDeviceHint>
     </main>
   );
 }

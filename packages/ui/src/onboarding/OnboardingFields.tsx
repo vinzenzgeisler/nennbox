@@ -1,4 +1,6 @@
-import React, { useId } from 'react';
+import React, { useContext, useId } from 'react';
+import { SetupFormContext } from '../setup-wizard/SetupFormContext.js';
+import { TextInput } from '../text-input/TextInput.js';
 
 type Describe = { hint?: string | undefined; error?: string | undefined };
 
@@ -36,6 +38,18 @@ export function OnboardingField({
 }: OnboardingFieldProps) {
   const generated = useId();
   const inputId = id ?? `onb-${generated}`;
+  const app = useContext(SetupFormContext);
+  if (app && !suffix)
+    return (
+      <TextInput
+        {...props}
+        id={inputId}
+        label={label}
+        hint={success ?? hint}
+        error={error}
+        className={className}
+      />
+    );
   return (
     <div className="nb-onb-field">
       <label htmlFor={inputId}>{label}</label>

@@ -32,3 +32,20 @@ for (const admin of [true, false]) {
     }
   });
 }
+
+it('shows only a read-only computer hand-off before authentication', () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const host = document.createElement('div');
+  const root = createRoot(host);
+  try {
+    act(() => root.render(<MobileSetupHint admin authenticated={false} />));
+    expect(host.textContent).toContain('Am Computer einrichten');
+    expect(host.textContent).toContain('Nennungen, Zahlungen und Fragen');
+    expect(host.querySelector('input')).toBeNull();
+    expect(host.querySelector('button')).toBeNull();
+    expect(host.textContent).not.toContain('Abmelden');
+  } finally {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  }
+});

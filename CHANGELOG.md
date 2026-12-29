@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Entwicklungsdokumentation:** Kompakte Repo-Karte mit Paketaufgaben, Testwegen und Lane-Regeln (#405, Part of #380).
+
 - **Teilnehmerbereich, Teil 2:** Unterlagen mit Prüfstatus und wiederholbarem Upload, gebuchte Zahlungs- und Erstattungsbelege sowie Nachrichten und Fragen als eigene Bereiche. Zugang und Sicherheitsabfrage nutzen dieselbe ruhige Hülle mit direkt zugeordneten Feldfehlern; Schutz, Sitzungsgrenzen und Server-Sperren bleiben unverändert (#404, Part of #362).
 
 - **Design-Library-Disziplin:** Ein CSS-Ratchet verhindert wachsende App-Styles, rohe Farb-/Pixelwerte und zusätzliche Lint-Ausnahmen; bestehende Altlasten dürfen nur sinken (#394, Part of #134).
