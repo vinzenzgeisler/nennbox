@@ -11,7 +11,11 @@ function subscribe(update: () => void) {
   };
 }
 export function useAdminRoute() {
-  const href = useSyncExternalStore(subscribe, () => window.location.href);
+  const href = useSyncExternalStore(
+    subscribe,
+    () => window.location.href,
+    () => 'https://nennbox.invalid/app',
+  );
   return useMemo(() => {
     const url = new URL(href);
     return parseAdminRoute(url.pathname, url.search);

@@ -83,6 +83,7 @@ export function buildAdminRoute(route: AdminRoute): string {
   );
 }
 export function readAdminRoute() {
+  if (typeof window === 'undefined') return null;
   return parseAdminRoute(window.location.pathname, window.location.search);
 }
 export function navigateAdmin(url: string, replace = false) {
