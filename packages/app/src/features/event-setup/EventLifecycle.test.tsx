@@ -45,8 +45,12 @@ it('closes manually using the existing endpoint and propagates the saved status'
   );
   await act(async () => host.querySelector('button')!.click());
   expect(host.querySelector('.nb-app-section-card h2')?.textContent).toBe(
-    'Lebenszyklus',
+    'Veranstaltung abschließen und archivieren',
   );
+  // New visible heading; preserve the existing accessible lifecycle region.
+  expect(
+    host.querySelector('.nb-app-section-card')?.getAttribute('aria-label'),
+  ).toBe('Lebenszyklus');
   expect(host.querySelector('.nb-app-value-row')?.textContent).toContain(
     'Veranstaltungsstatus',
   );
