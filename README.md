@@ -79,11 +79,15 @@ Community 1.0 ist die erste produktive Version für einen Verein pro Installatio
 Lastschrift, weitere Sprachen außer Deutsch und Englisch
 ([#109](https://github.com/vinzenzgeisler/nennbox/issues/109)), Vereinsseite mit
 Themes ([#202](https://github.com/vinzenzgeisler/nennbox/issues/202)),
-Teilnehmer-Gedächtnis in der Oberfläche
-([#195](https://github.com/vinzenzgeisler/nennbox/issues/195)) und die
-Domänen-Module für Zeitnahme, Lizenzen oder Helfer. Der offene Funktionsabgleich
+und die Domänen-Module für Zeitnahme, Lizenzen oder Helfer. Der offene Funktionsabgleich
 steht in [#146](https://github.com/vinzenzgeisler/nennbox/issues/146). Der Betriebsweg mit HTTPS und Reverse-Proxy steht im
 [Docker-Quickstart](docs/self-hosting/quickstart.md).
+
+Das Teilnehmer-Gedächtnis ist für Community 1.0 vorgesehen (#401/#195). Die
+bestehende getrennte Einwilligung und der organisationsgebundene Backend-Zugang
+werden weiterverwendet; den Stand der API-Härtung, die defensive Prüfung und die
+noch offene Vereinssteuerung dokumentiert die
+[Gedächtnis-Prüfung](docs/security/participant-memory-ui-review.md).
 
 ## Status language
 
