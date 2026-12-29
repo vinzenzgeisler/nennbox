@@ -19,7 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Verwaltungslinks:** Jede Ansicht und Nennung hat eine eigene URL mit Browser-Zurück/Vor und Neuladen. „Link teilen“ teilt einen reinen Verwaltungslink ohne Teilnehmerdaten und ohne zusätzliche Zugriffsrechte (#424).
+- **Verwaltungslinks:** Jede Ansicht und Nennung hat eine eigene URL mit Browser-Zurück/Vor und Neuladen. „Link teilen“ teilt einen reinen Verwaltungslink ohne Teilnehmerdaten und ohne zusätzliche Zugriffsrechte (#426). Aktive Menüpunkte führen zurück zur Liste, Breadcrumb-Vorfahren sind klickbar und „Alle Einstellungen“ heißt „Einstellungen“.
 
 - **Teilnehmer-Gedächtnis · Vereinssteuerung:** Administratoren können das freiwillige, vereinsinterne Gedächtnis in den Einstellungen ein- und ausschalten und 12–36 Monate nach letzter Nutzung wählen (Standard 24). Standardmäßig bleibt es ausgeschaltet; Abschalten löscht nur das Gedächtnis. Neue Fristen gelten auch für bereits gespeicherte Angaben, Änderungen werden protokolliert (#422, Part of #401).
 

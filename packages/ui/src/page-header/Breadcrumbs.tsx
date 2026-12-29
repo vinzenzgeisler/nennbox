@@ -20,6 +20,11 @@ export function Breadcrumbs({
         {leading && <li>{leading}</li>}
         {items.map((item, index) => (
           <li key={item.href + index}>
+            {(leading || index > 0) && (
+              <span className="nb-breadcrumb-separator" aria-hidden="true">
+                /
+              </span>
+            )}
             {index === items.length - 1 ? (
               <span aria-current="page">{item.label}</span>
             ) : (

@@ -1,5 +1,5 @@
 import { useShellRouteSelection } from './useShellRouteSelection.js';
-import { buildAdminRoute, navigateAdmin } from './adminRoute.js';
+import { navigateAdmin } from './adminRoute.js';
 import { AdminRouteStatus } from './AdminRouteStatus.js';
 import { ShellContent } from './ShellContent.js';
 import type { AppShellProps } from './app-shell-props.js';
@@ -7,7 +7,7 @@ import { clearLegalHash } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
 import { ShellBreadcrumbs } from './ShellBreadcrumbs.js';
-import { entriesRootUrl } from './adminNavigation.js';
+import { viewRootUrl } from './adminNavigation.js';
 import { EntrySelectionProvider } from '../entries/EntrySelectionState.js';
 import { usePreviewEscape } from './usePreviewEscape.js';
 import { useEffect, useRef, useState } from 'react';
@@ -141,14 +141,7 @@ export function AppShell({
     if (!section && selectedEvent?.slug) {
       const targetView = navigationItems.find((item) => item.id === id)?.id;
       if (targetView)
-        navigateAdmin(
-          targetView === 'entries'
-            ? entriesRootUrl()
-            : buildAdminRoute({
-                eventSlug: selectedEvent.slug,
-                view: targetView,
-              }),
-        );
+        navigateAdmin(viewRootUrl(targetView, selectedEvent.slug, activeEvent));
     }
     onClearMessageSelection?.();
     const item = navigationItems.find((entry) => entry.id === id);

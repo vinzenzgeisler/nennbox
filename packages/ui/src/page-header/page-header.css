@@ -109,7 +109,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--nb-space-2);
+  gap: var(--nb-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -117,10 +117,9 @@
 .nb-breadcrumb-list > li {
   display: flex;
   align-items: center;
-  gap: var(--nb-space-2);
+  gap: var(--nb-space-1);
 }
-.nb-breadcrumb-list > li + li::before {
-  content: '/';
+.nb-breadcrumb-separator {
   color: var(--nb-fg-muted);
 }
 .nb-breadcrumb-list a {

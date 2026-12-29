@@ -1,3 +1,4 @@
+import type { View } from './navigationRegistry.js';
 import {
   buildAdminRoute,
   navigateAdmin,
@@ -37,3 +38,12 @@ export function entriesRootUrl() {
   return buildAdminRoute({ eventSlug: route.eventSlug, view: 'entries' });
 }
 export const navigateEntriesRoot = () => navigateAdmin(entriesRootUrl());
+
+export function viewRootUrl(view: View, eventSlug: string, eventId: string) {
+  if (view === 'entries') return entriesRootUrl();
+  // Retain the opaque event context used by the existing payment workspace.
+  return (
+    buildAdminRoute({ eventSlug, view }) +
+    (view === 'payments' ? '?eventId=' + encodeURIComponent(eventId) : '')
+  );
+}

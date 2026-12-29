@@ -35,7 +35,7 @@ for (const width of [1440, 390]) {
       for (const [title, id] of sections) {
         await openProfileEntry(page, 'Einstellungen');
         await openSettingsCard(page, title);
-        await expect(page).toHaveURL(new RegExp('#settings/' + id));
+        await expect(page).toHaveURL(new RegExp('/settings/' + id + '(?:#|$)'));
         const navigation = page.getByRole('navigation', {
           name: 'Abschnittsnavigation',
         });
