@@ -1,4 +1,5 @@
 import type { RequestContext } from './context.js';
+import type { ParticipantMemoryManagement } from '@nennbox/contracts';
 
 /** Retention bounds in days; the organization chooses a value inside them. */
 export interface ParticipantMemoryRetention {
@@ -214,6 +215,11 @@ export interface ParticipantMemoryIdentity {
 export type ParticipantMemoryAccessPurpose = 'access' | 'delete';
 
 export interface ParticipantMemoryRepository {
+  /** Own stored vehicles and consent, independent of an open event. No take authority. */
+  manage?(
+    ctx: RequestContext,
+    identity: ParticipantMemoryIdentity,
+  ): Promise<ParticipantMemoryManagement | null>;
   settings(ctx: RequestContext): Promise<ParticipantMemorySettings>;
   configure(
     ctx: RequestContext,

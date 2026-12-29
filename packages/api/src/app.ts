@@ -11,6 +11,7 @@ import { isStaffSetupOpen } from './routes/staff-setup.js';
 import { createStaffCookieAuthenticator } from './staff-auth.js';
 import { registerTeamRoutes } from './routes/team.js';
 import { registerParticipantMemoryRoutes } from './routes/participant-memory.js';
+import { registerParticipantMemoryManageRoute } from './routes/participant-memory-manage.js';
 import { registerParticipantMemoryAdminRoutes } from './routes/participant-memory-admin.js';
 import { registerDriverPortalRoutes } from './routes/driver-portal.js';
 import { registerEntryChangeRoutes } from './routes/entry-changes.js';
@@ -189,6 +190,7 @@ export function createApp(deps: ApiDeps) {
     registerPassengerPublicRoutes(routes, registration);
     registerDriverPortalRoutes(routes, registration);
     registerParticipantMemoryRoutes(routes, registration);
+    registerParticipantMemoryManageRoute(routes);
     registerPublicFormRoute(routes, registration.service);
     registerRegistrationResumeRoutes(routes, registration);
   } else registerPublicEventFormRoute(routes);
