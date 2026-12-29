@@ -42,12 +42,14 @@ export function EventRetention({
   onDeleted,
   archived,
   disabled = false,
+  onExport,
 }: {
   eventId: string;
   eventName: string;
   onDeleted?: (() => void) | undefined;
   archived: boolean;
   disabled?: boolean;
+  onExport?: (() => void) | undefined;
 }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [months, setMonths] = useState('12');
@@ -131,14 +133,15 @@ export function EventRetention({
     }
   }
   return (
-    <AppSection appearance="card" title="Aufbewahrung und Löschung">
+    <AppSection appearance="card" title="Aufbewahrung und Export">
       <p>
-        Gesundheitsdaten werden getrennt von den übrigen Teilnehmerdaten
-        gelöscht. Buchhaltungsbelege bleiben entsprechend ihrer gesetzlichen
-        Aufbewahrungspflicht erhalten.
+        Gesundheitsdaten werden 14 Tage nach Veranstaltungsende getrennt von den
+        übrigen Teilnehmerdaten gelöscht. Buchhaltungsbelege bleiben
+        entsprechend ihrer gesetzlichen Aufbewahrungspflicht erhalten.
       </p>
       {preview && (
         <div className="nb-app-stack">
+          <h3>Löschvorschau</h3>
           <AppValueRow label="Gesundheitsdaten löschen am">
             {date(preview.healthDeleteOn)}
           </AppValueRow>
@@ -190,6 +193,11 @@ export function EventRetention({
           </AppButton>
         </AppActions>
       </form>
+      {onExport && (
+        <AppButton disabled={disabled || busy} onClick={onExport}>
+          CSV exportieren
+        </AppButton>
+      )}
       {archived && preview && !preview.erasedAt && (
         <AppButton
           tone="danger"

@@ -61,6 +61,12 @@ for (const width of [1440, 1024, 390]) {
               },
             ],
           });
+          // A fresh isolated organization needs a real payment method before opening.
+          await call('/admin/organization/payment-recipient', 'PUT', {
+            accountName: 'Archiv Rallye Club',
+            iban: 'DE89370400440532013000',
+            bic: 'COBADEFFXXX',
+          });
           await call(`/admin/events/${event.id}/transitions`, 'POST', {
             status: 'open',
           });
@@ -95,6 +101,28 @@ for (const width of [1440, 1024, 390]) {
       await page
         .getByRole('button', { name: 'Veranstaltung archivieren', exact: true })
         .click();
+      // Archiving now has its own explicit confirmation; retain all archive assertions.
+      await expect(page.getByRole('dialog')).toContainText(
+        'Zahlungen, Erstattungen und Korrekturen bleiben möglich',
+      );
+      await page
+        .getByRole('button', { name: 'Abbrechen', exact: true })
+        .click();
+      await expect(
+        page.getByRole('button', {
+          name: 'Veranstaltung archivieren',
+          exact: true,
+        }),
+      ).toBeVisible();
+      await page
+        .getByRole('button', { name: 'Veranstaltung archivieren', exact: true })
+        .click();
+      await page
+        .getByRole('button', {
+          name: 'Unwiderruflich archivieren',
+          exact: true,
+        })
+        .click();
       await expect(
         page.getByText(
           'Diese Veranstaltung ist archiviert und schreibgeschützt.',
@@ -108,6 +136,9 @@ for (const width of [1440, 1024, 390]) {
         page.getByRole('button', {
           name: 'Als Vorlage für neue Veranstaltung verwenden',
         }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: 'Daten exportieren', exact: true }),
       ).toBeVisible();
       await expect(
         page.getByText('Gesundheitsdaten löschen am', { exact: true }),

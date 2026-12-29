@@ -9,6 +9,8 @@ import {
 export type EntryFilters = Partial<
   Record<EntryFilterKey | 'missingDocuments' | 'pendingChanges', string>
 >;
+export type EntriesTarget = { revision: number; filters: EntryFilters };
+export const emptyEntriesTarget: EntriesTarget = { revision: 0, filters: {} };
 export type OverviewStatus = {
   key: string;
   labels: { de: string; en: string };

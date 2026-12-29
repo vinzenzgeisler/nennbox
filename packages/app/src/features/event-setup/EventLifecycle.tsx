@@ -5,6 +5,8 @@ import {
   AppNotice,
   AppDialog,
   AppValueRow,
+  Checklist,
+  AppActions,
 } from '@nennbox/ui';
 import { request, type SetupEvent } from './eventSetupApi.js';
 import { EventRetention } from './EventRetention.js';
@@ -26,6 +28,9 @@ export function EventLifecycle({
   status,
   disabled,
   onChanged,
+  endsOn,
+  onOpenPayments,
+  onExport,
 }: {
   eventId: string;
   eventName?: string;
@@ -34,6 +39,9 @@ export function EventLifecycle({
   status: SetupEvent['status'];
   disabled: boolean;
   onChanged: (event: SetupEvent) => void;
+  endsOn?: string | undefined;
+  onOpenPayments?: (() => void) | undefined;
+  onExport?: (() => void) | undefined;
 }) {
   const active = useRef(true);
   useEffect(() => {
@@ -45,6 +53,10 @@ export function EventLifecycle({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [confirmFinish, setConfirmFinish] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const dateReached = Boolean(
+    endsOn && endsOn < new Intl.DateTimeFormat('sv-SE').format(new Date()),
+  );
   async function transition(next: 'closed' | 'completed' | 'archived') {
     if (disabled || busy) return;
     setBusy(true);
@@ -60,6 +72,7 @@ export function EventLifecycle({
       );
       if (active.current) {
         setConfirmFinish(false);
+        setConfirmArchive(false);
         onChanged(event);
       }
     } catch (error) {
@@ -74,10 +87,51 @@ export function EventLifecycle({
   }
   return (
     <>
-      <AppSection appearance="card" title="Lebenszyklus">
+      <AppSection appearance="card" title="Lebenszyklus" hideTitle>
+        <h2>Veranstaltung abschließen und archivieren</h2>
         <AppValueRow label="Veranstaltungsstatus">
           <span role="status">{labels[status]}</span>
         </AppValueRow>
+        {(status === 'draft' || status === 'open' || status === 'closed') && (
+          <>
+            <h3>Was fehlt noch?</h3>
+            <Checklist
+              label="Voraussetzungen zum Abschließen"
+              doneText="erfüllt"
+              openText="noch offen"
+              progressText={
+                String(Number(dateReached) + Number(status === 'closed')) +
+                ' von 2 Voraussetzungen erfüllt'
+              }
+              items={[
+                {
+                  key: 'date',
+                  label: 'Veranstaltungsende erreicht',
+                  done: dateReached,
+                },
+                {
+                  key: 'closed',
+                  label: 'Nennung geschlossen',
+                  done: status === 'closed',
+                },
+              ]}
+            />
+            <p>
+              Abschließen ist erst nach Veranstaltungsende und bei geschlossener
+              Nennung möglich. Der gespeicherte Termin wird beim Abschließen
+              geprüft.
+            </p>
+            <p>
+              Noch prüfen: offene Zahlungen und Rückfragen. Sie sind keine
+              zusätzliche Abschlusssperre.
+            </p>
+            {onOpenPayments && (
+              <AppButton disabled={disabled || busy} onClick={onOpenPayments}>
+                Zahlungen prüfen
+              </AppButton>
+            )}
+          </>
+        )}
         {status === 'open' && (
           <AppButton
             type="button"
@@ -115,7 +169,7 @@ export function EventLifecycle({
             <AppButton
               tone="secondary"
               disabled={disabled || busy}
-              onClick={() => void transition('archived')}
+              onClick={() => setConfirmArchive(true)}
             >
               Veranstaltung archivieren
             </AppButton>
@@ -123,6 +177,13 @@ export function EventLifecycle({
         )}
         {status === 'archived' && (
           <p>Diese Veranstaltung ist archiviert und schreibgeschützt.</p>
+        )}
+        {(status === 'completed' || status === 'archived') && onExport && (
+          <AppActions>
+            <AppButton disabled={disabled || busy} onClick={onExport}>
+              Daten exportieren
+            </AppButton>
+          </AppActions>
         )}
         {(status === 'completed' || status === 'archived') && onNewEvent && (
           <AppButton
@@ -168,7 +229,48 @@ export function EventLifecycle({
             {error && <AppNotice tone="error">{error}</AppNotice>}
           </AppDialog>
         )}
-        {!confirmFinish && error && <AppNotice tone="error">{error}</AppNotice>}
+        {confirmArchive && status === 'completed' && (
+          <AppDialog
+            open
+            title="Veranstaltung archivieren?"
+            closeLabel="Dialog schließen"
+            onClose={() => {
+              if (!busy) setConfirmArchive(false);
+            }}
+            actions={
+              <>
+                <AppButton
+                  disabled={busy}
+                  onClick={() => setConfirmArchive(false)}
+                >
+                  Abbrechen
+                </AppButton>
+                <AppButton
+                  tone="primary"
+                  disabled={disabled || busy}
+                  onClick={() => void transition('archived')}
+                >
+                  Unwiderruflich archivieren
+                </AppButton>
+              </>
+            }
+          >
+            <p>
+              Bitte prüfe vor dem Archivieren, ob eure operativen Arbeiten
+              abgeschlossen sind. Danach ist die Veranstaltung schreibgeschützt
+              und kann nicht wieder geöffnet werden.
+            </p>
+            <p>
+              Zahlungen, Erstattungen und Korrekturen bleiben möglich.
+              Aufbewahrung und automatische Löschfristen laufen unabhängig vom
+              Archiv weiter.
+            </p>
+            {error && <AppNotice tone="error">{error}</AppNotice>}
+          </AppDialog>
+        )}
+        {!confirmFinish && !confirmArchive && error && (
+          <AppNotice tone="error">{error}</AppNotice>
+        )}
       </AppSection>
       {eventName && (status === 'completed' || status === 'archived') && (
         <EventRetention
@@ -177,6 +279,7 @@ export function EventLifecycle({
           eventName={eventName}
           onDeleted={onDeleted}
           archived={status === 'archived'}
+          onExport={onExport}
           disabled={disabled || busy}
         />
       )}

@@ -54,12 +54,14 @@ export function EventSetup({
   eventId = '',
   onNewEvent,
   initialView = 'event',
+  onNavigate,
 }: {
   onDeleted?: ((id: string) => void) | undefined;
   onCreated: (event: SetupEvent) => void;
   eventId?: string;
   onNewEvent?: (templateId?: string) => void;
   initialView?: SetupView;
+  onNavigate?: ((id: string, eventId?: string) => void) | undefined;
 }) {
   const setup = useEventSetup(onCreated);
   const [pendingSave, setPendingSave] = useState<{
@@ -129,7 +131,7 @@ export function EventSetup({
   }, [refreshEvents, setDraft]);
 
   const archived = setup.draft.status === 'archived';
-
+  const startNewEvent = () => (onNewEvent ?? setup.reset)(setup.draft.id);
   const submit = (event: FormEvent<HTMLFormElement>, open: boolean) => {
     event.preventDefault();
     if (archived) return;
@@ -201,14 +203,13 @@ export function EventSetup({
                   type="button"
                   tone="secondary"
                   disabled={setup.busy}
-                  onClick={() =>
-                    onNewEvent ? onNewEvent(setup.draft.id) : setup.reset()
-                  }
+                  onClick={startNewEvent}
                 >
                   Neue Veranstaltung einrichten
                 </AppButton>
               </div>
               <EventSetupForm
+                onNavigate={onNavigate}
                 draft={setup.draft}
                 setDraft={setup.setDraft}
                 events={setup.events}
@@ -224,9 +225,7 @@ export function EventSetup({
                     );
                   })
                 }
-                onReset={() =>
-                  onNewEvent ? onNewEvent(setup.draft.id) : setup.reset()
-                }
+                onReset={startNewEvent}
                 onEventChanged={onCreated}
                 onDeleted={() => {
                   if (setup.draft.id) onDeleted?.(setup.draft.id);
