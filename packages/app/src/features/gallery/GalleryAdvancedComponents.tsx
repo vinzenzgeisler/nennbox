@@ -1,7 +1,9 @@
+import { GalleryErrorBoundary } from './GalleryErrorBoundary.js';
 import { useState } from 'react';
 import {
   Banner,
   Button,
+  ButtonLink,
   DateInput,
   Dialog,
   Disclosure,
@@ -108,6 +110,7 @@ export function GalleryAdvancedComponents() {
         pageLabel={(current, count) => `Seite ${current} von ${count}`}
         onPageChange={setPage}
       />
+      <GalleryErrorBoundary />
       <h2>Leer-, Lade- und Fehlerzustände</h2>
       <Skeleton label="Nennungen werden geladen …" />
       <Skeleton label="Formular wird geladen …" layout="form" rows={3} />
@@ -121,6 +124,7 @@ export function GalleryAdvancedComponents() {
           </Button>
         }
       />
+      <ButtonLink href="#">Zur Übersicht</ButtonLink>
       <Stack>
         <EmptyState
           title="Keine Nennungen"

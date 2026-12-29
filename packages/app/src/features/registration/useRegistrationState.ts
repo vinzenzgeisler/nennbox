@@ -29,6 +29,13 @@ export function useRegistrationState({
   const t = translations[locale];
   const [payload, setPayload] = useState<FormPayload | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [formMissing, setFormMissing] = useState(false);
+  const [loadRevision, setLoadRevision] = useState(0);
+  const retryLoad = () => {
+    setLoadError(false);
+    setFormMissing(false);
+    setLoadRevision((value) => value + 1);
+  };
   const [step, setStep] = useState(0);
   const [values, setValues] = useState({
     firstName: initialDraft?.firstName ?? '',
@@ -94,7 +101,11 @@ export function useRegistrationState({
       { cache: 'no-store' },
     )
       .then(async (response) => {
-        if (!response.ok) throw new Error();
+        if (!response.ok) {
+          if (alive)
+            setFormMissing(response.status === 404 || response.status === 410);
+          throw new Error();
+        }
         return response.json();
       })
       .then((body: unknown) => {
@@ -112,7 +123,7 @@ export function useRegistrationState({
     return () => {
       alive = false;
     };
-  }, [organizationId, eventSlug]);
+  }, [organizationId, eventSlug, loadRevision]);
 
   return {
     locale,
@@ -120,6 +131,8 @@ export function useRegistrationState({
     t,
     payload,
     loadError,
+    formMissing,
+    retryLoad,
     step,
     setStep,
     values,

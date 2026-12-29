@@ -1,4 +1,4 @@
-import { Skeleton, ErrorPage, Button } from '@nennbox/ui';
+import { Skeleton, ErrorPage, AppButton } from '@nennbox/ui';
 
 type AdminEntriesStateProps = {
   state: 'loading' | 'unauthorized' | 'forbidden' | 'unavailable';
@@ -26,13 +26,20 @@ export function AdminEntriesState({ state }: AdminEntriesStateProps) {
 
   return (
     <ErrorPage
+      code={
+        state === 'forbidden'
+          ? '403'
+          : state === 'unavailable'
+            ? '500'
+            : undefined
+      }
       title={message.title}
       description={message.detail}
       action={
         state === 'unavailable' ? (
-          <Button onClick={() => window.location.reload()}>
+          <AppButton tone="primary" onClick={() => window.location.reload()}>
             Erneut versuchen
-          </Button>
+          </AppButton>
         ) : undefined
       }
     />

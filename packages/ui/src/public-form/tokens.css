@@ -1,6 +1,7 @@
 :root {
   /* html must reserve room for the mobile dock before scrolling a descendant into view. */
   --form-scroll-clearance: 140px;
+  --registration-canvas: #f4f6f5;
 }
 
 .nb-public-form {
@@ -26,7 +27,6 @@
   --registration-panel: #fff;
   --registration-tracking: normal;
   --registration-title-font: 600 36px / 42px var(--font-plex);
-  --registration-canvas: #f4f6f5;
   --registration-line: #dce4df;
   --registration-muted: #5e6d66;
   --registration-ink: #18201c;

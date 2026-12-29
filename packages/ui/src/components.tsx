@@ -1,4 +1,5 @@
 export * from './button/Button.js';
+export * from './button/ButtonLink.js';
 export * from './status/StatusLabel.js';
 export * from './field/Field.js';
 export * from './choice/Choice.js';
@@ -84,3 +85,4 @@ export * from './bottom-sheet/SheetAction.js';
 
 export * from './empty-state/Skeleton.js';
 export * from './empty-state/ErrorPage.js';
+export * from './empty-state/ErrorBoundary.js';
