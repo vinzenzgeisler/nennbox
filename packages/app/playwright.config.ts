@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test';
 // Specs share one seeded stack and run in parallel workers. Specs that mutate shared rows are
 // named `*.destructive.spec.ts` and run in a second project that starts after all others finish.
 const destructive = /.*\.destructive\.spec\.ts$/;
+const participantMemory =
+  /(?:participant-memory|club-memory-settings)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './e2e',
@@ -24,7 +26,8 @@ export default defineConfig({
       name: 'shared-data',
       testIgnore: destructive,
       // Organization-wide memory consent/settings must not race any other spec.
-      testMatch: /^(?!.*participant-memory\.spec\.ts$).*\.spec\.ts$/,
+      testMatch:
+        /^(?!.*(?:participant-memory|club-memory-settings)\.spec\.ts$).*\.spec\.ts$/,
     },
     {
       name: 'destructive',
@@ -35,7 +38,7 @@ export default defineConfig({
     {
       name: 'participant-memory',
       workers: 1,
-      testMatch: /participant-memory\.spec\.ts$/,
+      testMatch: participantMemory,
       dependencies: ['destructive'],
     },
   ],
