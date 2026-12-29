@@ -104,6 +104,8 @@ and relative links.
 
 ## Development
 
+- [Repo-Karte für Entwicklungs-Lanes](docs/development/lane-map.md): Pakete, Einstiegspunkte, Tests und Arbeitsregeln.
+
 Prerequisites: Node.js 24 and npm. Verify the checkout before local agent work with
 `bash scripts/validate-repo-identity.sh` (forks may set `NENNBOX_EXPECTED_REPO`).
 After updating the local stack naming scheme, discard its volumes once with `docker compose -f compose.dev.yaml down -v` and recreate them. Install dependencies with `npm ci`, then use the root commands `npm run lint`,
