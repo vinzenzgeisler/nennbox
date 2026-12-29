@@ -296,6 +296,9 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   await page
     .getByRole('combobox', { name: 'Veranstaltung' })
     .selectOption(event.id);
+  await expect(page).toHaveURL(
+    new RegExp('/app/events/' + slug + '/entries(?:\\?|$)'),
+  );
   const row = page.getByRole('row').filter({ hasText: `Fahrerin ${suffix}` });
   const openEntry = row.getByRole('button', {
     name: new RegExp(`Fahrerin ${suffix}.*Lancia`),

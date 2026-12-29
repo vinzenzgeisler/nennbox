@@ -46,7 +46,7 @@ export function useAdminRouting(options: Options) {
     !!route?.section &&
     !settingsSections.some((item) => item.id === route.section);
   useEffect(() => {
-    if (!loaded || !events.length) return;
+    if (!loaded || !events.length || path !== window.location.pathname) return;
     if (!route) {
       if (['/app', '/app/', '/admin', '/app/tickets'].includes(path)) {
         const current = events.find((item) => item.id === selectedEvent);
@@ -139,6 +139,7 @@ export function useAdminRouting(options: Options) {
     (entry: Entry | null) => {
       const current = events.find((item) => item.id === entry?.eventId);
       if (entry && current) {
+        if (entryId === entry.id && route?.eventSlug === current.slug) return;
         if (!entryId)
           window.history.replaceState(
             {
@@ -147,6 +148,8 @@ export function useAdminRouting(options: Options) {
             },
             '',
           );
+        setDetailOpen(true);
+        setPreviewOpen(false);
         // A detail URL never contains a participant name from a list search.
         navigateAdmin(
           buildAdminRoute({
@@ -157,7 +160,7 @@ export function useAdminRouting(options: Options) {
         );
       }
     },
-    [events, entryId],
+    [events, entryId, route?.eventSlug, setDetailOpen, setPreviewOpen],
   );
   const error =
     loaded &&

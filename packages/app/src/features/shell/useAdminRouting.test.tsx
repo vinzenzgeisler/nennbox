@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useAdminRouting } from './useAdminRouting.js';
 import { adminFetch } from '../../auth.js';
+import { navigateAdmin } from './adminRoute.js';
+import { popEntrySearch } from '../entries/entrySearchHistory.js';
 vi.mock('../../auth.js', () => ({ adminFetch: vi.fn() }));
 vi.mock('@nennbox/contracts', () => ({
   EntryResponse: { parse: (value: unknown) => value },
@@ -52,6 +54,24 @@ async function mount(path: string) {
   await act(async () => root.render(<Harness />));
 }
 beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
+it('keeps the active tab when the same detail receives updated data', async () => {
+  vi.mocked(adminFetch).mockResolvedValue(
+    Response.json({ id: 'entry-id', eventId: 'one' }),
+  );
+  await mount('/app/events/first/entries/entry-id?tab=documents');
+  act(() => api.open({ id: 'entry-id', eventId: 'one' } as never));
+  expect(location.search).toBe('?tab=documents');
+});
+it('drops transient search history ownership on navigation', async () => {
+  await mount('/app/events/first/entries');
+  history.replaceState(
+    { nbEntrySearch: 'search', nbEntryList: '/app/events/first/entries' },
+    '',
+  );
+  act(() => navigateAdmin('/app/events/first/payments'));
+  expect(history.state.nbEntrySearch).toBeUndefined();
+  expect(history.state.nbEntryList).toBe('/app/events/first/entries');
+});
 afterEach(() => {
   act(() => root?.unmount());
   vi.resetAllMocks();
@@ -77,6 +97,20 @@ it('switches only to a known member event before fetching a deep-linked record',
   await mount('/app/events/second/entries/entry-id');
   expect(changeEvent).toHaveBeenCalledWith('two', true);
   expect(adminFetch).not.toHaveBeenCalled();
+});
+it('finishes an already pending search traversal before opening another area', async () => {
+  await mount('/app/events/first/entries');
+  const back = vi.spyOn(history, 'back').mockImplementation(() => {});
+  try {
+    act(() => {
+      popEntrySearch(location.href);
+      navigateAdmin('/app/events/first/payments');
+    });
+    await act(async () => window.dispatchEvent(new PopStateEvent('popstate')));
+    expect(location.pathname).toBe('/app/events/first/payments');
+  } finally {
+    back.mockRestore();
+  }
 });
 it('rejects unknown events without reading an entry', async () => {
   await mount('/app/events/foreign/entries/entry-id');

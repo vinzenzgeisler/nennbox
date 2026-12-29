@@ -71,6 +71,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
     registrationOpensAt: '2026-01-15T08:30:15.000Z',
     registrationClosesAt: '2027-05-31T16:45:30.000Z',
   });
+  await expect(page).toHaveURL(/\/app\/events\/[^/]+\/settings\/setup$/);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(name);
   // Existing-event terms have one editor in Formular, not in Einrichten.
   await openProfileEntry(page, 'Einstellungen');

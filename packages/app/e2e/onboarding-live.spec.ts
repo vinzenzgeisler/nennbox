@@ -75,6 +75,7 @@ test('first-admin onboarding persists a draft, retries lost responses and templa
   await page
     .getByRole('button', { name: 'Veranstaltung anlegen', exact: true })
     .click();
+  await expect(page).toHaveURL(/\/app\/events\/[^/]+\/settings\/setup$/);
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue(title);
   expect(creates).toBe(1);
   await page.reload();

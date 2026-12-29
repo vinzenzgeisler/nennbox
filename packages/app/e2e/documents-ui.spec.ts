@@ -49,6 +49,7 @@ test('Admin reviews and rejects real documents; list and preview refresh', async
     .getByRole('button', { name: 'Prüfen' })
     .click();
   await expect(documentRow(page, 'Fahrerlizenz')).toContainText('Geprüft');
+  await expect(page).toHaveURL(/\/entries\/[^/?]+\?tab=documents$/);
   await documentRow(page, 'Fahrzeugschein')
     .getByRole('button', { name: 'Ablehnen …' })
     .click();

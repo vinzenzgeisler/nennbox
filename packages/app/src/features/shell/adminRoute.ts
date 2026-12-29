@@ -1,4 +1,5 @@
 import type { View } from './navigationRegistry.js';
+import { entrySearchBackSettled } from '../entries/entrySearchHistory.js';
 
 export type AdminRoute = {
   eventSlug: string;
@@ -87,15 +88,18 @@ export function readAdminRoute() {
   return parseAdminRoute(window.location.pathname, window.location.search);
 }
 export function navigateAdmin(url: string, replace = false) {
+  const pendingSearch = entrySearchBackSettled();
+  if (pendingSearch) {
+    void pendingSearch.then(() => navigateAdmin(url, replace));
+    return;
+  }
   if (
     url ===
     window.location.pathname + window.location.search + window.location.hash
   )
     return;
-  window.history[replace ? 'replaceState' : 'pushState'](
-    window.history.state,
-    '',
-    url,
-  );
+  const state = { ...window.history.state };
+  delete state.nbEntrySearch;
+  window.history[replace ? 'replaceState' : 'pushState'](state, '', url);
   window.dispatchEvent(new Event('nennbox:navigate'));
 }
