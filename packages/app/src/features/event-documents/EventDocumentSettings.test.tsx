@@ -49,6 +49,9 @@ it('keeps each document and its controls in a named card and preserves save and 
     );
     expect(host.querySelectorAll('.nb-app-view')).toHaveLength(1);
     const cards = [...host.querySelectorAll('.nb-app-section-card')];
+    expect(cards.every((card) => card.getAttribute('role') === 'group')).toBe(
+      true,
+    );
     expect(cards.map((card) => card.querySelector('h2')?.textContent)).toEqual([
       'Unterlage 1',
       'Unterlage 2',

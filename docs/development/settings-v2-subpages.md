@@ -170,3 +170,23 @@ neue Unterlagen-Mock verwendet den korrekten Literaltyp für leere Feldfehler.
 - App-CSS gegenüber dem integrierten main: **3697 → 3653 Zeilen**,
   px-Vorkommen **131 → 129**. Die Baseline wurde nicht angehoben; der
   Überlauffix liegt ausschließlich in der UI-Library.
+
+### CI-Integrationsverträge
+
+Die erste vollständige CI des integrierten Stands bestand alle 13 übrigen Jobs;
+`community-smoke` zeigte zwei weitere strukturelle Integrationsverträge auf:
+
+- Unterlagentypen behalten ihre ursprüngliche benannte `group`-Semantik auch
+  innerhalb der gemeinsamen AppSection-Karten. Der Produktcode stellt diese
+  Semantik wieder her; Unit-Test und Browser-Spec prüfen zusätzlich Gruppenrolle
+  und sichtbare Kartenüberschrift. Die bestehende Aktivierungs-, Speicher-,
+  Listenaktualisierungs- und Reload-Prüfung wurde nicht geändert.
+- `event-setup` öffnet vor der Blutgruppen-Konfiguration den neuen
+  „Notfall und Gesundheit“-Disclosure. Feldmodus, Pflichtattribut der Vorschau,
+  Speicherung und der anschließende echte öffentliche Nennungsablauf werden
+  weiterhin unverändert verlangt.
+
+Der gezielte isolierte Nachtest ausschließlich für die beiden geänderten Specs
+`documents-ui` und `event-setup` bestand **4/4 Prüfungen**; der ergänzte
+Unterlagen-Komponententest bestand ebenfalls. Keine zusätzliche Bildansicht,
+keine App-CSS-, Endpunkt- oder Berechtigungsänderung.

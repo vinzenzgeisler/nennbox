@@ -45,6 +45,7 @@ export function EventDocumentSettings({
           {settings.types.map((type, index) => (
             <AppSection
               appearance="card"
+              role="group"
               key={type.saved ? type.key : `new-${index}`}
               title={`Unterlage ${index + 1}`}
               description="Name, Hinweise und Anforderungen für diese Unterlage."
