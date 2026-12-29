@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { memoryEvidence } from './support/memory-evidence.js';
 import { adminApiHeaders } from './support/admin-session.js';
 import {
   mailTo,
@@ -20,6 +20,12 @@ test('own-purpose memory: real verified email, individually selected reuse, vehi
   page.on('pageerror', (error) => errors.push(error.message));
   const fixture = await registerAndMailLink(page, request, true);
   const slug = new URL(fixture.link).pathname.split('/')[2]!;
+  const headers = await adminApiHeaders(page.context());
+  const clubResponse = await request.get(api + '/admin/organization', {
+    headers,
+  });
+  expect(clubResponse.ok()).toBe(true);
+  const club = (await clubResponse.json()) as { name: string };
   const settings = await request.get(api + '/admin/participant-memory', {
     headers: await adminApiHeaders(page.context()),
   });
@@ -29,6 +35,14 @@ test('own-purpose memory: real verified email, individually selected reuse, vehi
     retentionDays: number | null;
   };
   try {
+    expect(
+      (
+        await request.patch(api + '/admin/organization', {
+          headers,
+          data: { name: 'MSC Bergland' },
+        })
+      ).ok(),
+    ).toBe(true);
     const enabled = await request.put(api + '/admin/participant-memory', {
       headers: await adminApiHeaders(page.context()),
       data: { enabled: true },
@@ -99,9 +113,9 @@ test('own-purpose memory: real verified email, individually selected reuse, vehi
         name: 'Daten von Persönliche-Link-Rallye übernehmen?',
       }),
     ).toBeVisible();
-    await expect(
-      page.getByRole('checkbox', { name: 'Straße', exact: true }),
-    ).toBeChecked();
+    await expect(page.locator('.nb-participant-identity')).toHaveText(
+      'MSC Bergland',
+    );
     await expect(
       page.getByRole('checkbox', { name: /Blutgruppe|Notfall|Beifahrer/ }),
     ).toHaveCount(0);
@@ -118,24 +132,21 @@ test('own-purpose memory: real verified email, individually selected reuse, vehi
         };
       }),
     ).toEqual({ ink: 'rgb(255, 255, 255)', expected: '#FFFFFF' });
-    if (evidence) {
-      mkdirSync(evidence, { recursive: true });
-      for (const width of [1440, 390]) {
-        await page.setViewportSize({
-          width,
-          height: width === 390 ? 844 : 1000,
-        });
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-        ).toBe(true);
-        await page.screenshot({
-          path: evidence + '/offer-' + width + '.png',
-          fullPage: true,
-        });
-      }
-    }
+    await memoryEvidence(page, evidence, 'offer');
+    await page
+      .getByRole('button', { name: 'Vorschau ansehen', exact: true })
+      .click();
+    await expect(
+      page.getByText('Angaben einzeln prüfen', { exact: true }),
+    ).toBeFocused();
+    await page
+      .locator('details')
+      .filter({ has: page.getByLabel('Straße', { exact: true }) })
+      .locator('summary')
+      .click();
+    await expect(
+      page.getByRole('checkbox', { name: 'Straße', exact: true }),
+    ).toBeChecked();
     await page.getByRole('checkbox', { name: 'Straße', exact: true }).uncheck();
     const taken = page.waitForResponse((response) =>
       response.url().endsWith('/participant-memory/take'),
@@ -170,6 +181,11 @@ test('own-purpose memory: real verified email, individually selected reuse, vehi
     await page
       .getByRole('button', { name: 'Für neue Nennung auswählen', exact: true })
       .click();
+    await page
+      .locator('details')
+      .filter({ has: page.getByLabel('Hersteller', { exact: true }) })
+      .locator('summary')
+      .click();
     await expect(
       page.getByRole('checkbox', { name: 'Hersteller', exact: true }),
     ).toBeChecked();
@@ -186,22 +202,7 @@ test('own-purpose memory: real verified email, individually selected reuse, vehi
     await expect(
       page.getByText('Lancia Stratos', { exact: true }),
     ).toBeVisible();
-    if (evidence)
-      for (const width of [1440, 390]) {
-        await page.setViewportSize({
-          width,
-          height: width === 390 ? 844 : 1000,
-        });
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= innerWidth,
-          ),
-        ).toBe(true);
-        await page.screenshot({
-          path: evidence + '/settings-' + width + '.png',
-          fullPage: true,
-        });
-      }
+    await memoryEvidence(page, evidence, 'settings');
     await page
       .getByRole('button', {
         name: 'Gespeicherte Angaben löschen',
@@ -253,6 +254,14 @@ test('own-purpose memory: real verified email, individually selected reuse, vehi
     expect(await known.json()).toEqual(await unknown.json());
     expect(errors).toEqual([]);
   } finally {
+    expect(
+      (
+        await request.patch(api + '/admin/organization', {
+          headers,
+          data: { name: club.name },
+        })
+      ).ok(),
+    ).toBe(true);
     const restored = await request.put(api + '/admin/participant-memory', {
       headers: await adminApiHeaders(page.context()),
       data: {

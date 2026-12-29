@@ -115,3 +115,44 @@ ein Ressourcen-/Abhängigkeitsabbruch, ein final grüner Einzeltest.
 
 Offen: Schnitt C, neuer Friststandard, Vereinssteuerungs-/Admin-Löschoberfläche
 und Einstellungsverlauf; keine neuen Outbox-Fristen. #401/#246 bleiben offen.
+
+## Lead-Korrekturen 29.12. (#412)
+
+- Runtime-Vereinsname und -logo im Gedächtnis-Header; NENNBOX nur als
+  Namensfallback ohne Vereinsnamen. Der Runtime-Vertrag liest den Namen aus
+  den gespeicherten Vereinsdaten, nicht aus einem statischen Seitenlabel.
+- Vorschau als Gruppen Name, Anschrift, Telefon, Lizenz und Fahrzeug. Ein
+  Gruppenschalter sowie aufgeklappte Einzelfelder steuern dieselbe Auswahl;
+  es wird weiterhin erst nach ausdrücklichem Übernehmen eine API aufgerufen.
+  „Vorschau ansehen“ fokussiert die Vorschau, ohne Daten zu übernehmen.
+- Dreisätzige Einwilligungs-Kurzfassung; der vollständige unveränderte und
+  versionierte API-Wortlaut ist über „Mehr anzeigen“ erreichbar. Die tatsächliche
+  Aufbewahrung bleibt eine eigene Zeile. Zustimmung initial ungecheckt,
+  Widerruf und Löschung unverändert.
+- Neuer UI-Baustein ParticipantMemoryGroup mit Test und interaktivem Katalog.
+  Kein Feature-CSS. Neue Texte im check:i18n-Katalog (de/en, cs/pl als
+  machine-review-pending); Oberfläche weiterhin nur freigegebene de/en.
+- Browser-Fixture mit realistischem Vereinsnamen, ursprüngliche Vereinsdaten und
+  Gedächtniseinstellungen im finally wiederhergestellt. Eigenes serielles
+  Playwright-Projekt participant-memory nach destructive; zusätzlicher
+  Isolationstest, unveränderte Shared-Data-Schutzassertionen.
+
+Schnitt C bleibt wegen des widersprüchlichen Fristauftrags blockiert:
+Core-Untergrenze, Datenbank-CHECK und bestehende Schutztests verlangen
+365–1095 Tage/730 Standard. Auch der freigegebene Entwurf und der versionierte
+Einwilligungswortlaut nennen 12–36 Monate/24 Standard. 3–36 Monate/12 Standard
+benötigen einen ausdrücklich abgestimmten Backend-, Schema- und Wortlautwechsel;
+eine UI darf weder 3 Monate anbieten, die abgelehnt werden, noch einen falschen
+Standard anzeigen. Keine Schutzassertionen oder API-Härtungen dafür verändert.
+
+Produktprüfung der Lead-Korrekturen: Entwurfsbilder direkt gerendert angesehen,
+Realbrowser 1/1 grün und drei Vorher/Nachher-JPEGs direkt geprüft unter
+review/f412 (Angebot 1440/390 px und Einwilligung 390 px). Keine wirkungslosen
+Bedienelemente gefunden; Fahrzeugwahl wird ohne nutzbares Ziel verborgen.
+Restdifferenzen zum Entwurf: Gruppen sind bedienbare Hauptschalter plus Disclosure
+statt statischer Hakenzeilen; reale Daten ohne Telefon/Unterlagen erzeugen keine
+Platzhalterzeilen; längere echte Veranstaltungsnamen umbrechen. Vereinslogo nur,
+wenn konfiguriert (eigener Regressionstest); Smoke-Fixture besitzt keines.
+Die separate Gedächtnis-Seite hat keine erfundenen Veranstaltungs-Tabs;
+Verwaltungseinstieg und Zurück-Link bleiben nutzbar. Es gibt keine Montage einer
+nicht implementierten Vereinssteuerung: Schnitt C/Fristvertrag bleibt offen.
