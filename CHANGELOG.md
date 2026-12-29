@@ -19,7 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Teilnehmer-Gedächtnis · Oberfläche:** Eigener persönlicher Mail-Zugang, einzeln abwählbare Vorschau, bearbeitbare Übernahme ins Nennformular, gespeicherte Fahrzeuge sowie ausdrückliche eigene Einwilligung und bestätigtes Löschen. Keine Gesundheits- oder Drittdaten, keine automatische Übernahme und keine Zusammenführung von Nenngruppen. Vereinssteuerung und neuer Friststandard bleiben offen (Part of #401).
+- **Teilnehmer-Gedächtnis · Oberfläche:** Eigener persönlicher Mail-Zugang, einzeln abwählbare Vorschau, bearbeitbare Übernahme ins Nennformular, gespeicherte Fahrzeuge sowie ausdrückliche eigene Einwilligung und bestätigtes Löschen. Keine Gesundheits- oder Drittdaten, keine automatische Übernahme und keine Zusammenführung von Nenngruppen. Vereinssteuerung und neuer Friststandard bleiben offen (#412, Part of #401).
 
 - **Entwicklungsdokumentation:** Kompakte Repo-Karte mit Paketaufgaben, Testwegen und Lane-Regeln (#405, Part of #380).
 

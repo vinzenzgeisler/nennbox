@@ -1,6 +1,6 @@
 # Teilnehmer-Gedächtnis · Schnitt B / Teilnehmer-Oberfläche
 
-Part of #401; baut als eigener gestapelter PR auf API-PR #410 auf. Nicht mergen.
+PR #412, Part of #401; baut als eigener gestapelter PR auf API-PR #410 auf. Nicht mergen.
 Backend #245 bleibt bestehen; [API-Prüfung](participant-memory-ui-review.md) gilt
 weiter. Bestehende Sicherheits-Tests und Erwartungen sind unverändert.
 
@@ -41,9 +41,9 @@ Dateien ohne Präfix liegen unter packages/app/src/features/participant-memory.
 | Strikt je Organisation | erfüllt auf A-Basis; memoryApi.ts:13, App.tsx:149 | Nur same-origin/no-store, kein frei wählbarer Mandant; unveränderte API-/Adaptergrenzen und neue Zwei-Org-Integrationstests aus #410. |
 | Geteilte Mail: kein Angebot/kein Bekanntheitshinweis | erfüllt; MemoryAccess.tsx:5/29, useMemoryLink.ts:22 | Gleiche neutrale Linkanforderung, niemals Shared-Text/Personenauswahl. Neue UI-Tests für unbekannt/geteilt und ungültigen Link mit alter Session; API-/DB-Scope aus A. |
 | Eigener Zweck, Einwilligung, keine Gesundheitsdaten | erfüllt; MemorySettings.tsx:63/188, memoryDraft.ts:11, memoryLabels.ts:25 | Ungecheckte Zustimmung und exakte aktuelle Version; explizite Allowlist ohne Gesundheit/Dritte/alte Consents. Tests für Wortlautwechsel und sichere Übernahme; Realbrowser prüft ungecheckte Zustimmung. |
-| Vollständiges Löschen | erfüllt auf A-Basis; MemorySettings.tsx:63/231, ParticipantMemoryPage.tsx:127 | Rückfrage und reale Widerrufs-/Lösch-API, keine vorgetäuschte Erfolgsmeldung bei Fehler. UI-Fehlertest, A-DB-Test und Realbrowser: vier Kopientabellen leer; bestätigte Nennung bleibt. |
+| Vollständiges Löschen | erfüllt auf A-Basis; MemorySettings.tsx:63/235, ParticipantMemoryPage.tsx:168 | Rückfrage und reale Widerrufs-/Lösch-API, keine vorgetäuschte Erfolgsmeldung bei Fehler. UI-Fehlertest, A-DB-Test und Realbrowser: vier Kopientabellen leer; bestätigte Nennung bleibt. |
 | Standard AUS, nur Verein aktiviert | erfüllt im bestehenden Backend; MemorySettings.tsx:85 | Kein Teilnehmer-Enable. Neue Oberfläche ändert keine Vereinskonfiguration. Off-by-default/No-Consent in #410; Vereinssteuerungsoberfläche bleibt Schnitt C. |
-| Aufbewahrung 3–36 Monate, Standard 12 | **nicht erfüllt / C offen**; MemorySettings.tsx:186, packages/core/src/participant-memory.ts:11 | Oberfläche zeigt echte serverseitige Tage, keine falsche 12-Monats-Zusage. Bestand 365–1095 Tage/730 Standard unverändert. Keine Schutz-Erwartung geändert. |
+| Aufbewahrung 3–36 Monate, Standard 12 | **nicht erfüllt / C offen**; MemorySettings.tsx:177, packages/core/src/participant-memory.ts:11 | Oberfläche zeigt echte serverseitige Tage, keine falsche 12-Monats-Zusage. Bestand 365–1095 Tage/730 Standard unverändert. Keine Schutz-Erwartung geändert. |
 | Audit-Protokoll | erfüllt auf A-Basis; MemorySettings.tsx:69 | Bestehende consent/revoke/delete-Routen mit Version/Hash/Endgrund; A-Integration prüft Nachweis ohne Klartextadresse. Einstellungsverlauf bleibt C. |
 
 ## Entwurfsabgleich und Restdifferenzen
