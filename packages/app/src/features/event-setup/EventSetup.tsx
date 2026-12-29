@@ -7,7 +7,7 @@ import {
   AppView,
   AppSection,
   AppSettingsLayout,
-  AppSettingsNav,
+  useCompactTouch,
   AppNotice,
   AppEmptyState,
 } from '@nennbox/ui';
@@ -21,32 +21,13 @@ import { DriverPortalSettings } from './DriverPortalSettings.js';
 import { NumberAndWaitlistSettings } from './NumberAndWaitlistSettings.js';
 import { validateDraft } from './validateDraft.js';
 import { RecipientRemovalDialog } from './RecipientRemovalDialog.js';
-
-type SetupView = 'event' | 'portal' | 'numbers' | 'workflow';
-
-const sections: Array<{ id: string; label: string; view: SetupView }> = [
-  { id: 'event-setup-event', label: 'Veranstaltung', view: 'event' },
-  { id: 'event-setup-classes', label: 'Klassen und Startgeld', view: 'event' },
-  { id: 'event-setup-terms', label: 'Teilnahmebedingungen', view: 'event' },
-  {
-    id: 'event-setup-organizer',
-    label: 'Veranstalter und Zahlung',
-    view: 'event',
-  },
-  {
-    id: 'event-setup-arrival',
-    label: 'Anreise und Fahrerlager',
-    view: 'event',
-  },
-  { id: 'event-setup-driver-portal', label: 'Fahrer-Portal', view: 'portal' },
-  {
-    id: 'event-setup-numbers',
-    label: 'Startnummern & Warteliste',
-    view: 'numbers',
-  },
-  { id: 'event-setup-workflow', label: 'Nennungsablauf', view: 'workflow' },
-  { id: 'event-setup-actions', label: 'Nennung öffnen', view: 'event' },
-];
+import {
+  EventSetupNavigation,
+  setupParent,
+  setupSections as sections,
+  type SetupView,
+} from './EventSetupNavigation.js';
+import { scrollToSection } from './scrollToSection.js';
 
 export function EventSetup({
   onCreated,
@@ -55,6 +36,7 @@ export function EventSetup({
   onNewEvent,
   initialView = 'event',
   onNavigate,
+  canManageModules = false,
 }: {
   onDeleted?: ((id: string) => void) | undefined;
   onCreated: (event: SetupEvent) => void;
@@ -62,6 +44,7 @@ export function EventSetup({
   onNewEvent?: (templateId?: string) => void;
   initialView?: SetupView;
   onNavigate?: ((id: string, eventId?: string) => void) | undefined;
+  canManageModules?: boolean;
 }) {
   const setup = useEventSetup(onCreated);
   const [pendingSave, setPendingSave] = useState<{
@@ -74,9 +57,9 @@ export function EventSetup({
     sections.find((section) => section.view === initialView)!.id,
   );
   const navRef = useRef<HTMLElement>(null);
+  const compact = useCompactTouch();
   useEffect(() => {
-    if (target.current)
-      document.getElementById(target.current)?.scrollIntoView();
+    if (target.current) scrollToSection(target.current);
     target.current = '';
     const revealActive = () => {
       const nav = navRef.current;
@@ -90,7 +73,7 @@ export function EventSetup({
     revealActive();
     window.addEventListener('resize', revealActive);
     return () => window.removeEventListener('resize', revealActive);
-  }, [view]);
+  }, [view, compact]);
   const { refreshEvents, setDraft, resume, setMessage } = setup;
   const draftId = useRef('');
   useEffect(() => {
@@ -148,23 +131,30 @@ export function EventSetup({
       <AppView>
         <AppSettingsLayout
           navigation={
-            <AppSettingsNav
+            <EventSetupNavigation
               navRef={navRef}
-              items={sections.filter(
-                (section) =>
-                  (!archived || section.id === 'event-setup-event') &&
-                  (section.id !== 'event-setup-terms' || !setup.draft.id),
-              )}
+              parent={setupParent(initialView)}
               activeId={activeId}
-              onSelect={(id) => {
+              archived={archived}
+              hasDraft={Boolean(setup.draft.id)}
+              canManageModules={canManageModules}
+              onSection={(id) => {
                 const section = sections.find((item) => item.id === id)!;
                 setActiveId(id);
                 if (section.view === view) {
-                  document.getElementById(id)?.scrollIntoView();
+                  scrollToSection(id);
                   return;
                 }
                 target.current = id;
                 setView(section.view);
+              }}
+              onParent={(id) => {
+                if (id !== setupParent(initialView))
+                  return onNavigate?.('account:' + id);
+                const first = id === 'workflow' ? 'workflow' : 'event';
+                setActiveId(sections.find((item) => item.view === first)!.id);
+                setView(first);
+                scrollToSection(undefined);
               }}
             />
           }

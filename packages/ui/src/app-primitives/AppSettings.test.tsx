@@ -92,6 +92,75 @@ describe('settings patterns', () => {
     );
     act(() => root.unmount());
   });
+  it('unfolds sub-items below the active item inside the same menu (#417)', () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const selected: string[] = [];
+    act(() =>
+      root.render(
+        <AppSettingsNav
+          items={[
+            {
+              id: 'setup',
+              label: 'Eckdaten',
+              children: [
+                { id: 'classes', label: 'Klassen' },
+                { id: 'terms', label: 'Bedingungen' },
+              ],
+            },
+            { id: 'form', label: 'Formular' },
+          ]}
+          activeId="classes"
+          onSelect={(id) => selected.push(id)}
+        />,
+      ),
+    );
+    expect(host.querySelectorAll('nav')).toHaveLength(1);
+    const links = (host: HTMLElement) =>
+      [...host.querySelectorAll('a[aria-current="true"]')].map(
+        (link) => link.textContent,
+      );
+    // Parent and active sub-item are both marked.
+    expect(links(host)).toEqual(['Eckdaten', 'Klassen']);
+    const toggle = host.querySelector<HTMLButtonElement>('button')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(host.querySelector('[inert]')).toBeNull();
+    act(() => toggle.click());
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(
+      host.querySelector('.nb-app-settings-sub')?.hasAttribute('inert'),
+    ).toBe(true);
+    act(() => toggle.click());
+    act(() =>
+      [...host.querySelectorAll('a')]
+        .find((link) => link.textContent === 'Bedingungen')!
+        .click(),
+    );
+    expect(selected).toEqual(['terms']);
+    // Arrow keys walk the visible links and stay inside the menu.
+    const first = host.querySelector<HTMLAnchorElement>('a')!;
+    first.focus();
+    act(() => {
+      first.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+      );
+    });
+    expect(document.activeElement?.textContent).toBe('Klassen');
+    act(() => {
+      first.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }),
+      );
+    });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // No hard-coded copy: the toggle is named like its item, aria-expanded carries the state.
+    expect(toggle.getAttribute('aria-label')).toBe('Eckdaten');
+    // Selecting the active parent again unfolds its group.
+    act(() => first.click());
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    act(() => root.unmount());
+    host.remove();
+  });
   it('keeps hints as descriptions instead of changing field names', () => {
     const host = document.createElement('div');
     const root = createRoot(host);

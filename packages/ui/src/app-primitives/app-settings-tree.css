@@ -1,0 +1,85 @@
+/* One menu: sub-items unfold below the active item. The row height animates (no jump),
+   closed groups are inert and invisible, and reduced motion zeroes the durations via tokens. */
+.nb-app-settings-group,
+.nb-app-settings-item {
+  display: grid;
+  gap: var(--nb-space-1);
+}
+.nb-app-settings-item {
+  position: relative;
+}
+.nb-app-settings-item a {
+  padding-right: var(--nb-control-h);
+}
+.nb-app-settings-toggle {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--nb-control-h);
+  border: 0;
+  border-radius: var(--nb-radius-md);
+  background: transparent;
+  color: var(--nb-fg-muted);
+  cursor: pointer;
+}
+.nb-app-settings-toggle:hover {
+  background: var(--nb-bg-hover-nav);
+}
+.nb-app-settings-toggle span {
+  transition: transform var(--nb-duration-menu) var(--nb-ease-out);
+}
+.nb-app-settings-toggle[aria-expanded='true'] span {
+  transform: rotate(90deg);
+}
+.nb-app-settings-sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows var(--nb-duration-menu) var(--nb-ease-out),
+    visibility 0s linear var(--nb-duration-menu);
+}
+.nb-app-settings-sub.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.nb-app-settings-sub > div {
+  display: grid;
+  gap: var(--nb-space-1);
+  min-height: 0;
+  margin-left: var(--nb-space-4);
+  padding-left: var(--nb-space-2);
+  overflow: hidden;
+  border-left: 1px solid var(--nb-border);
+}
+.nb-app-settings-sub a {
+  min-height: var(--nb-control-h-sm);
+  font-weight: 400;
+  font-size: var(--nb-text-sm);
+}
+.nb-app-settings-sub a:focus-visible {
+  outline-offset: -2px;
+}
+.nb-app-settings-sub a[aria-current='true'] {
+  color: var(--nb-brand);
+  background: var(--nb-brand-subtle);
+  box-shadow: none;
+  font-weight: 500;
+}
+@media (width < 768px) {
+  /* The narrow strip stays flat: sub-items are shown by the page itself. */
+  .nb-app-settings-group,
+  .nb-app-settings-item {
+    display: contents;
+  }
+  .nb-app-settings-sub,
+  .nb-app-settings-toggle {
+    display: none;
+  }
+  .nb-app-settings-item a {
+    padding-right: var(--nb-item-px);
+  }
+}

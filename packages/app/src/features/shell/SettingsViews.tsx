@@ -102,6 +102,7 @@ export function SettingsViews(props: Props) {
               : 'event'
           }
           eventId={eventId}
+          canManageModules={props.canManageModules}
           onNewEvent={props.onNewEvent}
           onCreated={props.onCreated}
           onDeleted={props.onDeleted}
