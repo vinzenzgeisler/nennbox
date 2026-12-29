@@ -6,6 +6,8 @@ import { adminApiHeaders, signInAsAdmin } from './support/admin-session.js';
 const api = process.env.NENNBOX_API_URL ?? 'http://localhost:3000';
 const evidence = process.env.ENTRY_CHANGE_REQUEST_EVIDENCE;
 
+test.use({ reducedMotion: 'reduce' });
+
 test('pending change-request rows are decided inside missing on desktop and phone, with audit history', async ({
   page,
   request,
@@ -19,7 +21,7 @@ test('pending change-request rows are decided inside missing on desktop and phon
   const headers = await adminApiHeaders(page.context());
   try {
     const { rows } = await pool.query(
-      "SELECT e.id,e.organization_id,e.event_id FROM entry e JOIN event ev ON ev.id=e.event_id WHERE ev.slug='historischer-bergpreis-2027' AND e.deleted_at IS NULL ORDER BY e.id LIMIT 1",
+      "SELECT e.id,e.organization_id,e.event_id FROM entry e JOIN event ev ON ev.id=e.event_id WHERE ev.slug='historischer-bergpreis-2027' AND e.deleted_at IS NULL ORDER BY e.id LIMIT 1 OFFSET 2",
     );
     expect(rows).toHaveLength(1);
     const entry = rows[0];
@@ -148,10 +150,14 @@ test('pending change-request rows are decided inside missing on desktop and phon
     ).toBe(true);
     await detail.getByRole('tab', { name: 'Verlauf', exact: true }).click();
     await expect(
-      detail.getByText('Änderung übernommen: Hersteller', { exact: true }),
+      detail
+        .getByRole('tabpanel', { name: 'Verlauf' })
+        .getByText('Änderung übernommen: Hersteller', { exact: true }),
     ).toBeVisible();
     await expect(
-      detail.getByText('Änderung abgelehnt: Modell', { exact: true }),
+      detail
+        .getByRole('tabpanel', { name: 'Verlauf' })
+        .getByText('Änderung abgelehnt: Modell', { exact: true }),
     ).toBeVisible();
     await expect(detail).toContainText(
       'Modell bleibt laut Wagenpass unverändert',

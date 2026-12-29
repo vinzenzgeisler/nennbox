@@ -91,7 +91,7 @@ it('does not fetch without read permission and never offers decisions to a reade
   expect(host.textContent).toContain('1961');
   expect(host.textContent).toContain('Klassenzuordnung');
   expect(host.textContent).toContain('nicht entscheiden');
-  expect(host.textContent).not.toContain('Änderung übernehmen');
+  expect(host.textContent).not.toContain('Übernehmen');
   expect(host.textContent).not.toContain('Ablehnen');
 });
 
@@ -141,7 +141,7 @@ it('does not repeat a saved acceptance when refreshing the entry fails', async (
   );
   await act(async () => button('Übernehmen').click());
   expect(host.textContent).toContain('Entscheidung wurde gespeichert');
-  expect(host.textContent).not.toContain('Änderung übernehmen');
+  expect(host.textContent).not.toContain('Übernehmen');
   expect(
     request.mock.calls.filter(([path]) => String(path).endsWith('/decision')),
   ).toHaveLength(1);
@@ -222,3 +222,32 @@ for (const compact of [false, true]) {
     expect(host.querySelector('dialog')).toBeNull();
   });
 }
+
+it('removes the last pending row and its box after a saved rejection', async () => {
+  await mount();
+  await act(async () => button('Änderungsanfrage · Baujahr').click());
+  await act(async () => button('Ablehnen').click());
+  await setReason('Baujahr laut Wagenpass unverändert');
+  request.mockImplementation((path: string) =>
+    Promise.resolve(
+      path.endsWith('/decision')
+        ? Response.json({ change: { ...pending, status: 'rejected' } })
+        : path.endsWith('/changes')
+          ? Response.json({ items: [{ ...pending, status: 'rejected' }] })
+          : Response.json({ error: 'Unavailable' }, { status: 503 }),
+    ),
+  );
+  await act(async () => button('Änderung ablehnen').click());
+  expect(host.querySelector('section')).toBeNull();
+  expect(host.querySelector('dialog')).toBeNull();
+  expect(host.textContent).not.toContain('Änderungsanfrage ·');
+  expect(request).toHaveBeenCalledWith(
+    `/admin/entry-changes/${pending.id}/decision`,
+    expect.objectContaining({
+      body: JSON.stringify({
+        decision: 'reject',
+        reason: 'Baujahr laut Wagenpass unverändert',
+      }),
+    }),
+  );
+});

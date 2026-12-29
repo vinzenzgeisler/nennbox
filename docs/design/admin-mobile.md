@@ -225,6 +225,11 @@ Sucheinstieg, Gesten ohne Datenänderung, Menüalternativen und Browser-Zurück 
 Erwartungen bleiben unverändert. Ein physischer iOS-/Android-Gerätetest ist zusätzlich zur
 Touch-Emulation erforderlich und wird nicht als durch Chromium ersetzt dargestellt.
 
+Änderungsanfragen prüft `entry-change-requests.destructive.spec.ts` (Übernehmen am
+Desktop, Ablehnen auf dem Handy, aktualisierte Anzahl und Verlauf). Ein gezielter
+lokaler Lauf zusammen mit `participant-rest.spec.ts` verwendet `--no-deps --workers=1`,
+damit keine weiteren Specs über Projektabhängigkeiten starten.
+
 Die kompakte Zahlungsbuchung verwendet den vorhandenen FormDialog mit optionaler
 BottomSheet-Hülle. Browser-Zurück schließt zunächst die Buchung, danach die
 Rechnung und erst danach die Zahlungsunterseite; Desktop-Dialoge bleiben gleich.
