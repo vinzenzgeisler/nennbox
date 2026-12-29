@@ -15,13 +15,57 @@ const pageScrolls = (page: Page) =>
     };
   });
 
-test('profile menu covers sticky list heads in every main view', async ({
+// The menu renders in a portal outside the shell: it keeps its own surface and stays on top.
+async function expectMenuOnTop(page: Page, view: string) {
+  await page.locator('.nb-user-button[title="Profilmenü"]').click();
+  const menu = page.getByRole('menu', { name: 'Profilmenü' });
+  await expect(menu).toBeVisible();
+  const style = await menu.evaluate((element) => {
+    const css = getComputedStyle(element);
+    return {
+      background: css.backgroundColor,
+      shadow: css.boxShadow,
+      radius: css.borderRadius,
+      border: css.borderTopWidth,
+    };
+  });
+  expect(style.background, `${view}: menu surface`).not.toMatch(
+    /^rgba\(.*, 0\)$|^transparent$/,
+  );
+  expect(style.shadow, `${view}: menu shadow`).not.toBe('none');
+  expect(style.radius, `${view}: menu radius`).not.toBe('0px');
+  expect(style.border, `${view}: menu border`).toBe('1px');
+  const box = (await menu.boundingBox())!;
+  const points = [
+    [0.1, 0.05],
+    [0.9, 0.05],
+    [0.5, 0.3],
+    [0.1, 0.5],
+    [0.9, 0.5],
+    [0.5, 0.7],
+    [0.1, 0.95],
+    [0.9, 0.95],
+  ];
+  for (const [x, y] of points) {
+    const covered = await menu.evaluate(
+      (element, [px, py, left, top, width, height]) =>
+        element.contains(
+          document.elementFromPoint(left! + width! * px!, top! + height! * py!),
+        ),
+      [x, y, box.x, box.y, box.width, box.height],
+    );
+    expect(covered, `${view}: menu on top at ${x}/${y}`).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+}
+
+test('profile menu keeps its surface and covers sticky list heads in every main view', async ({
   page,
 }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInAsAdmin(page);
-  const trigger = page.locator('.nb-user-button[title="Profilmenü"]');
   for (const view of views) {
     await page
       .locator('.nb-admin-nav')
@@ -36,36 +80,10 @@ test('profile menu covers sticky list heads in every main view', async ({
         message: `${view}: page fits the viewport`,
       })
       .toEqual({ vertical: 0, horizontal: 0 });
-    await trigger.click();
-    const menu = page.getByRole('menu', { name: 'Profilmenü' });
-    await expect(menu).toBeVisible();
-    const box = (await menu.boundingBox())!;
-    const points = [
-      [0.1, 0.05],
-      [0.9, 0.05],
-      [0.5, 0.3],
-      [0.1, 0.5],
-      [0.9, 0.5],
-      [0.5, 0.7],
-      [0.1, 0.95],
-      [0.9, 0.95],
-    ];
-    for (const [x, y] of points) {
-      const covered = await menu.evaluate(
-        (element, [px, py, left, top, width, height]) =>
-          element.contains(
-            document.elementFromPoint(
-              left! + width! * px!,
-              top! + height! * py!,
-            ),
-          ),
-        [x, y, box.x, box.y, box.width, box.height],
-      );
-      expect(covered, `${view}: menu on top at ${x}/${y}`).toBe(true);
-    }
-    await page.keyboard.press('Escape');
-    await expect(menu).toHaveCount(0);
+    await expectMenuOnTop(page, view);
   }
+  await openProfileEntry(page, 'Einstellungen');
+  await expectMenuOnTop(page, 'Einstellungen');
 });
 
 test('settings navigation stays put while only the content scrolls', async ({

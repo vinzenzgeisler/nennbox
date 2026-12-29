@@ -150,7 +150,7 @@ export function ProfileMenu({
             ref={menu}
             role="menu"
             aria-label={english ? 'Profile menu' : 'Profilmenü'}
-            className="nb-profile-menu"
+            className="nb-app-design nb-profile-menu"
             style={anchor}
           >
             <div className="nb-profile-heading">
