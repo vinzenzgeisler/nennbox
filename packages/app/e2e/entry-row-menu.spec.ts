@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { signInAsAdmin } from './support/admin-session.js';
+import { chooseEvent } from './support/phone.js';
 
 // #413: the row menu ends flush with the toolbar, the selection marker spans the whole row.
 for (const width of [1440, 1024]) {
@@ -11,6 +12,8 @@ for (const width of [1440, 1024]) {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Nennungen' }),
     ).toBeVisible();
+    // Parallel specs create events; the default event is not stable, the seeded one is.
+    await chooseEvent(page, 'Historischer Bergpreis 2027');
     const row = page.locator('.nb-entry-list-row').nth(2);
     // Below 1100px a click opens the detail page instead of selecting the row.
     if (width > 1100) await row.locator('.nb-entry-list-open').click();
