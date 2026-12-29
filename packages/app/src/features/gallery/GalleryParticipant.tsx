@@ -19,7 +19,7 @@ import {
   ParticipantRecord,
   RegistrationNotice,
   ParticipantMemoryGrid,
-  ParticipantMemoryFields,
+  ParticipantMemoryGroup,
   ParticipantMemoryVehicle,
 } from '@nennbox/ui';
 
@@ -48,7 +48,9 @@ export function GalleryParticipant() {
       <h2>Teilnehmerbereich · Produktionsbausteine</h2>
       <ParticipantMemoryGrid>
         <ParticipantCard title="Gedächtnis · Auswahlvorschau">
-          <ParticipantMemoryFields
+          <ParticipantMemoryGroup
+            label="Telefon"
+            detailsLabel="Details prüfen"
             items={[
               {
                 id: 'phone',
