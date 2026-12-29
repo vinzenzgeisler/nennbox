@@ -52,7 +52,10 @@ describe.skipIf(!url)('print documents PostgreSQL integration', () => {
       };
       expect(await repo.saveSettings(b.ctx, a.event.id, settings)).toBe(false);
       expect(await repo.saveSettings(a.ctx, a.event.id, settings)).toBe(true);
-      expect(await repo.getSettings(a.ctx, a.event.id)).toEqual(settings);
+      expect(await repo.getSettings(a.ctx, a.event.id)).toEqual({
+        ...settings,
+        waiverMode: 'on_site',
+      });
       expect(await repo.getSettings(b.ctx, b.event.id)).toEqual(
         defaultPrintDocumentSettings(),
       );

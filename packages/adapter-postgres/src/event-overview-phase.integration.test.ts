@@ -211,6 +211,7 @@ describe.skipIf(!url)('PostgreSQL event overview phase figures', () => {
         documentsComplete: 0,
         startNumbered: 1,
         waiverReceived: 0,
+        waiverMode: 'on_site',
       });
       expect(overview.documents).toEqual({ total: 3, complete: 0 });
       expect(overview.classes).toEqual([

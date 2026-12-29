@@ -17,6 +17,7 @@ import {
   savePrintSettings,
   type PrintSettings,
 } from './printApi.js';
+import { WaiverModeFields } from './WaiverModeFields.js';
 
 export function PrintSettingsEditor({ eventId }: { eventId: string }) {
   const canEdit = useSessionPermission('event:write');
@@ -114,8 +115,16 @@ function PrintSettingsForm({
             <AppSection
               appearance="card"
               title="Haftverzicht"
-              description="Vereins- oder Verbandstext für das PDF."
+              description="Verfahren und Vereins- oder Verbandstext für das PDF."
             >
+              <WaiverModeFields
+                value={settings.waiverMode}
+                disabled={busy || !canEdit}
+                onChange={(waiverMode) => {
+                  setSaved(false);
+                  setSettings({ ...settings, waiverMode });
+                }}
+              />
               <AppTextarea
                 label="Haftverzichtstext"
                 hint="Der Text des Vereins oder Verbands wird unverändert in das PDF übernommen."

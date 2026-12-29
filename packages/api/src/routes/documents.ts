@@ -10,6 +10,7 @@ import type {
 } from '@nennbox/core';
 import {
   decideEntryDocument,
+  isUntrackedWaiver,
   getEntryDocumentProjection,
   uploadEntryDocument,
   setEntryDocumentTypes,
@@ -118,7 +119,7 @@ export function registerEntryDocumentRoutes({
     const payment = dimensions.find((item) => item.key === 'payment');
     const lines = [
       ...projection.value.lines,
-      ...(waiver
+      ...(waiver && !isUntrackedWaiver(waiver)
         ? [
             {
               kind: 'waiver' as const,

@@ -652,6 +652,13 @@
       "when": 1797921405499,
       "tag": "0092_support_request_outbox",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798584685647,
+      "tag": "0093_event_waiver_mode",
+      "breakpoints": true
     }
   ]
 }

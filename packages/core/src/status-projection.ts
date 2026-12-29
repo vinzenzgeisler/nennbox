@@ -12,6 +12,7 @@ import {
   entryStatusMeanings,
   entryWorkflowCategories,
 } from './workflow-model.js';
+import { applyWaiverPolicy, type WaiverPolicy } from './waiver-mode.js';
 
 /** Produces status meaning and actionable summaries without making hints into statuses. */
 export function projectEntryStatuses(input: {
@@ -22,6 +23,7 @@ export function projectEntryStatuses(input: {
   readonly waiverStatus: string;
   readonly emailStatus: string;
   readonly config: EntryStatusDimensionConfig;
+  readonly waiverPolicy?: WaiverPolicy;
   readonly hints?: Partial<Record<EntryStatusHintKey, boolean>>;
   readonly doubleStarterEntries?: EntryStatusHint['relatedEntries'];
 }): EntryStatusProjection {
@@ -44,7 +46,7 @@ export function projectEntryStatuses(input: {
   const entryTransitions = workflow.transitions.filter(
     (edge) => edge.from === input.acceptanceStatus,
   );
-  const dimensions: EntryStatusDimensionProjection[] = [
+  const projected: EntryStatusDimensionProjection[] = [
     {
       key: 'entry',
       value: entryStatus.id ?? entryStatus.key,
@@ -112,12 +114,19 @@ export function projectEntryStatuses(input: {
       };
     }),
   ];
-  const documents = dimensions.filter(
-    (item) =>
-      ['payment', 'technical_inspection', 'waiver'].includes(item.key) &&
-      item.required &&
-      item.meaning !== 'not_relevant',
+  const applied = projected.map((item) =>
+    applyWaiverPolicy(item, input.waiverPolicy),
   );
+  const dimensions = applied.map((item) => item.dimension);
+  const documents = applied
+    .filter((item) => item.counted)
+    .map((item) => item.dimension)
+    .filter(
+      (item) =>
+        ['payment', 'technical_inspection', 'waiver'].includes(item.key) &&
+        item.required &&
+        item.meaning !== 'not_relevant',
+    );
   const hints = (['double_starter', 'passenger', 'late_entry'] as const).map(
     (key) => ({
       key,

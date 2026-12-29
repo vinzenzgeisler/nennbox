@@ -189,12 +189,16 @@ export function readinessRows(
       done: readiness.startNumbered,
       total: accepted,
     },
-    {
-      key: 'waiver',
-      label: 'Haftverzicht erhalten',
-      done: readiness.waiverReceived,
-      total: accepted,
-    },
+    ...(readiness.waiverMode === 'off'
+      ? []
+      : [
+          {
+            key: 'waiver' as const,
+            label: 'Haftverzicht erhalten',
+            done: readiness.waiverReceived,
+            total: accepted,
+          },
+        ]),
   ];
 }
 

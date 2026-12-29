@@ -29,16 +29,22 @@ export function workbasketSeed(db: Database) {
       RETURNING id, slug, name, timezone, locale
     `);
     created.push(org!.id);
-    const [event] = await db
-      .insert(events)
-      .values({
-        organizationId: org!.id,
-        slug: 'test',
-        name: 'Test',
-        startsOn: '2030-06-01',
-        endsOn: '2030-06-01',
-      })
-      .returning();
+    // Raw insert: columns added by later migrations do not exist in the older schemas seeded here.
+    const {
+      rows: [event],
+    } = await db.execute<{
+      id: string;
+      organizationId: string;
+      slug: string;
+      name: string;
+      startsOn: string;
+      endsOn: string;
+    }>(sql`
+      INSERT INTO event (organization_id, slug, name, starts_on, ends_on)
+      VALUES (${org!.id}, 'test', 'Test', '2030-06-01', '2030-06-01')
+      RETURNING id, organization_id AS "organizationId", slug, name,
+        starts_on::text AS "startsOn", ends_on::text AS "endsOn"
+    `);
     const [klass] = await db
       .insert(eventClasses)
       .values({

@@ -2,6 +2,8 @@ import { activeLegalTexts } from './legal-texts.js';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import {
   defaultPrintDocumentSettings,
+  legacyWaiverMode,
+  isWaiverMode,
   printFieldKeys,
   printStationKeys,
   type PrintDocumentRepository,
@@ -17,18 +19,24 @@ import { entryExportPredicates } from './entry-export-predicates.js';
 export function createPrintDocumentRepository(
   db: Database,
 ): PrintDocumentRepository {
-  const ownsEvent = async (organizationId: string, eventId: string) => {
+  const findEvent = async (organizationId: string, eventId: string) => {
     const [event] = await db
-      .select({ id: events.id })
+      .select({ id: events.id, waiverMode: events.waiverMode })
       .from(events)
       .where(
         and(eq(events.organizationId, organizationId), eq(events.id, eventId)),
       );
-    return Boolean(event);
+    return event ?? null;
   };
+  const ownsEvent = async (organizationId: string, eventId: string) =>
+    Boolean(await findEvent(organizationId, eventId));
   return {
     getSettings: async (ctx, eventId) => {
-      if (!(await ownsEvent(ctx.organizationId, eventId))) return null;
+      const event = await findEvent(ctx.organizationId, eventId);
+      if (!event) return null;
+      const waiverMode = isWaiverMode(event.waiverMode)
+        ? event.waiverMode
+        : legacyWaiverMode;
       const [row] = await db
         .select()
         .from(eventPrintSettings)
@@ -43,6 +51,7 @@ export function createPrintDocumentRepository(
           waiverText: row.waiverText,
           stations: row.stations,
           fields: row.fields,
+          waiverMode,
         };
       const waiver = (await activeLegalTexts(db, ctx.organizationId)).find(
         (text) => text.kind === 'waiver',
@@ -50,6 +59,7 @@ export function createPrintDocumentRepository(
       return {
         ...defaultPrintDocumentSettings(),
         ...(waiver ? { waiverText: waiver.text } : {}),
+        waiverMode,
       };
     },
     saveSettings: async (ctx, eventId, settings) => {
@@ -68,12 +78,25 @@ export function createPrintDocumentRepository(
         new Set(settings.fields).size !== settings.fields.length
       )
         throw new Error('Invalid print settings');
+      const { waiverMode, ...printSettings } = settings;
+      if (waiverMode !== undefined && !isWaiverMode(waiverMode))
+        throw new Error('Invalid print settings');
+      if (waiverMode !== undefined)
+        await db
+          .update(events)
+          .set({ waiverMode })
+          .where(
+            and(
+              eq(events.organizationId, ctx.organizationId),
+              eq(events.id, eventId),
+            ),
+          );
       await db
         .insert(eventPrintSettings)
         .values({
           organizationId: ctx.organizationId,
           eventId,
-          ...settings,
+          ...printSettings,
         })
         .onConflictDoUpdate({
           target: [

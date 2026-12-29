@@ -105,9 +105,11 @@ export function DriverPortalReady({
               ))}
             </Stack>
           </div>
-          <ParticipantCard title={t.waiver}>
-            <p>{t.waiverHint}</p>
-          </ParticipantCard>
+          {view.waiverMode !== 'off' && (
+            <ParticipantCard title={t.waiver}>
+              <p>{t.waiverHint}</p>
+            </ParticipantCard>
+          )}
         </Stack>
       </div>
       <div hidden={page !== 'documents'}>

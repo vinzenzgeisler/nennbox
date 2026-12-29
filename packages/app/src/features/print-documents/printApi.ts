@@ -6,6 +6,7 @@ export const PrintSettingsSchema = z.object({
   waiverText: z.string(),
   stations: z.array(z.string()),
   fields: z.array(z.string()),
+  waiverMode: z.enum(['on_site', 'advance', 'off']).default('advance'),
 });
 export type PrintSettings = z.infer<typeof PrintSettingsSchema>;
 export type PrintKind = 'waiver_pdf' | 'stamp_card_pdf';

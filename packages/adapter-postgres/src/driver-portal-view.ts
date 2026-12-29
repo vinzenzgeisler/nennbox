@@ -31,6 +31,7 @@ export function createDriverPortalView(
           name: events.name,
           status: events.status,
           startsOn: events.startsOn,
+          waiverMode: events.waiverMode,
           endsOn: events.endsOn,
         })
         .from(events)
@@ -209,6 +210,7 @@ export function createDriverPortalView(
       );
       return {
         eventName: event.name,
+        waiverMode: event.waiverMode,
         eventStatus: event.status,
         startsOn: event.startsOn,
         endsOn: event.endsOn,

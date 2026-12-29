@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   queueArtifactJob,
+  waiverModes,
   resolveCanonicalOrigin,
   type PrintEntryFilters,
 } from '@nennbox/core';
@@ -19,6 +20,7 @@ const settingsSchema = z
       .min(1)
       .max(5)
       .refine((values) => new Set(values).size === values.length),
+    waiverMode: z.enum(waiverModes).optional(),
   })
   .strict();
 const uuid = z.string().uuid();

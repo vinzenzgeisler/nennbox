@@ -203,6 +203,8 @@ export interface EntryStatusDimensionProjection {
   readonly label: { readonly de: string; readonly en: string };
   readonly meaning: EntryStatusMeaning;
   readonly required: boolean;
+  /** Waiver collected on site and not yet due: neither missing nor counted. */
+  readonly deferred?: boolean;
   readonly nextAction: {
     readonly key: string;
     readonly label: { readonly de: string; readonly en: string };
