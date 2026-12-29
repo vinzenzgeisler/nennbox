@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { AppSettingsNav, useCompactTouch } from '@nennbox/ui';
 import { SettingsNavigation } from '../team/SettingsNavigation.js';
 
@@ -35,6 +36,19 @@ export const setupSections: Array<{
 export const setupParent = (view: SetupView) =>
   view === 'workflow' || view === 'numbers' ? 'workflow' : 'setup';
 
+/** Same breakpoint as the settings layout: below it the menu is a flat strip (see app-settings.css). */
+const NARROW = '(width < 768px)';
+const useNarrow = () =>
+  useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia?.(NARROW);
+      query?.addEventListener('change', notify);
+      return () => query?.removeEventListener('change', notify);
+    },
+    () => Boolean(window.matchMedia?.(NARROW).matches),
+    () => false,
+  );
+
 /**
  * One menu for the whole settings area: on desktop the editor's sections unfold below the
  * active settings item. On phones the editor keeps its flat swipe strip.
@@ -59,12 +73,14 @@ export function EventSetupNavigation({
   onParent: (id: string) => void;
 }) {
   const compact = useCompactTouch();
+  const narrow = useNarrow();
+  const flat = compact || narrow;
   const visible = setupSections.filter(
     (section) =>
       (!archived || section.id === 'event-setup-event') &&
       (section.id !== 'event-setup-terms' || !hasDraft),
   );
-  if (compact)
+  if (flat)
     return (
       <AppSettingsNav
         navRef={navRef}

@@ -53,7 +53,12 @@ export function AppSettingsNav({
       else next.add(id);
       return next;
     });
-  const link = (item: SettingsNavLeaf, current: boolean, parent?: string) => (
+  const link = (
+    item: SettingsNavLeaf,
+    current: boolean,
+    parent?: string,
+    hasChildren = false,
+  ) => (
     <a
       key={item.id}
       href={`#${item.id}`}
@@ -62,6 +67,7 @@ export function AppSettingsNav({
       aria-current={current}
       onClick={(event) => {
         event.preventDefault();
+        if (hasChildren) toggle(item.id, true);
         onSelect(item.id);
       }}
     >
@@ -112,7 +118,7 @@ export function AppSettingsNav({
         return (
           <div key={item.id} className="nb-app-settings-group">
             <div className="nb-app-settings-item" data-item={item.id}>
-              {link(item, current)}
+              {link(item, current, undefined, children.length > 0)}
               {children.length > 0 && (
                 <button
                   type="button"
@@ -120,7 +126,7 @@ export function AppSettingsNav({
                   data-item={item.id}
                   aria-expanded={open}
                   aria-controls={`nb-settings-sub-${item.id}`}
-                  aria-label={`${item.label}: Untermenü ${open ? 'einklappen' : 'ausklappen'}`}
+                  aria-label={item.label}
                   onClick={() => toggle(item.id, !open)}
                 >
                   <span aria-hidden="true">›</span>

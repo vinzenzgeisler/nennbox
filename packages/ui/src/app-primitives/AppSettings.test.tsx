@@ -153,6 +153,11 @@ describe('settings patterns', () => {
       );
     });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // No hard-coded copy: the toggle is named like its item, aria-expanded carries the state.
+    expect(toggle.getAttribute('aria-label')).toBe('Eckdaten');
+    // Selecting the active parent again unfolds its group.
+    act(() => first.click());
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     act(() => root.unmount());
     host.remove();
   });
