@@ -184,7 +184,7 @@
   bottom: var(--m-float-bottom, 0px);
   left: 0;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   padding: 0 16px;
 }
 .nb-select-actions::before {
@@ -265,6 +265,6 @@
   top: var(--m-bar-h);
 }
 .nb-select-bar .nb-select-actions > * {
-  padding-inline: 12px;
+  padding-inline: 10px;
   white-space: nowrap;
 }

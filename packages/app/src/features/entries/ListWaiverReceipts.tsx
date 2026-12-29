@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AppButton } from '@nennbox/ui';
+import { AppButton, Icon } from '@nennbox/ui';
 import { EntryResponse, type EntryResponse as Entry } from '@nennbox/contracts';
 import { request } from './AdminEntriesModel.js';
 import { completionStates } from './completionStates.js';
@@ -141,10 +141,13 @@ export function WaiverBulkButton({
   return (
     <AppButton
       tone="secondary"
+      iconOnly
+      aria-label={bulk.label}
+      title={bulk.label}
       disabled={bulk.disabled}
       onClick={() => void bulk.run()}
     >
-      {bulk.label}
+      <Icon name="approval" />
     </AppButton>
   );
 }
