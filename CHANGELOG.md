@@ -96,7 +96,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
-- **Teilnehmerbereich:** Kopfzeile, Menü und alle Unterseiten haben gemeinsame Außenkanten; die beiden Übersichtskarten stehen auf gleicher Höhe (#416).
+- **Teilnehmerbereich:** Kopfzeile, Menü und alle Unterseiten haben gemeinsame Außenkanten; die beiden Übersichtskarten stehen auf gleicher Höhe (#431, Fixes #416).
 
 - **Teilnehmerbereich:** Unterlagen mit ruhigen Status-Pillen und getrennten Karten, Kamera nur auf dem Handy, Sicherheitsdialog mit Feldfehlern und neutralem Hintergrund; Zahlungen bleiben auch ohne Forderung erreichbar (#404).
 

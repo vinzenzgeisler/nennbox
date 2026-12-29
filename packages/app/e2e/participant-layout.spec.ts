@@ -10,6 +10,12 @@ import { openParticipantSection } from './support/portal-navigation.js';
 async function openPortal(page: Page, request: APIRequestContext) {
   const email = 'paul.hagedorn.001@example.org';
   const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
+  const search =
+    mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + email);
+  const previous = await (await request.get(search)).json();
+  const seen = new Set(
+    (previous.messages ?? []).map((message: { ID: string }) => message.ID),
+  );
   await page.goto('/events/historischer-bergpreis-2027/my-entry');
   await page.getByLabel('E-Mail-Adresse', { exact: true }).fill(email);
   await page
@@ -28,6 +34,7 @@ async function openPortal(page: Page, request: APIRequestContext) {
           )
         ).json();
         for (const message of list.messages ?? []) {
+          if (seen.has(message.ID)) continue;
           const mail = await (
             await request.get(mailpit + '/api/v1/message/' + message.ID)
           ).json();
@@ -71,7 +78,11 @@ test('participant shell edges and overview cards share one grid at every viewpor
       await page.evaluate(() => document.fonts.ready);
       const geometry = await page.evaluate(() => {
         const rect = (selector: string) => {
-          const box = document.querySelector(selector)!.getBoundingClientRect();
+          const node = [...document.querySelectorAll(selector)].find(
+            (element) => element.getClientRects().length > 0,
+          );
+          const box = (node ??
+            document.querySelector(selector))!.getBoundingClientRect();
           return {
             left: box.left,
             right: box.right,
