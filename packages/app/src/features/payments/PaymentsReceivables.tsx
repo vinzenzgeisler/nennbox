@@ -1,7 +1,7 @@
+import { ReceivablesEmpty } from './ReceivablesEmpty.js';
 import { useCallback, useState } from 'react';
 import {
   AppButton,
-  AppEmptyState,
   AppNotice,
   AppView,
   Pagination,
@@ -194,23 +194,14 @@ export function PaymentsReceivables({
         />
       )}
       {data && data.items.length === 0 && (
-        <AppEmptyState
-          title="Keine Posten"
-          description="Offene Beträge erscheinen nach der ersten Zahlungsaufforderung. Prüfe bei Bedarf deine Filter."
-          action={
-            <AppButton
-              tone="secondary"
-              onClick={() =>
-                changeFilters({
-                  filter: 'all',
-                  scope: 'all',
-                  search: '',
-                  method: '',
-                })
-              }
-            >
-              Alle Posten ansehen
-            </AppButton>
+        <ReceivablesEmpty
+          onReset={() =>
+            changeFilters({
+              filter: 'all',
+              scope: 'all',
+              search: '',
+              method: '',
+            })
           }
         />
       )}
