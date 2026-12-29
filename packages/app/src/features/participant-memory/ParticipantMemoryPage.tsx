@@ -22,10 +22,12 @@ import { passengerBrandStyle } from '../passenger/passengerBrand.js';
 export function ParticipantMemoryPage({
   organizationId,
   organizationName,
+  organizationLogo,
   eventSlug,
 }: {
   organizationId: string;
   organizationName: string;
+  organizationLogo?: string | undefined;
   eventSlug?: string | undefined;
 }) {
   const [locale, setLocale] = useState<'de' | 'en'>(() =>
@@ -72,7 +74,13 @@ export function ParticipantMemoryPage({
   return (
     <div lang={locale} style={passengerBrandStyle}>
       <ParticipantShell
-        brand={<ParticipantIdentity name={organizationName} href="/" />}
+        brand={
+          <ParticipantIdentity
+            name={organizationName.trim() || 'NENNBOX'}
+            logo={organizationLogo}
+            href="/"
+          />
+        }
         tools={
           <ParticipantLanguage
             label={de ? 'Sprache' : 'Language'}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type {
   ParticipantMemoryView,
   RegistrationDraft,
@@ -8,12 +8,14 @@ import {
   ParticipantCard,
   ParticipantHeading,
   ParticipantMemoryFields,
+  ParticipantMemoryGroup,
   ParticipantMemoryGrid,
   Stack,
 } from '@nennbox/ui';
 import { memoryJson } from './memoryApi.js';
 import { memoryLabels, safeMemoryFields } from './memoryLabels.js';
 import { memoryDraft, type MemoryTaken } from './memoryDraft.js';
+import { memoryCopy } from './memory-copy.js';
 
 export function MemoryOffer({
   view,
@@ -33,6 +35,8 @@ export function MemoryOffer({
   onSkip: () => void;
 }) {
   const de = locale === 'de';
+  const copy = memoryCopy[locale].messages;
+  const preview = useRef<HTMLSpanElement>(null);
   const offer = view.offer;
   const driver = safeMemoryFields(offer?.driver ?? []);
   const vehicles = selectedVehicle
@@ -133,24 +137,58 @@ export function MemoryOffer({
                 ? 'Keine automatische Übernahme. Prüfe jede Angabe vor dem Absenden. Gesundheitsdaten und Angaben anderer Personen werden nicht übernommen; Beifahrer bitte direkt eingeben.'
                 : 'Nothing is copied automatically. Check each detail before submitting. Health data and other people’s details are not copied; enter passengers yourself.'}
             </p>
+            <Button
+              disabled={busy}
+              onClick={() => {
+                preview.current?.focus();
+                preview.current?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+                });
+              }}
+            >
+              {de ? 'Vorschau ansehen' : 'View preview'}
+            </Button>
             <Button variant="secondary" disabled={busy} onClick={onSkip}>
               {de ? 'Ohne Übernahme fortfahren' : 'Continue without reuse'}
             </Button>
           </Stack>
         </ParticipantCard>
         <ParticipantCard
-          title={de ? 'Angaben einzeln prüfen' : 'Review each detail'}
+          title={
+            <span ref={preview} tabIndex={-1}>
+              {de ? 'Angaben einzeln prüfen' : 'Review each detail'}
+            </span>
+          }
         >
           <Stack gap={4}>
-            <ParticipantMemoryFields
-              items={items(driver, 'driver')}
-              disabled={busy}
-              onToggle={toggle}
-            />
+            {(
+              [
+                [copy.name, ['firstName', 'lastName', 'dateOfBirth']],
+                [copy.address, ['street', 'postalCode', 'city', 'country']],
+                [copy.phone, ['phone']],
+                [copy.licence, ['licenseNumber']],
+              ] as const
+            ).map(([label, keys]) => (
+              <ParticipantMemoryGroup
+                key={label}
+                label={label}
+                detailsLabel={copy.details}
+                items={items(
+                  driver.filter((field) =>
+                    (keys as readonly string[]).includes(field.key),
+                  ),
+                  'driver',
+                )}
+                disabled={busy}
+                onToggle={toggle}
+              />
+            ))}
             {vehicles.map((vehicle) => (
               <Stack key={vehicle.id} gap={3}>
-                <h3>{vehicle.label}</h3>
-                <ParticipantMemoryFields
+                <ParticipantMemoryGroup
+                  label={`${copy.vehicle}: ${vehicle.label}`}
+                  detailsLabel={copy.details}
                   items={items(
                     safeMemoryFields(vehicle.fields),
                     `vehicle:${vehicle.id}`,

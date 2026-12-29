@@ -148,6 +148,7 @@ export function App({ renderContribution }: AppProps = {}) {
         <ParticipantMemoryPage
           organizationId={config.organization.id}
           organizationName={config.organization.name}
+          organizationLogo={config.branding.logoUrl ?? undefined}
           eventSlug={config.activeEvent?.slug}
         />
       </main>

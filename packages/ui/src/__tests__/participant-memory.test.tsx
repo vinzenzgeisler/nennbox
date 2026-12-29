@@ -6,10 +6,50 @@ import { readFileSync } from 'node:fs';
 import {
   ParticipantMemoryFields,
   ParticipantMemoryGrid,
+  ParticipantMemoryGroup,
   ParticipantMemoryVehicle,
 } from '../participant/ParticipantMemory.js';
 
 describe('participant memory production primitives', () => {
+  it('switches an entire group while retaining individually editable disclosed fields', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const toggle = vi.fn();
+    try {
+      await act(async () =>
+        root.render(
+          <ParticipantMemoryGroup
+            label="Anschrift"
+            detailsLabel="Details prüfen"
+            items={[
+              {
+                id: 'street',
+                label: 'Straße',
+                preview: 'Bergstraße 12',
+                selected: true,
+              },
+              { id: 'city', label: 'Ort', preview: 'Bonn', selected: false },
+            ]}
+            onToggle={toggle}
+          />,
+        ),
+      );
+      expect(
+        container.querySelector('button')!.getAttribute('aria-pressed'),
+      ).toBe('mixed');
+      expect(container.querySelector('details')!.open).toBe(false);
+      expect(container.querySelectorAll('input')).toHaveLength(2);
+      await act(async () => container.querySelector('button')!.click());
+      expect(toggle.mock.calls).toEqual([
+        ['street', true],
+        ['city', true],
+      ]);
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+    }
+  });
   it('keeps selection controlled and announces the individual preview without hiding its label', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const container = document.createElement('div');

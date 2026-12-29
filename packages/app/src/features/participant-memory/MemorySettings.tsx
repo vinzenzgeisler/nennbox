@@ -4,6 +4,7 @@ import {
   Button,
   Checkbox,
   Dialog,
+  Disclosure,
   ParticipantCard,
   ParticipantMemoryGrid,
   ParticipantMemoryVehicle,
@@ -11,6 +12,7 @@ import {
 } from '@nennbox/ui';
 import { MemoryAccess } from './MemoryAccess.js';
 import { loadMemoryManagement, MemoryError, memoryJson } from './memoryApi.js';
+import { memoryCopy } from './memory-copy.js';
 
 export function MemorySettings({
   locale,
@@ -28,6 +30,7 @@ export function MemorySettings({
   onChanged?: (() => void) | undefined;
 }) {
   const de = locale === 'de';
+  const copy = memoryCopy[locale].messages;
   const [view, setView] = useState<ParticipantMemoryManagement | null>(null);
   const [phase, setPhase] = useState<'loading' | 'ready' | 'request' | 'error'>(
     'loading',
@@ -171,7 +174,10 @@ export function MemorySettings({
           title={de ? 'Für nächstes Mal merken' : 'Remember for next time'}
         >
           <Stack gap={4}>
-            <p>{view.consent.terms[locale]}</p>
+            <p>{copy.consentSummary}</p>
+            <Disclosure label={copy.more}>
+              <p>{view.consent.terms[locale]}</p>
+            </Disclosure>
             <p>
               {de
                 ? `Aufbewahrung: ${view.retentionDays} Tage seit letzter Nutzung. Der Verein legt die Frist fest.`
@@ -204,11 +210,6 @@ export function MemorySettings({
                 </Button>
               </>
             )}
-            <p>
-              {de
-                ? 'Eigener Zweck, unabhängig von deiner aktuellen Nennung. Keine Gesundheitsdaten und keine Angaben anderer Personen. Andere Vereine haben keinen Zugriff.'
-                : 'A separate purpose, independent of your current entry. No health data or other people’s details. Other clubs have no access.'}
-            </p>
           </Stack>
         </ParticipantCard>
         {view.consent.granted && (

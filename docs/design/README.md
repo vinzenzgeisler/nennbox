@@ -277,3 +277,13 @@ Datenbank sind dafür nicht nötig. Alle Schritte bei 1440/1280/1024 px und bei
 höchstens 390 px), einschließlich aufgeklappter Übersicht und langer Formulare.
 HTML-Quelle und Implementierung als Bilder vergleichen; grüne Unit-Tests
 ersetzen diese Prüfung nicht.
+
+### Participant memory groups
+
+`ParticipantMemoryGrid` provides a two-column layout that stacks below 700 px.
+`ParticipantMemoryGroup` presents one controlled group switch with a compact
+preview and a localized `Disclosure` containing `ParticipantMemoryFields`.
+Its pressed state is mixed when individual fields differ; switching a mixed
+group selects all its fields. Empty groups are hidden.
+`ParticipantMemoryVehicle` renders stored vehicle summaries. All use participant
+library tokens; no feature CSS is required.

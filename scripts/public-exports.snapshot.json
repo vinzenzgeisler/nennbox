@@ -1368,6 +1368,7 @@
     "ParticipantLinksProps",
     "ParticipantMemoryFields",
     "ParticipantMemoryGrid",
+    "ParticipantMemoryGroup",
     "ParticipantMemoryVehicle",
     "ParticipantRecord",
     "ParticipantShell",

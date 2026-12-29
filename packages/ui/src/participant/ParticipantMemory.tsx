@@ -1,5 +1,44 @@
 import type { ReactNode } from 'react';
 import { Checkbox } from '../choice/Choice.js';
+import { Button } from '../button/Button.js';
+import { Disclosure } from '../disclosure/Disclosure.js';
+
+/** Compact group switch with an explicit, individually editable preview. */
+export function ParticipantMemoryGroup({
+  label,
+  detailsLabel,
+  items,
+  disabled = false,
+  onToggle,
+}: Parameters<typeof ParticipantMemoryFields>[0] & {
+  label: string;
+  detailsLabel: string;
+}) {
+  if (!items.length) return null;
+  const all = items.every((item) => item.selected);
+  const some = items.some((item) => item.selected);
+  return (
+    <div className="nb-participant-memory-field">
+      <Button
+        variant="text"
+        aria-pressed={all ? true : some ? 'mixed' : false}
+        disabled={disabled}
+        onClick={() => items.forEach((item) => onToggle(item.id, !all))}
+      >
+        {all ? '✓ ' : some ? '− ' : ''}
+        {label}
+      </Button>
+      <p>{items.map((item) => item.preview).join(' · ')}</p>
+      <Disclosure label={detailsLabel}>
+        <ParticipantMemoryFields
+          items={items}
+          disabled={disabled}
+          onToggle={onToggle}
+        />
+      </Disclosure>
+    </div>
+  );
+}
 
 /** Shared responsive layout for memory offer and participant settings. */
 export function ParticipantMemoryGrid({ children }: { children: ReactNode }) {
