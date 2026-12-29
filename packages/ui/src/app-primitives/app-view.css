@@ -176,6 +176,14 @@
 .nb-app-section .nb-app-btn {
   justify-self: start;
 }
+.nb-app-view .nb-app-actions .nb-app-btn {
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  padding-block: var(--nb-space-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .nb-app-view p {
   margin: 0;
 }

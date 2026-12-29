@@ -33,18 +33,17 @@ Funktionen oder Änderungen an Endpunkten und Berechtigungen sind nicht enthalte
   Beschreibung zur Zuordnung über Schlüssel/Sprache und zur Zustimmungspflicht.
   Versionsbildung, Hinzufügen, Entfernen und Speichern ändern sich nicht.
 
-## Fokussierte Prüfung
+## Fokussierte Prüfung des ersten Teilschnitts
 
 - Struktur-Assertions für die Feldzuordnung in ClubSettings und PrintSettingsEditor
   ergänzen deren bestehende Speichertests.
 - 10 gezielte Vitest-Dateien bestanden mit insgesamt 55 Tests: ClubSettings,
   LegalTextsSettings, TeamView, ParticipantNotificationSettings, DomainSettings,
   PrintSettingsEditor, SecuritySettings, PasswordSettings,
-  RegistrationConsentSettings und documentTypeModel. Für EventDocumentSettings
-  selbst existiert keine eigene Komponenten-Spec.
-- ESLint und Prettier werden ausschließlich auf den zugewiesenen geänderten Dateien
-  ausgeführt. Kein vollständiger Testlauf und keine Bilder. Eine visuelle
-  Gesamtprüfung der integrierten Einstellungsansichten steht noch aus.
+  RegistrationConsentSettings und documentTypeModel. Schnitt 2 ergänzt eine
+  eigene Komponenten-Spec für EventDocumentSettings samt Speicherprüfung.
+- Dieser erste Teilschnitt wurde nur dateibezogen geprüft. Die nachfolgenden
+  integrierten Gates und Bildnachweise sind separat unten dokumentiert.
 
 ## Übersicht, Formular und Zahlungen
 
@@ -107,8 +106,10 @@ Die Quellen aus `design-1227/admin/` wurden im Browser gerendert und gemeinsam m
 Bestand und echter Umsetzung in vier JPEG-Montagen verglichen (maximal 1200 px,
 vier direkte Bildansichten). Die mobile Doppelüberschrift und die zu spät
 platzierte Vorschau wurden danach korrigiert; die Montagen wurden aktualisiert,
-ohne zusätzliche Bildansichten. Abschließende visuelle Abnahme erfolgt durch den
-Lead, nicht durch diese Implementierung.
+ohne zusätzliche Bildansichten. Am 29.12. wurden die aktuellen Browseraufnahmen
+erneut in vier JPEG-Montagen (maximal 1200 px, Bestand | Entwurf | Umsetzung)
+verglichen und viermal direkt angesehen. Die abschließende Produktabnahme bleibt
+beim Lead.
 
 - Echte Organisations-/Veranstaltungswerte statt illustrativer Feldmodi und
   Aktivzustände. Die Demo-Kasse wird nicht für ein Bild dauerhaft eingeschaltet.
@@ -139,3 +140,33 @@ Navigations-, Rechte- und Kassenmodus-Assertions. Bestehende Erwartungen wurden
 nicht entfernt oder abgeschwächt. Ein explizites Warten auf die geladene Shell
 verhindert das Rennen zwischen Desktop-Picker und mobiler Konto-Navigation. Der
 neue Unterlagen-Mock verwendet den korrekten Literaltyp für leere Feldfehler.
+
+## Abschlussprüfung nach Übernahme des WIP (29.12.)
+
+- Der übernommene Stand bestand Format, Lint, Typecheck und 24 geänderte
+  Unit-Specs mit 116 Tests. Der reguläre Push bestand zusätzlich die unveränderten
+  Boundary- und Pre-push-Gates. Keine vollständige lokale Unit-Suite.
+- Browserauswahl: `settings-search-layout`, `form-configuration`,
+  `admin-profile-settings`, `settings-subpages`, jeweils mit `--no-deps`,
+  `--workers=1`, `--reporter=dot` und der Lane-Sperrdatei. Ohne `--no-deps`
+  zog Playwright über das destructive-Projekt unerwünschte Abhängigkeiten hinzu;
+  dieser erste Lauf wurde abgebrochen, nicht als bestandene Prüfung gezählt.
+- Der gefilterte Lauf ergab 9 bestandene und 2 fehlgeschlagene Prüfungen.
+  Ursache 1: Die Ablaufansicht behält absichtlich das ausgeblendete Eckdatenformular
+  im DOM. Die neue Unterseiten-Spec prüft nun die benannte aktive Region
+  „Nennungsablauf“ statt des ersten (unsichtbaren) Abschnitts. Sichtbarkeit,
+  Navigation, URL, aktive Menümarkierung und Überlauffreiheit bleiben verlangt.
+  Ursache 2: Lange Rechtstext-Aktionsbeschriftungen liefen auf 390 px über.
+  `packages/ui` begrenzt und umbricht jetzt Buttons ausschließlich in
+  `AppView`-Inhaltsaktionen; die Shell-Buttonregeln bleiben unverändert.
+  Ein CSS-Vertragstest und eine funktionierende Zurücksetzen-Aktion im Katalog
+  sichern den Library-Fix. Beide betroffenen Browserprüfungen bestanden danach.
+- Die vier Bildansichten bestätigen den erhaltenen Verwaltungs-Kopf, die
+  Hauptnavigation und die bekannte Untermenüoptik. Zusätzliche Abweichungen zur
+  Vorlage: erklärender Vererbungsstatus unter der Bereichsauswahl, vollständige
+  Basisfelder vor den konfigurierbaren Vorschaufeldern sowie später sichtbare
+  Speicher-/Erstattungsaktionen wegen der erhaltenen vollständigen Editoren.
+  Keine funktionslosen neuen Bedienelemente.
+- App-CSS gegenüber dem integrierten main: **3697 → 3653 Zeilen**,
+  px-Vorkommen **131 → 129**. Die Baseline wurde nicht angehoben; der
+  Überlauffix liegt ausschließlich in der UI-Library.

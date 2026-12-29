@@ -6,6 +6,8 @@ import {
   AppSettingsList,
   AppSettingsEditor,
   AppSettingsFields,
+  AppActions,
+  AppButton,
   AppValueRow,
   AppStatusPill,
   AppSection,
@@ -70,6 +72,11 @@ export function GalleryAppSettings() {
           </AppSettingsFields>
         </AppSection>
       </AppSettingsEditor>
+      <AppActions>
+        <AppButton onClick={() => setState('optional')}>
+          Telefonfeld auf den freiwilligen Standardwert zurücksetzen
+        </AppButton>
+      </AppActions>
       <AppView>
         <AppSettingsLayout
           navigation={

@@ -64,7 +64,14 @@ for (const width of [1440, 390]) {
             page.getByRole('heading', { level: 1, name: title, exact: true }),
           ).toBeVisible();
         }
-        await expect(page.locator('.nb-app-section').first()).toBeVisible();
+        const editor =
+          id === 'workflow'
+            ? page.getByRole('region', {
+                name: 'Nennungsablauf',
+                exact: true,
+              })
+            : page.locator('.nb-app-section').first();
+        await expect(editor).toBeVisible();
         await expect
           .poll(() =>
             page.evaluate(
