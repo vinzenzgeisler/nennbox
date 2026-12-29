@@ -67,7 +67,9 @@ export function MobileAccountSettings({
             : select('overview')
         }
         backLabel={
-          section === 'overview' ? 'Zurück zur Übersicht' : 'Alle Einstellungen'
+          section === 'overview'
+            ? 'Zurück zur Übersicht'
+            : 'Zurück zu Einstellungen'
         }
       />
       {section === 'overview' ? (

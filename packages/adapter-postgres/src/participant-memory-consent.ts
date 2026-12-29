@@ -11,6 +11,7 @@ import {
   type RequestContext,
 } from '@nennbox/core';
 import type { Database } from './database.js';
+import { organizationAudit } from './schema/organization.js';
 import { verifiedEmailKnown } from './participant-memory-access.js';
 import { participantMemoryEmailHash } from './participant-memory-token.js';
 import { captureParticipantMemory } from './participant-memory-capture.js';
@@ -120,6 +121,23 @@ export function createParticipantMemoryConsent(
           .onConflictDoUpdate({
             target: participantMemorySettings.organizationId,
             set: change,
+          });
+        if (
+          enabled !== (before?.enabled ?? false) ||
+          retentionDays !== (before?.retentionDays ?? null)
+        )
+          await tx.insert(organizationAudit).values({
+            organizationId: org,
+            actor: ctx.subject
+              ? ctx.subject.issuer + '|' + ctx.subject.subject
+              : 'unknown',
+            beforeValues: {
+              participantMemory: {
+                enabled: before?.enabled ?? false,
+                retentionDays: before?.retentionDays ?? null,
+              },
+            },
+            afterValues: { participantMemory: { enabled, retentionDays } },
           });
         let purged = 0;
         // Switching off stops the processing: stored data goes, consent must be given anew.

@@ -41,6 +41,23 @@ ungeprüfte Unterlage der eigenen bestätigten Zielnennung.
 
 ## Verbindliche Inaktivitätsfrist
 
+Administratoren mit organization:update verwalten den vereinsweiten Schalter
+unter Einstellungen → Nennung & Teilnehmer → Teilnehmer-Gedächtnis. Ohne
+Einstellung ist das Angebot ausgeschaltet. Lesen und Schreiben sind an den
+authentifizierten Verein gebunden. Änderungen an Schalter oder Frist werden im
+Organisations-Audit mit Akteur, Zeitpunkt und Vorher-/Nachherwerten gespeichert;
+reine Wiederholungen erzeugen keinen Änderungseintrag. Keine Option erlaubt
+Gesundheitsdaten, Drittdaten oder organisationsübergreifenden Zugriff.
+
+Die Auswahl 12/18/24/30/36 Monate entspricht 365/548/730/913/1095 Tagen.
+Engere Installationsgrenzen begrenzen die Auswahl. Individuelle vorhandene
+Tageswerte bleiben beim Speichern anderer Änderungen erhalten.
+
+Die Vereinsfrist gilt dynamisch auch für bereits gespeicherte Angaben. Eine
+Verkürzung führt entsprechend früher zum Ablauf und zur Löschung; eine
+Verlängerung stellt bereits gelöschte Angaben nicht wieder her.
+Bestehende Widerrufe und Löschungen bleiben erhalten.
+
 Standard: 730 Tage (24 Monate). Konfigurierbar: 365 bis 1095 Tage
 (12 bis 36 Monate). Die vorhandene Konfiguration und API verwenden Tage.
 Null bedeutet Standard, nicht unbegrenzt. Die Frist ist nicht abschaltbar; Null als Organisationswahl nutzt den Standard. Nulltage, negative,

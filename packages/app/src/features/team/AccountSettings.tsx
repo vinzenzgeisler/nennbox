@@ -1,6 +1,5 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  AppButton,
   AppSettingsLayout,
   MobilePageHeader,
   useCompactTouch,
@@ -12,6 +11,7 @@ import { TeamView } from './TeamView.js';
 import { EventPaymentSettings } from '../event-setup/EventPaymentSettings.js';
 import { DomainSettings } from '../domain/DomainSettings.js';
 import { ClubSettings } from '../club/ClubSettings.js';
+import { ClubMemorySettings } from '../participant-memory/ClubMemorySettings.js';
 import { PrintSettingsEditor } from '../print-documents/PrintSettingsEditor.js';
 import { SecuritySettings } from '../security/SecuritySettings.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
@@ -72,6 +72,8 @@ export function AccountSettings({
   const editor =
     section === 'club' ? (
       <ClubSettings />
+    ) : section === 'memory' ? (
+      <ClubMemorySettings />
     ) : section === 'legal' ? (
       <LegalTextsSettings />
     ) : section === 'team' ? (
@@ -127,16 +129,15 @@ export function AccountSettings({
         <MobilePageHeader
           title={overview ? 'Einstellungen' : title}
           onBack={overview ? () => shell.navigate('overview') : back}
-          backLabel={overview ? 'Zurück zur Übersicht' : 'Alle Einstellungen'}
+          backLabel={
+            overview ? 'Zurück zur Übersicht' : 'Zurück zu Einstellungen'
+          }
         />
       )}
       {compact ? (
         body
       ) : (
         <>
-          {!overview && (
-            <AppButton onClick={back}>Alle Einstellungen</AppButton>
-          )}
           <AppSettingsLayout
             navigation={
               <SettingsNavigation

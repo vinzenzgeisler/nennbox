@@ -2,6 +2,7 @@ import { checkCatalogs } from '../packages/contracts/src/i18n/check-catalogs.js'
 import { registrationValidationCatalogs } from '../packages/contracts/src/i18n/registration-validation.js';
 import { distinctParticipantCatalogs } from '../packages/contracts/src/i18n/distinct-participants.js';
 import { memoryCopy } from '../packages/app/src/features/participant-memory/memory-copy.js';
+import { clubMemoryCopy } from '../packages/app/src/features/participant-memory/club-memory-copy.js';
 
 // Register every migrated catalog here; legacy dictionaries are migrated view by view.
 const catalogs = {
@@ -12,6 +13,7 @@ const catalogs = {
 const errors = Object.entries(catalogs).flatMap(([name, catalog]) =>
   checkCatalogs(name, catalog),
 );
+errors.push(...checkCatalogs('club-memory', clubMemoryCopy, ['de', 'en']));
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;

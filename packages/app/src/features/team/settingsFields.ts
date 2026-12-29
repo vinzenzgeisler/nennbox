@@ -98,6 +98,10 @@ export const settingFields: Partial<Record<SettingsSection, string[]>> = {
     'Fahrer-Portal',
     ...Object.values(registrationFieldLabels),
   ],
+  memory: [
+    'Teilnehmer-Gedächtnis anbieten',
+    'Aufbewahrung nach letzter Nutzung',
+  ],
   payments: [
     'Online bezahlen anbieten (Stripe)',
     'Erlaubte Zahlungsarten',

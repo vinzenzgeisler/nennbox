@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teilnehmer-Gedächtnis · Vereinssteuerung:** Administratoren können das freiwillige, vereinsinterne Gedächtnis in den Einstellungen ein- und ausschalten und 12–36 Monate nach letzter Nutzung wählen (Standard 24). Standardmäßig bleibt es ausgeschaltet; Abschalten löscht nur das Gedächtnis. Neue Fristen gelten auch für bereits gespeicherte Angaben, Änderungen werden protokolliert (#422, Part of #401).
+
 - **Teilnehmer-Gedächtnis · Oberfläche:** Eigener persönlicher Mail-Zugang, einzeln abwählbare Vorschau, bearbeitbare Übernahme ins Nennformular, gespeicherte Fahrzeuge sowie ausdrückliche eigene Einwilligung und bestätigtes Löschen. Keine Gesundheits- oder Drittdaten, keine automatische Übernahme und keine Zusammenführung von Nenngruppen. Vereinssteuerung und neuer Friststandard bleiben offen (#412, Part of #401).
 
 - **Entwicklungsdokumentation:** Kompakte Repo-Karte mit Paketaufgaben, Testwegen und Lane-Regeln (#405, Part of #380).

@@ -1,5 +1,11 @@
 import type { RequestContext } from './context.js';
-import type { ParticipantMemoryManagement } from '@nennbox/contracts';
+import type {
+  ParticipantMemoryManagement,
+  ParticipantMemorySettings,
+} from '@nennbox/contracts';
+export type { ParticipantMemorySettings } from '@nennbox/contracts';
+import { defaultParticipantMemoryRetention } from '@nennbox/contracts';
+export { defaultParticipantMemoryRetention } from '@nennbox/contracts';
 
 /** Retention bounds in days; the organization chooses a value inside them. */
 export interface ParticipantMemoryRetention {
@@ -7,11 +13,6 @@ export interface ParticipantMemoryRetention {
   minimumDays: number;
   maximumDays: number;
 }
-export const defaultParticipantMemoryRetention: ParticipantMemoryRetention = {
-  defaultDays: 730,
-  minimumDays: 365,
-  maximumDays: 1095,
-};
 export function assertParticipantMemoryRetention(
   value: ParticipantMemoryRetention,
 ): ParticipantMemoryRetention {
@@ -198,14 +199,6 @@ export interface ParticipantMemoryTaken {
   }>;
   passenger: Record<string, string | number | null>;
   documents: Array<{ id: string; entryId: string; entryDocumentId: string }>;
-}
-export interface ParticipantMemorySettings {
-  enabled: boolean;
-  retentionDays: number | null;
-  effectiveRetentionDays: number;
-  bounds: ParticipantMemoryRetention;
-  /** Participants with stored data in this organization. */
-  storedParticipants: number;
 }
 /** The verified e-mail a returning participant proved control over, in one organization. */
 export interface ParticipantMemoryIdentity {

@@ -12,8 +12,9 @@ export async function openProfileEntry(
         .isVisible()
     )
       return;
+    // Phone sub-pages return through their back header; desktop uses the profile menu.
     const back = page
-      .getByRole('button', { name: 'Alle Einstellungen', exact: true })
+      .getByRole('button', { name: 'Zurück zu Einstellungen', exact: true })
       .first();
     if (await back.isVisible()) {
       await back.click();

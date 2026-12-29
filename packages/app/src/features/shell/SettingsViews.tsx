@@ -1,5 +1,4 @@
 import {
-  AppButton,
   AppNotice,
   AppSettingsLayout,
   MobilePageHeader,
@@ -29,7 +28,7 @@ type Props = {
   onEventChange?: ((id: string) => void) | undefined;
 };
 
-/** Editors reachable only through settings keep one visible way back to the settings hub. */
+/** Editors reachable only through settings: phones get a back header; desktop returns via the profile menu or breadcrumb. */
 function Subpage({
   onBack,
   children,
@@ -51,14 +50,12 @@ function Subpage({
   useSettingFocus(content, location.field, location.section);
   return (
     <div className="nb-app-stack" ref={content}>
-      {compact ? (
+      {compact && (
         <MobilePageHeader
           title={title}
           onBack={onBack}
-          backLabel="Alle Einstellungen"
+          backLabel="Zurück zu Einstellungen"
         />
-      ) : (
-        <AppButton onClick={onBack}>Alle Einstellungen</AppButton>
       )}
       {!compact && navigate && activeId ? (
         <AppSettingsLayout
@@ -66,9 +63,7 @@ function Subpage({
             <SettingsNavigation
               activeId={activeId}
               canManageModules={canManageModules}
-              onSelect={(id) =>
-                id === 'overview' ? onBack() : navigate('account:' + id)
-              }
+              onSelect={(id) => navigate('account:' + id)}
             />
           }
         >

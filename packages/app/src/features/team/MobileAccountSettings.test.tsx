@@ -88,10 +88,10 @@ it('uses six compact groups with chevrons, opens editors and returns with the sa
   press('Formular');
   expect(host.textContent).toContain('Registration editor');
   expect(host.querySelector('h1')?.textContent).toBe('Formular');
-  press('Alle Einstellungen');
+  press('Zurück zu Einstellungen');
   press('Vereinsdaten');
   expect(host.textContent).toContain('Club editor');
-  press('Alle Einstellungen');
+  press('Zurück zu Einstellungen');
   press('Module');
   expect(navigate).toHaveBeenLastCalledWith('account:modules:');
   press('Zurück zur Übersicht');
@@ -101,7 +101,7 @@ it('preserves legal-text deep links and clears them when returning to the hub', 
   window.location.hash = '#legal-texts';
   mount();
   expect(host.textContent).toContain('Legal editor');
-  press('Alle Einstellungen');
+  press('Zurück zu Einstellungen');
   expect(window.location.hash).toBe('');
   expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(6);
 });
