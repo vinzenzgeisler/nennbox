@@ -1,10 +1,10 @@
 {
   "version": 1,
   "totals": {
-    "lines": 3578,
+    "lines": 3554,
     "hex": 10,
     "colorFunctions": 2,
-    "px": 128,
+    "px": 125,
     "eslintExceptions": 0,
     "stylelintExceptions": 0
   },
@@ -50,10 +50,10 @@
       "stylelintExceptions": 0
     },
     "packages/app/src/features/entries/rows.css": {
-      "lines": 70,
+      "lines": 46,
       "hex": 0,
       "colorFunctions": 0,
-      "px": 6,
+      "px": 3,
       "eslintExceptions": 0,
       "stylelintExceptions": 0
     },

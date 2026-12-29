@@ -28,7 +28,8 @@
   width: 17%;
 }
 .nb-workspace-split-content .nb-table th:nth-child(6) {
-  width: 44px;
+  /* 30px menu button + the toolbar inset on the right + the cell padding on the left, so it never overflows. */
+  width: calc(30px + var(--nb-space-7) + var(--nb-space-2));
 }
 .nb-entry-list-row td[data-column='selection'] {
   padding-right: 0;
@@ -51,6 +52,10 @@
 }
 .nb-entry-list-row.is-selected td {
   background: var(--nb-brand-subtle);
+}
+/* The marker spans the whole row at the table edge, checkbox column included; content keeps its own inset. */
+.nb-entry-list-row.is-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--nb-brand);
 }
 .nb-entry-list-row.is-dim td {
   color: var(--nb-fg-faint);
