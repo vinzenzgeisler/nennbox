@@ -6,6 +6,7 @@ import { Breadcrumbs } from './Breadcrumbs.js';
 it('provides a navigation list with links except for the current page', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const host = document.createElement('div');
+  host.addEventListener('click', (event) => event.preventDefault());
   const root = createRoot(host);
   const navigate = vi.fn((event) => event.preventDefault());
   try {
