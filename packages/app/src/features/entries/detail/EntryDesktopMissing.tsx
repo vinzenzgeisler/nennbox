@@ -130,7 +130,7 @@ export function EntryDesktopMissing({
                 <strong>{row.title}</strong>
                 <small>{row.detail}</small>
               </span>
-              <Icon name="next" />
+              {!row.action && <Icon name="next" />}
             </AppButton>
           </li>
         ))}
