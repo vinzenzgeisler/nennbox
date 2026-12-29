@@ -1,18 +1,18 @@
 import { passengerBrandStyle } from '../passenger/passengerBrand.js';
-import { Button, ErrorPage, ParticipantShell, Wordmark } from '@nennbox/ui';
+import {
+  Button,
+  ButtonLink,
+  ErrorPage,
+  ParticipantShell,
+  Wordmark,
+} from '@nennbox/ui';
 
-export function SystemPage({
-  code,
-  organizationName,
-}: {
-  code: '404' | '500';
-  organizationName?: string;
-}) {
+export function SystemPage({ code }: { code: '404' | '500' }) {
   const missing = code === '404';
   return (
     <div style={passengerBrandStyle}>
       <ParticipantShell
-        brand={organizationName ?? <Wordmark />}
+        brand={<Wordmark variant="on-green" />}
         tools={null}
         tabs={[]}
         activeTab=""
@@ -28,7 +28,7 @@ export function SystemPage({
           }
           action={
             missing ? (
-              <a href="/">Zur Übersicht</a>
+              <ButtonLink href="/">Zur Übersicht</ButtonLink>
             ) : (
               <Button onClick={() => window.location.reload()}>
                 Erneut versuchen

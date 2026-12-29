@@ -185,10 +185,7 @@ export function App({ renderContribution }: AppProps = {}) {
         />
       </main>
     );
-  if (window.location.pathname !== '/')
-    return (
-      <SystemPage code="404" organizationName={config.organization.name} />
-    );
+  if (window.location.pathname !== '/') return <SystemPage code="404" />;
   return (
     <main
       className="shell"

@@ -26,6 +26,7 @@ export function RegistrationUnavailable({
       steps={[]}
       currentStep=""
       surface
+      className="nb-public-form"
       style={passengerBrandStyle}
     >
       {loading ? (

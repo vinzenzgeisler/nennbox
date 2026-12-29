@@ -52,11 +52,11 @@ export function RegistrationShell({ brand, title = 'Nennformular', headerEnd, st
   onClick={() => { onStepChange?.(step.id); setStepsOpen(false); }} > <span className="nb-reg-step-number" aria-hidden="true">
   {step.completed ? '✓' : index + 1} </span> <span>{step.label}</span> </button> </li> ))} </ol> </nav> {sidebarNote && (
   <div className="nb-reg-sidebar-note">{sidebarNote}</div> )} </aside>} <main className="nb-reg-main">
-  <div className="nb-reg-content">{children}</div> <div className="nb-reg-dock"> {summary && ( <button type="button"
+  <div className="nb-reg-content">{children}</div> {(summary || actions) && ( <div className="nb-reg-dock"> {summary && ( <button type="button"
   className="nb-reg-summary-toggle" aria-expanded={summaryOpen} aria-controls={`${id}-summary`}
   onClick={() => setSummaryOpen(!summaryOpen)} > <strong>{summaryTitle}</strong> <span>{summaryCount}</span>
   <span aria-hidden="true">{summaryOpen ? '⌄' : '⌃'}</span> </button> )} {actions && <div className="nb-reg-actions">{actions}</div>}
-  </div> </main> {summary && ( <aside id={`${id}-summary`} aria-label={summaryTitle}
+  </div> )} </main> {summary && ( <aside id={`${id}-summary`} aria-label={summaryTitle}
   className={`nb-reg-summary${summaryOpen ? ' is-open' : ''}`} > <div className="nb-reg-summary-heading"> <h2>{summaryTitle}</h2> <button
   type="button" className="nb-reg-summary-close" aria-label={summaryTitle} onClick={() => setSummaryOpen(false)} > × </button> </div>
   {summary} </aside> )} </div> {footer && <footer className="nb-reg-footer">{footer}</footer>} </div> ); }

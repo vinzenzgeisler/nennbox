@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   Banner,
   Button,
+  ButtonLink,
   DateInput,
   Dialog,
   Disclosure,
@@ -123,6 +124,7 @@ export function GalleryAdvancedComponents() {
           </Button>
         }
       />
+      <ButtonLink href="#">Zur Übersicht</ButtonLink>
       <Stack>
         <EmptyState
           title="Keine Nennungen"
