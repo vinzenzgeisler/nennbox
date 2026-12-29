@@ -1,5 +1,7 @@
 {
-  "packages/adapter-local-storage/src/index.ts": ["createLocalObjectStorage"],
+  "packages/adapter-local-storage/src/index.ts": [
+    "createLocalObjectStorage"
+  ],
   "packages/adapter-oidc/src/index.ts": [
     "OIDCConfig",
     "createOIDCIdentityProvider"
@@ -412,6 +414,8 @@
     "ParticipantLocale",
     "ParticipantMemoryManagement",
     "ParticipantMemoryManagementSchema",
+    "ParticipantMemorySettings",
+    "ParticipantMemorySettingsSchema",
     "ParticipantMemoryView",
     "ParticipantMemoryViewSchema",
     "ParticipantNotificationKey",
@@ -519,6 +523,7 @@
     "defaultChangeRights",
     "defaultFieldChangeRight",
     "defaultHistoricCutoffYear",
+    "defaultParticipantMemoryRetention",
     "defaultPaymentTimingSettings",
     "defaultRegistrationFormConfig",
     "deriveAccessibleBrandColors",
@@ -548,6 +553,7 @@
     "parseChangeValue",
     "participantAccessTokenPattern",
     "participantLocales",
+    "participantMemoryRetentionOptions",
     "participantNotificationKeys",
     "participantNotificationVariables",
     "passengerTokenPattern",

@@ -69,7 +69,13 @@ export async function captureParticipantMemory(
     await purgeParticipantData(tx, organizationId, email);
     return false;
   }
-  const cutoff = await retentionCutoff(tx, organizationId, bounds);
+  const cutoff = await retentionCutoff(
+    tx,
+    organizationId,
+    bounds,
+    new Date(),
+    consent.retentionDays,
+  );
   const groups = owner
     ? await tx
         .select({

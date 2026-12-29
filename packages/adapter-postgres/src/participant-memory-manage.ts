@@ -58,10 +58,12 @@ export function createParticipantMemoryManage(
             wordingVersion: terms.version,
             terms: terms.text,
           },
-          retentionDays: effectiveParticipantMemoryRetentionDays(
-            settings.retentionDays,
-            bounds,
-          ),
+          retentionDays:
+            consent?.retentionDays ??
+            effectiveParticipantMemoryRetentionDays(
+              settings.retentionDays,
+              bounds,
+            ),
           vehicles: vehicles.map((vehicle) => ({
             id: vehicle.id,
             label: [vehicle.make, vehicle.model].filter(Boolean).join(' '),

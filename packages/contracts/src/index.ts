@@ -236,9 +236,13 @@ export { participantAccessTokenPattern } from './participant-access.js';
 export {
   ParticipantMemoryViewSchema,
   ParticipantMemoryManagementSchema,
+  ParticipantMemorySettingsSchema,
+  defaultParticipantMemoryRetention,
+  participantMemoryRetentionOptions,
 } from './participant-memory.js';
 export type {
   ParticipantMemoryView,
   ParticipantMemoryManagement,
+  ParticipantMemorySettings,
 } from './participant-memory.js';
 export { SupportRequestSchema, SupportConfigSchema } from './support.js';

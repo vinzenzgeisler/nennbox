@@ -4,7 +4,7 @@ import {
 } from './participant-memory-terms.js';
 import { and, eq, lt, sql } from 'drizzle-orm';
 import {
-  effectiveParticipantMemoryRetentionDays,
+  assertParticipantMemoryRetention,
   type ParticipantMemoryRetention,
 } from '@nennbox/core';
 import type { Database } from './database.js';
@@ -16,7 +16,6 @@ import {
   participantMemoryDocuments,
   participantMemoryPassengers,
   participantMemoryProfiles,
-  participantMemorySettings,
   participantMemoryVehicles,
 } from './participant-memory-schema.js';
 import {
@@ -41,6 +40,7 @@ export function createParticipantMemoryCleanup(
   bounds: ParticipantMemoryRetention,
   batchSize = 500,
 ) {
+  assertParticipantMemoryRetention(bounds);
   if (!Number.isSafeInteger(batchSize) || batchSize < 1)
     throw new Error('Invalid cleanup batch size');
   return {
@@ -50,15 +50,6 @@ export function createParticipantMemoryCleanup(
     ): Promise<ParticipantMemoryCleanupResult> {
       return db.transaction(async (tx) => {
         await lockOrganization(tx, organizationId);
-        const [settings] = await tx
-          .select()
-          .from(participantMemorySettings)
-          .where(eq(participantMemorySettings.organizationId, organizationId));
-        const days = effectiveParticipantMemoryRetentionDays(
-          settings?.retentionDays,
-          bounds,
-        );
-        const cutoff = new Date(now.getTime() - days * DAY_MS);
         let removed = 0;
         let supersededClosed = 0;
         const terms = await currentMemoryTerms(tx, organizationId);
@@ -128,7 +119,8 @@ export function createParticipantMemoryCleanup(
           if (
             !consent ||
             !honorsMemoryVersion(terms, consent.wordingVersion) ||
-            consent.lastUsedAt <= cutoff
+            consent.lastUsedAt <=
+              new Date(now.getTime() - consent.retentionDays * DAY_MS)
           )
             removed += await purgeParticipantData(tx, organizationId, email);
         }
@@ -145,7 +137,7 @@ export function createParticipantMemoryCleanup(
             and(
               eq(participantMemoryConsents.organizationId, organizationId),
               sql`${participantMemoryConsents.revokedAt} is null`,
-              lt(participantMemoryConsents.lastUsedAt, cutoff),
+              sql`${participantMemoryConsents.lastUsedAt} < ${now}::timestamptz - (${participantMemoryConsents.retentionDays} * interval '1 day')`,
               ...[
                 participantMemoryProfiles,
                 participantMemoryVehicles,
