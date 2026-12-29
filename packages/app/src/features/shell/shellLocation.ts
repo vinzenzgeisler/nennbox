@@ -1,7 +1,10 @@
+import { readAdminRoute } from './adminRoute.js';
 import type { View } from './navigationRegistry.js';
 
 export function initialShellView(fallback: View): View {
   if (typeof window === 'undefined') return fallback;
+  const route = readAdminRoute();
+  if (route) return route.view;
   if (window.location.hash.startsWith('#legal-texts')) return 'account';
   if (window.location.hash.startsWith('#settings/')) {
     const section = window.location.hash.slice(10).split('/')[0];

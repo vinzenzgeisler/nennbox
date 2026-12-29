@@ -1,6 +1,9 @@
+import { useShellRouteSelection } from './useShellRouteSelection.js';
+import { buildAdminRoute, navigateAdmin } from './adminRoute.js';
+import { AdminRouteStatus } from './AdminRouteStatus.js';
 import { ShellContent } from './ShellContent.js';
 import type { AppShellProps } from './app-shell-props.js';
-import { initialShellView, clearLegalHash } from './shellLocation.js';
+import { clearLegalHash } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
 import './shell.css';
 import { ShellEventPicker } from './ShellEventPicker.js';
@@ -71,28 +74,12 @@ export function AppShell({
     listSearch,
   );
   useCommandShortcut(() => setCommandOpen((open) => !open));
-  const [selection, setSelection] = useState<{ view: View; revision: number }>({
-    view: initialShellView(initialView),
-    revision: 0,
-  });
-  useEffect(() => {
-    const openLegal = () => {
-      if (
-        window.location.hash.startsWith('#legal-texts') ||
-        window.location.hash.startsWith('#settings/')
-      )
-        setSelection({
-          view: initialShellView('account'),
-          revision: entriesNavigationRevision ?? 0,
-        });
-    };
-    window.addEventListener('hashchange', openLegal);
-    return () => window.removeEventListener('hashchange', openLegal);
-  }, [entriesNavigationRevision]);
-  const view =
-    (entriesNavigationRevision ?? 0) > selection.revision
-      ? 'entries'
-      : selection.view;
+  const { route, setSelection, view } = useShellRouteSelection(
+    initialView,
+    entriesNavigationRevision ?? 0,
+    messageEntryId,
+    events.find((event) => event.id === activeEvent)?.slug,
+  );
   const requestedView =
     messageEntryId && view === 'entries' ? 'messages' : view;
   const canWrite = permissions.includes('entry:write');
@@ -152,12 +139,12 @@ export function AppShell({
       writeSettingsLocation(section, decodeURIComponent(field ?? ''));
       if (['setup', 'workflow', 'modules'].includes(section)) id = section;
     } else clearLegalHash();
-    if (id === 'tickets') {
-      const query = new URLSearchParams(location.search);
-      if (activeEvent) query.set('eventId', activeEvent);
-      history.pushState(null, '', '/app/tickets?' + query.toString());
-    } else if (/\/tickets\/?$/.test(location.pathname)) {
-      history.pushState(null, '', '/app' + location.search);
+    if (!section && selectedEvent?.slug) {
+      const targetView = navigationItems.find((item) => item.id === id)?.id;
+      if (targetView)
+        navigateAdmin(
+          buildAdminRoute({ eventSlug: selectedEvent.slug, view: targetView }),
+        );
     }
     onClearMessageSelection?.();
     const item = navigationItems.find((entry) => entry.id === id);
@@ -291,7 +278,11 @@ export function AppShell({
             </>
           }
         >
-          <ShellContent {...{ view: currentView, navigate, children }} />
+          {route && permissions.length && !allowed(route.view) ? (
+            <AdminRouteStatus code="403" />
+          ) : (
+            <ShellContent {...{ view: currentView, navigate, children }} />
+          )}
         </AdminWorkspace>
       </EntrySelectionProvider>
     </MobileShellContext.Provider>

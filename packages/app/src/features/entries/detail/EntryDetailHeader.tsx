@@ -1,3 +1,4 @@
+import { EntryShareButton } from './EntryShareButton.js';
 import { assignedNumber, numberWish } from '../entryStartNumber.js';
 import { AppThumb } from '@nennbox/ui';
 import type { ReactNode } from 'react';
@@ -44,7 +45,10 @@ export function EntryDetailHeader({
           </p>
         </div>
       </div>
-      <div className="nb-entry-header-actions">{actions}</div>
+      <div className="nb-entry-header-actions">
+        <EntryShareButton entryId={entry.id} />
+        {actions}
+      </div>
     </>
   );
 }

@@ -1,0 +1,83 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { useAdminRouting } from './useAdminRouting.js';
+import { adminFetch } from '../../auth.js';
+vi.mock('../../auth.js', () => ({ adminFetch: vi.fn() }));
+vi.mock('@nennbox/contracts', () => ({
+  EntryResponse: { parse: (value: unknown) => value },
+}));
+const events = [
+  {
+    id: 'one',
+    slug: 'first',
+    name: 'First',
+    status: 'open' as const,
+    registrationClosesAt: null,
+  },
+  {
+    id: 'two',
+    slug: 'second',
+    name: 'Second',
+    status: 'open' as const,
+    registrationClosesAt: null,
+  },
+];
+const changeEvent = vi.fn();
+const selected = vi.fn();
+const detail = vi.fn();
+const preview = vi.fn();
+let api: ReturnType<typeof useAdminRouting>;
+let root: ReturnType<typeof createRoot>;
+function Harness() {
+  api = useAdminRouting({
+    events,
+    loaded: true,
+    selectedEvent: 'one',
+    changeEvent,
+    selectedEntry: null,
+    setSelectedEntry: selected,
+    setDetailOpen: detail,
+    setPreviewOpen: preview,
+  });
+  return api.error;
+}
+async function mount(path: string) {
+  history.replaceState(null, '', path);
+  root = createRoot(document.createElement('div'));
+  await act(async () => root.render(<Harness />));
+}
+beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
+afterEach(() => {
+  act(() => root?.unmount());
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+});
+for (const status of [403, 404])
+  it('shows a quiet ' + status + ' without opening the record', async () => {
+    vi.mocked(adminFetch).mockResolvedValue(new Response(null, { status }));
+    await mount('/app/events/first/entries/entry-id');
+    expect(api.error).toBe(String(status));
+    expect(selected).not.toHaveBeenCalled();
+    expect(detail).not.toHaveBeenCalledWith(true);
+  });
+it('does not disclose an accessible record under the wrong event slug', async () => {
+  vi.mocked(adminFetch).mockResolvedValue(
+    Response.json({ id: 'entry-id', eventId: 'two' }),
+  );
+  await mount('/app/events/first/entries/entry-id');
+  expect(api.error).toBe('404');
+  expect(selected).not.toHaveBeenCalled();
+});
+it('switches only to a known member event before fetching a deep-linked record', async () => {
+  await mount('/app/events/second/entries/entry-id');
+  expect(changeEvent).toHaveBeenCalledWith('two', true);
+  expect(adminFetch).not.toHaveBeenCalled();
+});
+it('rejects unknown events without reading an entry', async () => {
+  await mount('/app/events/foreign/entries/entry-id');
+  expect(api.error).toBe('404');
+  expect(adminFetch).not.toHaveBeenCalled();
+  expect(changeEvent).not.toHaveBeenCalled();
+});

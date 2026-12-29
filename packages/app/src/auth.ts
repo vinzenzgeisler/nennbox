@@ -1,3 +1,4 @@
+import { rememberAdminReturnTo } from './adminReturnTo.js';
 import type { AdminLocale } from '@nennbox/contracts';
 import { oidcAuthClient } from './auth-oidc.js';
 
@@ -64,7 +65,10 @@ export async function selectAuthClient(): Promise<void> {
 
 export const restoreAdminSession = (): Promise<AdminSession> =>
   activeClient.restoreAdminSession();
-export const signIn = (): Promise<void> => activeClient.signIn();
+export const signIn = (): Promise<void> => {
+  rememberAdminReturnTo();
+  return activeClient.signIn();
+};
 export const signOut = (): Promise<void> => activeClient.signOut();
 export const getAdminIdentity = (): AuthIdentity | null =>
   activeClient.getAdminIdentity();

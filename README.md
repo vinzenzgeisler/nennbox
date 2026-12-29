@@ -33,6 +33,7 @@ The following documents form the baseline:
   ([implementation status and remaining work](docs/architecture/builtin-authentication.md))
 - [Changelog](CHANGELOG.md) and [how to contribute](CONTRIBUTING.md)
 - [Konfigurationsreferenz: alle Umgebungsvariablen](docs/self-hosting/configuration.md)
+- [Verwaltungslinks, Browsernavigation und Zugriffsschutz](docs/architecture/admin-routing.md)
 - [Repository and module map](docs/architecture/repository-module-map.md)
 - [Teilnehmerbereich: Oberfläche, Navigation und Sicherheitsgrenzen](docs/architecture/participant-area.md)
 - [ADR index](docs/adr/README.md)

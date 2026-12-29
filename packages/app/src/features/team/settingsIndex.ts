@@ -1,3 +1,8 @@
+import {
+  buildAdminRoute,
+  navigateAdmin,
+  readAdminRoute,
+} from '../shell/adminRoute.js';
 import { settingFields } from './settingsFields.js';
 
 export const settingsGroups = [
@@ -163,6 +168,13 @@ export function matchesSetting(entry: SettingEntry, query: string) {
 }
 export function readSettingsLocation(): { section: string; field: string } {
   const hash = window.location.hash;
+  const route = readAdminRoute();
+  if (
+    route &&
+    ['account', 'setup', 'workflow', 'modules'].includes(route.view) &&
+    !hash.startsWith('#settings/')
+  )
+    return { section: route.section ?? 'overview', field: '' };
   if (hash.startsWith('#legal-texts')) return { section: 'legal', field: '' };
   const [section = 'overview', field = ''] = hash.startsWith('#settings/')
     ? hash.slice(10).split('/')
@@ -175,6 +187,19 @@ export function readSettingsLocation(): { section: string; field: string } {
 }
 export function writeSettingsLocation(section: string, field = '') {
   const url = new URL(window.location.href);
+  const route = readAdminRoute();
+  if (route) {
+    navigateAdmin(
+      buildAdminRoute({
+        eventSlug: route.eventSlug,
+        view: 'account',
+        ...(section !== 'overview' ? { section } : {}),
+      }) +
+        (field ? '#settings/' + section + '/' + encodeURIComponent(field) : ''),
+    );
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    return;
+  }
   url.hash =
     section === 'overview'
       ? ''
