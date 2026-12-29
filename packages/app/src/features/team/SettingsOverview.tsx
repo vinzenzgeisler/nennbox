@@ -11,6 +11,8 @@ import {
   useCompactTouch,
 } from '@nennbox/ui';
 import { adminFetch } from '../../auth.js';
+import { ParticipantMemorySettingsSchema } from '@nennbox/contracts';
+import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useRegistrationConfig } from '../registration/useRegistrationConfig.js';
 import {
   settingsGroups,
@@ -33,6 +35,7 @@ export function SettingsOverview({
   onOpen: (section: SettingsSection, field?: string) => void;
 }) {
   const compact = useCompactTouch();
+  const canManageMemory = useSessionPermission('organization:update');
   const [query, setQuery] = useState('');
   const { config, loaded, error } = useRegistrationConfig(eventId);
   const [checks, setChecks] = useState<Record<string, State>>({});
@@ -77,6 +80,12 @@ export function SettingsOverview({
         ? { label: missing + ' Texte prüfen', warning: true }
         : { label: 'Eingerichtet' };
     });
+    if (canManageMemory)
+      void check('/admin/participant-memory', 'memory', (data) => ({
+        label: ParticipantMemorySettingsSchema.parse(data).enabled
+          ? 'An'
+          : 'Aus · Standard',
+      }));
     if (eventId)
       void check(
         '/admin/events/' + encodeURIComponent(eventId),
@@ -94,7 +103,7 @@ export function SettingsOverview({
         },
       );
     return () => controller.abort();
-  }, [eventId]);
+  }, [eventId, canManageMemory]);
   const status = (id: string): State => {
     if (checks[id]) return checks[id];
     if (['registration', 'participant', 'payments'].includes(id)) {
@@ -114,7 +123,9 @@ export function SettingsOverview({
     return { label: 'Prüfung offen' };
   };
   const available = settingsSections.filter(
-    (section) => section.id !== 'modules' || canManageModules,
+    (section) =>
+      (section.id !== 'modules' || canManageModules) &&
+      (section.id !== 'memory' || canManageMemory),
   );
   const custom: SettingEntry[] = loaded
     ? config.customFields.map((field) => ({

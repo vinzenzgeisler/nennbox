@@ -13,10 +13,15 @@ export const participantMemoryRetentionOptions = [
   { months: 30, days: 913 },
   { months: 36, days: 1095 },
 ] as const;
+const retentionDaysSchema = z
+  .number()
+  .int()
+  .min(defaultParticipantMemoryRetention.minimumDays)
+  .max(defaultParticipantMemoryRetention.maximumDays);
 export const ParticipantMemorySettingsSchema = z.object({
   enabled: z.boolean(),
-  retentionDays: z.number().int().nullable(),
-  effectiveRetentionDays: z.number().int().positive(),
+  retentionDays: retentionDaysSchema.nullable(),
+  effectiveRetentionDays: retentionDaysSchema,
   bounds: z.object({
     defaultDays: z.number().int().positive(),
     minimumDays: z.number().int().positive(),

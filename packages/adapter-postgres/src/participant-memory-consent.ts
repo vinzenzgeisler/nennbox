@@ -105,6 +105,22 @@ export function createParticipantMemoryConsent(
         const org = ctx.organizationId;
         await lockOrganization(tx, org);
         const before = await loadSettings(tx, org);
+        // Preserve the actual old deployment default too; SQL migrations cannot know it.
+        await tx
+          .update(participantMemoryConsents)
+          .set({
+            retentionDays: effectiveParticipantMemoryRetentionDays(
+              before?.retentionDays,
+              bounds,
+            ),
+          })
+          .where(
+            and(
+              eq(participantMemoryConsents.organizationId, org),
+              sql`${participantMemoryConsents.retentionDays} is null`,
+              sql`${participantMemoryConsents.revokedAt} is null`,
+            ),
+          );
         const enabled = input.enabled ?? before?.enabled ?? false;
         const retentionDays =
           days === undefined ? (before?.retentionDays ?? null) : days;

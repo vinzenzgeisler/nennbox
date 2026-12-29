@@ -7,6 +7,7 @@ import {
 import {
   createDatabase,
   createParticipantMemoryCleanup,
+  createParticipantMemoryRepository,
   events,
   migrate,
   organizations,
@@ -14,6 +15,7 @@ import {
   participantMemoryProfiles,
 } from './index.js';
 import { organizationAudit } from './schema/organization.js';
+import { origin, tokenKey } from './participant-memory-context.js';
 import {
   adminContext,
   memoryFixture,
@@ -34,6 +36,44 @@ describe.skipIf(!url)('club participant memory settings', () => {
       await handle.db.delete(organizations).where(eq(organizations.id, id));
     }
     await handle.pool.end();
+  });
+  it('preserves the effective deployment default of legacy consents before the first club change', async () => {
+    const fx = memoryFixture(handle.db, orgs);
+    const t = await fx.tenant('LegacyDefault');
+    const email = 'legacy@example.test';
+    await fx.registration(t, { email });
+    const memory = createParticipantMemoryRepository(handle.db, {
+      tokenKey,
+      canonicalOrigin: origin,
+      retention: { ...defaultParticipantMemoryRetention, defaultDays: 548 },
+    });
+    const admin = adminContext(t.org.id);
+    const identity = { organizationId: t.org.id, email };
+    await memory.configure(admin, { enabled: true });
+    expect(
+      await memory.grantConsent(
+        publicContext(t.org.id),
+        identity,
+        participantMemoryConsentTerms.version,
+      ),
+    ).toBe(true);
+    // Exactly the state produced by upgrading a pre-snapshot consent.
+    await handle.db
+      .update(participantMemoryConsents)
+      .set({ retentionDays: null })
+      .where(eq(participantMemoryConsents.organizationId, t.org.id));
+    expect(
+      (await memory.manage!(publicContext(t.org.id), identity))?.retentionDays,
+    ).toBe(548);
+    await memory.configure(admin, { retentionDays: 1095 });
+    expect(
+      (await memory.manage!(publicContext(t.org.id), identity))?.retentionDays,
+    ).toBe(548);
+    const [row] = await handle.db
+      .select()
+      .from(participantMemoryConsents)
+      .where(eq(participantMemoryConsents.organizationId, t.org.id));
+    expect(row?.retentionDays).toBe(548);
   });
   it('is off/730 without a row, rejects other roles and enforces 365–1095 including integer limits', async () => {
     const fx = memoryFixture(handle.db, orgs);

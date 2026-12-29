@@ -94,13 +94,7 @@ export function createParticipantMemoryView(
     const owner = consent
       ? await consentMemoryOwner(tx, org, identity.email)
       : null;
-    const cutoff = await retentionCutoff(
-      tx,
-      org,
-      bounds,
-      new Date(),
-      consent?.retentionDays,
-    );
+    const cutoff = await retentionCutoff(tx, org, bounds, consent);
     return { org, event, consent, owner, cutoff };
   };
   const ownedBy = (

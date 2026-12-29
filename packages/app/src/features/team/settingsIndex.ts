@@ -58,6 +58,12 @@ export const settingsSections = [
     group: 1,
   },
   {
+    id: 'memory',
+    title: 'Teilnehmer-Gedächtnis',
+    description: 'Freiwillige Wiederverwendung und Aufbewahrung im Verein',
+    group: 1,
+  },
+  {
     id: 'payments',
     title: 'Zahlungsarten',
     description: 'Überweisung, Onlinezahlung und Kasse vor Ort',

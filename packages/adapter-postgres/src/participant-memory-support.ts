@@ -70,12 +70,12 @@ export async function retentionCutoff(
   tx: TransactionDatabase,
   organizationId: string,
   bounds: ParticipantMemoryRetention,
+  consent?: { retentionDays: number | null } | null,
   now = new Date(),
-  consentDays?: number,
 ) {
   const settings = await loadSettings(tx, organizationId);
   const days =
-    consentDays ??
+    consent?.retentionDays ??
     effectiveParticipantMemoryRetentionDays(settings?.retentionDays, bounds);
   return new Date(now.getTime() - days * DAY_MS);
 }
@@ -147,8 +147,7 @@ export async function activeConsent(
     tx,
     organizationId,
     participantMemoryProcessBounds(),
-    new Date(),
-    row?.retentionDays,
+    row,
   );
   return row &&
     row.lastUsedAt > cutoff &&

@@ -15,6 +15,13 @@ modes:
 - **Community:** self-hosted, single tenant, exactly one organization per installation.
 - **Cloud:** managed by NENNBOX, multi-tenant, with strictly isolated organizations.
 
+Administratoren steuern das freiwillige Teilnehmer-Gedächtnis unter
+**Einstellungen → Nennung & Teilnehmer → Teilnehmer-Gedächtnis**. Standard ist
+**Aus**. Die Oberfläche zeigt 12–36 Monate (Standard 24), die API verwendet
+unverändert 365–1095 Tage (Standard 730). Friständerungen gelten für neue
+Einwilligungen; Abschalten löscht das Gedächtnis, nicht bestehende Nennungen.
+Details: [Datenschutz des Teilnehmer-Gedächtnisses](docs/security/participant-memory-privacy.md).
+
 The following documents form the baseline:
 
 - [ADR 0001: editions, shared core, and deployment modes](docs/adr/0001-editions-shared-core-and-deployment-modes.md)
