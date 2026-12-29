@@ -26,6 +26,7 @@ type Props = {
   onNewEvent: (templateId?: string) => void;
   onCreated: React.ComponentProps<typeof EventSetup>['onCreated'];
   onDocumentsSaved: () => void;
+  onEventChange?: ((id: string) => void) | undefined;
 };
 
 /** Editors reachable only through settings keep one visible way back to the settings hub. */
@@ -90,7 +91,11 @@ export function SettingsViews(props: Props) {
         title={view === 'workflow' ? 'Nennungsablauf' : 'Veranstaltung'}
       >
         <EventSetup
-          onNavigate={navigate}
+          onNavigate={(target, selectedId) => {
+            if (selectedId && selectedId !== eventId)
+              props.onEventChange?.(selectedId);
+            navigate(target);
+          }}
           key={view + ':' + readSettingsLocation().field}
           initialView={
             view === 'workflow'

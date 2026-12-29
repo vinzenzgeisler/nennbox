@@ -27,7 +27,7 @@ export function EventSetupForm({
   onNavigate,
 }: {
   onDeleted?: (() => void) | undefined;
-  onNavigate?: ((id: string) => void) | undefined;
+  onNavigate?: ((id: string, eventId?: string) => void) | undefined;
   onEventChanged?: (event: import('./eventSetupApi.js').SetupEvent) => void;
   draft: SetupDraft;
   setDraft: (draft: SetupDraft | ((current: SetupDraft) => SetupDraft)) => void;
@@ -247,8 +247,12 @@ export function EventSetupForm({
           eventId={draft.id}
           eventName={draft.name}
           endsOn={draft.endsOn}
-          onOpenPayments={onNavigate ? () => onNavigate('payments') : undefined}
-          onExport={onNavigate ? () => onNavigate('exports') : undefined}
+          onOpenPayments={
+            onNavigate ? () => onNavigate('payments', draft.id) : undefined
+          }
+          onExport={
+            onNavigate ? () => onNavigate('exports', draft.id) : undefined
+          }
           onDeleted={onDeleted}
           onNewEvent={onReset}
           status={draft.status ?? 'draft'}

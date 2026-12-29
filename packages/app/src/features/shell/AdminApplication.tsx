@@ -39,9 +39,7 @@ export function AdminApplication() {
   const [selectedEvent, setSelectedEvent] = useState(readEntryEvent);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const [messageSeed, setMessageSeed] = useState<MessageSeed | null>(null);
-  const [previewWorkflow, setPreviewWorkflow] = useState<WorkflowView | null>(
-    null,
-  );
+  const [workflow, setWorkflow] = useState<WorkflowView | null>(null);
   const [previewBusy, setPreviewBusy] = useState(false);
   const [previewOpen, setPreviewOpen] = usePreviewPreference();
   const [detailOpen, setDetailOpen] = useState(false);
@@ -124,7 +122,7 @@ export function AdminApplication() {
   const entryPreview = selectedEntry ? (
     <EntryPreview
       entry={selectedEntry}
-      workflow={previewWorkflow}
+      workflow={workflow}
       busy={previewBusy}
       onClose={closePreview}
       onMessage={() =>
@@ -260,7 +258,7 @@ export function AdminApplication() {
               onClosePreview={closePreview}
               onMessage={openMessages}
               onSelectionChange={handleSelectionChange}
-              onWorkflowChange={setPreviewWorkflow}
+              onWorkflowChange={setWorkflow}
               entriesRevision={entriesRevision}
               previewAdvance={previewAdvance}
               onPreviewAdvanceHandled={() => setPreviewAdvance(null)}
@@ -287,6 +285,7 @@ export function AdminApplication() {
               }}
               onNewEvent={onboarding.start}
               onCreated={onboarding.eventCreated}
+              onEventChange={changeEvent}
               onDocumentsSaved={() => {
                 setSelectedEntry(null);
                 entriesChanged();

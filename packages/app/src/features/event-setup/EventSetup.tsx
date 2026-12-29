@@ -61,7 +61,7 @@ export function EventSetup({
   eventId?: string;
   onNewEvent?: (templateId?: string) => void;
   initialView?: SetupView;
-  onNavigate?: ((id: string) => void) | undefined;
+  onNavigate?: ((id: string, eventId?: string) => void) | undefined;
 }) {
   const setup = useEventSetup(onCreated);
   const [pendingSave, setPendingSave] = useState<{
