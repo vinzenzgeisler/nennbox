@@ -8,7 +8,9 @@ import { mkdir } from 'node:fs/promises';
 import { openParticipantSection } from './support/portal-navigation.js';
 
 async function openPortal(page: Page, request: APIRequestContext) {
-  const email = 'paul.hagedorn.001@example.org';
+  // Own seeded participant: participant-area.spec.ts signs in as Paul Hagedorn
+  // in the same run, and one address gets only one access mail per cooldown.
+  const email = 'thomas.berger.002@example.org';
   const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
   const search =
     mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + email);
@@ -53,7 +55,7 @@ async function openPortal(page: Page, request: APIRequestContext) {
     .toBe(true);
   await page.goto(link);
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Hallo Paul', exact: true }),
+    page.getByRole('heading', { level: 1, name: 'Hallo Thomas', exact: true }),
   ).toBeVisible();
 }
 
