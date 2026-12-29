@@ -77,24 +77,23 @@ export function DriverPortalOverview({
       href: '#portal-documents',
       icon: '↑',
     },
-    ...(view.payment
-      ? [
-          {
-            label: de ? 'Zahlungen & Belege' : 'Payments & receipts',
-            description: balance
-              ? formatMoney(balance, view.payment.currency) + ' ' + t.due
-              : view.payment.totalCents > 0 && view.payment.status === 'paid'
-                ? de
-                  ? 'Bezahlt'
-                  : 'Paid'
-                : de
-                  ? 'Keine Zahlung fällig'
-                  : 'No payment due',
-            href: '#portal-payment',
-            icon: '€',
-          },
-        ]
-      : []),
+    {
+      label: de ? 'Zahlungen & Belege' : 'Payments & receipts',
+      description:
+        balance && view.payment
+          ? formatMoney(balance, view.payment.currency) + ' ' + t.due
+          : view.payment &&
+              view.payment.totalCents > 0 &&
+              view.payment.status === 'paid'
+            ? de
+              ? 'Bezahlt'
+              : 'Paid'
+            : de
+              ? 'Keine Zahlung fällig'
+              : 'No payment due',
+      href: '#portal-payment',
+      icon: '€',
+    },
     {
       label: de ? 'Nennbüro kontaktieren' : 'Contact the entry office',
       description: de

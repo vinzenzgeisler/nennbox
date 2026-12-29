@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Banner, Button } from '@nennbox/ui';
+import { ParticipantCard, Button } from '@nennbox/ui';
 import { portalTranslations } from './portalTranslations.js';
 import { usePortalLocale } from './PortalLocale.js';
 import { json, portalUrl } from './useDriverPortalAccess.js';
@@ -68,30 +68,32 @@ export function DriverPortalDeadLink({
   };
   if (!deadLink) return null;
   return (
-    <Banner tone="warning" title={t.invalid}>
-      {deadLink.maskedEmail ? (
-        deadLink.resent ? (
-          t.resendDone
+    <ParticipantCard title={t.invalid}>
+      <div role="status">
+        {deadLink.maskedEmail ? (
+          deadLink.resent ? (
+            t.resendDone
+          ) : (
+            <>
+              {t.expiredResendHint}{' '}
+              <Button
+                variant="text"
+                disabled={working}
+                onClick={() => void resend()}
+              >
+                {t.resendToMasked.replace('{email}', deadLink.maskedEmail)}
+              </Button>
+            </>
+          )
         ) : (
           <>
-            {t.expiredResendHint}{' '}
-            <Button
-              variant="text"
-              disabled={working}
-              onClick={() => void resend()}
-            >
-              {t.resendToMasked.replace('{email}', deadLink.maskedEmail)}
+            {t.newLinkHint}{' '}
+            <Button variant="text" onClick={onNewLink}>
+              {t.newLink}
             </Button>
           </>
-        )
-      ) : (
-        <>
-          {t.newLinkHint}{' '}
-          <Button variant="text" onClick={onNewLink}>
-            {t.newLink}
-          </Button>
-        </>
-      )}
-    </Banner>
+        )}
+      </div>
+    </ParticipantCard>
   );
 }

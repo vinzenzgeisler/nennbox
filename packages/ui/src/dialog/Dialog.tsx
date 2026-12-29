@@ -8,7 +8,7 @@ export function Dialog({
   actions,
   appearance,
 }: {
-  appearance?: 'app';
+  appearance?: 'app' | 'participant';
   open: boolean;
   title: string;
   closeLabel: string;
@@ -28,7 +28,13 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={appearance === 'app' ? 'nb-app-dialog' : 'nb-dialog'}
+      className={
+        appearance === 'app'
+          ? 'nb-app-dialog'
+          : appearance === 'participant'
+            ? 'nb-participant-dialog'
+            : 'nb-dialog'
+      }
       aria-labelledby={titleId}
       onClose={(event) => {
         if (event.target === event.currentTarget) onClose();

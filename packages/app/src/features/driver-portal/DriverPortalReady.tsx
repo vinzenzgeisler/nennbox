@@ -1,5 +1,5 @@
 import { DriverPortalLifecycle } from './DriverPortalLifecycle.js';
-import { PortalTickets } from '../tickets/PortalTickets.js';
+import { DriverPortalMessages } from './DriverPortalMessages.js';
 import {
   Button,
   ParticipantBackLink,
@@ -177,32 +177,7 @@ export function DriverPortalReady({
         </Stack>
       </div>
       <div hidden={page !== 'messages'} id="portal-messages">
-        <Stack gap={6}>
-          <ParticipantHeading
-            eyebrow={view.eventName}
-            title={de ? 'Nachrichten und Fragen' : 'Messages and questions'}
-          />
-          <ParticipantCard title={t.organiser}>
-            {view.messages.length ? (
-              <ul className="driver-portal-messages">
-                {view.messages.map((message, index) => (
-                  <li key={index}>
-                    <strong>{message.subject}</strong>
-                    <p>{message.body}</p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>{t.noMessages}</p>
-            )}
-          </ParticipantCard>
-          <ParticipantCard>
-            <PortalTickets
-              entries={view.entries}
-              writable={view.eventStatus !== 'archived'}
-            />
-          </ParticipantCard>
-        </Stack>
+        <DriverPortalMessages view={view} />
       </div>
       <div hidden={page !== 'settings'}>
         <DriverPortalSettings

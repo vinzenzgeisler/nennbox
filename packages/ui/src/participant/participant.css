@@ -1,6 +1,10 @@
 @import url('./tokens.css');
 @import url('./participant-content.css');
 @import url('./participant-identity.css');
+@import url('./participant-upload.css');
+@import url('./participant-documents.css');
+@import url('./participant-dialog.css');
+@import url('./participant-controls.css');
 
 .nb-participant {
   min-height: 100dvh;

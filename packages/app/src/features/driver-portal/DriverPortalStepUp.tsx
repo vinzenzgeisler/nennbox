@@ -133,6 +133,7 @@ export function DriverPortalStepUp({
   const locked = !question && left === 0;
   return (
     <Dialog
+      appearance="participant"
       open={open}
       title={title}
       closeLabel={t.close}
@@ -144,7 +145,6 @@ export function DriverPortalStepUp({
           </Button>
           <Button
             variant="primary"
-            className="driver-portal-dialog-primary"
             disabled={
               busy || (question ? answer.trim() === '' : !/^\d{6}$/.test(code))
             }
@@ -158,17 +158,15 @@ export function DriverPortalStepUp({
       <form onSubmit={submit} noValidate>
         {question ? (
           <>
-            {wrong ? (
-              <Banner tone="error">{wrong}</Banner>
-            ) : (
-              <p>{t.challengeHint}</p>
-            )}
+            {!wrong && <p>{t.challengeHint}</p>}
             <Field
+              announceError
               label={
                 kind === 'dateOfBirth'
                   ? t.challengeBirthDate
                   : t.challengePostalCode
               }
+              {...(wrong ? { error: wrong } : {})}
               type={kind === 'dateOfBirth' ? 'date' : 'text'}
               inputMode={kind === 'dateOfBirth' ? undefined : 'text'}
               autoComplete={kind === 'dateOfBirth' ? 'bday' : 'postal-code'}
@@ -191,11 +189,16 @@ export function DriverPortalStepUp({
         ) : (
           <>
             {!wrong && <p>{t.stepUpHint}</p>}
-            {locked && <Banner tone="warning">{t.challengeLocked}</Banner>}
-            {phase === 'sent' && <Banner tone="success">{t.stepUpSent}</Banner>}
-            {wrong && <Banner tone="error">{wrong}</Banner>}
+            {locked && (
+              <Banner variant="line" tone="warning">
+                {t.challengeLocked}
+              </Banner>
+            )}
+            {phase === 'sent' && <p role="status">{t.stepUpSent}</p>}
             <Field
+              announceError
               label={t.stepUpCode}
+              {...(wrong ? { error: wrong } : {})}
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength={6}

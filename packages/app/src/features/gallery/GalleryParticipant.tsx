@@ -1,5 +1,10 @@
 import { useState } from 'react';
 import {
+  RegistrationUpload,
+  ParticipantDocumentCard,
+  ParticipantDocumentGrid,
+  Dialog,
+  Button,
   Field,
   FieldTextarea,
   FormSection,
@@ -17,6 +22,8 @@ import {
 
 /** Participant production primitives; all example links resolve within the catalog. */
 export function GalleryParticipant() {
+  const [securityOpen, setSecurityOpen] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
   const [locale, setLocale] = useState('de');
   const links = [
     {
@@ -76,6 +83,54 @@ export function GalleryParticipant() {
         activeTab="overview"
         footer={<a href="#participant-components">Zur Komponentenübersicht</a>}
       >
+        <Button onClick={() => setSecurityOpen(true)}>
+          Sicherheitsdialog öffnen
+        </Button>
+        <Dialog
+          appearance="participant"
+          open={securityOpen}
+          title="Deine Angaben schützen"
+          closeLabel="Schließen"
+          onClose={() => setSecurityOpen(false)}
+          actions={
+            <Button variant="secondary" onClick={() => setSecurityOpen(false)}>
+              Schließen
+            </Button>
+          }
+        >
+          <p>Bestätige kurz, dass du es bist.</p>
+          <Field
+            label="Postleitzahl der Nennung"
+            error="Bitte prüfe deine Angabe. Noch 1 Versuch."
+            announceError
+          />
+        </Dialog>
+        <ParticipantDocumentGrid>
+          {(
+            [
+              ['missing', 'Benötigt'],
+              ['uploaded', 'Eingegangen'],
+              ['rejected', 'Abgelehnt'],
+              ['reviewed', 'Geprüft'],
+            ] as const
+          ).map(([status, statusLabel]) => (
+            <ParticipantDocumentCard
+              key={status}
+              title="Fahrerlizenz"
+              context="Auto · M4"
+              status={status}
+              statusLabel={statusLabel}
+            >
+              <p>
+                {status === 'rejected'
+                  ? 'Die Lizenznummer ist nicht lesbar.'
+                  : status === 'missing'
+                    ? 'Lade deine gültige Lizenz hoch.'
+                    : 'Lizenz.pdf'}
+              </p>
+            </ParticipantDocumentCard>
+          ))}
+        </ParticipantDocumentGrid>
         <ParticipantRecord title="Fahrerlizenz">
           <p>Wird geprüft</p>
         </ParticipantRecord>
@@ -105,6 +160,10 @@ export function GalleryParticipant() {
           <div id="participant-fields">
             <FormSection title="Persönliche Angaben" variant="registration">
               <Field label="Name" defaultValue="Paul Hagedorn" />
+              <Field
+                label="Bestätigungscode"
+                error="Bitte prüfe deinen Code."
+              />
               <FieldTextarea label="Fahrzeughistorie" />
             </FormSection>
           </div>
@@ -113,6 +172,13 @@ export function GalleryParticipant() {
           <p id="participant-documents">
             Hier findest du die Informationen für deinen Start.
           </p>
+          <RegistrationUpload
+            label="Nachweis"
+            detail={file?.name ?? 'PDF, JPG oder PNG'}
+            state={file ? 'success' : 'empty'}
+            onSelect={setFile}
+            onRemove={() => setFile(null)}
+          />
         </ParticipantCard>
       </ParticipantShell>
     </section>

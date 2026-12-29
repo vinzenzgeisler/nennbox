@@ -43,15 +43,11 @@ export function DriverPortalFrame({
           href: '#portal-entry',
         },
         { id: 'documents', label: t.documents, href: '#portal-documents' },
-        ...(view?.payment
-          ? [
-              {
-                id: 'payment',
-                label: locale === 'de' ? 'Zahlungen' : 'Payments',
-                href: '#portal-payment',
-              },
-            ]
-          : []),
+        {
+          id: 'payment',
+          label: locale === 'de' ? 'Zahlungen' : 'Payments',
+          href: '#portal-payment',
+        },
         {
           id: 'settings',
           label: locale === 'de' ? 'Einstellungen' : 'Settings',
@@ -99,7 +95,11 @@ export function DriverPortalFrame({
       >
         {!ready && (
           <ParticipantHeading
-            title={view?.eventName ?? t.myEntry}
+            title={
+              locale === 'de'
+                ? 'Zugang zu deinem Teilnehmerbereich'
+                : 'Access your participant area'
+            }
             description={t.intro}
           />
         )}

@@ -1,0 +1,45 @@
+.nb-participant-document-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.nb-participant-document-grid > .nb-participant-card {
+  margin-top: 0;
+}
+
+@media (width <= 700px) {
+  .nb-participant-document-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+}
+
+.nb-participant-document-status {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--participant-pill-radius);
+  background: var(--participant-status-needed-surface);
+  color: var(--participant-status-needed-ink);
+  font: var(--participant-meta-mobile);
+  font-weight: var(--weight-semibold);
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.nb-participant-document-status.is-uploaded {
+  background: var(--participant-status-received-surface);
+  color: var(--participant-status-received-ink);
+}
+
+.nb-participant-document-status.is-rejected {
+  background: var(--participant-status-rejected-surface);
+  color: var(--participant-status-rejected-ink);
+}
+
+.nb-participant-document-status.is-reviewed {
+  background: var(--participant-status-reviewed-surface);
+  color: var(--participant-status-reviewed-ink);
+}
