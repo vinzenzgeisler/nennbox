@@ -1,4 +1,5 @@
 import type {
+  AnchorHTMLAttributes,
   ButtonHTMLAttributes,
   HTMLAttributes,
   InputHTMLAttributes,
@@ -21,6 +22,19 @@ export function AppButton({
       {...props}
       type={type}
       className={`nb-app-btn nb-app-btn-${tone}${iconOnly ? ' nb-app-icon-btn' : ''} ${className}`}
+    />
+  );
+}
+/** Link with the look of AppButton, e.g. to a public page in a new tab. */
+export function AppButtonLink({
+  tone = 'secondary',
+  className = '',
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { tone?: ActionTone }) {
+  return (
+    <a
+      {...props}
+      className={`nb-app-btn nb-app-btn-${tone} ${className}`.trim()}
     />
   );
 }

@@ -1,7 +1,6 @@
 import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import {
   Disclosure,
-  AppNotice,
   AppValueRow,
   AppCheckbox,
   AppSection,
@@ -60,6 +59,11 @@ const fieldGroups: Array<{
   },
 ];
 
+const dateOfBirthHint =
+  'Alter und Erziehungsberechtigte werden nur geprüft, wenn ein Geburtsdatum angegeben wird. Ein Mindestalter der Organisation lehnt Nennungen ohne Geburtsdatum ab.';
+const changeRightsHint =
+  'Änderungsrechte gelten nach dem Absenden im Fahrer-Portal. Blutgruppe und Notfallkontakt können Teilnehmende unabhängig davon jederzeit löschen.';
+
 const stateOptions: Array<SegmentedOption<FieldState>> = [
   { value: 'hidden', label: 'Aus' },
   { value: 'optional', label: 'Freiwillig' },
@@ -89,7 +93,11 @@ export function RegistrationFormOptions({
         )
         .map((group) => {
           const content = (
-            <AppSection key={group.title} title={group.title}>
+            <AppSection
+              key={group.title}
+              title={group.title}
+              hideTitle={group.collapsed === true}
+            >
               <AppSettingsFields appearance="card">
                 {group.title === 'Fahrer' && (
                   <AppValueRow label="Name und E-Mail">
@@ -106,7 +114,15 @@ export function RegistrationFormOptions({
                       {key === 'vehicleImage' && (
                         <LegalEnablingHint kind="media" />
                       )}
-                      <AppValueRow label={label}>
+                      <AppValueRow
+                        label={label}
+                        hint={
+                          key === 'dateOfBirth' &&
+                          config.fields.dateOfBirth.state !== 'required'
+                            ? dateOfBirthHint
+                            : undefined
+                        }
+                      >
                         <SegmentedControl
                           appearance="app"
                           label={label}
@@ -124,6 +140,9 @@ export function RegistrationFormOptions({
                   );
                 })}
               </AppSettingsFields>
+              {group.title === 'Notfall und Gesundheit' && (
+                <p>{changeRightsHint}</p>
+              )}
             </AppSection>
           );
           return group.collapsed ? (
@@ -134,21 +153,6 @@ export function RegistrationFormOptions({
             content
           );
         })}
-      {selection !== 'primary' && (
-        <p>
-          Änderungsrechte gelten nach dem Absenden im Fahrer-Portal. Blutgruppe
-          und Notfallkontakt können Teilnehmende unabhängig davon jederzeit
-          löschen.
-        </p>
-      )}
-      {selection !== 'primary' &&
-        config.fields.dateOfBirth.state !== 'required' && (
-          <AppNotice tone="warning">
-            Alter und Erziehungsberechtigte werden nur geprüft, wenn ein
-            Geburtsdatum angegeben wird. Ein Mindestalter der Organisation lehnt
-            Nennungen ohne Geburtsdatum ab.
-          </AppNotice>
-        )}
     </div>
   );
 }

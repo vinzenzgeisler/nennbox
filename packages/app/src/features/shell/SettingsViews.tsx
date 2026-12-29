@@ -17,6 +17,7 @@ import { SettingsNavigation } from '../team/SettingsNavigation.js';
 
 type Props = {
   archived?: boolean;
+  publicEvent?: { slug: string; status: string } | undefined;
   onDeleted?: ((id: string) => void) | undefined;
   view: 'setup' | 'workflow' | 'modules' | 'account';
   navigate: (id: string) => void;
@@ -130,6 +131,7 @@ export function SettingsViews(props: Props) {
         <AdminModules />
       </Subpage>
     ) : null;
+  const participantView = readSettingsLocation().section === 'participant';
   return (
     <AccountSettings
       eventId={eventId}
@@ -146,7 +148,8 @@ export function SettingsViews(props: Props) {
       <Fragment key={eventId}>
         <RegistrationFormSettings
           eventId={eventId}
-          participant={readSettingsLocation().section === 'participant'}
+          participant={participantView}
+          publicEvent={participantView ? undefined : props.publicEvent}
         />
         <RegistrationConsentSettings eventId={eventId} />
       </Fragment>

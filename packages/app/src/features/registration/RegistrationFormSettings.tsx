@@ -27,6 +27,7 @@ import {
   changedOverrides,
   useRegistrationConfig,
 } from './useRegistrationConfig.js';
+import { RegistrationFormLink } from './RegistrationFormLink.js';
 import { RegistrationInheritance } from './RegistrationInheritance.js';
 import { RegistrationFormActions } from './RegistrationFormActions.js';
 import { RegistrationFormScope } from './RegistrationFormScope.js';
@@ -36,10 +37,12 @@ export function RegistrationFormSettings({
   eventId,
   embedded = false,
   participant = false,
+  publicEvent,
 }: {
   eventId: string;
   embedded?: boolean;
   participant?: boolean;
+  publicEvent?: { slug: string; status: string } | undefined;
 }) {
   const compact = useCompactTouch();
   const {
@@ -187,6 +190,7 @@ export function RegistrationFormSettings({
       <AppSection
         title={participant ? 'Teilnehmerbereich' : 'Formular'}
         hideTitle={compact}
+        action={<RegistrationFormLink event={publicEvent} />}
         description={
           participant
             ? 'Festlegen, welche Angaben Teilnehmende nach der Nennung ändern dürfen.'

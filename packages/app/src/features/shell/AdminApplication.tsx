@@ -273,6 +273,7 @@ export function AdminApplication() {
             <SettingsViews
               view={view}
               archived={archived}
+              publicEvent={events.find((event) => event.id === selectedEvent)}
               navigate={navigate}
               eventId={selectedEvent}
               canManageModules={identity?.canManageModules ?? false}

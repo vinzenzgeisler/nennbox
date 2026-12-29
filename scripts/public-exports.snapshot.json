@@ -1193,6 +1193,7 @@
     "AdmissionProgress",
     "AppActions",
     "AppButton",
+    "AppButtonLink",
     "AppCheckbox",
     "AppChip",
     "AppChoiceGroup",

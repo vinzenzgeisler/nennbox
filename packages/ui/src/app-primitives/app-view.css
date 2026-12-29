@@ -54,6 +54,12 @@
   gap: var(--nb-space-4);
   padding: var(--nb-space-3);
 }
+.nb-app-value-row .nb-app-value-hint {
+  flex-basis: 100%;
+  margin: calc(-1 * var(--nb-space-2)) 0 0;
+  font-size: var(--nb-text-sm);
+  color: var(--nb-fg-muted);
+}
 .nb-app-value-row strong {
   font-weight: 500;
 }
@@ -226,4 +232,18 @@
 .nb-app-section-status {
   grid-column: 2;
   grid-row: 1;
+}
+
+.nb-app-section-head-action {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--nb-space-4);
+}
+.nb-app-section-head-action > :not(.nb-app-section-action) {
+  grid-column: 1;
+}
+.nb-app-section-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
 }
