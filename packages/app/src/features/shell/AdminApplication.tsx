@@ -20,7 +20,7 @@ import { AppShell } from './AppShell.js';
 import { AdminPayments } from '../payments/AdminPayments.js';
 import { AdminOverview } from '../overview/AdminOverview.js';
 import { AdminExports } from '../exports/AdminExports.js';
-import type { EntriesTarget } from '../overview/overviewModel.js';
+import { emptyEntriesTarget } from '../overview/overviewModel.js';
 import { AdminCommunication } from '../tickets/AdminCommunication.js';
 import type { MessageSeed } from '../messages/messageSeed.js';
 import { EntryPreview } from './EntryPreview.js';
@@ -32,10 +32,7 @@ export function AdminApplication() {
   const [eventsLoaded, setEventsLoaded] = useState(false);
   const [events, setEvents] = useState<ShellEvent[]>([]);
   const [entryCount, setEntryCount] = useState(0);
-  const [entriesTarget, setEntriesTarget] = useState<EntriesTarget>({
-    revision: 0,
-    filters: {},
-  });
+  const [entriesTarget, setEntriesTarget] = useState(emptyEntriesTarget);
   const [selectedEvent, setSelectedEvent] = useState(readEntryEvent);
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const [messageSeed, setMessageSeed] = useState<MessageSeed | null>(null);
