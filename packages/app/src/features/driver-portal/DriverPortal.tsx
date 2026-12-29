@@ -216,6 +216,7 @@ export function DriverPortalContent({
         )}
         {phase === 'ready' && view && (
           <DriverPortalReady
+            memoryEventSlug={eventSlug}
             view={view}
             page={page}
             onLocaleChange={setLocale}

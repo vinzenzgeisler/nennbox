@@ -85,9 +85,13 @@ steht in [#146](https://github.com/vinzenzgeisler/nennbox/issues/146). Der Betri
 
 Das Teilnehmer-Gedächtnis ist für Community 1.0 vorgesehen (#401/#195). Die
 bestehende getrennte Einwilligung und der organisationsgebundene Backend-Zugang
-werden weiterverwendet; den Stand der API-Härtung, die defensive Prüfung und die
-noch offene Vereinssteuerung dokumentiert die
-[Gedächtnis-Prüfung](docs/security/participant-memory-ui-review.md).
+werden weiterverwendet. Nach E-Mail-Bestätigung und in den Teilnehmer-Einstellungen
+führt ein neutraler Einstieg zum eigenen Gedächtnis-Mail-Link. Dort lassen sich
+Angaben einzeln prüfen und übernehmen, eigene Fahrzeuge auswählen sowie eine
+separate Einwilligung erteilen oder gespeicherte Kopien löschen. Bestehende
+Nennungen bleiben unverändert. [Bedienweg und Oberflächenprüfung](docs/security/participant-memory-surface-review.md)
+sowie [API-Prüfung](docs/security/participant-memory-ui-review.md) dokumentieren
+den Stand; Vereinssteuerung und neuer Friststandard bleiben ausdrücklich offen.
 
 ## Status language
 

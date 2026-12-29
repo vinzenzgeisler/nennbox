@@ -18,6 +18,9 @@ import {
   ParticipantLanguage,
   ParticipantRecord,
   RegistrationNotice,
+  ParticipantMemoryGrid,
+  ParticipantMemoryFields,
+  ParticipantMemoryVehicle,
 } from '@nennbox/ui';
 
 /** Participant production primitives; all example links resolve within the catalog. */
@@ -25,6 +28,7 @@ export function GalleryParticipant() {
   const [securityOpen, setSecurityOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [locale, setLocale] = useState('de');
+  const [rememberedPhone, setRememberedPhone] = useState(true);
   const links = [
     {
       label: 'Angaben ändern',
@@ -42,6 +46,27 @@ export function GalleryParticipant() {
   return (
     <section id="participant-components">
       <h2>Teilnehmerbereich · Produktionsbausteine</h2>
+      <ParticipantMemoryGrid>
+        <ParticipantCard title="Gedächtnis · Auswahlvorschau">
+          <ParticipantMemoryFields
+            items={[
+              {
+                id: 'phone',
+                label: 'Telefon',
+                preview: '+49 171 1234567',
+                selected: rememberedPhone,
+              },
+            ]}
+            onToggle={(_id, selected) => setRememberedPhone(selected)}
+          />
+        </ParticipantCard>
+        <ParticipantCard title="Gedächtnis · Meine Fahrzeuge">
+          <ParticipantMemoryVehicle
+            label="Yamaha TZ 250"
+            description="1981 · 250 cm³"
+          />
+        </ParticipantCard>
+      </ParticipantMemoryGrid>
       <ParticipantShell
         brand={
           <ParticipantIdentity

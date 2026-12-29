@@ -34,8 +34,10 @@ export function DriverPortalReady({
   onUnlock,
   onEmailChange,
   onLocaleChange,
+  memoryEventSlug,
 }: {
   view: View;
+  memoryEventSlug?: string | undefined;
   page?: PortalPage;
   working: boolean;
   upload: (
@@ -181,6 +183,8 @@ export function DriverPortalReady({
       </div>
       <div hidden={page !== 'settings'}>
         <DriverPortalSettings
+          memoryActive={page === 'settings'}
+          memoryEventSlug={memoryEventSlug}
           view={view}
           working={working}
           onEmailChange={onEmailChange}
