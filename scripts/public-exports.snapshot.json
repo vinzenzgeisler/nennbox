@@ -1266,6 +1266,7 @@
     "EntryMessageList",
     "EntryStatusMenu",
     "EntryStatusTone",
+    "ErrorBoundary",
     "ErrorPage",
     "EventChoice",
     "EvidenceList",

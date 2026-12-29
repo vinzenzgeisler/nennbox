@@ -33,9 +33,19 @@
 .nb-error-page {
   align-content: start;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--space-4);
   background: var(--color-white);
 }
 .nb-app-empty > div {
   margin-top: var(--nb-space-4);
+}
+.nb-reg.is-surface {
+  background: var(--color-ivory);
+}
+.nb-reg.is-surface .nb-reg-top {
+  background: var(--brand-primary, var(--color-green));
+  color: var(--brand-primary-text, var(--color-white));
+}
+.nb-reg.is-surface .nb-reg-flow-title {
+  color: inherit;
 }

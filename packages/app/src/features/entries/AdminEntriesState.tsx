@@ -26,6 +26,13 @@ export function AdminEntriesState({ state }: AdminEntriesStateProps) {
 
   return (
     <ErrorPage
+      code={
+        state === 'forbidden'
+          ? '403'
+          : state === 'unavailable'
+            ? '500'
+            : undefined
+      }
       title={message.title}
       description={message.detail}
       action={

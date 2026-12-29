@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { RegistrationUnavailable } from './RegistrationUnavailable.js';
 import { RegistrationConfirmation } from './RegistrationConfirmation.js';
 import type { RegistrationDraft } from '@nennbox/contracts';
 import { PaymentReturn } from './PaymentReturn.js';
@@ -35,17 +36,14 @@ export function Registration({
   const payload = state.payload
     ? withoutUnconsentedHealthFields(state.payload, locale)
     : state.payload;
-  if (!payload && !loadError)
+  if (!payload)
     return (
-      <section aria-busy="true">
-        <p role="status">{t.loading}</p>
-      </section>
-    );
-  if (loadError || !payload)
-    return (
-      <section>
-        <p role="alert">{t.loadError}</p>
-      </section>
+      <RegistrationUnavailable
+        locale={locale}
+        loading={!loadError}
+        missing={state.formMissing}
+        onRetry={state.retryLoad}
+      />
     );
   const model = { ...state, ...deriveRegistration(state, payload), payload };
   const paymentReturn = new URLSearchParams(window.location.search).get(

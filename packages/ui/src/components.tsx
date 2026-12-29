@@ -84,3 +84,4 @@ export * from './bottom-sheet/SheetAction.js';
 
 export * from './empty-state/Skeleton.js';
 export * from './empty-state/ErrorPage.js';
+export * from './empty-state/ErrorBoundary.js';

@@ -1,3 +1,4 @@
+import { offlinePage, writeOfflinePage } from './offlinePage.js';
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
@@ -46,6 +47,7 @@ function serviceWorkerVersion(): Plugin {
     },
     async writeBundle() {
       const dist = join(root, outDir);
+      await writeOfflinePage(join(dist, 'offline.html'));
       const file = join(dist, 'sw.js');
       const source = await readFile(file, 'utf8').catch(() => null);
       if (source === null) return;
@@ -60,7 +62,7 @@ function serviceWorkerVersion(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), serviceWorkerVersion()],
+  plugins: [react(), offlinePage(), serviceWorkerVersion()],
   server: {
     proxy: Object.fromEntries(
       apiRoutes.map((route) => [

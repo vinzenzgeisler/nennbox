@@ -1,3 +1,4 @@
+import { ShellContent } from './ShellContent.js';
 import type { AppShellProps } from './app-shell-props.js';
 import { initialShellView, clearLegalHash } from './shellLocation.js';
 import { useUnreadTickets } from '../tickets/useUnreadTickets.js';
@@ -290,9 +291,7 @@ export function AppShell({
             </>
           }
         >
-          {typeof children === 'function'
-            ? children(currentView, navigate)
-            : children}
+          <ShellContent {...{ view: currentView, navigate, children }} />
         </AdminWorkspace>
       </EntrySelectionProvider>
     </MobileShellContext.Provider>
