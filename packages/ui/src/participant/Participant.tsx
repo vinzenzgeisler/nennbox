@@ -24,13 +24,16 @@ export function ParticipantShell({
   return (
     <div className="nb-public-form nb-participant">
       <header className="nb-participant-header">
-        <div className="nb-participant-header-inner">
+        <div className="nb-participant-container nb-participant-header-inner">
           <div className="nb-participant-brand">{brand}</div>
           <div className="nb-participant-tools">{tools}</div>
         </div>
       </header>
       {tabs.length > 0 && (
-        <nav className="nb-participant-tabs" aria-label={navigationLabel}>
+        <nav
+          className="nb-participant-container nb-participant-tabs"
+          aria-label={navigationLabel}
+        >
           {tabs.map(({ id, label, href }) => (
             <a
               key={id}
@@ -42,8 +45,14 @@ export function ParticipantShell({
           ))}
         </nav>
       )}
-      <main className="nb-participant-main">{children}</main>
-      {footer && <footer className="nb-participant-footer">{footer}</footer>}
+      <main className="nb-participant-container nb-participant-main">
+        {children}
+      </main>
+      {footer && (
+        <footer className="nb-participant-container nb-participant-footer">
+          {footer}
+        </footer>
+      )}
     </div>
   );
 }

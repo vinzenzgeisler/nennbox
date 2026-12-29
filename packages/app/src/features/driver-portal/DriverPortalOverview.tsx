@@ -163,7 +163,7 @@ export function DriverPortalOverview({
               : t.waiting}
         </p>
       </ParticipantCard>
-      <div className="driver-portal-overview-grid">
+      <div className="nb-participant-card-grid">
         <ParticipantCard title={de ? 'Meine Nennung' : 'My entry'}>
           {view.entries.map((entry) => (
             <div key={entry.id}>

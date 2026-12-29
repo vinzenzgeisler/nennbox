@@ -1,9 +1,3 @@
-.driver-portal-overview-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-6);
-}
-
 .driver-portal-content {
   display: grid;
   gap: var(--space-6);
@@ -53,14 +47,4 @@
   display: grid;
   gap: var(--space-5);
   max-width: var(--width-form-max);
-}
-
-@media (width <= 700px) {
-  .driver-portal-overview-grid {
-    display: none;
-  }
-}
-
-.driver-portal-overview-grid > * {
-  margin-top: 0;
 }

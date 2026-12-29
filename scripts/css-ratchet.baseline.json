@@ -1,19 +1,19 @@
 {
   "version": 1,
   "totals": {
-    "lines": 3554,
+    "lines": 3538,
     "hex": 10,
     "colorFunctions": 2,
-    "px": 125,
+    "px": 124,
     "eslintExceptions": 0,
     "stylelintExceptions": 0
   },
   "files": {
     "packages/app/src/features/driver-portal/driver-portal.css": {
-      "lines": 66,
+      "lines": 50,
       "hex": 0,
       "colorFunctions": 0,
-      "px": 1,
+      "px": 0,
       "eslintExceptions": 0,
       "stylelintExceptions": 0
     },

@@ -77,3 +77,20 @@ it('limits camera upload to phones and uses sentence-case participant dialog act
     'min-height: var(--target-min)',
   );
 });
+
+it('shares one shell width and cancels vertical card spacing inside the grid', () => {
+  const shell = source('./participant.css');
+  expect(
+    shell.match(/max-width: var\(--participant-content-max\)/g),
+  ).toHaveLength(1);
+  expect(shell).not.toContain('--participant-header-max');
+  const cards = source('./participant-content.css');
+  expect(
+    cards.split('.nb-participant-card-grid {')[1]?.split('}')[0],
+  ).toContain('align-items: stretch');
+  expect(
+    cards
+      .split('.nb-participant-card-grid > .nb-participant-card {')[1]
+      ?.split('}')[0],
+  ).toContain('margin-top: 0');
+});

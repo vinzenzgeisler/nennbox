@@ -13,7 +13,6 @@
   --participant-primary: var(--brand-primary, var(--color-green));
   --participant-primary-text: var(--brand-primary-text, var(--color-white));
   --participant-content-max: 1024px;
-  --participant-header-max: 1184px;
   --participant-header-height: 88px;
   --participant-tabs-height: 72px;
   --participant-mobile-header-height: 68px;

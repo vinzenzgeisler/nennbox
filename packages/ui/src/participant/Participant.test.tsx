@@ -33,6 +33,7 @@ describe('participant components', () => {
     expect(html).not.toContain('<button');
     expect(html).toContain('<main');
     expect(html).toContain('<footer');
+    expect(html.match(/nb-participant-container/g)).toHaveLength(4);
     expect(html).toContain('nb-public-form nb-participant');
   });
 
