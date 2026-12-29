@@ -6,26 +6,22 @@ import { useState } from 'react';
 import {
   changeRightKeys,
   parseChangeValue,
-  BLOOD_GROUPS,
   type ChangeRightKey,
   type ChangeValue,
 } from '@nennbox/contracts';
+import { Button, FormActions, FormGrid, FormSection } from '@nennbox/ui';
 import {
-  Banner,
-  Button,
-  Field,
-  FormSection,
-  SelectField,
-  Textarea,
-} from '@nennbox/ui';
+  RegistrationFieldsProvider,
+  REGISTRATION_VALIDATE_EVENT,
+} from '../../shared/registration-fields/index.js';
+import { DriverPortalChangeField } from './DriverPortalChangeField.js';
 import type {
   Entry,
   View,
   PortalChanges,
   PortalChangeActions,
 } from './driverPortalTypes.js';
-import { isHealthField, numericFields } from './portalChangeFields.js';
-import { portalDistinctFieldError } from './portalDistinctErrors.js';
+import { isHealthField } from './portalChangeFields.js';
 import { usePortalDistinctErrors } from './usePortalDistinctErrors.js';
 
 export function DriverPortalChanges({
@@ -36,6 +32,7 @@ export function DriverPortalChanges({
   onUnlock,
   healthRevision = 0,
   showHealthDelete = true,
+  showRequests = true,
 }: {
   entry: Entry;
   view: View;
@@ -44,10 +41,13 @@ export function DriverPortalChanges({
   onUnlock?: () => void;
   healthRevision?: number;
   showHealthDelete?: boolean;
+  showRequests?: boolean;
 }) {
   const { t, locale } = usePortalLocale();
   const [draft, setDraft] = useState<PortalChanges>({});
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState<Partial<Record<ChangeRightKey, string>>>(
+    {},
+  );
   const [previousHealthRevision, setPreviousHealthRevision] =
     useState(healthRevision);
   if (previousHealthRevision !== healthRevision) {
@@ -92,210 +92,129 @@ export function DriverPortalChanges({
   );
   const update = (key: ChangeRightKey, value: ChangeValue) => {
     clearDistinctError(key, value);
+    setErrors((previous) => {
+      const next = { ...previous };
+      delete next[key];
+      return next;
+    });
     setDraft((previous) => ({ ...previous, [key]: value }));
   };
   return (
-    <>
-      {fields.length > 0 && (
-        <FormSection
-          title={editable ? t.correctDetails : t.yourDetails}
-          variant="registration"
-          description={t.correctionDescription}
-        >
-          <form
-            className="driver-portal-correction"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (working || !editable || !Object.keys(changes).length) return;
-              if (relevantChange && liveErrors.invalid) return;
-              const invalid = Object.entries(changes).find(
-                ([key, value]) =>
-                  !parseChangeValue(key as ChangeRightKey, value).ok,
-              );
-              if (invalid) {
-                setError(
-                  t.checkField.replace(
-                    '{field}',
-                    t.fieldLabels[invalid[0] as ChangeRightKey],
+    <RegistrationFieldsProvider locale={locale}>
+      <div className="nb-public-form">
+        {fields.length > 0 && (
+          <FormSection
+            title={editable ? t.correctDetails : t.yourDetails}
+            variant="registration"
+            description={t.correctionDescription}
+          >
+            <form
+              className="driver-portal-correction"
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                event.currentTarget.dispatchEvent(
+                  new Event(REGISTRATION_VALIDATE_EVENT),
+                );
+                if (working || !editable || !Object.keys(changes).length)
+                  return;
+                if (relevantChange && liveErrors.invalid) return;
+                const invalid = Object.entries(changes).filter(
+                  ([key, value]) =>
+                    !parseChangeValue(key as ChangeRightKey, value).ok,
+                );
+                setErrors(
+                  Object.fromEntries(
+                    invalid.map(([key]) => [
+                      key,
+                      t.checkField.replace(
+                        '{field}',
+                        t.fieldLabels[key as ChangeRightKey],
+                      ),
+                    ]),
                   ),
                 );
-                return;
-              }
-              setError('');
-              void actions.save(entry.id, changes).then((saved) => {
-                if (acceptDistinctResult(saved)) setDraft({});
-              });
-            }}
-          >
-            {fields.map((key) => {
-              const right = view.changeRights![key]!;
-              const disabled = working || !editable || right === 'locked';
-              const value =
-                draft[key] === undefined
-                  ? (entry.values?.[key] ?? null)
-                  : draft[key]!;
-              const label = t.fieldLabels[key];
-              const props = {
-                disabled,
-                readOnly: right === 'locked',
-                hint:
-                  right === 'approval'
-                    ? t.approvalHint
-                    : right === 'locked'
-                      ? t.lockedHint
-                      : t.freeHint,
-              };
-              return (
-                <div key={key} className="driver-portal-change-field">
-                  <span className="driver-portal-right" data-right={right}>
-                    {t.rightLabels[right]}
-                  </span>
-                  {key === 'emergencyContact' ? (
-                    <fieldset disabled={disabled}>
-                      <legend>{label}</legend>
-                      <Field
-                        label={t.emergencyName}
-                        {...(relevantChange && distinctErrors.emergencyName
-                          ? { error: distinctErrors.emergencyName }
-                          : {})}
-                        value={
-                          typeof value === 'object' && value
-                            ? (value.name ?? '')
-                            : ''
-                        }
-                        onChange={(event) =>
-                          update(key, {
-                            name: event.target.value || null,
-                            phone:
-                              typeof value === 'object' && value
-                                ? value.phone
-                                : null,
-                          })
-                        }
-                      />
-                      <Field
-                        label={t.emergencyPhone}
-                        {...(relevantChange && distinctErrors.emergencyPhone
-                          ? { error: distinctErrors.emergencyPhone }
-                          : {})}
-                        type="tel"
-                        value={
-                          typeof value === 'object' && value
-                            ? (value.phone ?? '')
-                            : ''
-                        }
-                        onChange={(event) =>
-                          update(key, {
-                            phone: event.target.value || null,
-                            name:
-                              typeof value === 'object' && value
-                                ? value.name
-                                : null,
-                          })
-                        }
-                      />
-                      <small>{props.hint}</small>
-                    </fieldset>
-                  ) : key === 'bloodGroup' ? (
-                    <SelectField
-                      label={label}
-                      disabled={disabled}
-                      value={String(value ?? '')}
-                      onChange={(event) =>
-                        update(key, event.target.value || null)
+                if (invalid.length) return;
+                void actions.save(entry.id, changes).then((saved) => {
+                  if (acceptDistinctResult(saved)) setDraft({});
+                });
+              }}
+            >
+              <FormGrid variant="registration">
+                {fields.map((key) => {
+                  const right = view.changeRights![key]!;
+                  return (
+                    <div
+                      key={key}
+                      className={
+                        ['country', 'emergencyContact', 'history'].includes(key)
+                          ? 'nb-form-wide driver-portal-change-field'
+                          : 'driver-portal-change-field'
                       }
                     >
-                      <option value="">{t.notGiven}</option>
-                      {BLOOD_GROUPS.map((group) => (
-                        <option key={group} value={group}>
-                          {group}
-                        </option>
-                      ))}
-                    </SelectField>
-                  ) : key === 'history' ? (
-                    <Textarea
-                      label={label}
-                      {...props}
-                      value={String(value ?? '')}
-                      onChange={(event) =>
-                        update(key, event.target.value || null)
-                      }
-                    />
-                  ) : (
-                    <Field
-                      label={label}
-                      {...props}
-                      {...portalDistinctFieldError(
-                        key,
-                        distinctErrors,
-                        relevantChange,
-                        fields,
-                      )}
-                      value={String(value ?? '')}
-                      type={
-                        numericFields.has(key)
-                          ? 'number'
-                          : key === 'dateOfBirth'
-                            ? 'date'
-                            : key === 'phone'
-                              ? 'tel'
-                              : 'text'
-                      }
-                      onChange={(event) =>
-                        update(
-                          key,
-                          event.target.value === ''
-                            ? null
-                            : numericFields.has(key)
-                              ? Number(event.target.value)
-                              : event.target.value,
-                        )
-                      }
-                    />
-                  )}
-                </div>
-              );
-            })}
-            {error && <Banner tone="error">{error}</Banner>}
-            {editable &&
-              fields.some((key) => view.changeRights?.[key] !== 'locked') && (
-                <Button
-                  type="submit"
-                  disabled={working || !Object.keys(changes).length}
-                >
-                  {t.saveChanges}
-                </Button>
-              )}
-          </form>
-        </FormSection>
-      )}
-      {showHealthDelete && (
-        <DriverPortalHealthDelete
-          entry={entry}
-          view={view}
-          working={working}
-          actions={actions}
-          onDeleted={() =>
-            setDraft((previous) =>
-              Object.fromEntries(
-                Object.entries(previous).filter(
-                  ([key]) => !isHealthField(key as ChangeRightKey),
+                      <DriverPortalChangeField
+                        fieldKey={key}
+                        value={
+                          draft[key] === undefined
+                            ? (entry.values?.[key] ?? null)
+                            : draft[key]!
+                        }
+                        right={right}
+                        disabled={working || !editable || right === 'locked'}
+                        error={errors[key]}
+                        distinctErrors={distinctErrors}
+                        relevantChange={relevantChange}
+                        fields={fields}
+                        update={update}
+                      />
+                    </div>
+                  );
+                })}
+              </FormGrid>
+              {editable &&
+                fields.some((key) => view.changeRights?.[key] !== 'locked') && (
+                  <FormActions>
+                    <Button
+                      type="submit"
+                      disabled={working || !Object.keys(changes).length}
+                    >
+                      {t.saveChanges}
+                    </Button>
+                  </FormActions>
+                )}
+            </form>
+          </FormSection>
+        )}
+        {showHealthDelete && (
+          <DriverPortalHealthDelete
+            entry={entry}
+            view={view}
+            working={working}
+            actions={actions}
+            onDeleted={() =>
+              setDraft((previous) =>
+                Object.fromEntries(
+                  Object.entries(previous).filter(
+                    ([key]) => !isHealthField(key as ChangeRightKey),
+                  ),
                 ),
-              ),
-            )
-          }
+              )
+            }
+          />
+        )}
+        <DriverPortalProtectedFields
+          fields={view.lockedFields ?? []}
+          working={working}
+          onUnlock={onUnlock}
         />
-      )}
-      <DriverPortalProtectedFields
-        fields={view.lockedFields ?? []}
-        working={working}
-        onUnlock={onUnlock}
-      />
-      <DriverPortalChangeRequests
-        requests={requests}
-        working={working}
-        withdraw={(id) => actions.withdraw(entry.id, id)}
-      />
-    </>
+        {showRequests && (
+          <DriverPortalChangeRequests
+            requests={requests}
+            working={working}
+            withdraw={(id) => actions.withdraw(entry.id, id)}
+          />
+        )}
+      </div>
+    </RegistrationFieldsProvider>
   );
 }

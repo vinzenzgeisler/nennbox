@@ -143,11 +143,11 @@ describe('portal wording and layout', () => {
     const css = readFileSync(
       join(
         process.cwd(),
-        'packages/app/src/features/driver-portal/driver-portal.css',
+        'packages/ui/src/participant/participant-content.css',
       ),
       'utf8',
     );
-    const rule = /\.driver-portal-intro h1 \{([^}]*)\}/.exec(css)![1]!;
+    const rule = /\.nb-participant-heading h1 \{([^}]*)\}/.exec(css)![1]!;
     expect(rule).toContain('overflow-wrap: anywhere');
     expect(rule).toContain('hyphens: auto');
   });

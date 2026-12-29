@@ -1,3 +1,7 @@
+import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
 import { expect, test, type Page } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -197,9 +201,8 @@ test('participant question, office reply and internal note stay in their authori
       .click();
     await expect(guest.getByText('Bitte prüfe dein Postfach')).toBeVisible();
     await guest.goto(await mailLink('/my-entry#token='));
-    await expect(
-      guest.getByRole('heading', { name: event.name, exact: true }),
-    ).toBeVisible();
+    await expectParticipantReady(guest, event.name);
+    await openParticipantSection(guest, 'messages');
     // Controls are exercised below after the ticket component is loaded.
     await guest
       .getByRole('button', { name: 'Neue Frage', exact: true })

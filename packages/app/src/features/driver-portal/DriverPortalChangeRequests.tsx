@@ -1,7 +1,15 @@
 import { usePortalLocale } from './PortalLocale.js';
 import type { EntryChange } from '@nennbox/contracts';
-import { Button } from '@nennbox/ui';
+import {
+  Button,
+  DetailNote,
+  EmptyState,
+  FormGrid,
+  RegistrationCard,
+  StatusLabel,
+} from '@nennbox/ui';
 import { displayChangeValue } from './portalChangeFields.js';
+
 export function DriverPortalChangeRequests({
   requests,
   working,
@@ -12,64 +20,86 @@ export function DriverPortalChangeRequests({
   withdraw: (changeId: string) => Promise<void>;
 }) {
   const { locale, t } = usePortalLocale();
+  const date = (value: string) =>
+    new Date(value).toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-GB');
   return (
-    <>
-      {' '}
-      {requests.length > 0 && (
-        <section aria-label={t.changeRequests}>
-          <h3>{t.changeRequests}</h3>
-          <ul className="driver-portal-messages">
-            {requests.map((change) => (
-              <li key={change.id}>
-                <strong>
+    <section aria-label={t.changeRequests} className="nb-public-form">
+      <h2>{t.changeRequests}</h2>
+      <DetailNote>{t.pendingExplanation}</DetailNote>
+      {requests.length === 0 ? (
+        <EmptyState
+          title={
+            locale === 'de'
+              ? 'Noch keine Änderungsanträge'
+              : 'No change requests yet'
+          }
+        />
+      ) : (
+        <FormGrid variant="registration">
+          {requests.map((change) => (
+            <RegistrationCard
+              key={change.id}
+              title={
+                <>
                   {t.fieldLabels[change.fieldKey]} ·{' '}
-                  {t.requestLabels[change.status]}
-                </strong>
-                <p>
-                  {t.previous} {displayChangeValue(change.oldValue)} →{' '}
-                  {t.requested} {displayChangeValue(change.newValue)}
-                </p>
-                <p>
-                  <time dateTime={change.requestedAt}>
-                    {new Date(change.requestedAt).toLocaleDateString(
-                      locale === 'de' ? 'de-DE' : 'en-GB',
-                    )}
-                  </time>
+                  <StatusLabel
+                    status={
+                      change.status === 'pending'
+                        ? 'in_progress'
+                        : change.status === 'accepted'
+                          ? 'done'
+                          : change.status === 'rejected'
+                            ? 'rejected'
+                            : 'not_relevant'
+                    }
+                    label={t.requestLabels[change.status]}
+                  />
+                </>
+              }
+            >
+              <time dateTime={change.requestedAt}>
+                {date(change.requestedAt)}
+              </time>
+              <p>
+                {t.previous} {displayChangeValue(change.oldValue)} →{' '}
+                {t.requested} {displayChangeValue(change.newValue)}
+              </p>
+              {change.status === 'pending' && <p>{t.pendingExplanation}</p>}
+              {change.status === 'accepted' && <p>{t.acceptedExplanation}</p>}
+              {change.status === 'rejected' && (
+                <div>
+                  <strong>{t.rejectedExplanation}</strong>
+                  <p>{change.decisionReason}</p>
+                </div>
+              )}
+              {(change.decidedAt || change.decidedBy) && (
+                <DetailNote>
                   {change.decidedAt && (
                     <>
-                      {' '}
-                      · {t.decidedOn}{' '}
+                      {t.decidedOn}{' '}
                       <time dateTime={change.decidedAt}>
-                        {new Date(change.decidedAt).toLocaleDateString(
-                          locale === 'de' ? 'de-DE' : 'en-GB',
-                        )}
+                        {date(change.decidedAt)}
                       </time>
                     </>
                   )}
-                  {change.decidedBy && <> · {change.decidedBy}</>}
-                </p>
-                {change.status === 'pending' && <p>{t.pendingExplanation}</p>}
-                {change.status === 'accepted' && <p>{t.acceptedExplanation}</p>}
-                {change.status === 'rejected' && (
-                  <p>
-                    {t.rejectedExplanation} {change.decisionReason}
-                  </p>
-                )}
-                {change.effect === 'class' && <p>{t.classEffect}</p>}
-                {change.status === 'pending' && (
-                  <Button
-                    variant="text"
-                    disabled={working}
-                    onClick={() => void withdraw(change.id)}
-                  >
-                    {t.withdrawRequest}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+                  {change.decidedAt && change.decidedBy && ' · '}
+                  {change.decidedBy}
+                </DetailNote>
+              )}
+              {change.effect === 'class' && <p>{t.classEffect}</p>}
+              {change.status === 'pending' && (
+                <Button
+                  variant="text"
+                  disabled={working}
+                  onClick={() => void withdraw(change.id)}
+                >
+                  {t.withdrawRequest}
+                </Button>
+              )}
+            </RegistrationCard>
+          ))}
+        </FormGrid>
       )}
-    </>
+    </section>
   );
 }

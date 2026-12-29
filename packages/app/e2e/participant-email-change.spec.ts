@@ -1,4 +1,8 @@
 import { expect, test } from '@playwright/test';
+import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
 import { mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import {
@@ -18,6 +22,8 @@ test('email change verifies new inbox and revokes existing links and devices', a
   const context = await browser.newContext({ locale: 'de-DE' });
   const portal = await context.newPage();
   await portal.goto(link);
+  await expectParticipantReady(portal, 'Persönliche-Link-Rallye');
+  await openParticipantSection(portal, 'settings');
   const change = portal.getByRole('button', {
     name: 'E-Mail-Adresse ändern',
     exact: true,

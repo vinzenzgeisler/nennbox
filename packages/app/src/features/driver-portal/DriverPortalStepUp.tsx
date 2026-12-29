@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import './driver-portal-dialog.css';
 import { Banner, Button, Dialog, Field } from '@nennbox/ui';
 import { portalTranslations } from './portalTranslations.js';
 import { usePortalLocale, type PortalLocale } from './PortalLocale.js';

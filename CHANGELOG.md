@@ -43,6 +43,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 ### Changed
 
 - **Einstellungen:** Das vertraute Untermenü steht auch neben der Desktop-Übersicht. Formularregeln mit Aus/Freiwillig/Pflicht, Geltungsbereich, Live-Vorschau und getrennte Zahlungswege einschließlich Kasse vor Ort sowie alle übrigen Einstellungsseiten verwenden gemeinsame Library-Bausteine. Der Teilnehmerbereich beginnt mit den Änderungsrechten; sämtliche bisherigen Optionen, Berechtigungen und der Verwaltungsrahmen bleiben erhalten (#403, Refs #396).
+- **Teilnehmerbereich, Teil 1:** Luftige Kopfzeile und Menüleiste, persönliche Begrüßung mit nächstem Schritt, sichtbare Einstellungen und Änderungsanträge mit Status. Angaben verwenden die gemeinsamen Formularfelder einschließlich vollständiger Land-Auswahl; Schutz und Freigaben bleiben unverändert (#402, Part of #362).
 
 - **Nennformular:** Schrittanzeige, Feldhinweise, Einblendungen, Aktionsleiste und Karten verwenden gemeinsame Design-Library-Bausteine; Aussehen und Ablauf bleiben unverändert (#393).
 
@@ -82,6 +83,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - Nennbüro sieht fehlgeschlagene Sicherheitsabfragen (Postleitzahl bzw. Geburtsdatum) im Verlauf der Nennung: ein zusammengefasster Eintrag je Sitzung und Zeitfenster, zum Beispiel „Sicherheitsabfrage: 3 falsche Antworten (12.12., 14:02–14:05)“. Ist die Abfrage nach 15 Fehlversuchen gesperrt, zeigt die Nennung das deutlich an, mit dem Hinweis, dass der Teilnehmer die Sperre über den Mail-Code selbst aufhebt. Die eingegebene Antwort, IP-Adresse und Gerät werden nie gespeichert oder angezeigt; sichtbar nur mit Lesezugriff auf die Nennung (#321).
 
 ### Fixed
+
+- **Teilnehmerbereich:** Vereinslogo aus der Konfiguration, Sprachauswahl und Teilnehmerinitialen in der Kopfzeile; Angaben ändern in getrennten Karten und Uploads ohne doppelte Beschriftung (#402).
 
 - **Verwaltung:** Einstellungssuche mit abgesetzter Zählzeile und kompakter Desktop-Brotkrume; Drucken direkt in der Filterzeile der Desktop-Nennungsliste statt eigener Leiste. Fahrzeugbild und Platzhalter bleiben auch bei mehrzeiligen Hinweisen an der Namenszeile ausgerichtet. Handy-Nennungsliste und Druckeinstellungen bleiben unverändert (#383).
 

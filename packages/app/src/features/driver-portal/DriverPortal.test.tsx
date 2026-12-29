@@ -452,3 +452,55 @@ describe('reduced erasure access after reload', () => {
     ]);
   });
 });
+
+describe('participant section navigation (#362)', () => {
+  it('greets the driver and changes sections without redeeming or reloading the session', async () => {
+    fetchMock
+      .mockResolvedValueOnce(response({}))
+      .mockResolvedValue(response(view));
+    await render();
+    const main = container.querySelector('.nb-participant-main')!;
+    expect(main.querySelector('h1')?.textContent).toBe('Hallo Test');
+    expect(
+      container.querySelector('.nb-participant-tabs [aria-current]')
+        ?.textContent,
+    ).toBe('Übersicht');
+    const calls = fetchMock.mock.calls.length;
+    await act(async () => {
+      history.replaceState(null, '', '/fahrer#portal-settings');
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(
+      container.querySelector('.nb-participant-tabs [aria-current]')
+        ?.textContent,
+    ).toBe('Einstellungen');
+    expect(
+      [...main.querySelectorAll('h1')]
+        .find((node) => node.textContent === 'Einstellungen')
+        ?.closest('[hidden]'),
+    ).toBeNull();
+    expect(main.querySelector('h1')?.closest('[hidden]')).not.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(calls);
+    expect(
+      container.querySelector('.nb-participant-avatar')?.getAttribute('href'),
+    ).toBe('#portal-settings');
+  });
+
+  it('opens requests as part of Nennung, without a sixth primary navigation item', async () => {
+    history.replaceState(null, '', '/fahrer#portal-requests');
+    fetchMock.mockResolvedValue(response(view));
+    await render();
+    expect(
+      container.querySelector('.nb-participant-tabs [aria-current]')
+        ?.textContent,
+    ).toBe('Nennung');
+    expect(
+      container.querySelectorAll('.nb-participant-tabs > a').length,
+    ).toBeLessThanOrEqual(5);
+    expect(container.textContent).toContain('Deine Änderungsanträge');
+    expect(
+      container.querySelector('.nb-participant-back')?.getAttribute('href'),
+    ).toBe('#portal-overview');
+    expect(container.textContent).not.toContain('NACHRICHTEN');
+  });
+});

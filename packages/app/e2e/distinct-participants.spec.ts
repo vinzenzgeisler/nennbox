@@ -1,3 +1,7 @@
+import {
+  expectParticipantReady,
+  openParticipantSection,
+} from './support/portal-navigation.js';
 import { expect, test } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -223,14 +227,20 @@ test('distinct participants: participant changes validate passenger conflicts on
     };
   });
   await page.goto(link);
-  await expect(page.locator('.driver-portal-edit summary')).toBeVisible();
+  await expectParticipantReady(page, 'Persönliche-Link-Rallye');
+  await openParticipantSection(page, 'entry');
+  await expect(
+    page.getByLabel('Name Notfallkontakt', { exact: true }),
+  ).toBeVisible();
   const portalView = await page.request.get('/public/driver-portal');
   expect(portalView.ok()).toBe(true);
   const portalBody = await portalView.json();
   expect(JSON.stringify(portalBody)).not.toContain('Bea');
   for (const entry of portalBody.entries)
     expect(entry).not.toHaveProperty('passengers');
-  await page.locator('.driver-portal-edit summary').click();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Deine Nennung' }),
+  ).toBeVisible();
   const contact = page.getByLabel('Name Notfallkontakt', { exact: true });
   await contact.fill(driver.firstName + ' ' + driver.lastName);
   await expect(contact).toHaveAttribute('aria-invalid', 'true');

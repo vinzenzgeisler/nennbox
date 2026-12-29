@@ -157,7 +157,11 @@ export function App({ renderContribution }: AppProps = {}) {
   if (driverPortalMatch)
     return (
       <main className="shell registration-shell">
-        <DriverPortal eventSlug={decodeURIComponent(driverPortalMatch[1]!)} />
+        <DriverPortal
+          eventSlug={decodeURIComponent(driverPortalMatch[1]!)}
+          organizationName={config.organization.name}
+          organizationLogo={config.branding.logoUrl ?? undefined}
+        />
       </main>
     );
   if (window.location.pathname === '/passenger')

@@ -118,6 +118,8 @@ export function RegistrationNotice({ tone = 'info', title, children, className =
 
 export type RegistrationUploadProps = {
   label: string;
+  /** The containing card already displays the document title. */
+  labelHidden?: boolean;
   state?: 'empty' | 'uploading' | 'success' | 'error';
   detail?: string | undefined;
   error?: string | undefined;
@@ -148,7 +150,7 @@ export type RegistrationUploadProps = {
 
 /** State is controlled by the consumer; choosing a file does not pretend to upload it. */
 // prettier-ignore
-export function RegistrationUpload({ label, state = 'empty', detail, error, progress, required = false, accept = '.pdf,.jpg,.jpeg,.png',
+export function RegistrationUpload({ label, labelHidden = false, state = 'empty', detail, error, progress, required = false, accept = '.pdf,.jpg,.jpeg,.png',
   disabled, onSelect, onRemove, onCancel, onView, labels, }: RegistrationUploadProps) { const id = useId(); const text = {
   choose: 'Datei wählen', camera: 'Foto aufnehmen', replace: 'Andere Datei wählen', remove: 'Entfernen', cancel: 'Abbrechen',
   view: 'Ansehen', required: 'Erforderlich', optional: 'Freiwillig', uploading: 'wird hochgeladen', success: 'hochgeladen', ...labels, };
@@ -156,7 +158,7 @@ export function RegistrationUpload({ label, state = 'empty', detail, error, prog
   event.target.value = ''; }; return ( <div className="nb-reg-upload-field"> <div className={`nb-reg-upload is-${state}`}
   aria-busy={state === 'uploading'} aria-labelledby={`${id}-label`} > <span className="nb-reg-upload-icon" aria-hidden="true">
   {state === 'success' ? '✓' : state === 'error' ? 'ⓘ' : state === 'uploading' ? '↑' : '↥'} </span> <div className="nb-reg-upload-copy">
-  <strong id={`${id}-label`}>{label}</strong> <small id={`${id}-detail`}> {detail ??
+  <strong id={`${id}-label`} className={labelHidden ? 'nb-visually-hidden' : undefined}>{label}</strong> <small id={`${id}-detail`}> {detail ??
   `${required ? text.required : text.optional} · PDF, JPG, PNG · max. 10 MB`} </small> {state === 'uploading' && ( <>
   <span className="nb-reg-upload-status" role="status"> {text.uploading} </span> <progress aria-label={`${label}: ${text.uploading}`}
   max={100} value={progress} /> </> )} {state === 'success' && ( <span className="nb-reg-upload-status">{text.success}</span> )} </div>

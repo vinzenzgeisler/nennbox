@@ -111,10 +111,6 @@ for (const [width, touch, compact] of [
       if (evidence && width === 390)
         await page.screenshot({ path: `${evidence}/auth-code-390.png` });
 
-      const signInLabelTracking = await root
-        .locator('.nb-text-input > span')
-        .first()
-        .evaluate((label) => getComputedStyle(label).letterSpacing);
       await page.goto('/events/test/my-entry');
       const portal = page.locator('.driver-portal');
       await expect(portal.locator('.driver-portal-access')).toBeVisible();
@@ -124,39 +120,28 @@ for (const [width, touch, compact] of [
       await expect(portal.getByRole('status')).toContainText('VORSCHAU');
       const portalEmail = portal.locator('input[type=email]');
       const send = portal.locator('button[type=submit]');
-      if (compact) {
-        await expect(portal).toHaveCSS(
-          'background-color',
-          'rgb(242, 244, 247)',
-        );
-        for (const label of [
-          portal.locator('.nb-field > span').first(),
-          portal.locator('.driver-portal-intro > .driver-portal-eyebrow'),
-        ]) {
-          await expect(label).toHaveCSS('font-size', '13px');
-          await expect(label).toHaveCSS('font-weight', '600');
-          await expect(label).toHaveCSS('text-transform', 'none');
-          await expect(label).toHaveCSS('letter-spacing', signInLabelTracking);
-          await expect(label).toHaveCSS('font-family', /inter/i);
-        }
-        await expect(portal.locator('h1')).toHaveCSS('font-size', '32px');
-        await expect(send.locator('.nb-button-signal')).toBeHidden();
-        expect((await portalEmail.boundingBox())!.width).toBeCloseTo(
-          (await send.boundingBox())!.width,
-          0,
-        );
-      }
-      if (compact || width >= 1024) {
-        await expect(send.locator('.nb-button-signal')).toBeHidden();
-        await expect(send).toHaveClass(/nb-primary/);
-        await expect(send).toHaveCSS('background-color', 'rgb(25, 59, 48)');
-        const label = portal.locator('.nb-field > span').first();
-        await expect(label).toHaveText('E-Mail-Adresse');
-        await expect(label).toHaveCSS('text-transform', 'none');
-        await expect(label).toHaveCSS('font-family', /inter/i);
-      } else {
-        await expect(send.locator('.nb-button-signal')).toBeVisible();
-      }
+      await expect(portal.locator('.nb-participant')).toHaveCSS(
+        'background-color',
+        'rgb(244, 246, 245)',
+      );
+      const label = portal.locator('.nb-field > span').first();
+      await expect(label).toHaveText('E-Mail-Adresse');
+      await expect(label).toHaveCSS('font-size', '16px');
+      await expect(label).toHaveCSS('font-weight', '400');
+      await expect(label).toHaveCSS('text-transform', 'none');
+      await expect(label).toHaveCSS('letter-spacing', 'normal');
+      await expect(label).toHaveCSS('font-family', /IBM Plex Sans/i);
+      await expect(portal.locator('h1')).toHaveCSS(
+        'font-size',
+        width <= 700 ? '39px' : '52px',
+      );
+      await expect(send.locator('.nb-button-signal')).toBeHidden();
+      await expect(send).toHaveClass(/nb-primary/);
+      await expect(send).toHaveCSS('background-color', 'rgb(25, 59, 48)');
+      expect((await portalEmail.boundingBox())!.width).toBeCloseTo(
+        (await send.boundingBox())!.width,
+        0,
+      );
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);

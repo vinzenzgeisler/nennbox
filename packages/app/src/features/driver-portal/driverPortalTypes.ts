@@ -78,3 +78,9 @@ export type PortalChangeActions = {
 };
 
 export type NoticeTone = 'success' | 'error';
+
+export type PortalBranding = {
+  eventSlug: string;
+  organizationName?: string;
+  organizationLogo?: string | undefined;
+};
