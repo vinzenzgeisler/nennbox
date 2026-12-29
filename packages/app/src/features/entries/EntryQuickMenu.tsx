@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { EntryResponse, type EntryResponse as Entry } from '@nennbox/contracts';
 import { AppButton, BottomSheet, Icon, Menu, MenuItem } from '@nennbox/ui';
 import { request, type WorkflowView } from './AdminEntriesModel.js';
+import { useListWaiver, waiverOpen } from './ListWaiverReceipts.js';
 import {
   canRequestQuickAction,
   quickCancellation,
@@ -45,6 +46,7 @@ export function EntryQuickMenu({
   const scope = useRef<AbortController | null>(null);
   useEffect(() => () => scope.current?.abort(), []);
   const current = fresh?.source === entry ? fresh.value : entry;
+  const waiver = useListWaiver();
   const cancel = quickCancellation(current, workflow);
   const load = async (open: boolean) => {
     scope.current?.abort();
@@ -86,6 +88,14 @@ export function EntryQuickMenu({
     <>
       {onAccept && <MenuItem onClick={onAccept}>Zulassen</MenuItem>}
       {onSelect && <MenuItem onClick={onSelect}>Auswählen</MenuItem>}
+      {waiver.canMark && waiverOpen(current) && (
+        <MenuItem
+          disabled={waiver.busy}
+          onClick={() => void waiver.mark([entry])}
+        >
+          Haftverzicht erhalten
+        </MenuItem>
+      )}
       {openDetail && (
         <MenuItem shortcut="Enter" onClick={() => void openDetail(entry.id)}>
           <Icon name="next" />

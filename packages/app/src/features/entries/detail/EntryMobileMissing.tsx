@@ -19,11 +19,16 @@ export function EntryMobileMissing({
   onOpenRelated,
   children,
   changeCount = 0,
+  onWaiver,
+  waiverBusy = false,
 }: {
   entry: Entry;
   warnings?: EntryWarning[];
   children?: ReactNode;
   changeCount?: number;
+  /** Records the waiver in one click; absent without `entry:inspect`. */
+  onWaiver?: (() => void) | undefined;
+  waiverBusy?: boolean;
   onOpenRelated?: ((id: string) => Promise<void>) | undefined;
   onTab: (tab: string) => void;
 }) {
@@ -76,8 +81,10 @@ export function EntryMobileMissing({
           {
             key: 'waiver',
             title: 'Haftverzicht',
-            detail: 'Noch nicht eingegangen',
-            open: () => onTab('documents'),
+            detail: onWaiver
+              ? 'Als unterschrieben markieren'
+              : 'Noch nicht eingegangen',
+            open: onWaiver ?? (() => onTab('documents')),
           },
         ]
       : []),
@@ -97,7 +104,11 @@ export function EntryMobileMissing({
             key={row.key}
             className={row.key === 'duplicatePerson' ? 'nb-mreview' : undefined}
           >
-            <AppButton tone="ghost" onClick={row.open}>
+            <AppButton
+              tone="ghost"
+              disabled={row.key === 'waiver' && waiverBusy}
+              onClick={row.open}
+            >
               <span>
                 <strong>{row.title}</strong>
                 {row.detail && <small>{row.detail}</small>}

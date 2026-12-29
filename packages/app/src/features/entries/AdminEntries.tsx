@@ -15,7 +15,6 @@ import { useAdminEntriesData } from './useAdminEntriesData.js';
 import { useAdminEntriesKeyboard } from './useAdminEntriesKeyboard.js';
 import { usePreviewAdvance } from './usePreviewAdvance.js';
 import { useOpenEntryDetail } from './useOpenEntryDetail.js';
-import { useEntryChangesRefresh } from './useEntryChangesRefresh.js';
 import { useSharedSelection } from './useSharedSelection.js';
 import type { AdminEntriesProps } from './AdminEntriesProps.js';
 import { useAutoPreviewEntry } from './useAutoPreviewEntry.js';
@@ -183,7 +182,6 @@ function AdminEntriesView({
     previewAdvance,
     onPreviewAdvanceHandled,
   });
-  useEntryChangesRefresh(setRefreshRevision);
   useAdminEntriesKeyboard({
     items,
     selected,
@@ -230,6 +228,7 @@ function AdminEntriesView({
     <AdminEntriesRegion
       shared={Boolean(onSharedEventChange)}
       detailOpen={isDetailOpen}
+      {...{ setRefreshRevision, showNotice, setActionError }}
     >
       {!onSharedEventChange && (
         <EntryEventPicker

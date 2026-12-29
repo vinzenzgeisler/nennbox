@@ -7,14 +7,21 @@ export function SelectionBar({
   summary,
   actionLabel,
   actionDisabled = false,
+  extraActions = [],
   clearLabel,
 }: {
   onAction?: () => void;
   onClear?: () => void;
   label: string;
   summary: string;
-  actionLabel: string;
+  actionLabel?: string | undefined;
   actionDisabled?: boolean;
+  /** Further bulk actions next to the main one. */
+  extraActions?: readonly {
+    label: string;
+    disabled?: boolean;
+    onClick: () => void;
+  }[];
   clearLabel: string;
 }) {
   const barRef = useRef<HTMLDivElement>(null);
@@ -43,9 +50,21 @@ export function SelectionBar({
   return (
     <div ref={barRef} className="nb-selection" role="region" aria-label={label}>
       <strong>{summary}</strong>
-      <button type="button" onClick={onAction} disabled={actionDisabled}>
-        {actionLabel}
-      </button>
+      {actionLabel && (
+        <button type="button" onClick={onAction} disabled={actionDisabled}>
+          {actionLabel}
+        </button>
+      )}
+      {extraActions.map((action) => (
+        <button
+          key={action.label}
+          type="button"
+          onClick={action.onClick}
+          disabled={action.disabled ?? false}
+        >
+          {action.label}
+        </button>
+      ))}
       <button type="button" onClick={onClear} aria-label={clearLabel}>
         {clearLabel}
       </button>

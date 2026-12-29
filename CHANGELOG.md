@@ -21,6 +21,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 - **Haftverzicht · Verfahren einstellbar:** In Einstellungen › Druck legst du je Veranstaltung fest, ob der Haftverzicht vor Ort am Veranstaltungstag unterschrieben und nachgehalten wird (Standard für neue Veranstaltungen), vorab zum Ausdrucken bereitgestellt wird oder gar nicht nachgehalten wird. Vor Ort zählt er vorab nicht als fehlend, „Nicht nachhalten“ blendet Haken, Zähler und Teilnehmerhinweis aus. Bestehende Veranstaltungen behalten das bisherige Verhalten (vorab) (Part of #421).
 
+- **Haftverzicht · direkt abhaken:** In „Was fehlt“ (Desktop und Handy) steht der Haftverzicht mit „Als unterschrieben markieren“ in einem Klick, dazu „Haftverzicht erhalten“ im Zeilenmenü der Nennungsliste und als Mehrfachaktion in der Auswahlleiste, jeweils mit Hinweis „Rückgängig“. Berechtigung `entry:inspect` und Verlauf (Wer/Wann) wie beim bisherigen Haken (Part of #421).
+
 - **Verwaltungslinks:** Jede Ansicht und Nennung hat eine eigene URL mit Browser-Zurück/Vor und Neuladen. „Link teilen“ teilt einen reinen Verwaltungslink ohne Teilnehmerdaten und ohne zusätzliche Zugriffsrechte (#426). Aktive Menüpunkte führen zurück zur Liste, Breadcrumb-Vorfahren sind klickbar und „Alle Einstellungen“ heißt „Einstellungen“.
 
 - **Teilnehmer-Gedächtnis · Vereinssteuerung:** Administratoren können das freiwillige, vereinsinterne Gedächtnis in den Einstellungen ein- und ausschalten und 12–36 Monate nach letzter Nutzung wählen (Standard 24). Standardmäßig bleibt es ausgeschaltet; Abschalten löscht nur das Gedächtnis. Neue Fristen gelten auch für bereits gespeicherte Angaben, Änderungen werden protokolliert (#422, Part of #401).

@@ -29,3 +29,18 @@ it('is styled by selection-bar.css alone; legacy shared.css must not repaint it 
       /background|position|border|box-shadow|color:/,
     );
 });
+
+it('renders further bulk actions and works without a main action', () => {
+  const html = renderToStaticMarkup(
+    <SelectionBar
+      label="Auswahl"
+      summary="2 markiert"
+      clearLabel="Leeren"
+      extraActions={[
+        { label: 'Haftverzicht erhalten (2 von 2)', onClick: vi.fn() },
+      ]}
+    />,
+  );
+  expect(html).toContain('Haftverzicht erhalten (2 von 2)');
+  expect(html.match(/<button/g)).toHaveLength(2);
+});
