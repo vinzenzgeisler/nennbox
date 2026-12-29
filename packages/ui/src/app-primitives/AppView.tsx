@@ -85,14 +85,17 @@ export function AppNotice({
 export function AppEmptyState({
   title,
   description,
+  action,
 }: {
   title: string;
   description: string;
+  action?: ReactNode;
 }) {
   return (
     <div className="nb-app-empty">
       <h2>{title}</h2>
       <p>{description}</p>
+      {action && <div>{action}</div>}
     </div>
   );
 }
