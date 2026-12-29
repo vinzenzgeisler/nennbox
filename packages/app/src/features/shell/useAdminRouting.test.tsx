@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useAdminRouting } from './useAdminRouting.js';
@@ -31,7 +31,7 @@ const preview = vi.fn();
 let api: ReturnType<typeof useAdminRouting>;
 let root: ReturnType<typeof createRoot>;
 function Harness() {
-  api = useAdminRouting({
+  const state = useAdminRouting({
     events,
     loaded: true,
     selectedEvent: 'one',
@@ -41,7 +41,10 @@ function Harness() {
     setDetailOpen: detail,
     setPreviewOpen: preview,
   });
-  return api.error;
+  useEffect(() => {
+    api = state;
+  });
+  return state.error;
 }
 async function mount(path: string) {
   history.replaceState(null, '', path);

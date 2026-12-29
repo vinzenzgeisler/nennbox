@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { readAdminRoute } from './adminRoute.js';
+import { parseAdminRoute } from './adminRoute.js';
 function subscribe(update: () => void) {
   window.addEventListener('popstate', update);
   window.addEventListener('nennbox:navigate', update);
@@ -12,5 +12,8 @@ function subscribe(update: () => void) {
 }
 export function useAdminRoute() {
   const href = useSyncExternalStore(subscribe, () => window.location.href);
-  return useMemo(() => readAdminRoute(), [href]);
+  return useMemo(() => {
+    const url = new URL(href);
+    return parseAdminRoute(url.pathname, url.search);
+  }, [href]);
 }
