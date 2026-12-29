@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, DetailSection } from '@nennbox/ui';
+import { AppButton, AppNotice, DetailNote, DetailSection } from '@nennbox/ui';
 import { ExportQueuedSchema, type ExportJobState } from '@nennbox/contracts';
 import { adminFetch } from '../../../auth.js';
 import { readJson } from '../../remote/apiRequest.js';
@@ -90,43 +90,46 @@ export function EntryConfirmation({
         setError('Die Nennbestätigung konnte nicht heruntergeladen werden.');
     }
   }
+  const action =
+    job?.status === 'finished' ? (
+      <AppButton tone="secondary" onClick={() => void download()}>
+        PDF herunterladen
+      </AppButton>
+    ) : statusError ? (
+      <AppButton
+        tone="secondary"
+        onClick={() => {
+          setError('');
+          setStatusError(false);
+        }}
+      >
+        PDF-Status erneut laden
+      </AppButton>
+    ) : (
+      <AppButton
+        tone="secondary"
+        disabled={busy || job?.status === 'running'}
+        onClick={() => void create()}
+      >
+        {busy ? 'PDF wird angefordert …' : 'PDF erstellen'}
+      </AppButton>
+    );
   return (
-    <DetailSection title="Nennbestätigung">
-      {error && <p role="alert">{error}</p>}
+    <DetailSection title="Nennbestätigung" action={action}>
+      <DetailNote>
+        Die Bestätigung dieser Nennung als PDF, zum Ausdrucken oder Versenden.
+      </DetailNote>
+      {error && <AppNotice tone="error">{error}</AppNotice>}
       {job?.status === 'running' && !statusError && (
         <p role="status">PDF wird erstellt …</p>
       )}
-      {statusError && (
-        <Button
-          variant="secondary"
-          onClick={() => {
-            setError('');
-            setStatusError(false);
-          }}
-        >
-          PDF-Status erneut laden
-        </Button>
-      )}
       {job?.status === 'failed' && (
-        <p role="alert">Die PDF-Erstellung ist fehlgeschlagen.</p>
+        <AppNotice tone="error">
+          Die PDF-Erstellung ist fehlgeschlagen.
+        </AppNotice>
       )}
       {job?.status === 'expired' && (
-        <p>Die Datei ist abgelaufen. Erstelle sie erneut.</p>
-      )}
-      {job?.status === 'finished' ? (
-        <Button variant="secondary" onClick={() => void download()}>
-          PDF herunterladen
-        </Button>
-      ) : (
-        !statusError && (
-          <Button
-            variant="secondary"
-            disabled={busy || job?.status === 'running'}
-            onClick={() => void create()}
-          >
-            {busy ? 'PDF wird angefordert …' : 'PDF erstellen'}
-          </Button>
-        )
+        <DetailNote>Die Datei ist abgelaufen. Erstelle sie erneut.</DetailNote>
       )}
     </DetailSection>
   );

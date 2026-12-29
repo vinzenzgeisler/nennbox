@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { configureAuthClient } from '../../src/auth.js';
 import { PrintDocuments } from '../../src/features/print-documents/PrintDocuments.js';
 import { PrintSettingsEditor } from '../../src/features/print-documents/PrintSettingsEditor.js';
-import { EntryWaiver } from '../../src/features/print-documents/EntryWaiver.js';
+import { EntryDocumentsSection } from '../../src/features/entries/detail/EntryDocumentsSection.js';
 import { RuntimeCapabilities } from '../../src/features/shell/RuntimeCapabilities.js';
 import { SessionPermissions } from '../../src/features/shell/SessionPermissions.js';
 import { AdminEntryFilters } from '../../src/features/entries/AdminEntryFilters.js';
@@ -28,6 +28,20 @@ function Harness() {
     acceptanceStatus: 'accepted',
     verificationStatus: 'verified',
     waiverReceived: false,
+    statusProjection: {
+      dimensions: [
+        {
+          key: 'waiver',
+          value: 'f_pending',
+          label: { de: 'F · Ausstehend', en: 'F · Pending' },
+          meaning: 'missing',
+          required: true,
+          nextAction: null,
+        },
+      ],
+      documents: { complete: 0, total: 1 },
+      hints: [],
+    },
     createdAt: '2026-01-01T00:00:00Z',
   } as Entry);
   const [filters, setFilters] = useState({
@@ -60,8 +74,17 @@ function Harness() {
             <PrintSettingsEditor eventId={entry.eventId} />
           )}
           <h2>Thomas Berger · Unterlagen</h2>
-          <EntryWaiver entry={entry} onUpdated={setEntry} />
-          <PrintDocuments eventId={entry.eventId} entryId={entry.id} />
+          <div className="admin-detail-view">
+            <EntryDocumentsSection
+              entry={entry}
+              busy={false}
+              onUpdated={setEntry}
+              onRecordPayment={() => {}}
+              onRefundPayment={() => {}}
+              onReviewDocument={() => {}}
+              onRejectDocument={() => {}}
+            />
+          </div>
         </main>
       </SessionPermissions.Provider>
     </RuntimeCapabilities.Provider>

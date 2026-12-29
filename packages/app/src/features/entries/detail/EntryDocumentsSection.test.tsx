@@ -46,7 +46,7 @@ const render = (entry: Entry) =>
         <EntryDocumentsSection
           entry={entry}
           busy={false}
-          onDimensionAction={() => {}}
+          onUpdated={() => {}}
           onRecordPayment={() => {}}
           onRefundPayment={() => {}}
           onReviewDocument={() => {}}
@@ -98,7 +98,7 @@ it('shows a refund that needs review with the way out, and nothing the office ca
           <EntryDocumentsSection
             entry={entryWith({ stuckRefunds: stuck })}
             busy={false}
-            onDimensionAction={() => {}}
+            onUpdated={() => {}}
             onRecordPayment={() => {}}
             onRefundPayment={() => {}}
             onAbandonRefund={handler}
@@ -168,7 +168,7 @@ it('offers only reconciliation for a known provider refund and disables it while
               ],
             })}
             busy={busy}
-            onDimensionAction={() => {}}
+            onUpdated={() => {}}
             onRecordPayment={() => {}}
             onRefundPayment={() => {}}
             onReviewDocument={() => {}}
@@ -199,4 +199,92 @@ it('offers recorded bank refunds even when no Stripe payment exists', async () =
     }),
   );
   expect(text()).toContain('Erstattung / Rückzahlung');
+});
+
+const withWaiver = (value: string, label: string) =>
+  ({
+    id: 'entry-1',
+    eventId: 'event-1',
+    statusProjection: {
+      dimensions: [
+        {
+          key: 'waiver',
+          value,
+          label: { de: label, en: label },
+          meaning: value === 'f_pending' ? 'missing' : 'done',
+          required: true,
+          nextAction: null,
+        },
+      ],
+    },
+    documentProjection: {
+      lines: [
+        {
+          kind: 'upload',
+          key: 'license',
+          label: 'Fahrerlizenz',
+          required: true,
+          status: 'missing',
+        },
+      ],
+    },
+    adminDetails: { customAnswers: [] },
+  }) as unknown as Entry;
+
+const renderAs = (entry: Entry, permissions: string[]) =>
+  act(async () =>
+    root.render(
+      <SessionPermissions.Provider value={permissions}>
+        <EntryDocumentsSection
+          entry={entry}
+          busy={false}
+          onUpdated={() => {}}
+          onRecordPayment={() => {}}
+          onRefundPayment={() => {}}
+          onReviewDocument={() => {}}
+          onRejectDocument={() => {}}
+          onRequestDocument={() => {}}
+        />
+      </SessionPermissions.Provider>,
+    ),
+  );
+const rowText = (label: string) =>
+  [...host.querySelectorAll('.nb-document-list li')]
+    .find((row) => row.textContent?.includes(label))
+    ?.textContent?.replace(/\s/g, ' ');
+const buttons = () =>
+  [...host.querySelectorAll('button')].map((button) => button.textContent);
+
+it('lists the waiver as an ordinary row with a status pill and a plain label', async () => {
+  await renderAs(withWaiver('f_pending', 'F · Ausstehend'), ['entry:inspect']);
+  expect(rowText('Haftverzicht Fahrer')).toContain('Ausstehend');
+  expect(rowText('Haftverzicht Fahrer')).not.toContain('F ·');
+  expect(host.querySelector('.nb-app-pill')).not.toBeNull();
+  expect(host.querySelector('.nb-status')).toBeNull();
+  expect(buttons()).toContain('Als unterschrieben markieren');
+  expect(host.querySelector('input[type="checkbox"]')).toBeNull();
+});
+
+it('names a signed waiver and offers to take the receipt back', async () => {
+  await renderAs(withWaiver('f_signed', 'F · Unterschrieben'), [
+    'entry:inspect',
+  ]);
+  expect(rowText('Haftverzicht Fahrer')).toContain('Unterschrieben');
+  expect(buttons()).toContain('Unterschrift zurücknehmen');
+  expect(buttons()).not.toContain('Als unterschrieben markieren');
+});
+
+it('does not offer the waiver receipt without inspection permission', async () => {
+  await renderAs(withWaiver('f_pending', 'F · Ausstehend'), ['entry:write']);
+  expect(buttons()).not.toContain('Als unterschrieben markieren');
+});
+
+it('shows document status as pills and the request action as a button', async () => {
+  await renderAs(withWaiver('f_pending', 'F · Ausstehend'), ['entry:write']);
+  expect(rowText('Fahrerlizenz')).toContain('Fehlt');
+  expect(host.querySelector('.nb-document-list .nb-app-pill')).not.toBeNull();
+  const request = [...host.querySelectorAll('button')].find(
+    (button) => button.textContent === 'Nachfordern',
+  );
+  expect(request?.className).toContain('nb-app-btn');
 });

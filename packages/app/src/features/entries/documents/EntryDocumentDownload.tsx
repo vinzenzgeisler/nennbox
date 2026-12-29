@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@nennbox/ui';
+import { AppButton } from '@nennbox/ui';
 import { documentDownloadPath } from './documentLines.js';
 import { useAbortableDownload } from './useAbortableDownload.js';
 
@@ -27,14 +27,13 @@ export function EntryDocumentDownload({
   }
   return (
     <>
-      <Button
-        variant="text"
-        size={32}
+      <AppButton
+        tone="ghost"
         disabled={state === 'busy'}
         onClick={() => void run()}
       >
         {state === 'busy' ? 'Wird geladen …' : 'Ansehen'}
-      </Button>
+      </AppButton>
       {state === 'failed' && (
         <span role="alert">Datei konnte nicht geladen werden.</span>
       )}
