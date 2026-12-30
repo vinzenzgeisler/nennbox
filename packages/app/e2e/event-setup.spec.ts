@@ -260,6 +260,8 @@ test('admin creates a class, terms and opens its public registration in the UI',
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
       const activeLink = setupNav.locator('a[aria-current="true"]');
+      // boundingBox() does not wait: the current marker follows the viewport change asynchronously.
+      await expect(activeLink).toBeVisible();
       const navBox = await setupNav.boundingBox();
       const linkBox = await activeLink.boundingBox();
       expect(navBox && linkBox && linkBox.x < navBox.x + navBox.width).toBe(
