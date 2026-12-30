@@ -17,6 +17,7 @@ export * from './app-primitives/AppConfirmAction.js';
 export * from './app-primitives/AppEditorRow.js';
 
 export * from './app-primitives/AppSettings.js';
+export * from './app-primitives/useHeldHeight.js';
 export * from './app-primitives/AppOptionCard.js';
 
 export * from './registration/RegistrationComponents.js';

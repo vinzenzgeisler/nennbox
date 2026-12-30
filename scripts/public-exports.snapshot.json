@@ -1487,6 +1487,7 @@
     "spacing",
     "typography",
     "useCompactTouch",
+    "useHeldHeight",
     "useLongPress",
     "useWorkspacePreview"
   ],
