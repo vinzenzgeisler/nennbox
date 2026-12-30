@@ -65,7 +65,8 @@ test('participant header and tabs stay put while the page scrolls at every viewp
         .toBeGreaterThan(300);
       const after = await bar(page);
       expect(after).toEqual(before);
-      if (process.env.NENNBOX_STICKY_EVIDENCE)
+      if (process.env.NENNBOX_STICKY_EVIDENCE) {
+        await page.evaluate(() => window.scrollTo(0, 420));
         await page.screenshot({
           path:
             process.env.NENNBOX_STICKY_EVIDENCE +
@@ -76,6 +77,7 @@ test('participant header and tabs stay put while the page scrolls at every viewp
             '.png',
           animations: 'disabled',
         });
+      }
 
       // The bar really is on top where it is drawn, not covered by content.
       const topmost = await page.evaluate(() => {
