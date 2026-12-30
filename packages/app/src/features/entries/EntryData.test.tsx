@@ -68,7 +68,8 @@ const properties = (
     entry={selected}
     busy={false}
     saveNote={vi.fn()}
-    onNumber={vi.fn()}
+    onUpdated={vi.fn()}
+    performAdminAction={vi.fn()}
     onOpenRelated={onOpenRelated}
   />
 );

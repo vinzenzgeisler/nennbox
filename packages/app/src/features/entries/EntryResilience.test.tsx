@@ -176,7 +176,8 @@ it.each([
           entry={entry}
           busy={false}
           saveNote={vi.fn()}
-          onNumber={vi.fn()}
+          onUpdated={vi.fn()}
+          performAdminAction={vi.fn()}
         />,
       ),
     );
@@ -202,7 +203,8 @@ it('keeps Hinweise when only a start-number wish is present', async () => {
         entry={entry}
         busy={false}
         saveNote={vi.fn()}
-        onNumber={vi.fn()}
+        onUpdated={vi.fn()}
+        performAdminAction={vi.fn()}
       />,
     ),
   );

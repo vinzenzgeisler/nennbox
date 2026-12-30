@@ -104,3 +104,42 @@ it('renders only text without edit permission', () => {
   expect(host.textContent).toBe('42');
   expect(host.querySelector('button')).toBeNull();
 });
+
+it('opens and scrolls the focused field for new external requests, including after cancellation', () => {
+  mount();
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const render = (request: number) =>
+    act(() =>
+      root.render(
+        <AppInlineEdit
+          label="Number"
+          display="42"
+          value="42"
+          request={request}
+          editLabel="Edit"
+          saveLabel="Save"
+          cancelLabel="Cancel"
+          onSave={async () => ({ ok: true })}
+        >
+          {(value) => <span>Draft: {value}</span>}
+        </AppInlineEdit>,
+      ),
+    );
+  render(1);
+  expect(document.activeElement).toBe(host.querySelector('input'));
+  expect(scroll).toHaveBeenCalled();
+  expect(host.textContent).toContain('Draft: 42');
+  act(() =>
+    host
+      .querySelector('input')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      ),
+  );
+  render(1);
+  expect(host.querySelector('input')).toBeNull();
+  render(2);
+  expect(document.activeElement).toBe(host.querySelector('input'));
+  delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+});
