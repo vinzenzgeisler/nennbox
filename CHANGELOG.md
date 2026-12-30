@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teameinladungen verständlich:** Mail und Annahmeseite zeigen den Verein mit hinterlegtem Logo, die Rolle mit ihren Aufgaben und den Einladenden; abgelaufene, widerrufene oder bereits angenommene Links führen auf eine ruhige Hinweisseite. Deutsch und Englisch, ohne vorab interne Vereinsdaten offenzulegen (Part of #444).
+
 - **Doppelnennungen vergleichen:** Zwei Nennungen nebeneinander oder auf dem Handy untereinander prüfen, Abweichungen erkennen und beide mit protokollierter Paarentscheidung behalten; der vorhandene Absageablauf bleibt verfügbar. Keine Zusammenführung von Daten (Part of #419).
 
 - **Onlinezahlung im Vereinsdesign:** Zahlungsfelder mit eigener Zusammenfassung, Vereinsfarben und eigenem Zahlen-Button statt der bisherigen Stripe-Komplettseite. Bekannte E-Mail und Veranstaltungsname werden übernommen; Karten-Wallets erscheinen auf passenden Geräten. Link und Lastschrift bleiben ausgeschlossen; die Zahlungsarten-Auswahl erhält ruhige Abstände (Part of #425).

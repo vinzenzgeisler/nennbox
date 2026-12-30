@@ -214,6 +214,7 @@ export { PublicRegistrationResponseSchema } from './registration-response.js';
 export type { PublicRegistrationResponse } from './registration-response.js';
 
 export { teamRoles, TeamRoleSchema, TeamResponse } from './team.js';
+export { invitationRoleCopy, invitationTeamLabel } from './invitation-copy.js';
 export type { TeamRole, Team } from './team.js';
 
 export * from './participant-notifications.js';

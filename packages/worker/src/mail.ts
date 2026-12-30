@@ -1,4 +1,9 @@
 import { withLegalLinks } from './mail-legal-links.js';
+import {
+  invitationMailContract,
+  invitationMailCopy,
+  invitationMailValues,
+} from './invitation-mail.js';
 import { sourceMailReplyAddress, ticketReplyAddress } from '@nennbox/core';
 import { renderMailLayout, type MailBranding } from './mail-layout.js';
 import { deriveTeamInvitationToken } from '@nennbox/adapter-postgres';
@@ -30,7 +35,7 @@ import {
 
 export const mailTemplateContracts = {
   ...participantMemoryMailContracts,
-  'team-invitation': ['linkUrl', 'role'],
+  'team-invitation': invitationMailContract,
   verification: ['recipientName', 'verificationUrl'],
   'registration-resume': ['recipientName', 'resumeUrl'],
   'entry-received': [
@@ -93,18 +98,7 @@ export interface MailTemplate {
 }
 const defaultCopy = {
   ...participantMemoryMailCopy,
-  'team-invitation': {
-    de: {
-      subject: 'Einladung zum Team',
-      text: 'Du wurdest mit der Rolle {{role}} eingeladen. Melde dich an, um die Einladung anzunehmen: {{linkUrl}}',
-      html: '<p>Du wurdest mit der Rolle {{role}} eingeladen.</p><p><a href="{{linkUrl}}">Einladung annehmen</a></p>',
-    },
-    en: {
-      subject: 'Team invitation',
-      text: 'You were invited as {{role}}. Sign in to accept: {{linkUrl}}',
-      html: '<p>You were invited as {{role}}.</p><p><a href="{{linkUrl}}">Accept invitation</a></p>',
-    },
-  },
+  'team-invitation': invitationMailCopy,
   verification: {
     de: {
       subject: 'Bitte bestätige deine E-Mail-Adresse',
@@ -301,6 +295,12 @@ export function renderMailTemplate(
   values: Record<string, string>,
   options: { branding?: MailBranding; locale?: MailLocale } = {},
 ): MailTemplate {
+  if (key === 'team-invitation')
+    values = invitationMailValues(
+      values,
+      options.locale ?? 'de',
+      options.branding?.name,
+    );
   const allowed = new Set<string>(mailTemplateContracts[key]);
   if ((participantNotificationKeys as readonly string[]).includes(key)) {
     values = {
@@ -497,17 +497,24 @@ export async function processMailOutboxJob(input: {
       (!supportReplyTo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(supportReplyTo))
     )
       throw new Error('Support reply address unavailable');
-    const branding =
-      claimed.templateKey !== 'team-invitation' && deps.repository.branding
-        ? await deps.repository.branding(ctx, claimed.eventId)
-        : undefined;
+    const branding = deps.repository.branding
+      ? await deps.repository.branding(ctx, claimed.eventId)
+      : undefined;
+    const invitationBranding =
+      branding && claimed.templateKey === 'team-invitation'
+        ? {
+            ...(branding.name ? { name: branding.name } : {}),
+            ...(branding.color ? { color: branding.color } : {}),
+            ...(branding.logoUrl ? { logoUrl: branding.logoUrl } : {}),
+          }
+        : branding;
     const rendered = renderMailTemplate(
       template,
       claimed.templateKey,
       claimed.variables,
       {
         locale: claimed.locale,
-        ...(branding ? { branding } : {}),
+        ...(invitationBranding ? { branding: invitationBranding } : {}),
       },
     );
     await deps.mail.send({
@@ -676,7 +683,7 @@ export function createMailOutboxTask(deps: {
       variables[variableName] = url.href;
     }
     const branding = withLegalLinks(
-      row.templateKey !== 'team-invitation' && deps.repository.branding
+      deps.repository.branding
         ? await deps.repository.branding(ctx, row.eventId)
         : undefined,
       row.templateKey === 'team-invitation'
