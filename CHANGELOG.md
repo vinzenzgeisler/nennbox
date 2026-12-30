@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Startnummer und Startgeld direkt bearbeiten:** Beide Werte lassen sich im Eigenschaften-Block am Ort ändern, auch auf dem Handy und über das Zeilenmenü. Konflikte stehen direkt am Feld; Betragsänderungen verlangen einen Grund und verändern keine Zahlungsbuchungen (Fixes #447).
+
 - **Doppelnennungen vergleichen:** Zwei Nennungen nebeneinander oder auf dem Handy untereinander prüfen, Abweichungen erkennen und beide mit protokollierter Paarentscheidung behalten; der vorhandene Absageablauf bleibt verfügbar. Keine Zusammenführung von Daten (Part of #419).
 
 - **Onlinezahlung im Vereinsdesign:** Zahlungsfelder mit eigener Zusammenfassung, Vereinsfarben und eigenem Zahlen-Button statt der bisherigen Stripe-Komplettseite. Bekannte E-Mail und Veranstaltungsname werden übernommen; Karten-Wallets erscheinen auf passenden Geräten. Link und Lastschrift bleiben ausgeschlossen; die Zahlungsarten-Auswahl erhält ruhige Abstände (Part of #425).

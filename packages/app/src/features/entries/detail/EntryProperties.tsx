@@ -3,28 +3,36 @@ import type { EntryWarning } from '../warnings/entryWarnings.js';
 import { EntryHistorySection } from './EntryHistorySection.js';
 import type { TimelineItem } from './entryDetailModel.js';
 import { EntryRecentNote } from './EntryRecentNote.js';
-import { numberWish, assignedNumber } from '../entryStartNumber.js';
+import { numberWish } from '../entryStartNumber.js';
 import { EntryDataHints } from '../EntryDataHints.js';
 import { useState } from 'react';
 import { AppButton, AppNotice, Textarea } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { Outcome } from '../AdminEntriesModel.js';
-import { formatMoney } from './entryDetailModel.js';
+import {
+  EntryNumberEditor,
+  EntryAmountEditor,
+  type PropertyEditorProps,
+} from './EntryPropertyEditors.js';
 export function EntryProperties({
   entry,
   warnings,
   recent = [],
   busy,
   saveNote,
-  onNumber,
+  numberRequest,
+  onUpdated,
+  performAdminAction,
+  onSaved,
+  onPayments,
   onOpenRelated,
-}: {
+}: PropertyEditorProps & {
   entry: Entry;
   warnings?: EntryWarning[] | undefined;
   recent?: TimelineItem[];
   busy: boolean;
   saveNote: (text: string) => Promise<Outcome>;
-  onNumber: () => void;
+
   onOpenRelated?: ((id: string) => Promise<void>) | undefined;
 }) {
   const [note, setNote] = useState('');
@@ -41,17 +49,14 @@ export function EntryProperties({
         <dl>
           <dt>Startnummer</dt>
           <dd>
-            {entry.availableActions?.includes('start_number') ? (
-              <AppButton tone="ghost" onClick={onNumber}>
-                {assignedNumber(entry)
-                  ? `${assignedNumber(entry)} · bestätigt`
-                  : 'Vergeben'}
-              </AppButton>
-            ) : assignedNumber(entry) ? (
-              `${assignedNumber(entry)} · bestätigt`
-            ) : (
-              '—'
-            )}
+            <EntryNumberEditor
+              entry={entry}
+              busy={busy}
+              numberRequest={numberRequest}
+              onUpdated={onUpdated}
+              performAdminAction={performAdminAction}
+              onSaved={onSaved}
+            />
             <EntryWarnings warnings={warnings} fields={['startNumber']} />
           </dd>
           <dt>Eingang</dt>
@@ -66,7 +71,13 @@ export function EntryProperties({
           </dd>
           <dt>Startgeld</dt>
           <dd>
-            {invoice ? formatMoney(invoice.totalCents, invoice.currency) : '—'}
+            <EntryAmountEditor
+              entry={entry}
+              busy={busy}
+              onUpdated={onUpdated}
+              performAdminAction={performAdminAction}
+              onPayments={onPayments}
+            />
           </dd>
           <dt>Status</dt>
           <dd>

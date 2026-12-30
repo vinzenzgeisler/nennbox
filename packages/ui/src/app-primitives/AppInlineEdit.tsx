@@ -69,8 +69,12 @@ export function AppInlineEdit({
     const input = root.current?.querySelector('input');
     input?.focus({ preventScroll: true });
     input?.select();
-    input?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    root.current?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
   }, [open]);
+  useEffect(() => {
+    if (error)
+      root.current?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+  }, [error]);
   const close = () => {
     restoreFocus.current = true;
     setOpen(false);
