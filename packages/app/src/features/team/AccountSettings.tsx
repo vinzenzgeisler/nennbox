@@ -133,11 +133,7 @@ export function AccountSettings({
     </div>
   );
   return (
-    <div
-      className={compact ? 'nb-app-stack' : 'nb-app-stack nb-app-view'}
-      ref={heldRef}
-      onClickCapture={holdOnClick}
-    >
+    <div className="nb-app-stack" ref={heldRef} onClickCapture={holdOnClick}>
       {compact && (
         <MobilePageHeader
           title={overview ? 'Einstellungen' : title}

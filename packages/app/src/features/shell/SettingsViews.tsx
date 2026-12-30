@@ -50,14 +50,7 @@ function Subpage({
   const location = readSettingsLocation();
   useSettingFocus(content, location.field, location.section);
   return (
-    <div
-      className={
-        compact || !navigate || !activeId
-          ? 'nb-app-stack'
-          : 'nb-app-stack nb-app-view'
-      }
-      ref={content}
-    >
+    <div className="nb-app-stack" ref={content}>
       {compact && (
         <MobilePageHeader
           title={title}

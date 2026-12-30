@@ -190,30 +190,3 @@ test('settings › phone page switches and the way back do not shift the layout'
   }
   await context.close();
 });
-
-test('settings › the menu sits at the same x on every settings page', async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await signInAsAdmin(page);
-  await openProfileEntry(page, 'Einstellungen');
-  const nav = page.locator('nav.nb-app-settings-nav');
-  await expect(nav).toBeVisible();
-  const lefts: Record<string, number> = {};
-  // Eckdaten brings its own layout, the others share the account layout (#456).
-  for (const id of ['setup', 'registration', 'print', 'setup', 'workflow']) {
-    await nav.locator(`a[data-item="${id}"]`).first().click();
-    let previous = Number.NaN;
-    await expect(async () => {
-      const x = (await nav.boundingBox())?.x ?? Number.NaN;
-      const steady = x === previous;
-      previous = x;
-      expect(steady).toBe(true);
-      lefts[id] = x;
-      await page.waitForTimeout(350);
-    }).toPass({ timeout: 10_000, intervals: [350] });
-  }
-  const values = Object.values(lefts);
-  expect(Math.max(...values) - Math.min(...values)).toBeLessThanOrEqual(1);
-});

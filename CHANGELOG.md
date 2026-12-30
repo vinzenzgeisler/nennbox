@@ -110,7 +110,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
-- **Einstellungen: ruhiger Seitenwechsel auch auf dem Handy:** Beim Wechsel zwischen Einstellungsseiten und zurück zur Übersicht springt nichts mehr nach unten (Formular, Druck, Übersicht), die Menüspalte sitzt bei allen Seiten gleich, und bereits geladene Formular-Einstellungen erscheinen beim erneuten Öffnen sofort (Part of #456).
+- **Einstellungen: ruhiger Seitenwechsel auch auf dem Handy:** Beim Wechsel zwischen Einstellungsseiten und zurück zur Übersicht springt nichts mehr nach unten (Formular, Druck, Übersicht) und bereits geladene Formular-Einstellungen erscheinen beim erneuten Öffnen sofort (Part of #456).
 
 - Fahrzeugfotos lassen sich in Verwaltung und eigenem Teilnehmerbereich per Klick oder Tipp groß öffnen; Schließen per Escape, Schaltfläche oder Hintergrund. Der Upload-Hinweis entfällt (Fixes #445).
 
