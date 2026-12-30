@@ -89,6 +89,13 @@ export function RegistrationView({
           eventSlug={eventSlug}
         />
         <main className="registration-container">
+          {model.preview && (
+            <RegistrationNotice variant="field" tone="warning">
+              {locale === 'de'
+                ? 'Vorschau – nichts wird gespeichert oder versendet'
+                : 'Preview – nothing is saved or sent'}
+            </RegistrationNotice>
+          )}
           {memoryImported && (
             <RegistrationNotice variant="field" tone="success">
               {locale === 'de'
@@ -120,7 +127,7 @@ export function RegistrationView({
               }}
               onSubmit={(event) => {
                 event.preventDefault();
-                if (validate()) void actions.submit(event);
+                if (model.preview || validate()) void actions.submit(event);
               }}
             >
               <fieldset key={id}>
@@ -164,6 +171,7 @@ export function RegistrationView({
                       setNumberAvailability={setNumberAvailability}
                       organizationId={organizationId}
                       eventSlug={eventSlug}
+                      preview={model.preview}
                       validateCurrent={validate}
                     />
                   </>
@@ -174,7 +182,7 @@ export function RegistrationView({
                 {id === 'review' && (
                   <>
                     {review('review')}
-                    {paymentStepEnabled && (
+                    {paymentStepEnabled && !model.preview && (
                       <RegistrationPayment model={model} />
                     )}
                   </>

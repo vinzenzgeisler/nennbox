@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Echte Formular-Vorschau:** Veranstalter können das Nennformular auch im Entwurf oder nach Nennschluss mit gespeicherten Klassen, Texten, Sprachen und Erscheinungsbild prüfen. Nur für angemeldete Admins; ohne Speichern, Versand, Upload oder Zahlung. Die Hauptaktion steht auf dem Handy unter dem Beschreibungstext (Fixes #430).
+
 - **Teameinladungen verständlich:** Mail und Annahmeseite zeigen den Verein mit hinterlegtem Logo, die Rolle mit ihren Aufgaben und den Einladenden; abgelaufene, widerrufene oder bereits angenommene Links führen auf eine ruhige Hinweisseite. Deutsch und Englisch, ohne vorab interne Vereinsdaten offenzulegen (Part of #444).
 
 - **Doppelnennungen vergleichen:** Zwei Nennungen nebeneinander oder auf dem Handy untereinander prüfen, Abweichungen erkennen und beide mit protokollierter Paarentscheidung behalten; der vorhandene Absageablauf bleibt verfügbar. Keine Zusammenführung von Daten (Part of #419).

@@ -10,6 +10,7 @@ import {
 } from '../../auth.js';
 import { EmailCodeSignIn } from '../signin/EmailCodeSignIn.js';
 import { SignInFrame, useAuthLocale } from '../signin/SignInFrame.js';
+import { EventFormPreview } from '../registration/EventFormPreview.js';
 import { AdminApplication } from './AdminApplication.js';
 
 /** Restores the admin session and shows sign-in or availability states before the app. */
@@ -44,7 +45,13 @@ export function AuthenticatedAdmin() {
   if (session === 'ready')
     return (
       <RuntimeCapabilitiesProvider>
-        <AdminApplication />
+        {window.location.pathname.match(
+          /^\/app\/events\/([^/]+)\/settings\/form\/preview\/?$/,
+        ) ? (
+          <EventFormPreview />
+        ) : (
+          <AdminApplication />
+        )}
       </RuntimeCapabilitiesProvider>
     );
   const codeAuth = getEmailCodeAuth();
