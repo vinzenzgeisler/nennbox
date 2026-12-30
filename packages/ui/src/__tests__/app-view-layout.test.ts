@@ -49,6 +49,12 @@ describe('shared app view layout and control styles', () => {
       rule(checkbox, '.nb-app-checkbox input:checked + span::after'),
     ).toContain('var(--nb-bg)');
     expect(
+      rule(checkbox, '.nb-app-checkbox input:indeterminate + span'),
+    ).toContain('var(--nb-brand)');
+    expect(
+      rule(checkbox, '.nb-app-checkbox input:indeterminate + span::after'),
+    ).toContain("content: '–'");
+    expect(
       rule(checkbox, '.nb-app-checkbox input:focus-visible + span'),
     ).toContain('var(--nb-focus-ring)');
   });
