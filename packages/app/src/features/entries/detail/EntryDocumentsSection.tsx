@@ -1,5 +1,5 @@
 import { useSessionPermission } from '../../shell/SessionPermissions.js';
-import { AppButton, AppNotice, DetailSection, DocumentList } from '@nennbox/ui';
+import { AppButton, AppNotice, AppSection, DocumentList } from '@nennbox/ui';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { AdminFileDownload } from '../AdminFileDownload.js';
 import { uploadLines, type UploadLine } from '../documents/documentLines.js';
@@ -113,7 +113,8 @@ export function EntryDocumentsSection({
       : []),
   ];
   return (
-    <DetailSection
+    <AppSection
+      appearance="card"
       title="Unterlagen und Zahlung"
       action={
         <PrintDocuments
@@ -150,6 +151,6 @@ export function EntryDocumentsSection({
           onAbandonRefund={onAbandonRefund}
         />
       )}
-    </DetailSection>
+    </AppSection>
   );
 }
