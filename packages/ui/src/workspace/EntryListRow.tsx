@@ -1,5 +1,6 @@
 import { AppCheckbox, AppThumb } from '../app-primitives/AppPrimitives.js';
 import type { ReactNode } from 'react';
+import { ImageLightbox } from '../dialog/ImageLightbox.js';
 
 export function EntryListRow({
   name,
@@ -78,7 +79,11 @@ export function EntryListRow({
       <td data-column="person">
         <div className="nb-entry-list-person">
           {imageUrl ? (
-            <img src={imageUrl} alt={imageAlt} />
+            <ImageLightbox
+              className="nb-entry-list-photo"
+              src={imageUrl}
+              alt={imageAlt || vehicle}
+            />
           ) : (
             <AppThumb className="nb-entry-list-image-empty" />
           )}
