@@ -1,25 +1,35 @@
 import { AppButtonLink } from '@nennbox/ui';
+import { detectAuthLocale } from '../signin/signin-copy.js';
 
 export type PublicEventRef = { slug: string; status: string };
 
-/**
- * Main action in the page header: the public form of a published event.
- * A preview for unpublished events needs an admin-only form endpoint and is not built yet.
- */
+/** The public form is linked only for published events. */
 export function RegistrationFormLink({
   event,
 }: {
   event?: PublicEventRef | undefined;
 }) {
-  if (event?.status !== 'open') return null;
+  if (!event) return null;
+  const published = event.status === 'open';
+  const de = detectAuthLocale() === 'de';
   return (
     <AppButtonLink
       tone="primary"
-      href={`/events/${encodeURIComponent(event.slug)}/register`}
+      href={
+        published
+          ? `/events/${encodeURIComponent(event.slug)}/register`
+          : `/app/events/${encodeURIComponent(event.slug)}/settings/form/preview`
+      }
       target="_blank"
       rel="noopener noreferrer"
     >
-      Formular öffnen
+      {published
+        ? de
+          ? 'Formular öffnen'
+          : 'Open form'
+        : de
+          ? 'Formular-Vorschau'
+          : 'Form preview'}
     </AppButtonLink>
   );
 }

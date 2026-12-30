@@ -122,6 +122,12 @@ package-boundary check, and the documentation validators. The documentation
 validators check the tenant inventory, fixture, test references, global rationales,
 and relative links.
 
+## Formular-Vorschau
+
+Unter **Einstellungen → Formular** öffnet „Formular-Vorschau“ das echte Formular
+nicht veröffentlichter Veranstaltungen ausschließlich für angemeldete Admins,
+ohne Speichern, Versand, Upload oder Zahlung. [Details](docs/features/registration-form-preview.md).
+
 ## Development
 
 - [Repo-Karte für Entwicklungs-Lanes](docs/development/lane-map.md): Pakete, Einstiegspunkte, Tests und Arbeitsregeln.

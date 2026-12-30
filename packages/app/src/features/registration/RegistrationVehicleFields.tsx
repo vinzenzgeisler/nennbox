@@ -10,11 +10,9 @@ import {
 } from './RegistrationDomain.js';
 import { RegistrationVehicleExtras } from './RegistrationVehicleExtras.js';
 import { RegistrationVehicleDetailFields } from './RegistrationVehicleDetailFields.js';
-
 type Locale = 'de' | 'en';
 type VehicleField = { key: string; label: { de: string; en: string } };
 type Words = (typeof translations)[Locale];
-
 export function RegistrationVehicleFields({
   field,
   locale,
@@ -30,6 +28,7 @@ export function RegistrationVehicleFields({
   eventSlug,
   validateCurrent,
   passengerErrors,
+  preview = false,
 }: {
   field: VehicleField;
   locale: Locale;
@@ -46,18 +45,16 @@ export function RegistrationVehicleFields({
   organizationId: string;
   eventSlug: string;
   validateCurrent: () => boolean;
+  preview?: boolean;
   passengerErrors?: (string | undefined)[];
 }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(
     vehicles.length - 1,
   );
-  const extrasFor = (classId: string) => {
-    const extras = vehicleExtras(payload, classId);
-    return {
-      passengerMode: 'none' as const,
-      spareVehicle: extras.spareVehicle,
-    };
-  };
+  const extrasFor = (classId: string) => ({
+    passengerMode: 'none' as const,
+    spareVehicle: vehicleExtras(payload, classId).spareVehicle,
+  });
   const remove = (index: number) => {
     numberLookupRef.current = {};
     setNumberAvailability({});
@@ -211,7 +208,7 @@ export function RegistrationVehicleFields({
                         .state === 'required'
                     }
                     value={item.requestedStartNumber}
-                    {...(item.requestedStartNumber
+                    {...(!preview && item.requestedStartNumber
                       ? {
                           hint:
                             numberAvailability[index] === true
@@ -234,6 +231,7 @@ export function RegistrationVehicleFields({
                     onChange={(e) => {
                       const requestedStartNumber = e.target.value;
                       setVehicle(index, { requestedStartNumber });
+                      if (preview) return;
                       void lookupRegistrationNumber({
                         value: requestedStartNumber,
                         index,

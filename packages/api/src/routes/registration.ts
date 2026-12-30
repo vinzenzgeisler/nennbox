@@ -1,3 +1,4 @@
+import { registerRegistrationPreviewRoutes } from './registration-preview.js';
 import type {
   ApiRoutesContext,
   PublicRegistrationRouteDeps,
@@ -17,6 +18,7 @@ import {
 
 export function registerRegistrationRoutes(context: ApiRoutesContext): void {
   const { app, deps, requireMember } = context;
+  registerRegistrationPreviewRoutes(context);
   app.get('/admin/organization/registration-form-config', async (c) => {
     const guard = await requireMember(c.req.raw, 'organization:read');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
