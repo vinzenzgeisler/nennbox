@@ -16,7 +16,7 @@ export function RegistrationFooter({
         <Button
           type="button"
           variant="text"
-          disabled={savingDraft}
+          disabled={savingDraft || model.preview}
           onClick={() => void actions.saveDraft()}
         >
           {savingDraft
@@ -40,7 +40,11 @@ export function RegistrationFooter({
         ) : (
           <span />
         )}
-        <Button type="submit" form="registration-form" disabled={submitting}>
+        <Button
+          type="submit"
+          form="registration-form"
+          disabled={submitting || (model.preview && step === steps.length - 1)}
+        >
           {submitting
             ? t.sending
             : step === steps.length - 1

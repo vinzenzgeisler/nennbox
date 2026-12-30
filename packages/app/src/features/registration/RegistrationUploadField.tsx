@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { RegistrationPreviewContext } from './RegistrationPreviewContext.js';
+import { useState, useContext } from 'react';
 import { Field } from '../../shared/registration-fields/index.js';
 export function RegistrationUploadField({
   label,
@@ -15,6 +16,7 @@ export function RegistrationUploadField({
   locale: 'de' | 'en';
   upload: (file: File) => Promise<void>;
 }) {
+  const preview = useContext(RegistrationPreviewContext);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const de = locale === 'de';
@@ -24,6 +26,7 @@ export function RegistrationUploadField({
         label={label}
         labelRequired={required}
         type="file"
+        disabled={preview}
         accept="image/png,image/jpeg,image/webp"
         required={required && !retained}
         hint={
@@ -41,6 +44,7 @@ export function RegistrationUploadField({
             }
           : {})}
         onChange={(event) => {
+          if (preview) return;
           const file = event.currentTarget.files?.[0];
           if (!file) return;
           // A failed upload must allow selecting the same file again.
