@@ -80,14 +80,15 @@ test('draft form preview is admin-only and cannot submit, mail, upload or pay', 
   ).toHaveCount(0);
   await outsider.close();
   await page.setViewportSize({ width: 1440, height: 900 });
-  const settings = '/app/events/' + slug + '/settings/form';
+  const settings = '/app/events/' + slug + '/settings/registration';
+  const previewUrl = '/app/events/' + slug + '/settings/form/preview';
   await page.goto(settings);
   const button = page.getByRole('link', {
     name: 'Formular-Vorschau',
     exact: true,
   });
   await expect(button).toBeVisible();
-  await expect(button).toHaveAttribute('href', settings + '/preview');
+  await expect(button).toHaveAttribute('href', previewUrl);
   await expect(
     page.getByRole('link', { name: 'Formular öffnen', exact: true }),
   ).toHaveCount(0);
@@ -130,7 +131,7 @@ test('draft form preview is admin-only and cannot submit, mail, upload or pay', 
       mutations.push(req.method() + ' ' + req.url());
   });
   await preview.setViewportSize({ width: 1200, height: 900 });
-  await preview.goto(settings + '/preview');
+  await preview.goto(previewUrl);
   await expect(
     preview.getByText('Vorschau – nichts wird gespeichert oder versendet', {
       exact: true,
@@ -169,7 +170,10 @@ test('draft form preview is admin-only and cannot submit, mail, upload or pay', 
     await next.click();
     if (
       await preview
-        .getByRole('option', { name: 'Vorschau Tourenwagen', exact: true })
+        .getByRole('option', {
+          name: 'Vorschau Tourenwagen (P430)',
+          exact: true,
+        })
         .count()
     )
       classesSeen = true;
