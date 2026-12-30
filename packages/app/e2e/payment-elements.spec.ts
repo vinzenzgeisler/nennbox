@@ -146,6 +146,7 @@ test('participant payment uses the club frame and an own confirmation button', a
           width +
           '.png',
         fullPage: true,
+        animations: 'disabled',
       });
   }
 });
@@ -202,6 +203,7 @@ test('payment method selection uses spaced brand controls on desktop and phone',
       await page.screenshot({
         path: directory + '/methods-' + width + '.png',
         fullPage: true,
+        animations: 'disabled',
       });
   }
   // Deliberately do not save: no shared organization/event settings are mutated.

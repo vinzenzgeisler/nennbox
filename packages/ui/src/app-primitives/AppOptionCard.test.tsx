@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
 import { act } from 'react';
+import { readFileSync } from 'node:fs';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AppOptionCard, AppOptionCards } from './AppOptionCard.js';
+
+it('uses the brand foreground instead of native blue radio accents', () => {
+  const css = readFileSync(
+    new URL('./app-option-card.css', import.meta.url),
+    'utf8',
+  );
+  expect(css).toContain('accent-color: var(--nb-fg)');
+});
 
 beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
 afterEach(() => vi.unstubAllGlobals());

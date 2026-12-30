@@ -39,6 +39,7 @@
 }
 
 .nb-app-option-card input {
+  accent-color: var(--nb-fg);
   flex: none;
   margin-top: 3px;
 }
