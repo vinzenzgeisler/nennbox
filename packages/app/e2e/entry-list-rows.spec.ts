@@ -30,6 +30,12 @@ async function withHintedRows(page: Page) {
       }[];
     };
     warned.length = 0;
+    // Other specs change the shared event; pad to a fixed number of rows so the grid is comparable.
+    while (json.items.length < 6)
+      json.items.push({
+        ...structuredClone(json.items[0]!),
+        id: crypto.randomUUID(),
+      });
     json.items.forEach((item, index) => {
       if (index === 0 || index === 1 || index === 3) warned.push(item.id);
       if (index > 1 || !item.statusProjection) return;
