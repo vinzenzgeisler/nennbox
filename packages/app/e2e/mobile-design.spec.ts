@@ -253,7 +253,8 @@ test('phone entry detail: header, Was fehlt, action bar instead of the floating 
   await expect(other).toHaveCount(1);
   await other.getByRole('button', { name: 'Nennung öffnen' }).click();
   await expect(compare).toHaveCount(0);
-  await expect(page.locator('.nb-mdetail-kicker')).toContainText('69');
+  // '69' alone also matches the origin entry (Nr. 169) before the navigation has finished.
+  await expect(page.locator('.nb-mdetail-kicker')).toContainText(/Nr\. 69 ·/);
   await page.getByRole('button', { name: 'Zurück zu den Nennungen' }).click();
   await page.locator('.nb-mrow-main').first().click();
   await page.evaluate(() => window.scrollTo(0, 400));
