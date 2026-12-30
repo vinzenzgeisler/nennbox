@@ -5,13 +5,17 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defaultRegistrationFormConfig } from '@nennbox/contracts';
 import { RegistrationFormSettings } from './RegistrationFormSettings.js';
 
-beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true));
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('de-DE');
+});
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 afterEach(() => {
   act(() => root?.unmount());
   container?.remove();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 async function mount(
   embedded = false,
@@ -472,5 +476,11 @@ it('offers the public form in a new tab only for a published event', async () =>
   act(() => root.unmount());
   container.remove();
   await mountWith({ slug: 'sommer-2027', status: 'draft' });
-  expect(container.querySelector('a.nb-app-btn-primary')).toBeNull();
+  const preview = container.querySelector<HTMLAnchorElement>(
+    'a.nb-app-btn-primary',
+  )!;
+  expect(preview.textContent).toBe('Formular-Vorschau');
+  expect(preview.getAttribute('href')).toBe(
+    '/app/events/sommer-2027/settings/form/preview',
+  );
 });

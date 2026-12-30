@@ -1,3 +1,4 @@
+import { RegistrationPreviewContext } from './RegistrationPreviewContext.js';
 import type { ReactNode } from 'react';
 import { RegistrationUnavailable } from './RegistrationUnavailable.js';
 import { RegistrationConfirmation } from './RegistrationConfirmation.js';
@@ -21,17 +22,20 @@ export function Registration({
   defaultLocale,
   initialDraft,
   memoryImported = false,
+  preview = false,
 }: {
   organizationId: string;
   eventSlug: string;
   defaultLocale: string;
   initialDraft?: RegistrationDraft;
   memoryImported?: boolean;
+  preview?: boolean;
 }) {
   const state = useRegistrationState({
     organizationId,
     eventSlug,
     defaultLocale,
+    preview,
     ...(initialDraft ? { initialDraft } : {}),
   });
   const { loadError, t, submitted, locale } = state;
@@ -66,9 +70,10 @@ export function Registration({
     </section>
   );
   if (
-    paymentReturn === 'return' ||
-    paymentReturn === 'success' ||
-    paymentReturn === 'cancelled'
+    !preview &&
+    (paymentReturn === 'return' ||
+      paymentReturn === 'success' ||
+      paymentReturn === 'cancelled')
   )
     return framed(
       <PaymentReturn
@@ -91,7 +96,7 @@ export function Registration({
 
   const actions = createRegistrationActions(model, organizationId, eventSlug);
 
-  if (!payload.consents.some((item) => item.language === locale))
+  if (!preview && !payload.consents.some((item) => item.language === locale))
     return (
       <section>
         <h2>{payload.event.name}</h2>
@@ -100,12 +105,14 @@ export function Registration({
     );
 
   return (
-    <RegistrationView
-      model={model}
-      actions={actions}
-      organizationId={organizationId}
-      eventSlug={eventSlug}
-      memoryImported={memoryImported}
-    />
+    <RegistrationPreviewContext.Provider value={preview}>
+      <RegistrationView
+        model={model}
+        actions={actions}
+        organizationId={organizationId}
+        eventSlug={eventSlug}
+        memoryImported={memoryImported}
+      />
+    </RegistrationPreviewContext.Provider>
   );
 }

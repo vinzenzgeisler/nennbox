@@ -93,6 +93,11 @@ export interface PublicRegistrationService {
     number: string,
   ): Promise<{ available: boolean } | null>;
   getForm(context: RequestContext, eventSlug: string): Promise<unknown | null>;
+  /** Admin-only read; never exposed through the public form route. */
+  getPreviewForm?(
+    context: RequestContext,
+    eventSlug: string,
+  ): Promise<unknown | null>;
   submit(
     context: RequestContext,
     eventSlug: string,

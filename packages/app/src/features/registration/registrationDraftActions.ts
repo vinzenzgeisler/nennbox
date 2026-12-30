@@ -20,6 +20,7 @@ export function createRegistrationDraftActions(
     setUploadedNames,
   } = model;
   async function saveDraft() {
+    if (model.preview) return;
     const draft = RegistrationDraftSchema.safeParse({
       ...values,
       vehicles,
@@ -85,6 +86,7 @@ export function createRegistrationDraftActions(
   }
 
   async function uploadCustomField(fieldKey: string, file: File) {
+    if (model.preview) return;
     const form = new FormData();
     form.set('file', file);
     try {
