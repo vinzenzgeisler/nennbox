@@ -15,3 +15,14 @@ The warning in “Was fehlt” opens a comparison; multiple matches retain a par
 Tests: core duplicate-pairs (canonicalization, exact pair, third neighbour), adapter duplicate-pairs.integration (persistence, reverse/idempotent calls, permissions, foreign tenant/event, history and both-direction projection), API duplicate-pairs (permission and foreign-event 404), UI RecordComparison and EntryDuplicateCompare (differences, actions, failures), Playwright duplicate-compare.spec.ts (real paired data, desktop/phone, keep both, existing cancellation confirmation).
 
 Community 1.1 (slice 2) owns actual merge decisions, data reassignment and undo; none is part of this implementation.
+
+### Defensive acceptance evidence
+
+| Boundary | Result | Implementation | Regression |
+| --- | --- | --- | --- |
+| Read permission and tenant/event match | fulfilled | packages/api/src/routes/duplicate-pairs.ts:24–41 | packages/api/src/duplicate-pairs.test.ts:79–119 |
+| Inspect permission; both active entries in same organization/event | fulfilled | packages/adapter-postgres/src/duplicate-pairs.ts:12–31 | packages/adapter-postgres/src/duplicate-pairs.integration.test.ts:22 |
+| Canonical unordered key and exactly-once history under reversed concurrent requests | fulfilled | packages/adapter-postgres/src/duplicate-pairs.ts:14–54 | packages/adapter-postgres/src/duplicate-pairs.integration.test.ts:22 |
+| Non-owner RLS read/write denial, direct archived-event mutation denial, invalidation signal | fulfilled | packages/adapter-postgres/migrations/0094_dismissed_duplicate_pairs.sql:11–20 | packages/adapter-postgres/src/duplicate-pair-test-support.ts:7 |
+
+The independent read-only review found no blocking issue. Its UUID-casing finding was fixed at parameter parsing and covered by an additional HTTP test. Vehicle and start-number warnings have explicit preservation assertions; they are not pair-dismissed. Schema metadata was generated in this worktree only; a subsequent drizzle-kit generation reports no schema changes.

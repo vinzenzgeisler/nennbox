@@ -1,9 +1,18 @@
 import { z } from 'zod';
 import type { ApiRoutesContext } from './context.js';
 const pairParams = z.object({
-  eventId: z.string().uuid(),
-  left: z.string().uuid(),
-  right: z.string().uuid(),
+  eventId: z
+    .string()
+    .uuid()
+    .transform((value) => value.toLowerCase()),
+  left: z
+    .string()
+    .uuid()
+    .transform((value) => value.toLowerCase()),
+  right: z
+    .string()
+    .uuid()
+    .transform((value) => value.toLowerCase()),
 });
 export function registerDuplicatePairRoutes({
   app,

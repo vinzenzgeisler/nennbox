@@ -6,6 +6,7 @@ import {
   primaryKey,
   foreignKey,
   check,
+  pgPolicy,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { entries } from './entries.js';
@@ -23,12 +24,18 @@ export const dismissedDuplicatePairs = pgTable(
   },
   (t) => [
     primaryKey({
+      name: 'dismissed_duplicate_pair_pk',
       columns: [t.organizationId, t.eventId, t.leftEntryId, t.rightEntryId],
     }),
     check(
       'dismissed_duplicate_pair_order',
       sql`${t.leftEntryId} < ${t.rightEntryId}`,
     ),
+    check('dismissed_duplicate_pair_actor', sql`length(trim(${t.actor})) > 0`),
+    pgPolicy('dismissed_duplicate_pair_tenant', {
+      using: sql`${t.organizationId} = nullif(current_setting('app.organization_id', true),'')::uuid`,
+      withCheck: sql`${t.organizationId} = nullif(current_setting('app.organization_id', true),'')::uuid`,
+    }),
     ...[t.leftEntryId, t.rightEntryId].map((id, index) =>
       foreignKey({
         columns: [t.organizationId, t.eventId, id],
@@ -37,4 +44,4 @@ export const dismissedDuplicatePairs = pgTable(
       }).onDelete('cascade'),
     ),
   ],
-);
+).enableRLS();

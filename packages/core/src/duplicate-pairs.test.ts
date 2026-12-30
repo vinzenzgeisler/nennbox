@@ -40,3 +40,25 @@ it('still warns about a third entry and never suppresses start-number conflicts'
       ),
     ).toBe(false);
 });
+it('keeps actual vehicle and start-number conflicts after dismissing a person pair', () => {
+  const rows = ['a', 'b'].map((id) => ({
+    ...entry(id),
+    vehicleId: 'v',
+    startNumber: '42',
+  }));
+  const result = duplicateTasks(
+    rows,
+    new Map(),
+    resolveWorkbasketConfig(),
+    new Set(['a:b']),
+  );
+  expect(result.filter((task) => task.ruleId === 'duplicatePerson')).toEqual(
+    [],
+  );
+  expect(
+    result.filter((task) => task.ruleId === 'duplicateVehicle'),
+  ).toHaveLength(2);
+  expect(
+    result.filter((task) => task.ruleId === 'duplicateStartNumber'),
+  ).toHaveLength(2);
+});

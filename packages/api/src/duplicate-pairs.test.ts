@@ -9,7 +9,11 @@ const left = '30000000-0000-4000-8000-000000000001';
 const right = '30000000-0000-4000-8000-000000000002';
 const path =
   '/admin/events/' + event + '/duplicate-pairs/' + left + '/' + right;
-function appFor(permissions: string[], foreign = false) {
+function appFor(
+  permissions: string[],
+  foreign = false,
+  scope: 'event' | 'organization' | 'deleted' = 'event',
+) {
   const dismiss = vi.fn(async () => !foreign);
   const messageCounts = vi.fn(async () => ({}));
   const app = createApp(
@@ -26,11 +30,17 @@ function appFor(permissions: string[], foreign = false) {
       memberships: { resolvePermissions: async () => new Set(permissions) },
       entries: {
         getById: async (_ctx, id) =>
-          ({
-            id,
-            eventId: foreign && id === right ? right : event,
-            organizationId: org,
-          }) as Entry,
+          foreign && scope === 'deleted' && id === right
+            ? null
+            : ({
+                id,
+                eventId:
+                  foreign && scope === 'event' && id === right ? right : event,
+                organizationId:
+                  foreign && scope === 'organization' && id === right
+                    ? right
+                    : org,
+              } as Entry),
         listAdmin: async () => ({ items: [], total: 0 }),
         countByStatus: async () => ({}),
         transition: async () => null,
@@ -83,3 +93,25 @@ describe('duplicate pair HTTP boundary', () => {
     ).toBe(404);
   });
 });
+it('rejects a same-entry pair even when UUID letter casing differs', async () => {
+  const { app, messageCounts } = appFor(['entry:read']);
+  const id = '30000000-0000-4000-8000-0000000000ab';
+  const response = await app.request(
+    '/admin/events/' +
+      event +
+      '/duplicate-pairs/' +
+      id +
+      '/' +
+      id.toUpperCase(),
+  );
+  expect(response.status).toBe(404);
+  expect(messageCounts).not.toHaveBeenCalled();
+});
+it.each(['organization', 'deleted'] as const)(
+  'returns 404 for a foreign or unavailable pair: %s',
+  async (scope) => {
+    const { app, messageCounts } = appFor(['entry:read'], true, scope);
+    expect((await app.request(path)).status).toBe(404);
+    expect(messageCounts).not.toHaveBeenCalled();
+  },
+);
