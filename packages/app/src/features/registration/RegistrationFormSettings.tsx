@@ -2,18 +2,22 @@ import { adminFetch } from '../../auth.js';
 import {
   Disclosure,
   AppSettingsEditor,
+  AppButton,
+  AppTextarea,
   AppNotice,
   AppSection,
   AppView,
   useCompactTouch,
 } from '@nennbox/ui';
-import { useState, type ChangeEvent } from 'react';
+import { useState } from 'react';
 import {
   type RegistrationFormConfig,
   type RegistrationCustomField,
 } from '@nennbox/contracts';
 import { RegistrationChangeRightsSettings } from './RegistrationChangeRightsSettings.js';
-import { RegistrationAppearance } from './RegistrationAppearance.js';
+import { writeSettingsLocation } from '../team/settingsIndex.js';
+import { appearanceCopy } from '../appearance/appearance-copy.js';
+import { detectAuthLocale } from '../signin/signin-copy.js';
 import { RegistrationCustomFields } from './RegistrationCustomFields.js';
 import {
   RegistrationFeatureOptions,
@@ -118,44 +122,6 @@ export function RegistrationFormSettings({
     } finally {
       setBusy(false);
     }
-  };
-  const upload = async (
-    kind: 'logoLight' | 'logoDark' | 'headerImage',
-    event: ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.currentTarget.files?.[0];
-    if (!file) return;
-    const form = new FormData();
-    form.set('kind', kind);
-    form.set('file', file);
-    const response = await adminFetch(
-      '/admin/organization/registration-assets',
-      {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: form,
-      },
-    );
-    if (!response.ok) {
-      fail('Datei konnte nicht sicher gespeichert werden.');
-      return;
-    }
-    const body = (await response.json()) as { objectId: string };
-    updateConfig((current) => ({
-      ...current,
-      branding: {
-        ...current.branding,
-        [kind === 'logoLight'
-          ? 'logoLightObjectId'
-          : kind === 'logoDark'
-            ? 'logoDarkObjectId'
-            : 'headerImageObjectId']: body.objectId,
-      },
-    }));
-    setNotice({
-      text: 'Datei hochgeladen. Änderungen anschließend speichern.',
-      tone: 'info',
-    });
   };
   if (error)
     return (
@@ -269,14 +235,20 @@ export function RegistrationFormSettings({
           </Disclosure>
         )}
         {!embedded && (
-          <Disclosure label="Erscheinungsbild und Begrüßung">
-            <RegistrationAppearance
-              activeConfig={activeConfig}
-              updateConfig={updateConfig}
-              change={change}
-              upload={upload}
+          <AppSection title={appearanceCopy[detectAuthLocale()].messages.title}>
+            <AppButton
+              tone="ghost"
+              onClick={() => writeSettingsLocation('appearance')}
+            >
+              {appearanceCopy[detectAuthLocale()].messages.edit}
+            </AppButton>
+            <AppTextarea
+              label="Hinweise des Veranstalters"
+              maxLength={10000}
+              value={activeConfig.organizerNotice}
+              onChange={(e) => change({ organizerNotice: e.target.value })}
             />
-          </Disclosure>
+          </AppSection>
         )}
         {!embedded && (
           <Disclosure

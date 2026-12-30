@@ -107,7 +107,18 @@ it('prioritizes participant change rights without removing form configuration', 
     container.querySelector('[role="radiogroup"][aria-label="Telefon"]'),
   ).not.toBeNull();
   expect(container.textContent).toContain('Eigene Fragen');
-  expect(container.textContent).toContain('Erscheinungsbild und Begrüßung');
+  expect(
+    [...container.querySelectorAll('button')].some((item) =>
+      /Erscheinungsbild bearbeiten|Edit appearance/.test(
+        item.textContent ?? '',
+      ),
+    ),
+  ).toBe(true);
+  expect(
+    [...container.querySelectorAll('summary')].some(
+      (item) => item.textContent === 'Erscheinungsbild und Begrüßung',
+    ),
+  ).toBe(false);
 });
 
 it('preserves standard radio selectors, updates the live public preview, and persists event overrides only', async () => {

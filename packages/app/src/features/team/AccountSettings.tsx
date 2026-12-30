@@ -11,6 +11,7 @@ import { TeamView } from './TeamView.js';
 import { EventPaymentSettings } from '../event-setup/EventPaymentSettings.js';
 import { DomainSettings } from '../domain/DomainSettings.js';
 import { ClubSettings } from '../club/ClubSettings.js';
+import { AppearanceSettings } from '../appearance/AppearanceSettings.js';
 import { ClubMemorySettings } from '../participant-memory/ClubMemorySettings.js';
 import { PrintSettingsEditor } from '../print-documents/PrintSettingsEditor.js';
 import { SecuritySettings } from '../security/SecuritySettings.js';
@@ -74,6 +75,8 @@ export function AccountSettings({
   const editor =
     section === 'club' ? (
       <ClubSettings />
+    ) : section === 'appearance' ? (
+      <AppearanceSettings key={eventId} eventId={eventId} />
     ) : section === 'memory' ? (
       <ClubMemorySettings />
     ) : section === 'legal' ? (

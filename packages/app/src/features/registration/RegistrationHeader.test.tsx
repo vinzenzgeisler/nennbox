@@ -13,6 +13,7 @@ it('resets only navigation on a genuine locale change, retaining the current lan
   const setLocale = vi.fn();
   const model = {
     locale: 'de',
+    contrastColors: { primaryForeground: '#FFFFFF' },
     t: translations.de,
     step: 6,
     setStep,

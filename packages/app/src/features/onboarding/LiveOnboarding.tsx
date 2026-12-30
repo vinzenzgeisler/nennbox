@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppButton, AppNotice, SetupWizard } from '@nennbox/ui';
+import { AppButton, AppButtonLink, AppNotice, SetupWizard } from '@nennbox/ui';
 import { defaultRegistrationFormConfig } from '@nennbox/contracts';
+import { appearanceCopy } from '../appearance/appearance-copy.js';
+import { detectAuthLocale } from '../signin/signin-copy.js';
 import { initialState } from '../event-setup/eventSetupState.js';
 import type { SetupEvent } from '../event-setup/eventSetupApi.js';
 import { LiveClasses } from './LiveClasses.js';
@@ -157,6 +159,14 @@ export function LiveOnboarding({
             {step === 0 && (
               <>
                 <LiveBasics draft={draft} setDraft={setDraft} />
+                <AppButtonLink
+                  href="/app#settings/appearance/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tone="ghost"
+                >
+                  {appearanceCopy[detectAuthLocale()].messages.edit}
+                </AppButtonLink>
                 <RegistrationWindowFields
                   draft={draft}
                   setDraft={setDraft}

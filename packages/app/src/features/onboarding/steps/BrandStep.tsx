@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AppButton,
+  AppButtonLink,
   ChoiceCard,
   ChoiceGroup,
   OnboardingFileButton,
   OnboardingIcon,
   QuestionStep,
 } from '@nennbox/ui';
+import { appearanceCopy } from '../../appearance/appearance-copy.js';
+import { detectAuthLocale } from '../../signin/signin-copy.js';
 import { suggestBrandColors } from '@nennbox/contracts';
 import { icons } from '../icons.js';
 import { sampleImageColors, sampleLogos } from './logo.js';
@@ -83,6 +86,14 @@ export function BrandStep({
       lead="Dann schlagen wir Farben daraus vor. Ohne Logo nutzt ihr zunächst die NENNBOX-Farben."
       onSubmit={next}
     >
+      <AppButtonLink
+        href="/app#settings/appearance/"
+        target="_blank"
+        rel="noopener noreferrer"
+        tone="ghost"
+      >
+        {appearanceCopy[detectAuthLocale()].messages.edit}
+      </AppButtonLink>
       <div className="nb-onb-upload">
         <span className="nb-onb-upload-art" aria-hidden="true">
           {logo ? (
