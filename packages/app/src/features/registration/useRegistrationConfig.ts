@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   defaultRegistrationFormConfig,
   mergeRegistrationFormConfig,
@@ -37,21 +37,60 @@ export function changedOverrides(
   return next;
 }
 
+type Loaded = {
+  organization: RegistrationFormConfig;
+  patch: RegistrationFormConfigPatch;
+};
+/**
+ * Last loaded configuration per event. Settings pages that read the same resource paint it at once
+ * and revalidate in the background (stale-while-revalidate), so switching pages does not start from
+ * an empty frame (#456). Every save drops it; it never outlives the page session.
+ */
+const loadedConfigs = new Map<string, Loaded>();
+export function invalidateRegistrationConfig() {
+  loadedConfigs.clear();
+}
+
 export function useRegistrationConfig(eventId: string, enabled = true) {
+  // The first paint of a page revisited within the session comes from the cache.
+  const [seed] = useState(() =>
+    enabled ? loadedConfigs.get(eventId) : undefined,
+  );
   const [organizationConfig, setOrganizationConfig] =
-    useState<RegistrationFormConfig>(defaultRegistrationFormConfig);
-  const [overrides, setOverrides] = useState<RegistrationFormConfigPatch>({});
+    useState<RegistrationFormConfig>(
+      seed?.organization ?? defaultRegistrationFormConfig,
+    );
+  const [overrides, setOverrides] = useState<RegistrationFormConfigPatch>(
+    seed?.patch ?? {},
+  );
   const [savedOrganization, setSavedOrganization] =
-    useState<RegistrationFormConfig>(defaultRegistrationFormConfig);
+    useState<RegistrationFormConfig>(
+      seed?.organization ?? defaultRegistrationFormConfig,
+    );
   const [savedOverrides, setSavedOverrides] =
-    useState<RegistrationFormConfigPatch>({});
-  const [loadedId, setLoadedId] = useState<string | null>(null);
+    useState<RegistrationFormConfigPatch>(seed?.patch ?? {});
+  const [loadedId, setLoadedId] = useState<string | null>(
+    seed ? eventId : null,
+  );
+  /** What the page shows and what it was painted from, to tell later edits from stale data. */
+  const edited = useRef<Loaded>({
+    organization: organizationConfig,
+    patch: overrides,
+  });
+  const painted = useRef<{ id: string; data: Loaded } | null>(
+    seed ? { id: eventId, data: seed } : null,
+  );
+  useEffect(() => {
+    edited.current = { organization: organizationConfig, patch: overrides };
+  });
   const [failure, setFailure] = useState<{ id: string; text: string } | null>(
     null,
   );
   useEffect(() => {
     if (!enabled) return;
     let active = true;
+    const cached =
+      painted.current?.id === eventId ? painted.current.data : undefined;
     const load = async () => {
       const org = await adminFetch(
         '/admin/organization/registration-form-config',
@@ -85,6 +124,14 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
         }
       }
       if (!active) return;
+      loadedConfigs.set(eventId, { organization, patch });
+      if (cached) {
+        if (JSON.stringify({ organization, patch }) === JSON.stringify(cached))
+          return;
+        // A page painted from the cache keeps whatever the user has changed meanwhile.
+        if (JSON.stringify(edited.current) !== JSON.stringify(cached)) return;
+      }
+      painted.current = { id: eventId, data: { organization, patch } };
       setOrganizationConfig(organization);
       setOverrides(patch);
       setSavedOrganization(organization);
@@ -92,7 +139,7 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
       setLoadedId(eventId);
     };
     void load().catch((cause: unknown) => {
-      if (active)
+      if (active && !cached)
         setFailure({
           id: eventId,
           text:
@@ -118,6 +165,7 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
         scope === 'organization' ? savedOrganization : savedOverrides,
       ),
     markSaved: (scope: 'organization' | 'event') => {
+      invalidateRegistrationConfig();
       if (scope === 'organization') setSavedOrganization(organizationConfig);
       else setSavedOverrides(overrides);
     },

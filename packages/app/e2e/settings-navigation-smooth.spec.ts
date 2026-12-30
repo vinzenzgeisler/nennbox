@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signInAsAdmin } from './support/admin-session.js';
+import { newAdminContext, signInAsAdmin } from './support/admin-session.js';
 import { openProfileEntry } from './support/settings.js';
 
 /**
@@ -8,13 +8,12 @@ import { openProfileEntry } from './support/settings.js';
  * Read-only: signs in with the shared admin session and changes no data.
  */
 const pages = [
-  { id: 'registration', heading: 'Formular', submenu: true, flash: true },
-  { id: 'print', heading: 'Druckeinstellungen', submenu: false, flash: false },
+  { id: 'registration', heading: 'Formular', submenu: true },
+  { id: 'print', heading: 'Druckeinstellungen', submenu: false },
   {
     id: 'appearance',
     heading: 'Erscheinungsbild',
     submenu: false,
-    flash: false,
   },
   {
     id: 'payments',
@@ -25,10 +24,9 @@ const pages = [
     id: 'memory',
     heading: 'Teilnehmer-Gedächtnis',
     submenu: false,
-    flash: false,
   },
-  { id: 'registration', heading: 'Formular', submenu: true, flash: true },
-  { id: 'print', heading: 'Druckeinstellungen', submenu: false, flash: false },
+  { id: 'registration', heading: 'Formular', submenu: true },
+  { id: 'print', heading: 'Druckeinstellungen', submenu: false },
 ];
 // Dev server, shared CI runner: generous, but far below a perceptible stall.
 const SWITCH_BUDGET_MS = 800;
@@ -54,6 +52,22 @@ async function startProbe(page: Page) {
     };
     requestAnimationFrame(tick);
   });
+}
+
+type Probe = { cls: number; rects: number[][] };
+const readProbe = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __probe: Probe }).__probe);
+
+/** Late sections (consents, status checks) can still arrive after the heading: wait until nothing shifts. */
+async function settle(page: Page) {
+  let previous = -1;
+  await expect(async () => {
+    const { cls } = await readProbe(page);
+    const quiet = cls === previous;
+    previous = cls;
+    expect(quiet).toBe(true);
+    await page.waitForTimeout(350);
+  }).toPass({ timeout: 10_000, intervals: [350] });
 }
 
 async function resetProbe(page: Page) {
@@ -95,12 +109,8 @@ test('settings › page switches keep the menu in place and do not shift the lay
       page.getByRole('heading', { name: target.heading, exact: true }).first(),
     ).toBeVisible();
     const elapsed = Date.now() - started;
-    await page.waitForTimeout(700);
-    const probe = await page.evaluate(
-      () =>
-        (window as unknown as { __probe: { cls: number; rects: number[][] } })
-          .__probe,
-    );
+    await settle(page);
+    const probe = await readProbe(page);
     const label = `${target.id} (${elapsed} ms, CLS ${probe.cls.toFixed(4)})`;
     expect(probe.rects.length, label).toBeGreaterThan(0);
     const lefts = probe.rects.map((rect) => rect[0]!);
@@ -120,11 +130,63 @@ test('settings › page switches keep the menu in place and do not shift the lay
         Math.max(...heights) - Math.min(...heights),
         `${label}: menu height`,
       ).toBeLessThanOrEqual(1);
-    // Formular still swaps its whole editor for a blank frame (open follow-up on #456): only the
-    // menu and the time are held to the budget there.
-    if (!target.flash)
-      expect(probe.cls, `${label}: layout shift`).toBeLessThan(CLS_BUDGET);
+    expect(probe.cls, `${label}: layout shift`).toBeLessThan(CLS_BUDGET);
     expect(elapsed, `${label}: switch time`).toBeLessThan(SWITCH_BUDGET_MS);
     previousSubmenu = target.submenu;
   }
+});
+
+test('settings › phone page switches and the way back do not shift the layout', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const context = await newAdminContext(browser);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app');
+  await openProfileEntry(page, 'Einstellungen');
+  const search = page.getByLabel('Einstellungen durchsuchen', { exact: true });
+  await expect(search).toBeVisible();
+  const row = (title: string) =>
+    page.getByRole('button').filter({
+      has: page.getByText(title, { exact: true }).and(page.locator('strong')),
+    });
+  const phonePages = [
+    ['Formular', 'Formular'],
+    ['Druck', 'Druckeinstellungen'],
+    ['Erscheinungsbild', 'Erscheinungsbild'],
+    ['Zahlungsarten', 'Zahlungsarten für diese Veranstaltung'],
+    ['Formular', 'Formular'],
+  ] as const;
+  // Warm-up: the first visit of each page compiles it on the dev server.
+  for (const [title, heading] of phonePages) {
+    await row(title).click();
+    await expect(
+      page.getByRole('heading', { name: heading, exact: true }).first(),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Zurück zu Einstellungen' }).click();
+    await expect(search).toBeVisible();
+  }
+  await startProbe(page);
+  for (const [title, heading] of phonePages) {
+    await settle(page);
+    await resetProbe(page);
+    await row(title).click();
+    await expect(
+      page.getByRole('heading', { name: heading, exact: true }).first(),
+    ).toBeVisible();
+    await settle(page);
+    expect((await readProbe(page)).cls, `${title}: layout shift`).toBeLessThan(
+      CLS_BUDGET,
+    );
+    await resetProbe(page);
+    await page.getByRole('button', { name: 'Zurück zu Einstellungen' }).click();
+    await expect(search).toBeVisible();
+    await settle(page);
+    expect(
+      (await readProbe(page)).cls,
+      `back from ${title}: layout shift`,
+    ).toBeLessThan(CLS_BUDGET);
+  }
+  await context.close();
 });

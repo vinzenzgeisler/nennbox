@@ -4,6 +4,7 @@ import {
   AppSettingsCard,
   AppSettingsList,
   AppSection,
+  Skeleton,
   AppTextInput,
   AppStatusPill,
   MobileRow,
@@ -25,6 +26,10 @@ import {
 import './settings-overview.css';
 
 type State = { label: string; warning?: boolean };
+/** Last status per event: revisiting the overview shows it at once instead of re-checking from blank (#456). */
+const lastChecks = new Map<string, Record<string, State>>();
+/** The first paint waits this long for the status checks, so the notice does not push the groups down. */
+const SETTLE_MS = 400;
 export function SettingsOverview({
   eventId,
   canManageModules,
@@ -38,7 +43,15 @@ export function SettingsOverview({
   const canManageMemory = useSessionPermission('organization:update');
   const [query, setQuery] = useState('');
   const { config, loaded, error } = useRegistrationConfig(eventId);
-  const [checks, setChecks] = useState<Record<string, State>>({});
+  const cacheKey = eventId + (canManageMemory ? ':memory' : '');
+  const [checks, setChecks] = useState<Record<string, State>>(
+    () => lastChecks.get(cacheKey) ?? {},
+  );
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWaited(true), SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     const check = async (
@@ -53,16 +66,18 @@ export function SettingsOverview({
         });
         if (!response.ok) throw new Error();
         const state = inspect(await response.json());
-        if (!controller.signal.aborted)
-          setChecks((current) => ({ ...current, [key]: state }));
+        if (!controller.signal.aborted) remember(key, state);
       } catch {
         if (!controller.signal.aborted)
-          setChecks((current) => ({
-            ...current,
-            [key]: { label: 'Nicht geprüft' },
-          }));
+          remember(key, { label: 'Nicht geprüft' });
       }
     };
+    const remember = (key: string, state: State) =>
+      setChecks((current) => {
+        const next = { ...current, [key]: state };
+        lastChecks.set(cacheKey, next);
+        return next;
+      });
     void check('/admin/organization', 'club', (data) => {
       const club = data as { name?: string; address?: string };
       return club.name?.trim() && club.address?.trim()
@@ -103,7 +118,7 @@ export function SettingsOverview({
         },
       );
     return () => controller.abort();
-  }, [eventId, canManageMemory]);
+  }, [eventId, canManageMemory, cacheKey]);
   const status = (id: string): State => {
     if (checks[id]) return checks[id];
     if (['registration', 'participant', 'payments'].includes(id)) {
@@ -141,6 +156,14 @@ export function SettingsOverview({
       matchesSetting(entry, query),
   );
   const attention = available.filter((section) => status(section.id).warning);
+  const expected = [
+    'club',
+    'legal',
+    ...(canManageMemory ? ['memory'] : []),
+    ...(eventId ? ['setup'] : []),
+  ];
+  const settled =
+    waited || ((loaded || error) && expected.every((key) => checks[key]));
   return (
     <div className="nb-app-stack nb-settings-overview">
       <AppTextInput
@@ -173,6 +196,12 @@ export function SettingsOverview({
             ))}
           </AppSettingsList>
         </section>
+      ) : !settled ? (
+        <Skeleton
+          label="Einstellungen werden geprüft …"
+          layout="form"
+          rows={8}
+        />
       ) : (
         <>
           {attention.length > 0 && (

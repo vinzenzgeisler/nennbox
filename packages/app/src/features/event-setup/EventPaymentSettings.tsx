@@ -15,6 +15,7 @@ import { adminFetch } from '../../auth.js';
 import { RegistrationPaymentSettings } from '../registration/RegistrationPaymentSettings.js';
 import {
   changedOverrides,
+  invalidateRegistrationConfig,
   useRegistrationConfig,
 } from '../registration/useRegistrationConfig.js';
 
@@ -98,6 +99,7 @@ export function EventPaymentSettings({ eventId }: { eventId: string }) {
         return;
       }
       if (!response.ok) throw new Error();
+      invalidateRegistrationConfig();
       setImpact(null);
       setNotice({
         text: 'Zahlungseinstellungen gespeichert.',
