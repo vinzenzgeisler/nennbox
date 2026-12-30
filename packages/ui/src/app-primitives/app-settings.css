@@ -24,6 +24,15 @@
   border-radius: var(--nb-radius-md);
   background: var(--nb-bg-subtle);
 }
+/* Inside the scrolling workspace the visible height is the main area, not the viewport; one extra
+   pixel absorbs fractional scroll heights so the column never gets pushed up at the end. */
+@media (width > 860px) {
+  .nb-app-settings-nav {
+    max-height: calc(
+      var(--nb-workspace-main-h, 100dvh) - 2 * var(--nb-space-4) - 1px
+    );
+  }
+}
 .nb-app-settings-nav a {
   display: flex;
   align-items: center;
