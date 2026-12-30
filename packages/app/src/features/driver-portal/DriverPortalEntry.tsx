@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DriverPortalWaitlistOffer } from './DriverPortalWaitlistOffer.js';
 import {
   Button,
+  ImageLightbox,
   AppStatusPill,
   ParticipantCard,
   ParticipantRecord,
@@ -63,6 +64,13 @@ export function DriverPortalEntry({
           <p>
             {entry.className} · {entry.vehicle}
           </p>
+          {entry.vehicleImageUrl && (
+            <ImageLightbox
+              src={entry.vehicleImageUrl}
+              alt={entry.vehicle}
+              locale={locale}
+            />
+          )}
           <p>
             <strong>{t.number}</strong> {entry.startNumber ?? t.unassigned}
           </p>

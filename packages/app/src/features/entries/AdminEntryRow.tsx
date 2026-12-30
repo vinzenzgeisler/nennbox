@@ -87,7 +87,9 @@ export function AdminEntryRow({
       name={name}
       vehicle={vehicle}
       imageUrl={details?.vehicle.imageUrl ?? null}
-      imageAlt="Fahrzeugbild"
+      imageAlt={
+        details ? `${details.vehicle.make} ${details.vehicle.model}`.trim() : ''
+      }
       hints={
         <>
           {pendingChangeText(entry) && (

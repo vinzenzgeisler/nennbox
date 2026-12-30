@@ -1,5 +1,6 @@
 import { AppThumb } from '../app-primitives/AppPrimitives.js';
 import type { ReactNode } from 'react';
+import { ImageLightbox } from '../dialog/ImageLightbox.js';
 
 /** Embedded entry preview: image leads, keyboard help stays pinned. */
 export function PreviewPanel({
@@ -63,12 +64,13 @@ export function PreviewPanel({
       <div className="nb-preview-scroll">
         <div className="nb-preview-media">
           {imageUrl ? (
-            <img className="nb-preview-image" src={imageUrl} alt={imageAlt} />
+            <ImageLightbox
+              className="nb-preview-image"
+              src={imageUrl}
+              alt={imageAlt}
+            />
           ) : (
             <AppThumb className="nb-preview-image nb-preview-image-empty" />
-          )}
-          {imageUrl && (
-            <span className="nb-preview-image-count">1 von 1 Bild</span>
           )}
         </div>
         <header>

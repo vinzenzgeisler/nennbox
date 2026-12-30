@@ -154,7 +154,9 @@ export function EntryPreview({
           : 'Fahrzeug nicht verfügbar'
       }
       imageUrl={details?.vehicle.imageUrl ?? null}
-      imageAlt="Fahrzeugbild"
+      imageAlt={
+        details ? `${details.vehicle.make} ${details.vehicle.model}`.trim() : ''
+      }
       labels={
         <>
           <AppStatusPill

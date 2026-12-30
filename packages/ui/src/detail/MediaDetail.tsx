@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ImageLightbox } from '../dialog/ImageLightbox.js';
 /** Picture next to its facts (vehicle photo and data); `below` spans the full width, e.g. an edit form. */
 export function MediaDetail({
   imageUrl,
@@ -10,7 +11,7 @@ export function MediaDetail({
 }: {
   imageUrl?: string | null;
   imageAlt: string;
-  caption: string;
+  caption?: string;
   /** Accessible name and caption shown when there is no picture. */
   emptyLabel: string;
   children?: ReactNode;
@@ -20,7 +21,7 @@ export function MediaDetail({
     <div className="nb-media-detail">
       <figure>
         {imageUrl ? (
-          <img src={imageUrl} alt={imageAlt} />
+          <ImageLightbox src={imageUrl} alt={imageAlt} />
         ) : (
           <div
             className="nb-media-detail-empty"
@@ -43,7 +44,9 @@ export function MediaDetail({
             </svg>
           </div>
         )}
-        <figcaption>{imageUrl ? caption : emptyLabel}</figcaption>
+        {(!imageUrl || caption) && (
+          <figcaption>{imageUrl ? caption : emptyLabel}</figcaption>
+        )}
       </figure>
       {children}
       {below && <div className="nb-media-detail-below">{below}</div>}
