@@ -1,3 +1,4 @@
+:root:has(.nb-participant),
 .nb-participant {
   --participant-pill-radius: 99px;
   --participant-status-needed-surface: #eef1ed;
@@ -16,6 +17,9 @@
   --participant-header-height: 88px;
   --participant-tabs-height: 72px;
   --participant-mobile-header-height: 68px;
+  --participant-bar-height: calc(
+    var(--participant-header-height) + var(--participant-tabs-height)
+  );
   --participant-gutter: 24px;
   --participant-line: #dfe5dd;
   --participant-card-line: #e1e7de;

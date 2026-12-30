@@ -94,3 +94,16 @@ it('shares one shell width and cancels vertical card spacing inside the grid', (
       ?.split('}')[0],
   ).toContain('margin-top: 0');
 });
+
+it('keeps header and tabs in one sticky bar with the page as the only scroller', () => {
+  const css = source('./participant.css');
+  const bar = css.split('.nb-participant-bar {')[1]?.split('}')[0];
+  expect(bar).toContain('position: sticky');
+  expect(bar).toContain('top: 0');
+  expect(bar).toContain('z-index: var(--layer-shell)');
+  const root = css.split('html:has(.nb-participant) {')[1]?.split('}')[0];
+  expect(root).toContain('overscroll-behavior: none');
+  expect(root).toContain('scroll-padding-top: var(--participant-bar-height)');
+  expect(css).toContain('env(safe-area-inset-bottom, 0px)');
+  expect(source('./tokens.css')).toContain('--participant-bar-height');
+});
