@@ -1,7 +1,7 @@
 {
   "version": 1,
   "totals": {
-    "lines": 3491,
+    "lines": 3481,
     "hex": 10,
     "colorFunctions": 2,
     "px": 121,
@@ -26,7 +26,7 @@
       "stylelintExceptions": 0
     },
     "packages/app/src/features/entries/detail/entry-desktop.css": {
-      "lines": 114,
+      "lines": 104,
       "hex": 0,
       "colorFunctions": 0,
       "px": 4,

@@ -6,18 +6,8 @@
 }
 :where(.nb-admin-workspace, .nb-app-design)
   .nb-entry-overview-columns
-  > .nb-detail-section {
-  padding: 0;
-}
-:where(.nb-admin-workspace, .nb-app-design)
-  .nb-entry-overview-columns
   .nb-media-detail {
   grid-template-columns: minmax(0, 1fr);
-}
-:where(.nb-admin-workspace, .nb-app-design)
-  .nb-entry-overview-columns
-  .nb-field-item {
-  grid-template-columns: minmax(0, 120px) minmax(0, 1fr);
 }
 .nb-entry-page-sidebar .nb-admission-progress ol {
   grid-template-columns: minmax(0, 1fr);

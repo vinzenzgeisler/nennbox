@@ -14,7 +14,6 @@
 }
 
 .admin-detail-desktop .nb-entry-sidebar-actions,
-.admin-detail-desktop .nb-entry-overview-columns > .nb-detail-section,
 .admin-detail-desktop .nb-entry-desktop-missing {
   border: 1px solid var(--nb-border);
   border-radius: var(--nb-radius-lg);
@@ -90,15 +89,6 @@
 
 .admin-detail-desktop .nb-entry-identity .nb-entry-identity-image {
   display: none;
-}
-
-.admin-detail-desktop
-  .nb-entry-overview-columns
-  .nb-detail-section
-  > header
-  button {
-  border: 1px solid var(--nb-border);
-  background: var(--nb-bg);
 }
 
 @media (width < 1100px) {
