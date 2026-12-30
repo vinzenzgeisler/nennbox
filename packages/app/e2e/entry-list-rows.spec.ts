@@ -14,7 +14,58 @@ type RowGeometry = {
   hasHint: boolean;
 };
 
+/**
+ * Shared seed data does not reliably carry warnings or double starters (other specs change
+ * entries), so the list response gets them added: rows 0 and 1 have a warning and a double
+ * starter, row 3 only a warning, the others neither.
+ */
+async function withHintedRows(page: Page) {
+  const warned: string[] = [];
+  await page.route(/\/admin\/entries(\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    const json = (await response.json()) as {
+      items: {
+        id: string;
+        statusProjection?: { hints: Record<string, unknown>[] };
+      }[];
+    };
+    warned.length = 0;
+    json.items.forEach((item, index) => {
+      if (index === 0 || index === 1 || index === 3) warned.push(item.id);
+      if (index > 1 || !item.statusProjection) return;
+      item.statusProjection.hints = [
+        {
+          key: 'double_starter',
+          present: true,
+          relatedEntries: [
+            { entryId: crypto.randomUUID(), startNumber: String(60 + index) },
+          ],
+        },
+      ];
+    });
+    await route.fulfill({ response, json });
+  });
+  await page.route(/\/admin\/events\/[^/]+\/workbasket$/, async (route) => {
+    // The warnings read may overtake the list read; its ids are known once the list arrived.
+    for (let wait = 0; wait < 100 && !warned.length; wait++)
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    await route.fulfill({
+      json: {
+        tasks: warned.map((entryId) => ({
+          ruleId: 'double-starter',
+          entryId,
+          classId: crypto.randomUUID(),
+          reason: 'Dieselbe Person ist mehrfach genannt',
+          fields: ['firstName'],
+          severity: 'warning',
+        })),
+      },
+    });
+  });
+}
+
 async function openList(page: Page, width: number) {
+  await withHintedRows(page);
   await page.setViewportSize({ width, height: 900 });
   await signInAsAdmin(page);
   const event = page.getByRole('combobox', { name: 'Veranstaltung' });
