@@ -6,10 +6,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { AppOptionCard, AppOptionCards } from './AppOptionCard.js';
 
 it('uses the brand foreground instead of native blue radio accents', () => {
-  const css = readFileSync(
-    new URL('./app-option-card.css', import.meta.url),
-    'utf8',
-  );
+  const filename = 'app-option-card.css';
+  const css = readFileSync(new URL(filename, import.meta.url), 'utf8');
   expect(css).toContain('accent-color: var(--nb-fg)');
 });
 
