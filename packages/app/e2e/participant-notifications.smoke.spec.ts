@@ -1,3 +1,4 @@
+import { sendParticipantLink } from './support/participant-link-request.js';
 import {
   expectParticipantReady,
   openParticipantSection,
@@ -298,9 +299,10 @@ test('status mail links to the real portal; driver notes and class waitlist posi
     await driver.getByRole('button', { name: 'Abmelden', exact: true }).click();
     await driver.goto(portalLink);
     await driver.getByLabel('E-Mail-Adresse').fill(waitingAddress);
-    await driver
-      .getByRole('button', { name: 'Link per E-Mail erhalten' })
-      .click();
+    await sendParticipantLink(
+      driver,
+      driver.getByRole('button', { name: 'Link per E-Mail erhalten' }),
+    );
     await expect(driver.getByText('Bitte prüfe dein Postfach')).toBeVisible();
     const waitingAccess = await delivered(
       request,

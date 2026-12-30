@@ -1,3 +1,4 @@
+import { sendParticipantLink } from './support/participant-link-request.js';
 import { mkdir } from 'node:fs/promises';
 import { expireStepUp } from './support/database.js';
 import { openParticipantSection } from './support/portal-navigation.js';
@@ -26,9 +27,10 @@ async function capture(page: Page, name: string, width: number) {
 async function openPortal(page: Page, request: APIRequestContext) {
   await page.goto(route);
   await page.getByLabel('E-Mail-Adresse', { exact: true }).fill(email);
-  await page
-    .getByRole('button', { name: 'Link per E-Mail erhalten', exact: true })
-    .click();
+  await sendParticipantLink(
+    page,
+    page.getByRole('button', { name: 'Link per E-Mail erhalten', exact: true }),
+  );
   await expect(page.getByText('Bitte prüfe dein Postfach')).toBeVisible();
   let link = '';
   await expect
