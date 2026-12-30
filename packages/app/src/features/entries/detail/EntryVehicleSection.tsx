@@ -120,8 +120,7 @@ export function EntryVehicleSection({
     >
       <MediaDetail
         imageUrl={vehicle.imageUrl ?? null}
-        imageAlt="Fahrzeugbild"
-        caption="Fahrzeugbild · Upload des Teilnehmers"
+        imageAlt={`${vehicle.make} ${vehicle.model}`.trim()}
         emptyLabel="Kein Fahrzeugbild hochgeladen"
         below={
           editing ? (

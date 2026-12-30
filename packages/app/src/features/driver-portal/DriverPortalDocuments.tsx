@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ParticipantCard,
+  ImageLightbox,
   ParticipantHeading,
   ParticipantDocumentCard,
   ParticipantDocumentGrid,
@@ -68,6 +69,13 @@ export function DriverPortalDocuments({
       )}
       {view.entries.map((entry) => (
         <ParticipantDocumentGrid key={entry.id}>
+          {entry.vehicleImageUrl && (
+            <ImageLightbox
+              src={entry.vehicleImageUrl}
+              alt={entry.vehicle}
+              locale={locale}
+            />
+          )}
           {entry.documents.length === 0 ? (
             <ParticipantCard title={entry.vehicle + ' · ' + entry.className}>
               <p>{t.noDocuments}</p>

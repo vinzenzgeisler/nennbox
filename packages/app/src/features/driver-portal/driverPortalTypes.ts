@@ -28,6 +28,7 @@ export type Entry = {
   notes: { id: string; body: string; createdAt: string }[];
   startNumber: string | null;
   vehicle: string;
+  vehicleImageUrl?: string | null;
   documents: Document[];
   values?: Partial<Record<ChangeRightKey, ChangeValue>>;
 };
