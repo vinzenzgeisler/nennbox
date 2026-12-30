@@ -26,6 +26,7 @@ const BANK_ROUTE =
 const UPLOAD_ROUTES = [
   /^\/admin\/entries\/[^/]+\/documents$/,
   /^\/admin\/organization\/registration-assets$/,
+  /^\/admin\/events\/[^/]+\/registration-assets$/,
   /^\/public\/organizations\/[^/]+\/events\/[^/]+\/registration\/custom-fields\/[^/]+\/upload$/,
   /^\/admin\/events\/[^/]+\/messages\/attachments$/,
 ];
