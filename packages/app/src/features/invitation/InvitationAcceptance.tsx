@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@nennbox/ui';
+import { Button, ButtonLink } from '@nennbox/ui';
 import {
   getAdminIdentity,
   getEmailCodeAuth,
@@ -9,15 +9,38 @@ import {
   signOut,
 } from '../../auth.js';
 import { SessionInvitation } from './SessionInvitation.js';
+import { InvitationInfo, useInvitationLocale } from './InvitationInfo.js';
 import {
   clearInvitation,
   markInvitationLogin,
   readInvitationToken,
 } from './invitation-session.js';
 
-/** Temporary acceptance flow, intentionally outside the administration shell. */
+/** Outside the administration shell: opening a link never grants membership. */
 export function InvitationAcceptance() {
-  const [token] = useState(readInvitationToken);
+  const [link, setLink] = useState(() => ({
+    token: readInvitationToken(),
+    revision: 0,
+  }));
+  useEffect(() => {
+    const reopen = () => {
+      if (window.location.hash)
+        setLink((previous) => ({
+          token: readInvitationToken(),
+          revision: previous.revision + 1,
+        }));
+    };
+    window.addEventListener('hashchange', reopen);
+    return () => window.removeEventListener('hashchange', reopen);
+  }, []);
+  return (
+    <InvitationInfo key={link.revision} token={link.token}>
+      <InvitationConsent token={link.token} />
+    </InvitationInfo>
+  );
+}
+function InvitationConsent({ token }: { token: string | null }) {
+  const [locale, copy] = useInvitationLocale();
   const builtIn = getEmailCodeAuth() !== null;
   const [session, setSession] = useState<
     'loading' | 'ready' | 'signed-out' | 'disabled' | 'error'
@@ -48,84 +71,65 @@ export function InvitationAcceptance() {
       clearInvitation();
       setAccepted(true);
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : 'Die Einladung konnte nicht angenommen werden.',
-      );
+      setError(cause instanceof Error ? cause.message : copy.inviteInvalid);
     } finally {
       setBusy(false);
     }
   }
-  if (builtIn) return <SessionInvitation token={token} />;
+  if (builtIn) return <SessionInvitation token={token} embedded />;
   return (
-    <main className="shell">
-      <p className="eyebrow">NENNBOX · Vorläufige Einladungsseite</p>
-      <h1>Teameinladung annehmen</h1>
-      <p>
-        Diese vorläufige Seite liegt außerhalb der Verwaltungsoberfläche. Erst
-        mit „Einladung annehmen“ treten Sie dem Team bei.
-      </p>
-      {!token ? (
-        <p role="alert">
-          Der Einladungslink ist unvollständig oder ungültig. Bitte den
-          vollständigen Link aus der E-Mail öffnen.
-        </p>
-      ) : accepted ? (
+    <div className="nb-signin-form">
+      {accepted ? (
         <>
-          <p role="status">Die Einladung wurde angenommen.</p>
-          <a href="/app">Zur Anwendung</a>
+          <p role="status">
+            {locale === 'de'
+              ? 'Die Einladung wurde angenommen.'
+              : 'Invitation accepted.'}
+          </p>
+          <ButtonLink href="/app">
+            {locale === 'de' ? 'Zur Anwendung' : 'Open application'}
+          </ButtonLink>
         </>
       ) : (
         <>
-          {session === 'loading' && (
-            <p role="status">Anmeldung wird geprüft…</p>
-          )}
+          {session === 'loading' && <p role="status">{copy.loading}</p>}
           {session === 'signed-out' && (
             <>
-              <p>
-                Bitte mit der eingeladenen E-Mail-Adresse anmelden. Die
-                E-Mail-Adresse muss bestätigt sein.
-              </p>
+              <p>{copy.inviteIntro}</p>
               <Button
                 onClick={() => {
                   markInvitationLogin();
                   void signIn().catch(() => setSession('error'));
                 }}
               >
-                Anmelden
+                {copy.title}
               </Button>
             </>
           )}
           {session === 'ready' && (
             <>
-              <p>
-                Angemeldet als {getAdminIdentity()?.name ?? 'Teammitglied'}.
-                Bitte bestätigen Sie die Annahme der Einladung.
-              </p>
+              <p>{copy.inviteSignedIn(getAdminIdentity()?.name ?? '')}</p>
               <Button disabled={busy} onClick={() => void accept()}>
-                {busy ? 'Einladung wird angenommen…' : 'Einladung annehmen'}
+                {busy ? copy.inviteAccepting : copy.inviteAccept}
               </Button>
               <Button
+                variant="secondary"
                 disabled={busy}
                 onClick={() => {
                   clearInvitation();
                   void signOut().catch(() => setSession('error'));
                 }}
               >
-                Abmelden
+                {copy.signOut}
               </Button>
             </>
           )}
           {(session === 'error' || session === 'disabled') && (
-            <p role="alert">
-              Die Anmeldung ist derzeit nicht verfügbar. Bitte die Seite später
-              erneut öffnen.
-            </p>
+            <p role="alert">{copy.unavailablePage}</p>
           )}
           {error && <p role="alert">{error}</p>}
         </>
       )}
-    </main>
+    </div>
   );
 }

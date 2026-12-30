@@ -178,6 +178,74 @@ describe.skipIf(!url)(
           .from(teamInvitations)
           .where(eq(teamInvitations.id, id))
       )[0];
+    it('previews only active tenant-scoped invitations and snapshots the inviter', async () => {
+      const f = await seed();
+      const invited = await invitation(
+        f.ctx,
+        'lane444-' + randomUUID() + '@example.test',
+      );
+      expect((await rowFor(invited.id))?.invitedByLabel).toBe('Team test');
+      expect(await repository().lookup(f.ctx, invited.token)).toEqual({
+        organizationName: 'Team test',
+        role: 'office',
+        invitedBy: 'Team test',
+        logoObjectId: null,
+      });
+      await first.db
+        .update(userIdentities)
+        .set({ displayName: 'Renamed inviter' })
+        .where(eq(userIdentities.id, f.adminId));
+      await repository().resend(f.ctx, invited.id);
+      const resentToken = await tokenFor(invited.id);
+      expect((await rowFor(invited.id))?.invitedByLabel).toBe('Team test');
+      expect(await repository().lookup(f.ctx, invited.token)).toBeNull();
+      invited.token = resentToken;
+      await first.db
+        .update(teamInvitations)
+        .set({ invitedByLabel: null })
+        .where(eq(teamInvitations.id, invited.id));
+      expect(
+        (await repository().lookup(f.ctx, invited.token))?.invitedBy,
+      ).toBeNull();
+      const other = await seed();
+      expect(await repository().lookup(other.ctx, invited.token)).toBeNull();
+      expect(await repository().lookup(f.ctx, 'unknown')).toBeNull();
+      expect(await repository().lookup(f.ctx, 'x'.repeat(43))).toBeNull();
+      for (const patch of [
+        { expiresAt: new Date(0) },
+        { revokedAt: new Date() },
+        { redeemedAt: new Date() },
+      ]) {
+        await first.db
+          .update(teamInvitations)
+          .set({
+            expiresAt: new Date(Date.now() + 86400_000),
+            revokedAt: null,
+            redeemedAt: null,
+            ...patch,
+          })
+          .where(eq(teamInvitations.id, invited.id));
+        expect(await repository().lookup(f.ctx, invited.token)).toBeNull();
+      }
+    });
+    it('sends English invitations when the organization uses English', async () => {
+      const f = await seed();
+      await first.db
+        .update(organizations)
+        .set({ locale: 'en' })
+        .where(eq(organizations.id, f.org));
+      await repository().invite(f.ctx, {
+        email: 'lane444-en-' + randomUUID() + '@example.test',
+        role: 'office',
+      });
+      const [mail] = await first.db
+        .select()
+        .from(emailOutbox)
+        .where(eq(emailOutbox.organizationId, f.org));
+      expect(mail?.locale).toBe('en');
+      expect(mail?.variables.expiresAt).toMatch(/^\d{4}-/);
+      expect(mail?.variables.invitedBy).toBe('Team test');
+    });
     const redeem = async (
       org: string,
       person: ExternalIdentity,

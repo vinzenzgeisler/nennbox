@@ -28,6 +28,16 @@ for (const width of [1440, 390]) {
         },
       }),
     );
+    await page.route('**/public/team-invitations/info', (route) =>
+      route.fulfill({
+        json: {
+          organizationName: 'MSC Beispiel',
+          role: 'office',
+          invitedBy: 'Eva Einladend',
+          logoUrl: null,
+        },
+      }),
+    );
     const effects: string[] = [];
     await page.route('**/auth/invitations/redeem', async (route) => {
       expect(route.request().method()).toBe('POST');
@@ -44,6 +54,14 @@ for (const width of [1440, 390]) {
     });
     await page.goto(`/invitation#token=${token}`);
     await expect(page.getByText(/Angemeldet als Eva Beispiel/)).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'MSC Beispiel', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        'Eva Einladend hat dich zu MSC Beispiel als Nennbüro eingeladen.',
+      ),
+    ).toBeVisible();
     expect(new URL(page.url()).hash).toBe('');
     expect(effects).toEqual([]);
     expect(

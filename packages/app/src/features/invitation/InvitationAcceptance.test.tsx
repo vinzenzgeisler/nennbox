@@ -26,7 +26,22 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.append(container);
   root = createRoot(container);
-  vi.stubGlobal('fetch', vi.fn());
+  window.localStorage.setItem('nennbox.auth.locale', 'de');
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            organizationName: 'MSC Beispiel',
+            role: 'office',
+            invitedBy: 'Eva Einladend',
+            logoUrl: null,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    ),
+  );
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -48,15 +63,84 @@ const button = (name: string) =>
     (item) => item.textContent === name,
   )!;
 
-describe('temporary invitation page', () => {
+describe('invitation information and explicit consent', () => {
+  it('rechecks the same link reopened in this tab after revocation', async () => {
+    window.history.replaceState(null, '', `/invitation#token=${token}`);
+    await mount();
+    expect(container.textContent).toContain('MSC Beispiel');
+    vi.mocked(fetch).mockImplementation(
+      async () => new Response('{}', { status: 404 }),
+    );
+    await act(async () => {
+      window.history.replaceState(null, '', `/invitation#token=${token}`);
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(container.textContent).toContain('Einladung nicht verfügbar');
+    expect(button('Einladung annehmen')).toBeUndefined();
+    expect(client.redeemInvitation).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('');
+  });
+  it('does not authenticate or show acceptance controls for unavailable invitations', async () => {
+    vi.mocked(fetch).mockImplementation(
+      async () => new Response('{}', { status: 404 }),
+    );
+    window.history.replaceState(null, '', `/invitation#token=${token}`);
+    await mount();
+    expect(container.textContent).toContain('Einladung nicht verfügbar');
+    expect(container.textContent).toContain(
+      'abgelaufen, widerrufen oder bereits angenommen',
+    );
+    expect(client.restoreInvitationSession).not.toHaveBeenCalled();
+    expect(client.redeemInvitation).not.toHaveBeenCalled();
+    expect(button('Einladung annehmen')).toBeUndefined();
+  });
+  it('translates club role and the legacy team fallback without refetching or redeeming', async () => {
+    vi.mocked(fetch).mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            organizationName: 'MSC Beispiel',
+            role: 'office',
+            invitedBy: null,
+            logoUrl: null,
+          }),
+          { status: 200 },
+        ),
+    );
+    window.history.replaceState(null, '', `/invitation#token=${token}`);
+    await mount();
+    expect(container.textContent).toContain('Das Team von MSC Beispiel');
+    const before = vi.mocked(fetch).mock.calls.length;
+    await act(async () => button('English').click());
+    expect(container.textContent).toContain(
+      'The team at MSC Beispiel invited you to MSC Beispiel as Entry office.',
+    );
+    expect(button('Accept invitation')).toBeDefined();
+    expect(vi.mocked(fetch).mock.calls.length).toBe(before);
+    expect(client.redeemInvitation).not.toHaveBeenCalled();
+  });
   it('removes the fragment, does not bootstrap the app or redeem on opening, and requires consent', async () => {
     window.history.replaceState(null, '', `/invitation#token=${token}`);
     await mount();
     expect(window.location.hash).toBe('');
-    expect(container.textContent).toContain('Vorläufige Einladungsseite');
+    expect(container.textContent).toContain('MSC Beispiel');
+    expect(container.textContent).toContain(
+      'Eva Einladend hat dich zu MSC Beispiel als Nennbüro eingeladen.',
+    );
     expect(container.textContent).toContain('Eva Beispiel');
     expect(client.restoreAdminSession).not.toHaveBeenCalled();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(
+      vi
+        .mocked(fetch)
+        .mock.calls.every(([url]) => url === '/public/team-invitations/info'),
+    ).toBe(true);
+    expect(fetch).toHaveBeenCalledWith(
+      '/public/team-invitations/info',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      }),
+    );
     expect(client.redeemInvitation).not.toHaveBeenCalled();
     await act(async () => button('Einladung annehmen').click());
     expect(client.redeemInvitation).toHaveBeenCalledExactlyOnceWith(token);
@@ -86,9 +170,8 @@ describe('temporary invitation page', () => {
   it('reports invalid links without attempting authentication', async () => {
     window.history.replaceState(null, '', '/invitation#token=short');
     await mount();
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain(
-      'ungültig',
-    );
+    expect(container.textContent).toContain('ungültig');
+    expect(fetch).not.toHaveBeenCalled();
     expect(client.restoreInvitationSession).not.toHaveBeenCalled();
     expect(window.location.hash).toBe('');
   });
