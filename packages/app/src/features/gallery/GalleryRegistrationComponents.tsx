@@ -4,6 +4,8 @@ import { useState } from 'react';
 import {
   AppButton,
   RegistrationCard,
+  RegistrationDetails,
+  RegistrationDetail,
   RegistrationField,
   RegistrationNotice,
   RegistrationOptionCard,
@@ -17,6 +19,7 @@ import type { CSSProperties } from 'react';
 
 export function GalleryRegistrationComponents() {
   const [value, setValue] = useState('Porsche');
+  const [paymentExample, setPaymentExample] = useState(false);
   return (
     <>
       <section
@@ -28,6 +31,38 @@ export function GalleryRegistrationComponents() {
         }
       >
         <h2>Nennformular (Prototyp)</h2>
+        <RegistrationCard title="Zahlungsaktion · AppButton im Teilnehmerstil">
+          <RegistrationDetails label="Deine Zahlung">
+            <RegistrationDetail label="Veranstaltung">
+              Historischer Bergpreis 2027
+            </RegistrationDetail>
+            <RegistrationDetail label="Fahrer">Max Muster</RegistrationDetail>
+            <RegistrationDetail label="Fahrzeug / Klasse">
+              BMW R50 · A · #42
+            </RegistrationDetail>
+            <RegistrationDetail label="Jetzt fällig">
+              42,00 €
+            </RegistrationDetail>
+          </RegistrationDetails>
+          <AppButton
+            appearance="registration"
+            tone="primary"
+            disabled={paymentExample}
+            onClick={() => setPaymentExample(true)}
+          >
+            {paymentExample
+              ? 'Zahlung wird verarbeitet …'
+              : 'Jetzt bezahlen (Beispiel)'}
+          </AppButton>
+          {paymentExample && (
+            <AppButton
+              appearance="registration"
+              onClick={() => setPaymentExample(false)}
+            >
+              Beispiel zurücksetzen
+            </AppButton>
+          )}
+        </RegistrationCard>
         {(import.meta.env.DEV ||
           import.meta.env.VITE_REGISTRATION_PREVIEW === 'true') && (
           <p>

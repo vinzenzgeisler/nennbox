@@ -90,14 +90,34 @@ export async function startListener(
   return child;
 }
 
-/** A page that mounts the embedded checkout exactly as the app does, for a given client secret. */
+/** Opt-in sandbox harness for session-based Elements; payment assertions stay unchanged. */
 export const payPage = (publishableKey: string, clientSecret: string) =>
-  `<!doctype html><html lang="en"><body><div id="checkout"></div>
+  `<!doctype html><html lang="en"><body><div id="checkout"></div><button id="pay" disabled>Pay</button><p id="error" role="alert"></p>
 <script src="https://js.stripe.com/endive/stripe.js"></script>
 <script>
-Stripe(${JSON.stringify(publishableKey)}, { locale: 'en' })
-  .createEmbeddedCheckoutPage({ clientSecret: ${JSON.stringify(clientSecret)} })
-  .then((checkout) => checkout.mount('#checkout'));
+(async () => {
+  const checkout = Stripe(` +
+  JSON.stringify(publishableKey) +
+  `, { locale: 'en' })
+    .initCheckoutElementsSdk({ clientSecret: ` +
+  JSON.stringify(clientSecret) +
+  ` });
+  const loaded = await checkout.loadActions();
+  if (loaded.type !== 'success') throw new Error('Checkout unavailable');
+  const payment = checkout.createPaymentElement();
+  payment.mount('#checkout');
+  const button = document.querySelector('#pay');
+  button.disabled = false;
+  button.onclick = async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    const result = await loaded.actions.confirm({ email: 'sandbox-payer@example.test' });
+    if (result.type === 'error') {
+      document.querySelector('#error').textContent = result.error.message;
+      button.disabled = false;
+    }
+  };
+})();
 </script></body></html>`;
 
 export const testCards = {
@@ -106,18 +126,15 @@ export const testCards = {
   declined: '4000000000000002',
 } as const;
 
-/** Fills the embedded card form like a payer would and presses "Pay". */
+/** Fills Stripe-hosted Payment Element fields and uses the harness's own button. */
 export async function payWithCard(page: Page, card: string): Promise<void> {
-  const form = page.frameLocator('iframe[src*="embedded-checkout-inner"]');
-  await form.getByTestId('card-accordion-item').click({ timeout: 45_000 });
-  await form.locator('#email').fill('sandbox-payer@example.test');
-  await form.locator('#cardNumber').fill(card);
-  await form.locator('#cardExpiry').fill('12 / 34');
-  await form.locator('#cardCvc').fill('123');
-  await form.locator('#billingName').fill('Sandbox Payer');
-  // The form validates and re-renders for a moment after the last field.
-  await page.waitForTimeout(3000);
-  await form.getByTestId('hosted-payment-submit-button').click();
+  const form = page.frameLocator('iframe[src*="elements-inner-payment-"]');
+  await form.getByLabel('Card number').fill(card, { timeout: 45_000 });
+  await form.getByLabel('Expiration date').fill('12 / 34');
+  await form.getByLabel('Security code').fill('123');
+  const name = form.getByLabel('Name on card');
+  if (await name.count()) await name.fill('Sandbox Payer');
+  await page.getByRole('button', { name: 'Pay', exact: true }).click();
 }
 
 /** The test-mode 3-D Secure challenge: complete it as the cardholder. */

@@ -156,6 +156,7 @@ export function DriverPortalReady({
           {view.payment ? (
             <DriverPortalPayment
               payment={view.payment}
+              entries={view.entries}
               waitlisted={
                 view.entries.length > 0 &&
                 view.entries.every(

@@ -11,6 +11,7 @@ export type InvoiceCheckoutResult =
       readonly sessionId: string;
       /** For the browser to mount the embedded checkout of this session. */
       readonly clientSecret: string;
+      readonly dueAt?: string | null;
     }
   /** 409: an earlier checkout of this invoice was paid or is being paid; no second one is opened. */
   | { readonly status: 400 | 404 | 409 | 503 };
@@ -137,6 +138,7 @@ export async function createInvoiceCheckout(
       status: 201,
       sessionId: reusable.id,
       clientSecret: resumed.clientSecret,
+      dueAt: invoice.dueAt ?? null,
     };
   }
   // Anything else open would stay payable at the provider next to the new
@@ -159,7 +161,10 @@ export async function createInvoiceCheckout(
       idempotencyKey: `checkout:${invoice.id}:${amountCents}:${invoice.sessionCount}`,
       amountCents,
       currency: invoice.currency,
-      description: `Nennung ${invoice.eventSlug}`,
+      description: invoice.eventName ?? invoice.eventSlug,
+      ...(invoice.customerEmail
+        ? { customerEmail: invoice.customerEmail }
+        : {}),
       returnUrl,
       paymentMethods,
       expiresAt: new Date(
@@ -180,6 +185,7 @@ export async function createInvoiceCheckout(
       status: 201,
       sessionId: session.id,
       clientSecret: session.clientSecret,
+      dueAt: invoice.dueAt ?? null,
     };
   } catch (error) {
     deps.logger.warn('Stripe checkout could not be created', {

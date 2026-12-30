@@ -238,13 +238,19 @@ it('keeps custom field type conversions and payment controls functional', async 
   await select(control('Typ') as HTMLSelectElement, 'text');
   expect(control('Optionen · je Zeile Wert|Deutsch|English')).toBeUndefined();
   const card = [...container.querySelectorAll('label')]
-    .find((label) => label.textContent === 'Karte')
+    .find(
+      (label) => label.textContent === 'Karte (inkl. Apple Pay und Google Pay)',
+    )
     ?.querySelector('input');
   if (!card) throw new Error('Missing card method');
   const wasChecked = card.checked;
   await act(async () => card.click());
   await select(control('Geltungsbereich') as HTMLSelectElement, 'organization');
-  await act(async () => (control('Karte') as HTMLInputElement).click());
+  await act(async () =>
+    (
+      control('Karte (inkl. Apple Pay und Google Pay)') as HTMLInputElement
+    ).click(),
+  );
   await act(async () => button('Änderungen speichern').click());
   const call = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')!;
   expect(call[0]).toBe('/admin/organization/registration-form-config');

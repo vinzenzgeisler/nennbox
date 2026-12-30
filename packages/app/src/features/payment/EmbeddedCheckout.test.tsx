@@ -40,11 +40,31 @@ function stripeWith(checkout: {
   mount: ReturnType<typeof vi.fn>;
   destroy: ReturnType<typeof vi.fn>;
 }) {
-  const createEmbeddedCheckoutPage = vi.fn(async () => checkout);
-  vi.mocked(loadStripe).mockResolvedValue({
-    createEmbeddedCheckoutPage,
-  } as never);
-  return createEmbeddedCheckoutPage;
+  const express = { mount: vi.fn(), destroy: vi.fn(), on: vi.fn() };
+  const initCheckoutElementsSdk = vi.fn(() => ({
+    loadActions: async () => ({
+      type: 'success',
+      actions: {
+        confirm: vi.fn(),
+        getSession: () => ({
+          canConfirm: true,
+          email: 'driver@example.com',
+          lineItems: [{ name: 'Bergpreis' }],
+          total: { total: { amount: '42,00 €' } },
+        }),
+      },
+    }),
+    on: vi.fn(),
+    createPaymentElement: () => ({
+      ...checkout,
+      on: (name: string, handler: () => void) => {
+        if (name === 'ready') handler();
+      },
+    }),
+    createExpressCheckoutElement: () => express,
+  }));
+  vi.mocked(loadStripe).mockResolvedValue({ initCheckoutElementsSdk } as never);
+  return initCheckoutElementsSdk;
 }
 
 describe('embedded checkout', () => {
@@ -65,11 +85,21 @@ describe('embedded checkout', () => {
       ),
     );
     await flush();
-    expect(vi.mocked(loadStripe)).toHaveBeenCalledWith(
-      'pk_test_fixture',
-      undefined,
+    expect(vi.mocked(loadStripe)).toHaveBeenCalledWith('pk_test_fixture', {
+      locale: 'de',
+    });
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientSecret: 'cs_secret',
+        elementsOptions: expect.any(Object),
+      }),
     );
-    expect(create).toHaveBeenCalledWith({ clientSecret: 'cs_secret' });
+    expect(container.textContent).toContain('Bergpreis');
+    expect(container.textContent).toContain('42,00 €');
+    expect(container.textContent).toContain('driver@example.com');
+    expect(container.querySelector('button')?.textContent).toContain(
+      'Jetzt bezahlen',
+    );
     expect(checkout.mount).toHaveBeenCalledTimes(1);
     expect(checkout.mount.mock.calls[0]![0]).toBeInstanceOf(HTMLElement);
     await act(async () => root.unmount());
@@ -100,6 +130,7 @@ describe('embedded checkout', () => {
     await flush();
     expect(vi.mocked(loadStripe)).toHaveBeenCalledWith('pk_test_fixture', {
       stripeAccount: 'acct_1',
+      locale: 'de',
     });
   });
 

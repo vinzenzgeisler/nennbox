@@ -73,7 +73,10 @@ export function createStripePaymentProvider(
       const session = await stripe.checkout.sessions.create(
         {
           mode: 'payment',
-          ui_mode: 'embedded_page',
+          ui_mode: 'elements',
+          ...(request.customerEmail
+            ? { customer_email: request.customerEmail }
+            : {}),
           return_url: request.returnUrl,
           ...(request.expiresAt
             ? {
@@ -102,7 +105,7 @@ export function createStripePaymentProvider(
           // methods enabled in the Stripe dashboard decide (dynamic payment methods).
           ...(request.paymentMethods.length > 0
             ? { payment_method_types: [...request.paymentMethods] }
-            : { excluded_payment_method_types: [...debitMethods] }),
+            : { excluded_payment_method_types: [...debitMethods, 'link'] }),
         },
         { idempotencyKey: request.idempotencyKey },
       );
@@ -120,8 +123,11 @@ export function createStripePaymentProvider(
       const session = await stripe.checkout.sessions.retrieve(
         request.sessionId,
       );
-      // Sessions of earlier versions were hosted pages: they have no client secret.
+      // Incompatible modes use the existing safe expire-before-replace path.
       return session.status === 'open' &&
+        session.ui_mode === 'elements' &&
+        Boolean(session.payment_method_types?.length) &&
+        !session.payment_method_types?.includes('link') &&
         session.client_secret &&
         !session.payment_method_types?.some((method) =>
           debitMethods.some((debit) => debit === method),

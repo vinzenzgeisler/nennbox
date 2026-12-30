@@ -197,7 +197,13 @@ export function registerPaymentProviderRoutes(context: ApiRoutesContext): void {
       );
       c.header('Cache-Control', 'private, no-store');
       if (result.status === 201)
-        return c.json({ clientSecret: result.clientSecret }, 201);
+        return c.json(
+          {
+            clientSecret: result.clientSecret,
+            ...(result.dueAt ? { dueAt: result.dueAt } : {}),
+          },
+          201,
+        );
       if (result.status === 400)
         return c.json({ error: 'Payment method unavailable' }, 400);
       if (result.status === 409)

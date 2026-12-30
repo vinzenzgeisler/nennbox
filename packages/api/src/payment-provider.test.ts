@@ -63,6 +63,9 @@ function makeApp(
                 organizationId: organizationId(organization),
                 eventId: 'event-id',
                 eventSlug: 'sommer-rallye',
+                eventName: 'Sommer-Rallye 2027',
+                customerEmail: 'authorized@example.com',
+                dueAt: '2027-01-15T12:00:00Z',
                 totalCents: 4200,
                 paidCents: 0,
                 currency: 'EUR',
@@ -99,18 +102,28 @@ describe('payment provider routes', () => {
       {
         method: 'POST',
         headers: {
+          'content-type': 'application/json',
           host: 'attacker.example',
           'x-forwarded-host': 'attacker.example',
         },
+        body: JSON.stringify({
+          amountCents: 1,
+          customerEmail: 'attacker@example.com',
+        }),
       },
     );
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ clientSecret: 'cs_1_secret' });
+    expect(await response.json()).toEqual({
+      clientSecret: 'cs_1_secret',
+      dueAt: '2027-01-15T12:00:00Z',
+    });
     expect(createCheckoutSession).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: organization,
         invoiceId,
         amountCents: 4200,
+        description: 'Sommer-Rallye 2027',
+        customerEmail: 'authorized@example.com',
         returnUrl: `https://nennbox.example.test/events/sommer-rallye/register?payment=return&invoice=${invoiceId}`,
         paymentMethods: ['card'],
       }),

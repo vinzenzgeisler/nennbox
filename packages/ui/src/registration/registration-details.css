@@ -1,0 +1,26 @@
+.nb-reg-card {
+  font-family: Inter, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.nb-reg-details {
+  margin: 0;
+}
+.nb-reg-details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+.nb-reg-details dt {
+  color: var(--color-graphite);
+}
+.nb-reg-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.nb-reg-details dd p {
+  margin: 0;
+}

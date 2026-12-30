@@ -13,6 +13,8 @@ export interface CheckoutSessionRequest {
   readonly amountCents: number;
   readonly currency: string;
   readonly description: string;
+  /** Authorized registration contact, never taken from checkout input. */
+  readonly customerEmail?: string;
   /** Where the payer returns to once the embedded checkout is finished. */
   readonly returnUrl: string;
   /** Restriction chosen by the organizer; empty leaves the choice to the provider. */
@@ -150,6 +152,9 @@ export interface CheckoutInvoice {
   readonly organizationId: OrganizationId;
   readonly eventId: string;
   readonly eventSlug: string;
+  readonly eventName?: string;
+  readonly dueAt?: string | null;
+  readonly customerEmail?: string | null;
   /** Online payment is switched on for the event. */
   readonly onlineEnabled: boolean;
   /** Organizer's restriction; empty means the provider decides which methods appear. */

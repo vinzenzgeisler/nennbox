@@ -1,3 +1,14 @@
+/** Public-form P9 values, also used in provider-hosted payment fields. */
+export const registrationPaymentTokens = {
+  primary: '#1f4e79',
+  background: '#ffffff',
+  text: '#18201c',
+  danger: '#b42318',
+  fontFamily: 'Inter, sans-serif',
+  fieldRadius: '8px',
+  spacingUnit: '4px',
+} as const;
+
 export const colors = {
   green: '#193B30',
   ivory: '#F5F4EE',

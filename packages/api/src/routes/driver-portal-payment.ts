@@ -89,7 +89,13 @@ export function registerDriverPortalPaymentRoute(
       (slug) => `/events/${encodeURIComponent(slug)}/my-entry`,
     );
     if (result.status === 201)
-      return c.json({ clientSecret: result.clientSecret }, 201);
+      return c.json(
+        {
+          clientSecret: result.clientSecret,
+          ...(result.dueAt ? { dueAt: result.dueAt } : {}),
+        },
+        201,
+      );
     if (result.status === 409) return c.json({ error: 'Payment pending' }, 409);
     return result.status === 404
       ? c.json({ error: 'Not found' }, 404)

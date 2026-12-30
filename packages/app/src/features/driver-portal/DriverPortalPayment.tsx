@@ -1,9 +1,10 @@
 import { DriverPortalReceipts } from './DriverPortalReceipts.js';
 import { useState } from 'react';
 import { usePortalLocale } from './PortalLocale.js';
-import { Button, ParticipantCard } from '@nennbox/ui';
+import { Button, ParticipantCard, RegistrationDetail } from '@nennbox/ui';
 import {
   CheckoutStartError,
+  type CheckoutStartResult,
   EmbeddedCheckout,
 } from '../payment/EmbeddedCheckout.js';
 import { HttpError, json, portalUrl } from './useDriverPortalAccess.js';
@@ -12,15 +13,15 @@ import type { View } from './driverPortalTypes.js';
 type Payment = NonNullable<View['payment']>;
 
 /** Asks the server to open (or resume) the checkout of the signed-in driver's invoice. */
-async function startCheckout(): Promise<string> {
+async function startCheckout(): Promise<CheckoutStartResult> {
   try {
-    const { clientSecret } = (await json(
+    const { clientSecret, dueAt } = (await json(
       `${portalUrl}/payment/checkout`,
       'POST',
       {},
-    )) as { clientSecret?: string };
+    )) as { clientSecret?: string; dueAt?: string | null };
     if (!clientSecret) throw new CheckoutStartError(502);
-    return clientSecret;
+    return { clientSecret, dueAt: dueAt ?? null };
   } catch (error) {
     throw error instanceof HttpError
       ? new CheckoutStartError(error.status)
@@ -57,6 +58,7 @@ function CopyableValue({ label, value }: { label: string; value: string }) {
 /** Payment state of the driver: pay now or later, resume or cancel an open online payment, bank details. */
 export function DriverPortalPayment({
   payment,
+  entries,
   waitlisted,
   working,
   pay,
@@ -64,6 +66,7 @@ export function DriverPortalPayment({
   cancelPayment,
 }: {
   payment: Payment;
+  entries?: View['entries'];
   /** Every entry of the driver is on the waitlist. */
   waitlisted: boolean;
   working: boolean;
@@ -112,6 +115,23 @@ export function DriverPortalPayment({
               configUrl={`${portalUrl}/payment/config`}
               locale={locale}
               startCheckout={startCheckout}
+              summary={
+                entries && (
+                  <>
+                    {entries.map((entry) => (
+                      <RegistrationDetail
+                        key={entry.id}
+                        label={entry.driverName}
+                      >
+                        <p>
+                          {entry.vehicle} · {entry.className}
+                          {entry.startNumber ? ' · #' + entry.startNumber : ''}
+                        </p>
+                      </RegistrationDetail>
+                    ))}
+                  </>
+                )
+              }
             />
           ) : (
             <Button disabled={working} onClick={() => void pay()}>

@@ -2,6 +2,7 @@ import { OnSitePaymentSetting } from '../payments/OnSitePaymentSetting.js';
 import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import {
   AppCheckbox,
+  AppSelectionList,
   AppNotice,
   AppOptionCard,
   AppOptionCards,
@@ -14,7 +15,7 @@ import { CheckoutLifetimeField } from './CheckoutLifetimeField.js';
 import { usePaymentProvider } from './usePaymentProvider.js';
 
 const methods = [
-  ['card', 'Karte'],
+  ['card', 'Karte (inkl. Apple Pay und Google Pay)'],
   ['paypal', 'PayPal'],
   ['klarna', 'Klarna'],
 ] as const;
@@ -138,7 +139,7 @@ export function RegistrationPaymentSettings({
           </AppOptionCards>
         )}
         {onlineEnabled && restricted && (
-          <div role="group" aria-label="Erlaubte Zahlungsarten">
+          <AppSelectionList label="Erlaubte Zahlungsarten">
             {methods.map(([method, label]) => (
               <AppCheckbox
                 key={method}
@@ -147,7 +148,7 @@ export function RegistrationPaymentSettings({
                 onChange={(event) => toggleMethod(method, event.target.checked)}
               />
             ))}
-          </div>
+          </AppSelectionList>
         )}
         {onlineEnabled && (
           <CheckoutLifetimeField

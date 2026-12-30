@@ -48,7 +48,10 @@ http://127.0.0.1:8081 {
 		root * /srv/www
 		# The web app runs its own routes; unknown paths fall back to index.html.
 		try_files {path} /index.html
-		header Content-Security-Policy "default-src 'self'; script-src 'self' https://js.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.stripe.com; frame-src https://js.stripe.com https://hooks.stripe.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		header Content-Security-Policy "default-src 'self'; script-src 'self' https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.stripe.com; font-src 'self' data:; connect-src 'self' https://api.stripe.com https://checkout.stripe.com https://merchant-ui-api.stripe.com; frame-src https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		# Stripe Elements loads the same public fonts from its cross-origin frames.
+		@paymentFonts path /assets/*.woff2
+		header @paymentFonts Access-Control-Allow-Origin "*"
 		@assets path /assets/*
 		header @assets Cache-Control "public, max-age=31536000, immutable"
 		@shell not path /assets/*

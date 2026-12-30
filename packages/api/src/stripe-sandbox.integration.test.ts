@@ -253,7 +253,7 @@ describe.skipIf(!enabled)(
       const { sessionId } = await startCheckout(item);
       const session = await stripe.checkout.sessions.retrieve(sessionId);
       expect(session).toMatchObject({
-        ui_mode: 'embedded_page',
+        ui_mode: 'elements',
         status: 'open',
         amount_total: 4200,
         currency: 'eur',
@@ -383,8 +383,8 @@ describe.skipIf(!enabled)(
       const before = deliveries.length;
       await payInBrowser(clientSecret, testCards.declined, async (page) => {
         await page
-          .frameLocator('iframe[src*="embedded-checkout-inner"]')
-          .getByText(/declined/i)
+          .getByRole('alert')
+          .filter({ hasText: /declined/i })
           .first()
           .waitFor({ state: 'visible', timeout: 60_000 });
         expect(page.url()).not.toContain('payment=return');
