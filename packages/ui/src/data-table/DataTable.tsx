@@ -8,6 +8,7 @@ export function DataTable({
   className = '',
   headerCellClassNames,
   headerCellPriorities,
+  headerCells,
 }: {
   headers: string[];
   children: React.ReactNode;
@@ -16,6 +17,8 @@ export function DataTable({
   className?: string;
   headerCellClassNames?: Array<string | undefined>;
   headerCellPriorities?: Array<number | undefined>;
+  /** Replaces the text of a header cell, e.g. with a select-all checkbox; `headers[i]` stays its key. */
+  headerCells?: Array<React.ReactNode | undefined>;
 }) {
   return (
     <div className={`nb-table-scroll ${className}`}>
@@ -30,7 +33,7 @@ export function DataTable({
                   data-priority={headerCellPriorities?.[index]}
                   scope="col"
                 >
-                  {h}
+                  {headerCells?.[index] ?? h}
                 </th>
               ))}
             </tr>

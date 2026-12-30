@@ -23,15 +23,20 @@
   box-shadow: inset 0 0 0 1.5px var(--nb-border-strong);
   background: var(--nb-bg);
 }
-.nb-app-checkbox input:checked + span {
+.nb-app-checkbox input:checked + span,
+.nb-app-checkbox input:indeterminate + span {
   background: var(--nb-brand);
   box-shadow: none;
 }
-.nb-app-checkbox input:checked + span::after {
+.nb-app-checkbox input:checked + span::after,
+.nb-app-checkbox input:indeterminate + span::after {
   content: '✓';
   color: var(--nb-bg);
   font-size: 12px;
   line-height: 1;
+}
+.nb-app-checkbox input:indeterminate:not(:checked) + span::after {
+  content: '–';
 }
 .nb-app-checkbox input:focus-visible + span {
   box-shadow: var(--nb-focus-ring);
