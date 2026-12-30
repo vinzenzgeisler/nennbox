@@ -48,8 +48,10 @@ test('phone payments: subpages, compact rows, booking and reminder in the thumb 
       'Kassenabschlüsse',
       'Fristen und Erinnerungen',
     ])
+      // A parallel spec may hold an imported, not yet booked bank statement: the overview then
+      // adds a second "Kontoauszug" row (with its pending count) beside the destination.
       await expect(
-        page.locator('.nb-mrow-main').filter({ hasText: name }),
+        page.locator('.nb-mrow-main').filter({ hasText: name }).first(),
       ).toBeVisible();
     await shot(page, 'payments-areas');
 

@@ -587,6 +587,31 @@ describe.skipIf(!url)(
       expect(await repository().list(a.ctx)).toEqual(before);
     });
 
+    it('lists history in one stable order, ties broken by id', async () => {
+      const a = await seed();
+      // Rows written in one transaction share created_at (now() is the transaction start): only
+      // the id can order them, and it must not depend on heap order or the query plan.
+      const at = new Date('2026-12-01T10:00:00.000Z');
+      await first.db.insert(teamHistory).values(
+        Array.from({ length: 6 }, () => ({
+          organizationId: a.org,
+          actorIssuer: a.ctx.subject!.issuer,
+          actorSubject: a.ctx.subject!.subject,
+          action: 'invited',
+          targetId: randomUUID(),
+          details: {},
+          createdAt: at,
+        })),
+      );
+      const rows = (await repository().list(a.ctx)).history;
+      expect(rows).toHaveLength(6);
+      const ids = rows.map((row) => String(row.id));
+      expect(ids).toEqual(
+        [...ids].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0)),
+      );
+      expect((await repository().list(a.ctx)).history).toEqual(rows);
+    });
+
     it('records actor, target, action, time and membership before/after without secrets', async () => {
       const a = await seed(),
         person = identity(),

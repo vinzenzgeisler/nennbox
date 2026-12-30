@@ -259,7 +259,10 @@ test('admin creates a class, terms and opens its public registration in the UI',
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
-      const activeLink = setupNav.locator('a[aria-current="true"]');
+      // The unfolded tree marks group and item as current: the first one is the section the page is on.
+      const activeLink = setupNav.locator('a[aria-current="true"]').first();
+      // boundingBox() does not wait: the current marker follows the viewport change asynchronously.
+      await expect(activeLink).toBeVisible();
       const navBox = await setupNav.boundingBox();
       const linkBox = await activeLink.boundingBox();
       expect(navBox && linkBox && linkBox.x < navBox.x + navBox.width).toBe(

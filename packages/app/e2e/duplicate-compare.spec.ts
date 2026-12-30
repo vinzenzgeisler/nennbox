@@ -148,6 +148,22 @@ test('compares a duplicate pair, opens cancellation confirmation and permanently
       .click();
     await expect(compare).toHaveCount(0);
     await expect(warning).toHaveCount(0);
+    // The dialog closes before the decision is stored; a reload during the request aborts the
+    // navigation (`net::ERR_ABORTED`). Wait until the API has the result, then open the entry.
+    await expect
+      .poll(async () => {
+        const result = await request.get(
+          api + '/admin/entries/' + entryIds[1],
+          {
+            headers,
+          },
+        );
+        const body = await result.json();
+        return body.statusProjection.hints.find(
+          (hint: { key: string }) => hint.key === 'double_starter',
+        )?.present;
+      })
+      .toBe(false);
     await page.goto(route(entryIds[1]!));
     await expect(detail).toBeVisible();
     await expect(

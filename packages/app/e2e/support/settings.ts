@@ -40,6 +40,11 @@ export async function openProfileEntry(
     await desktop.click();
     await page.getByRole('menuitem', { name, exact: true }).click();
   }
+  // Wait for the destination itself, so the next click never races the route change.
+  if (name === 'Einstellungen')
+    await expect(
+      page.getByLabel('Einstellungen durchsuchen', { exact: true }),
+    ).toBeVisible();
 }
 
 /** Settings overview cards include descriptions/status in their accessible names. */
