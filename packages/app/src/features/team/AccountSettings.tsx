@@ -3,6 +3,7 @@ import {
   AppSettingsLayout,
   MobilePageHeader,
   useCompactTouch,
+  useHeldHeight,
 } from '@nennbox/ui';
 import { MobileShellContext } from '../shell/MobileShellContext.js';
 import { LegalTextsSettings } from '../legal/LegalTextsSettings.js';
@@ -44,6 +45,9 @@ export function AccountSettings({
   const shell = useContext(MobileShellContext);
   const [location, setLocation] = useState(readSettingsLocation);
   const content = useRef<HTMLDivElement>(null);
+  const [heldRef, holdOnClick] = useHeldHeight<HTMLDivElement>(
+    '.nb-app-settings-card, .nb-mgroup button, .nb-mgroup a, [aria-label^="Zurück"]',
+  );
   useEffect(() => {
     const update = () => setLocation(readSettingsLocation());
     window.addEventListener('hashchange', update);
@@ -129,7 +133,7 @@ export function AccountSettings({
     </div>
   );
   return (
-    <div className="nb-app-stack">
+    <div className="nb-app-stack" ref={heldRef} onClickCapture={holdOnClick}>
       {compact && (
         <MobilePageHeader
           title={overview ? 'Einstellungen' : title}
