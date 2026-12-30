@@ -6,7 +6,7 @@ import {
   teamHistoryRows,
 } from './team-support.js';
 import { randomBytes, createHash } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import {
   defaultInvitationLifetime,
   isMembershipRole,
@@ -95,9 +95,9 @@ export function createTeamRepository(
             userIdentities,
             eq(userIdentities.id, organizationMemberships.userIdentityId),
           )
-          .where(
-            eq(organizationMemberships.organizationId, ctx.organizationId),
-          );
+          .where(eq(organizationMemberships.organizationId, ctx.organizationId))
+          // SQL has no implicit order: a stable key keeps two reads of the same state identical.
+          .orderBy(asc(userIdentities.email), asc(userIdentities.id));
         const invitations = await tx
           .select({
             id: teamInvitations.id,
@@ -108,7 +108,8 @@ export function createTeamRepository(
             redeemedAt: teamInvitations.redeemedAt,
           })
           .from(teamInvitations)
-          .where(eq(teamInvitations.organizationId, ctx.organizationId));
+          .where(eq(teamInvitations.organizationId, ctx.organizationId))
+          .orderBy(asc(teamInvitations.email), asc(teamInvitations.id));
         const history = await teamHistoryRows(tx, ctx.organizationId);
         return { members, invitations, history };
       }),
