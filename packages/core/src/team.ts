@@ -6,6 +6,12 @@ export interface TeamInvitationInput {
   role: MembershipRole;
   lifetimeSeconds?: number | undefined;
 }
+export interface TeamInvitationInfo {
+  organizationName: string;
+  role: MembershipRole;
+  invitedBy: string | null;
+  logoObjectId: string | null;
+}
 export interface TeamSnapshot {
   members: Record<string, unknown>[];
   invitations: Record<string, unknown>[];
@@ -15,6 +21,10 @@ export type TeamChange =
   | { kind: 'role'; role: MembershipRole }
   | { kind: 'status'; status: 'active' | 'disabled' };
 export interface TeamRepository {
+  lookup(
+    context: RequestContext,
+    token: string,
+  ): Promise<TeamInvitationInfo | null>;
   list(context: RequestContext): Promise<TeamSnapshot>;
   invite(context: RequestContext, input: TeamInvitationInput): Promise<string>;
   revoke(context: RequestContext, id: string): Promise<void>;

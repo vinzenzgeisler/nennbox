@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { InvitationLocale } from './InvitationInfo.js';
 import { Button } from '@nennbox/ui';
 import {
   getAdminIdentity,
@@ -25,8 +26,16 @@ function failureText(copy: SignInCopy, cause: unknown): string {
  * Invitation with built-in sign-in: link, email code, explicit consent. The
  * account is created by the first valid code, so no operator step is needed.
  */
-export function SessionInvitation({ token }: { token: string | null }) {
-  const [locale, copy, toggleLocale] = useAuthLocale();
+export function SessionInvitation({
+  token,
+  embedded = false,
+}: {
+  token: string | null;
+  embedded?: boolean;
+}) {
+  const localLocale = useAuthLocale();
+  const inheritedLocale = useContext(InvitationLocale);
+  const [locale, copy, toggleLocale] = inheritedLocale ?? localLocale;
   const [session, setSession] = useState<Session>('loading');
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -62,13 +71,8 @@ export function SessionInvitation({ token }: { token: string | null }) {
       setBusy(false);
     }
   }
-  return (
-    <SignInFrame
-      copy={copy}
-      locale={locale}
-      onToggleLocale={toggleLocale}
-      participantHint={false}
-    >
+  const content = (
+    <>
       {!token ? (
         <p role="alert">{copy.inviteBroken}</p>
       ) : accepted ? (
@@ -117,6 +121,18 @@ export function SessionInvitation({ token }: { token: string | null }) {
           </Button>
         </div>
       )}
+    </>
+  );
+  return embedded ? (
+    content
+  ) : (
+    <SignInFrame
+      copy={copy}
+      locale={locale}
+      onToggleLocale={toggleLocale}
+      participantHint={false}
+    >
+      {content}
     </SignInFrame>
   );
 }

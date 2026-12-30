@@ -10,6 +10,7 @@ import { registerStaffAuthRoutes } from './routes/staff-auth.js';
 import { isStaffSetupOpen } from './routes/staff-setup.js';
 import { createStaffCookieAuthenticator } from './staff-auth.js';
 import { registerTeamRoutes } from './routes/team.js';
+import { registerInvitationInfoRoute } from './routes/invitation-info.js';
 import { registerParticipantMemoryRoutes } from './routes/participant-memory.js';
 import { registerParticipantMemoryManageRoute } from './routes/participant-memory-manage.js';
 import { registerParticipantMemoryAdminRoutes } from './routes/participant-memory-admin.js';
@@ -174,6 +175,7 @@ export function createApp(deps: ApiDeps) {
   registerSelfHostingRoutes(routes);
   registerParticipantNotificationSettingsRoutes(routes);
   registerTeamRoutes(routes);
+  registerInvitationInfoRoute(routes, registration);
   registerParticipantMemoryAdminRoutes(routes);
   registerEventsRoutes(routes);
   registerEntriesRoutes(routes);
