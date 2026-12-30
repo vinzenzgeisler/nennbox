@@ -93,6 +93,13 @@ async function build(
     publish: async () => null,
   });
   const deps = testDeps({
+    duplicatePairs: {
+      dismiss: async () => {
+        writes();
+        return true;
+      },
+      messageCounts: async () => ({}),
+    },
     config: {
       deploymentMode: cloudSupport ? 'cloud' : 'community',
       organizationId: orgId,
@@ -585,6 +592,11 @@ const cases: RouteCase[] = [
   route('POST', '/admin/entry-changes/:changeId/decision', 'office', {
     decision: 'accept',
   }),
+  route(
+    'POST',
+    '/admin/events/:eventId/duplicate-pairs/:left/:right/dismiss',
+    'inspect',
+  ),
   route('PUT', '/admin/events/:eventId/print-settings', 'admin'),
   route('POST', '/admin/events/:eventId/print-documents', 'office'),
   // Paper receipt belongs to inspection, just like the existing waiver dimension.
@@ -625,6 +637,7 @@ const urlFor = (path: string) =>
         dimension: 'technical_inspection',
         action: 'remind-open-payments',
         version: '1',
+        right: '20000000-0000-4000-8000-000000000002',
       })[key] ?? id,
   );
 const keyFor = ({ method, path }: Pick<RouteCase, 'method' | 'path'>) =>
