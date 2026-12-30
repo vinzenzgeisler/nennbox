@@ -1,5 +1,5 @@
 import { relativeEntryTime } from './relativeEntryTime.js';
-import { DetailSection, HistoryTimeline } from '@nennbox/ui';
+import { AppSection, HistoryTimeline } from '@nennbox/ui';
 import { type TimelineItem } from './entryDetailModel.js';
 
 export function EntryHistorySection({
@@ -10,7 +10,7 @@ export function EntryHistorySection({
   title?: string;
 }) {
   return (
-    <DetailSection title={title}>
+    <AppSection title={title} appearance="card">
       <HistoryTimeline
         items={items.map((item) => ({
           id: item.id,
@@ -23,6 +23,6 @@ export function EntryHistorySection({
         }))}
         empty={<p>Noch keine Einträge.</p>}
       />
-    </DetailSection>
+    </AppSection>
   );
 }

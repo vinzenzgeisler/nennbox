@@ -9,7 +9,7 @@ import {
   Button,
   DateInput,
   DetailNote,
-  DetailSection,
+  AppSection,
   FieldGrid,
   FieldItem,
   FieldValue,
@@ -100,7 +100,8 @@ export function EntryDriverSection({
   if (draft.country && !countries.includes(draft.country))
     countries.push(draft.country);
   return (
-    <DetailSection
+    <AppSection
+      appearance="card"
       title="Fahrer"
       action={
         canWrite && !editing ? (
@@ -289,6 +290,6 @@ export function EntryDriverSection({
       {canWrite && !editing && onRevokeAccess && (
         <EntryRevokeAccess busy={busy} onRevokeAccess={onRevokeAccess} />
       )}
-    </DetailSection>
+    </AppSection>
   );
 }
