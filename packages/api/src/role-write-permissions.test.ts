@@ -176,7 +176,10 @@ async function build(
     },
     pricing: { listByEvent: async () => [] },
     registrationSettings: { update: async (_ctx, settings) => settings },
-    registrationFormConfigs: { updateEvent: async () => null },
+    registrationFormConfigs: {
+      getEvent: async () => null,
+      updateEvent: async () => null,
+    },
     publicRegistrationRateLimits: { updateOrganization: async () => ({}) },
     entries: { getById: async () => null },
     entryDetails: {
@@ -565,6 +568,7 @@ const cases: RouteCase[] = [
     'admin',
   ),
   route('POST', '/admin/organization/registration-assets', 'admin'),
+  route('POST', '/admin/events/:eventId/registration-assets', 'admin'),
   route('PATCH', '/admin/organization/retention', 'admin', {
     participantMonths: 12,
   }),

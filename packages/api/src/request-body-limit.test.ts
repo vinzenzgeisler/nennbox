@@ -13,6 +13,7 @@ describe('request body limits', () => {
   const multipartRoutes = [
     '/admin/entries/123/documents',
     '/admin/organization/registration-assets',
+    '/admin/events/123/registration-assets',
     '/public/organizations/org-1/events/summer/registration/custom-fields/photo/upload',
   ];
 
@@ -53,6 +54,7 @@ describe('request body limits', () => {
   it.each([
     '/admin/entries/123/documents',
     '/admin/organization/registration-assets',
+    '/admin/events/123/registration-assets',
     '/public/organizations/org-1/events/summer/registration/custom-fields/photo/upload',
     '/admin/events/123/messages/attachments',
   ])('rejects upload bodies above seven megabytes at %s', async (path) => {

@@ -1,4 +1,5 @@
 import { SaxesParser } from 'saxes';
+import { validateAppearanceIcon } from './appearance-icon.js';
 
 const svgElements = new Set([
   'svg',
@@ -168,6 +169,7 @@ export function validateRegistrationImage(
   body: Uint8Array,
   contentType: string,
 ) {
+  if (kind === 'icon') return validateAppearanceIcon(body, contentType);
   const png =
     body.length >= 8 &&
     [137, 80, 78, 71, 13, 10, 26, 10].every((value, i) => body[i] === value);

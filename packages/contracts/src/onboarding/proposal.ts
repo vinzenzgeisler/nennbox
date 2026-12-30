@@ -233,6 +233,7 @@ export function suggestEventConfig(
       branding: {
         logoLightObjectId: null,
         logoDarkObjectId: null,
+        iconObjectId: null,
         headerImageObjectId: null,
         primaryColor: r.primaryColor,
         accentColor: r.accentColor,
