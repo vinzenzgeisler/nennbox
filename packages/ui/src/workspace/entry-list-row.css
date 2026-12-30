@@ -126,31 +126,31 @@
 }
 .nb-entry-list-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--nb-space-2);
   min-width: 0;
+  /* One line high: items that do not fit wrap into a clipped second line and drop out whole,
+     so a hint never shortens the vehicle. */
+  height: calc(var(--nb-thumb) / 2);
+  overflow: hidden;
 }
 .nb-entry-list-meta small {
-  flex-shrink: 0;
+  flex: none;
   max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  color: var(--nb-fg-muted);
-  font: 400 var(--nb-text-sm) / calc(var(--nb-thumb) / 2) var(--nb-font);
-}
-/* Vehicle and compact hint share one line and truncate instead of opening a third line. */
-.nb-entry-list-meta small:first-child {
-  flex-shrink: 0.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--nb-fg-muted);
+  font: 400 var(--nb-text-sm) / calc(var(--nb-thumb) / 2) var(--nb-font);
 }
 .nb-entry-list-meta .nb-hint {
   display: block;
-  flex: 0 1 auto;
-  min-width: 3rem;
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   line-height: calc(var(--nb-thumb) / 2);
 }
 /* Fixed slot at the right edge of the cell, reserved in every row so the marker never moves. */

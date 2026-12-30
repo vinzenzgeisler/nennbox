@@ -97,9 +97,9 @@ export function EntryListRow({
               <span className="nb-entry-list-meta">
                 <small>
                   {number ? `Nr. ${number} · ` : ''}
-                  {requestedNumber ? `Wunsch: ${requestedNumber} · ` : ''}
                   {vehicle}
                 </small>
+                {requestedNumber && <small>Wunsch: {requestedNumber}</small>}
                 {hints}
               </span>
             </button>
@@ -109,9 +109,9 @@ export function EntryListRow({
               <span className="nb-entry-list-meta">
                 <small>
                   {number ? `Nr. ${number} · ` : ''}
-                  {requestedNumber ? `Wunsch: ${requestedNumber} · ` : ''}
                   {vehicle}
                 </small>
+                {requestedNumber && <small>Wunsch: {requestedNumber}</small>}
                 {hints}
               </span>
             </span>

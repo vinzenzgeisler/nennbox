@@ -12,6 +12,8 @@ type RowGeometry = {
   flagLeft: number | null;
   flagOffset: number | null;
   hasHint: boolean;
+  vehicleClipped: boolean;
+  vehicleText: string;
 };
 
 /**
@@ -26,6 +28,7 @@ async function withHintedRows(page: Page) {
     const json = (await response.json()) as {
       items: {
         id: string;
+        adminDetails?: { vehicle: { model: string } };
         statusProjection?: { hints: Record<string, unknown>[] };
       }[];
     };
@@ -37,6 +40,10 @@ async function withHintedRows(page: Page) {
         id: crypto.randomUUID(),
       });
     json.items.forEach((item, index) => {
+      // A very long vehicle name is the one case that may end in an ellipsis.
+      if (index === 4 && item.adminDetails)
+        item.adminDetails.vehicle.model =
+          'Giulia Sprint GTV 2000 Competizione Gruppo 4 Berlinetta Corsa';
       if (index === 0 || index === 1 || index === 3) warned.push(item.id);
       if (index > 1 || !item.statusProjection) return;
       item.statusProjection.hints = [
@@ -95,6 +102,9 @@ function measure(page: Page): Promise<RowGeometry[]> {
         .querySelector('.nb-entry-list-text')!
         .getBoundingClientRect();
       const cell = row.querySelector('td[data-column="person"]')!;
+      const vehicle = row.querySelector<HTMLElement>(
+        '.nb-entry-list-meta small',
+      )!;
       const flag = row.querySelector('.nb-entry-list-flag .nb-hint');
       const flagBox = flag?.getBoundingClientRect();
       return {
@@ -111,6 +121,9 @@ function measure(page: Page): Promise<RowGeometry[]> {
           ? flagBox.top + flagBox.height / 2 - (thumb.top + thumb.height / 2)
           : null,
         hasHint: !!row.querySelector('.nb-entry-list-meta .nb-hint'),
+        // The number-and-vehicle line is never shortened for a hint.
+        vehicleClipped: vehicle.scrollWidth > vehicle.clientWidth,
+        vehicleText: vehicle.textContent ?? '',
       };
     }),
   );
@@ -139,7 +152,14 @@ for (const width of [1440, 1024]) {
       // No third text line: the block is as tall as the image, and so is every row.
       expect(row.textHeight, row.name).toBeLessThanOrEqual(41);
       expect(row.height, row.name).toBeCloseTo(rows[0]!.height, 0);
+      // Number and vehicle stay complete next to the warning marker and any hint.
+      if (!row.vehicleText.includes('Competizione'))
+        expect(row.vehicleClipped, `${row.name}: ${row.vehicleText}`).toBe(
+          false,
+        );
     }
+    // The long name stays on its single line instead of opening a third one.
+    expect(rows.some((row) => row.vehicleClipped)).toBe(true);
     for (const row of flagged) {
       // The warning marker keeps its slot at the cell edge and the image's centre line.
       expect(Math.abs(row.flagOffset!), row.name).toBeLessThanOrEqual(1);
