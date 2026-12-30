@@ -45,6 +45,17 @@ export function StatusLabel({
     </span>
   );
 }
-export function HintLabel({ children }: { children: React.ReactNode }) {
-  return <span className="nb-hint">{children}</span>;
+export function HintLabel({
+  children,
+  title,
+}: {
+  children: React.ReactNode;
+  /** Full text for hints that a narrow layout may truncate. */
+  title?: string;
+}) {
+  return (
+    <span className="nb-hint" title={title}>
+      {children}
+    </span>
+  );
 }

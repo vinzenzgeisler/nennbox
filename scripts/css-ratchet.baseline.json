@@ -1,10 +1,10 @@
 {
   "version": 1,
   "totals": {
-    "lines": 3525,
+    "lines": 3491,
     "hex": 10,
     "colorFunctions": 2,
-    "px": 124,
+    "px": 121,
     "eslintExceptions": 0,
     "stylelintExceptions": 0
   },
@@ -46,14 +46,6 @@
       "hex": 0,
       "colorFunctions": 0,
       "px": 2,
-      "eslintExceptions": 0,
-      "stylelintExceptions": 0
-    },
-    "packages/app/src/features/entries/rows.css": {
-      "lines": 33,
-      "hex": 0,
-      "colorFunctions": 0,
-      "px": 3,
       "eslintExceptions": 0,
       "stylelintExceptions": 0
     },
@@ -330,7 +322,7 @@
       "stylelintExceptions": 0
     },
     "packages/app/src/styles.css": {
-      "lines": 113,
+      "lines": 112,
       "hex": 0,
       "colorFunctions": 0,
       "px": 4,

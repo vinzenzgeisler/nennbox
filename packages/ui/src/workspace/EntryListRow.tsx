@@ -5,6 +5,7 @@ export function EntryListRow({
   name,
   vehicle,
   hints,
+  flag,
   imageUrl,
   imageAlt = '',
   className,
@@ -26,6 +27,8 @@ export function EntryListRow({
   name: string;
   vehicle: string;
   hints?: ReactNode;
+  /** Compact marker in the fixed slot at the row's right edge, e.g. a warning count. */
+  flag?: ReactNode;
   imageUrl?: string | null;
   imageAlt?: string;
   className: string;
@@ -81,7 +84,7 @@ export function EntryListRow({
           )}
           {onOpen ? (
             <button
-              className="nb-entry-list-open"
+              className="nb-entry-list-open nb-entry-list-text"
               data-entry-action={openActionId}
               data-selected-entry={selected ? true : undefined}
               type="button"
@@ -101,7 +104,7 @@ export function EntryListRow({
               </span>
             </button>
           ) : (
-            <span>
+            <span className="nb-entry-list-text">
               <strong>{name}</strong>
               <span className="nb-entry-list-meta">
                 <small>
@@ -113,6 +116,7 @@ export function EntryListRow({
               </span>
             </span>
           )}
+          <span className="nb-entry-list-flag">{flag}</span>
         </div>
       </td>
       <td data-priority="2">{className}</td>

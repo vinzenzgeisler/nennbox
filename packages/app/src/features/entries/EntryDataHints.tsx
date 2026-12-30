@@ -23,12 +23,8 @@ export function EntryDataHints({
       const numbers = doubleStarter.relatedEntries
         ?.map((related) => related.startNumber)
         .filter(Boolean);
-      return (
-        <HintLabel>
-          Doppelstarter
-          {numbers?.length ? ` (auch Nr. ${numbers.join(', ')})` : ''}
-        </HintLabel>
-      );
+      const label = `Doppelstarter${numbers?.length ? ` (auch Nr. ${numbers.join(', ')})` : ''}`;
+      return <HintLabel title={label}>{label}</HintLabel>;
     }
     return entry.statusProjection?.hints.some(
       (hint) => hint.present && hint.key === 'passenger',
