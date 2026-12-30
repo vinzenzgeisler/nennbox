@@ -43,6 +43,9 @@ test('participant header and tabs stay put while the page scrolls at every viewp
     await page.setViewportSize({ width, height: 800 });
     for (const section of sections) {
       await openParticipantSection(page, section);
+      // The greeting shows before the entry data arrives; the tab bar renders with it. Measure
+      // only after it is in the DOM (it stays attached but hidden on phones).
+      await expect(page.locator('.nb-participant-tabs')).toBeAttached();
       await page.evaluate(() => document.fonts.ready);
       // Make every page scrollable regardless of how short its content is.
       await page.evaluate(() => {
