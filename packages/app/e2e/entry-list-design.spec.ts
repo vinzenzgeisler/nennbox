@@ -89,7 +89,7 @@ test('reference entry list, embedded preview and selection interactions', async 
   await expect(preview).toBeVisible();
 });
 
-test('desktop thumbnails stay at the name when hints add multiple lines', async ({
+test('desktop thumbnails stay at the name and the row keeps its height when a hint is too long', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -107,7 +107,7 @@ test('desktop thumbnails stay at the name when hints add multiple lines', async 
   expect(Math.abs(beforeThumbnail!.y - beforeName!.y)).toBeLessThanOrEqual(1);
   const metadata = person.locator('.nb-entry-list-meta');
   const beforeMetadata = await metadata.boundingBox();
-  // Exercise wrapping without mutating the shared seeded entry on the server.
+  // Exercise an overlong hint without mutating the shared seeded entry on the server.
   await metadata.evaluate((element) => {
     const hint = document.createElement('small');
     hint.textContent = 'Zusätzlicher mehrzeiliger Hinweis zur Nennung. '.repeat(
@@ -116,7 +116,8 @@ test('desktop thumbnails stay at the name when hints add multiple lines', async 
     element.append(hint);
   });
   const afterMetadata = await metadata.boundingBox();
-  expect(afterMetadata!.height).toBeGreaterThan(beforeMetadata!.height);
+  // The hint drops out of the line instead of opening a third one.
+  expect(afterMetadata!.height).toBe(beforeMetadata!.height);
   const afterThumbnail = await thumbnail.boundingBox();
   const afterName = await name.boundingBox();
   expect(Math.abs(afterThumbnail!.y - afterName!.y)).toBeLessThanOrEqual(1);

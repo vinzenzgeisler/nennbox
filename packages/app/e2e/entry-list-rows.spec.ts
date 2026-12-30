@@ -19,7 +19,7 @@ type RowGeometry = {
 /**
  * Shared seed data does not reliably carry warnings or double starters (other specs change
  * entries), so the list response gets them added: rows 0 and 1 have a warning and a double
- * starter, row 3 only a warning, the others neither.
+ * starter, row 2 a passenger hint, row 3 only a warning, the others neither.
  */
 async function withHintedRows(page: Page) {
   const warned: string[] = [];
@@ -45,8 +45,12 @@ async function withHintedRows(page: Page) {
         item.adminDetails.vehicle.model =
           'Giulia Sprint GTV 2000 Competizione Gruppo 4 Berlinetta Corsa';
       if (index === 0 || index === 1 || index === 3) warned.push(item.id);
-      if (index > 1 || !item.statusProjection) return;
-      item.statusProjection.hints = [
+      if (index <= 2) item.statusProjection ??= { hints: [] };
+      // A passenger hint on an unwarned row: the one hint that is still shown in the line.
+      if (index === 2)
+        item.statusProjection!.hints = [{ key: 'passenger', present: true }];
+      if (index > 1) return;
+      item.statusProjection!.hints = [
         {
           key: 'double_starter',
           present: true,
