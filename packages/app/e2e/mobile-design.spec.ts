@@ -241,7 +241,18 @@ test('phone entry detail: header, Was fehlt, action bar instead of the floating 
     ).toBeLessThanOrEqual(await tab.evaluate((element) => element.clientWidth));
   }
   await shot(page, 'nennung');
+  // Since #449 the warning opens the pair comparison; the other entry is opened from its column.
   await duplicate.click();
+  const compare = page.getByRole('dialog', {
+    name: 'Mögliche Doppelnennung',
+    exact: true,
+  });
+  const other = compare
+    .locator('.nb-record-comparison-column')
+    .filter({ hasText: 'Startnummer · 69' });
+  await expect(other).toHaveCount(1);
+  await other.getByRole('button', { name: 'Nennung öffnen' }).click();
+  await expect(compare).toHaveCount(0);
   await expect(page.locator('.nb-mdetail-kicker')).toContainText('69');
   await page.getByRole('button', { name: 'Zurück zu den Nennungen' }).click();
   await page.locator('.nb-mrow-main').first().click();

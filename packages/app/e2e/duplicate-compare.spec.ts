@@ -119,6 +119,11 @@ test('compares a duplicate pair, opens cancellation confirmation and permanently
     await page.setViewportSize({ width: 390, height: 844 });
     await warning.click();
     await expect(compare).toBeVisible();
+    await expect(compare.locator('.nb-record-comparison-column')).toHaveCount(
+      2,
+    );
+    await expect(compare).toContainText('NSU');
+    await expect(compare).toContainText('BMW');
     const positions = await compare
       .locator('.nb-record-comparison-column')
       .evaluateAll((nodes) =>
