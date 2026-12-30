@@ -69,6 +69,9 @@ it('renders the real draft form, banner, languages and disabled final submit wit
     'Vorschau – nichts wird gespeichert oder versendet',
   );
   expect(host.textContent).toContain('Draft Rally');
+  expect(
+    host.querySelector('.nb-reg-notice.is-warning')?.getAttribute('role'),
+  ).toBe('status');
   expect(host.textContent).not.toContain('Nennung geöffnet');
   expect(
     [...host.querySelectorAll('button')].find(

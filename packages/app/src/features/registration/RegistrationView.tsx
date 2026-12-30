@@ -90,7 +90,7 @@ export function RegistrationView({
         />
         <main className="registration-container">
           {model.preview && (
-            <RegistrationNotice variant="field" tone="warning">
+            <RegistrationNotice tone="warning" announce>
               {locale === 'de'
                 ? 'Vorschau – nichts wird gespeichert oder versendet'
                 : 'Preview – nothing is saved or sent'}
