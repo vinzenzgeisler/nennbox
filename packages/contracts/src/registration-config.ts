@@ -12,6 +12,7 @@ export const RegistrationBrandingSchema = z
   .object({
     logoLightObjectId: z.string().uuid().nullable(),
     logoDarkObjectId: z.string().uuid().nullable(),
+    iconObjectId: z.string().uuid().nullable().default(null),
     headerImageObjectId: z.string().uuid().nullable(),
     primaryColor: hexColor,
     accentColor: hexColor,
@@ -231,6 +232,7 @@ export const defaultRegistrationFormConfig: RegistrationFormConfig = {
   branding: {
     logoLightObjectId: null,
     logoDarkObjectId: null,
+    iconObjectId: null,
     headerImageObjectId: null,
     primaryColor: '#193B30',
     accentColor: '#E2531F',

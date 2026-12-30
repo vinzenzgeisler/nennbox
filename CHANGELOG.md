@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Erscheinungsbild · Grundlage:** Vereine und Veranstaltungen können ein eigenes quadratisches PNG-Icon sicher speichern; bestehende Logo-, Farb- und Vererbungsdaten bleiben erhalten. Die eigene Einstellungsseite und die sichtbare Icon-Anbindung folgen separat (Part of #435).
+
 - **Haftverzicht · Verfahren einstellbar:** In Einstellungen › Druck legst du je Veranstaltung fest, ob der Haftverzicht vor Ort am Veranstaltungstag unterschrieben und nachgehalten wird (Standard für neue Veranstaltungen), vorab zum Ausdrucken bereitgestellt wird oder gar nicht nachgehalten wird. Vor Ort zählt er vorab nicht als fehlend, „Nicht nachhalten“ blendet Haken, Zähler und Teilnehmerhinweis aus. Bestehende Veranstaltungen behalten das bisherige Verhalten (vorab) (Part of #421).
 
 - **Haftverzicht · direkt abhaken:** In „Was fehlt“ (Desktop und Handy) steht der Haftverzicht mit „Als unterschrieben markieren“ in einem Klick, dazu „Haftverzicht erhalten“ im Zeilenmenü der Nennungsliste und als Mehrfachaktion in der Auswahlleiste, jeweils mit Hinweis „Rückgängig“. Berechtigung `entry:inspect` und Verlauf (Wer/Wann) wie beim bisherigen Haken (Part of #421).

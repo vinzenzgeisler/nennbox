@@ -14,7 +14,7 @@ import { registerMessageAttachmentRoutes } from './routes/messages.js';
 import {
   registerPublicAssetRoute,
   registerRegistrationAssetRoutes,
-} from './routes/registration.js';
+} from './routes/appearance-assets.js';
 import { registerCustomFieldUploadRoute } from './routes/registration-assets.js';
 
 /**
