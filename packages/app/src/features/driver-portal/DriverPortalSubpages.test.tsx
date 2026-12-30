@@ -56,6 +56,41 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+it('renders only the scoped vehicle photo and omits the image when absent', async () => {
+  await act(async () =>
+    root.render(
+      <DriverPortalDocuments view={view} working={false} upload={vi.fn()} />,
+    ),
+  );
+  expect(node.querySelector('.nb-image-lightbox-trigger')).toBeNull();
+  const withPhoto = {
+    ...view,
+    entries: view.entries.map((entry) => ({
+      ...entry,
+      vehicleImageUrl: '/own-photo.jpg',
+    })),
+  };
+  await act(async () =>
+    root.render(
+      <DriverPortalDocuments
+        view={withPhoto}
+        working={false}
+        upload={vi.fn()}
+      />,
+    ),
+  );
+  const image = node.querySelector<HTMLImageElement>(
+    '.nb-image-lightbox-trigger img',
+  );
+  expect(image?.getAttribute('src')).toBe('/own-photo.jpg');
+  expect(image?.alt).toBe('Auto');
+  expect(
+    node
+      .querySelector('button[aria-haspopup=dialog]')
+      ?.getAttribute('aria-label'),
+  ).toBe('Auto · Bild vergrößern');
+});
+
 it('shows server document status, file and rejection reason and retains a retry after upload failure', async () => {
   const upload = vi.fn(async () => false);
   await act(async () =>

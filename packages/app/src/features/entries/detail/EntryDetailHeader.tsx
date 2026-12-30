@@ -1,6 +1,6 @@
 import { EntryShareButton } from './EntryShareButton.js';
 import { assignedNumber, numberWish } from '../entryStartNumber.js';
-import { AppThumb } from '@nennbox/ui';
+import { AppThumb, ImageLightbox } from '@nennbox/ui';
 import type { ReactNode } from 'react';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 export function EntryDetailHeader({
@@ -18,10 +18,10 @@ export function EntryDetailHeader({
     <>
       <div className="nb-entry-identity">
         {details.vehicle.imageUrl ? (
-          <img
+          <ImageLightbox
             className="nb-entry-identity-image"
             src={details.vehicle.imageUrl}
-            alt="Fahrzeugbild"
+            alt={`${details.vehicle.make} ${details.vehicle.model}`.trim()}
           />
         ) : (
           !compact && <AppThumb className="nb-entry-identity-image" />
