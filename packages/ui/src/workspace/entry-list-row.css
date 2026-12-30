@@ -63,6 +63,8 @@
 .nb-entry-list-row.is-dim .nb-entry-list-person img {
   opacity: 0.55;
 }
+/* Image and the two-line text block are both one thumbnail high (line-height = thumb / 2), so the
+   cell is 40px tall, centred in the 60px row: equal air above and below, with or without hints. */
 .nb-entry-list-person {
   display: flex;
   align-items: center;
@@ -108,6 +110,7 @@
 .nb-entry-list-open {
   display: grid;
   min-width: 0;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -119,7 +122,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 600 var(--nb-text-base)/1.45 var(--nb-font);
+  font: 600 var(--nb-text-base) / calc(var(--nb-thumb) / 2) var(--nb-font);
 }
 .nb-entry-list-meta {
   display: flex;
@@ -127,18 +130,78 @@
   align-items: baseline;
   gap: 0 var(--nb-space-2);
   min-width: 0;
+  /* One line high: items that do not fit wrap into a clipped second line and drop out whole,
+     so a hint never shortens the vehicle. */
+  height: calc(var(--nb-thumb) / 2);
+  overflow: hidden;
 }
 .nb-entry-list-meta small {
-  flex-shrink: 0;
+  flex: none;
   max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--nb-fg-muted);
-  font: 400 var(--nb-text-sm)/1.45 var(--nb-font);
+  font: 400 var(--nb-text-sm) / calc(var(--nb-thumb) / 2) var(--nb-font);
+}
+.nb-entry-list-meta .nb-hint {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: calc(var(--nb-thumb) / 2);
+}
+/* Fixed slot at the right edge of the cell, reserved in every row so the marker never moves. */
+.nb-entry-list-flag {
+  display: flex;
+  flex: none;
+  align-self: center;
+  justify-content: flex-end;
+  width: var(--nb-thumb);
+  margin-left: auto;
+}
+.nb-entry-list-flag > * {
+  display: flex;
+  align-items: center;
+  height: calc(var(--nb-thumb) / 2);
+}
+.nb-entry-list-flag .nb-icon {
+  width: calc(var(--nb-thumb) / 2);
+  height: calc(var(--nb-thumb) / 2);
+}
+.nb-entry-list-flag .nb-hint {
+  gap: var(--nb-space-1);
+  line-height: 1;
+}
+.nb-entry-list-flag:empty {
+  display: block;
 }
 
 .nb-entry-list-row td:last-child {
   text-align: right;
+}
+/* One frame around the whole row (checkbox, image, text, menu) instead of a box around the text only. */
+.nb-entry-list-open:focus-visible {
+  outline: none;
+}
+.nb-entry-list-row:has(.nb-entry-list-open:focus-visible) td {
+  box-shadow:
+    inset 0 var(--focus-width) 0 var(--nb-brand),
+    inset 0 calc(var(--focus-width) * -1) 0 var(--nb-brand);
+}
+.nb-entry-list-row:has(.nb-entry-list-open:focus-visible) td:first-child {
+  box-shadow:
+    inset 0 var(--focus-width) 0 var(--nb-brand),
+    inset 0 calc(var(--focus-width) * -1) 0 var(--nb-brand),
+    inset var(--focus-width) 0 0 var(--nb-brand);
+}
+.nb-entry-list-row:has(.nb-entry-list-open:focus-visible) td:last-child {
+  box-shadow:
+    inset 0 var(--focus-width) 0 var(--nb-brand),
+    inset 0 calc(var(--focus-width) * -1) 0 var(--nb-brand),
+    inset calc(var(--focus-width) * -1) 0 0 var(--nb-brand);
 }
 @media (width <= 860px) {
   /* Row 1: name and meta line. Row 2: status and completion side by side.
@@ -191,6 +254,14 @@
   }
   .nb-entry-list-select {
     opacity: 1;
+  }
+  /* Grid rows have no per-cell frame: outline the row itself. */
+  .nb-entry-list-row:has(.nb-entry-list-open:focus-visible) {
+    outline: var(--focus-width) solid var(--nb-brand);
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+  .nb-entry-list-row:has(.nb-entry-list-open:focus-visible) td {
+    box-shadow: none;
   }
 }
 

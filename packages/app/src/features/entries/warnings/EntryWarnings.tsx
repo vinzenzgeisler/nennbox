@@ -27,8 +27,11 @@ export function EntryWarnings({
           .join('\n')}
       >
         <HintLabel>
-          <Icon name="warning" /> {visible.length}{' '}
-          {visible.length === 1 ? 'Warnung' : 'Warnungen'}
+          <Icon name="warning" />
+          <span aria-hidden="true">{visible.length}</span>
+          <span className="nb-visually-hidden">
+            {visible.length} {visible.length === 1 ? 'Warnung' : 'Warnungen'}
+          </span>
         </HintLabel>
       </span>
     );
