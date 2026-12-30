@@ -35,8 +35,8 @@ test('participant header and tabs stay put while the page scrolls at every viewp
   await openParticipantPortal(
     page,
     request,
-    'karel.svoboda.003@example.org',
-    'Hallo Karel',
+    'anja.richter.004@example.org',
+    'Hallo Anja',
   );
   for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 800 });
@@ -56,7 +56,7 @@ test('participant header and tabs stay put while the page scrolls at every viewp
       expect(before.bar!.top).toBe(0);
       expect(before.header!.top).toBe(0);
       if (width > 700) expect(before.tabs!.top).toBe(before.header!.bottom);
-      else expect(before.tabs).toBeNull();
+      else expect(before.tabs!.bottom).toBe(0); // display: none on phones
 
       await page.mouse.move(width / 2, 400);
       await page.mouse.wheel(0, 900);
@@ -65,6 +65,17 @@ test('participant header and tabs stay put while the page scrolls at every viewp
         .toBeGreaterThan(300);
       const after = await bar(page);
       expect(after).toEqual(before);
+      if (process.env.NENNBOX_STICKY_EVIDENCE)
+        await page.screenshot({
+          path:
+            process.env.NENNBOX_STICKY_EVIDENCE +
+            '/' +
+            section +
+            '-' +
+            width +
+            '.png',
+          animations: 'disabled',
+        });
 
       // The bar really is on top where it is drawn, not covered by content.
       const topmost = await page.evaluate(() => {
@@ -101,19 +112,30 @@ test('participant header and tabs stay put while the page scrolls at every viewp
       expect(scrollers.overscroll).toBe('none');
 
       // Anchor and focus jumps land below the bar, not behind it.
-      const jump = await page.evaluate(() => {
-        const heading = document.querySelector<HTMLElement>(
-          '.nb-participant-main h1',
-        )!;
-        window.scrollTo(0, 1500);
-        heading.scrollIntoView({ block: 'start' });
-        const bar = document.querySelector('.nb-participant-bar')!;
-        return {
-          headingTop: heading.getBoundingClientRect().top,
-          barBottom: bar.getBoundingClientRect().bottom,
-        };
-      });
-      expect(jump.headingTop).toBeGreaterThanOrEqual(jump.barBottom - 1);
+      const jump = await page.evaluate(
+        ([width, section]) => {
+          const heading = [
+            ...document.querySelectorAll<HTMLElement>(
+              '.nb-participant-main h1',
+            ),
+          ].find((node) => node.getClientRects().length > 0)!;
+          window.scrollTo(0, 1500);
+          heading.scrollIntoView({ block: 'start' });
+          const bar = document.querySelector('.nb-participant-bar')!;
+          return {
+            where: width + ' ' + section,
+            scrollPadding: getComputedStyle(document.documentElement)
+              .scrollPaddingTop,
+            headingTop: heading.getBoundingClientRect().top,
+            barBottom: bar.getBoundingClientRect().bottom,
+          };
+        },
+        [width, section] as const,
+      );
+      expect(
+        jump.headingTop,
+        jump.where + ' scroll-padding-top ' + jump.scrollPadding,
+      ).toBeGreaterThanOrEqual(jump.barBottom - 1);
     }
   }
 });
