@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { sendParticipantLink } from './participant-link-request.js';
 
 /** Sign in through the mail link. One address gets one access mail per cooldown: every spec uses its own seeded participant. */
 export async function openParticipantPortal(
@@ -21,15 +22,8 @@ export async function openParticipantPortal(
     exact: true,
   });
   const sent = page.getByText('Bitte prüfe dein Postfach');
-  // The API allows 6 link requests per organization and minute; parallel specs can exhaust it.
-  // A refused request sends no mail, so ask again once the window has passed.
-  for (let attempt = 1; ; attempt++) {
-    await send.click();
-    await expect(sent.or(page.getByRole('alert'))).toBeVisible();
-    if (await sent.isVisible()) break;
-    expect(attempt, 'access link request kept being refused').toBeLessThan(5);
-    await page.waitForTimeout(15_000);
-  }
+  // Parallel specs can exhaust the API's request limit; the helper waits out a refusal.
+  await sendParticipantLink(page, send);
   await expect(sent).toBeVisible();
   let link = '';
   const newLink = async () => {

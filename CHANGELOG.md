@@ -108,6 +108,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Nennungsdetail:** Beifahrer stehen wie Fahrer und Fahrzeug in einer gemeinsamen Kartenoptik – auch ohne Angaben und auf dem Handy. Datenstatus erscheint als ruhige Pille mit getrenntem Datum; Verlauf, letzte interne Notiz und Unterlagen/Zahlung erhalten ebenfalls einen Rahmen (#446).
+
 - **Teilnehmerbereich:** Kopfzeile, Menü und alle Unterseiten haben gemeinsame Außenkanten; die beiden Übersichtskarten stehen auf gleicher Höhe (#431, Fixes #416).
 
 - **Teilnehmerbereich:** Unterlagen mit ruhigen Status-Pillen und getrennten Karten, Kamera nur auf dem Handy, Sicherheitsdialog mit Feldfehlern und neutralem Hintergrund; Zahlungen bleiben auch ohne Forderung erreichbar (#404).

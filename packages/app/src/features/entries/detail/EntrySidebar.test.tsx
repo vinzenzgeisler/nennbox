@@ -91,7 +91,7 @@ it('keeps checklist, available actions, properties and latest note in the detail
   const columns = host.querySelector('.nb-entry-overview-columns')!;
   expect(
     [...columns.children].map(
-      (child) => child.querySelector('h3')?.textContent,
+      (child) => child.querySelector('h2')?.textContent,
     ),
   ).toEqual(['Fahrer', 'Fahrzeug']);
 });
