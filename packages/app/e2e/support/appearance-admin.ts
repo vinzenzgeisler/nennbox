@@ -46,6 +46,9 @@ export async function appearanceAdmin(browser: Browser, bootstrap: Page) {
   const page = await context.newPage();
   const target = new URL(link);
   await page.goto(target.pathname + target.hash);
+  await expect(
+    page.getByRole('heading', { name: 'Du bist eingeladen' }),
+  ).toBeVisible();
   await signInThroughUi(page, email, '/invitation');
   await page
     .getByRole('button', { name: 'Einladung annehmen', exact: true })

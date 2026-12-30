@@ -1,5 +1,6 @@
 import {
   resolveOrganizationModuleCapabilities,
+  resolveCanonicalOrigin,
   validatePaymentRecipient,
   type TenantRef,
 } from '@nennbox/core';
@@ -88,6 +89,9 @@ export function registerRuntimeBootstrapRoute({
             ),
           )
         : organizationConfig;
+      const publicOrigin = deps.canonicalOrigin
+        ? await resolveCanonicalOrigin(deps.canonicalOrigin, context)
+        : null;
       // Public asset delivery independently verifies that the event references the object.
       const asset = (id: string | null) =>
         id && eventSlug && form
@@ -98,7 +102,7 @@ export function registerRuntimeBootstrapRoute({
                 encodeURIComponent(eventSlug) +
                 '/registration-assets/' +
                 encodeURIComponent(id),
-              c.req.url,
+              publicOrigin ?? c.req.url,
             ).href
           : null;
       const result = RuntimeBootstrapResponse.parse({

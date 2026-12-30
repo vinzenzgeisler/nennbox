@@ -20,6 +20,7 @@ function fixture() {
     app,
     resolvePublicContext: async () => context,
     deps: {
+      canonicalOrigin: async () => 'https://club.example.test',
       organizations: {
         getById: async () => ({
           id: tenant,
@@ -75,7 +76,7 @@ it('resolves event branding and only event-referenced public asset URLs', async 
   ).json();
   expect(result.branding.primaryColor).toBe('#123456');
   expect(result.branding.iconUrl).toBe(
-    'http://localhost/public/organizations/' +
+    'https://club.example.test/public/organizations/' +
       tenant +
       '/events/race/registration-assets/' +
       icon,
