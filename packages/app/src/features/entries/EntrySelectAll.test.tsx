@@ -3,7 +3,7 @@ import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
-import { DataTable } from '@nennbox/ui';
+import { AppButton, AppField, DataTable } from '@nennbox/ui';
 import { EntryBulkBar } from './EntryBulkBar.js';
 import { EntrySelectAllToggle } from './EntrySelectAllToggle.js';
 import { confirmLargeSelection } from './confirmLargeSelection.js';
@@ -34,14 +34,14 @@ function Harness({ initial = [] as string[] }) {
   );
   return (
     <>
-      <input aria-label="Suche" />
+      <AppField aria-label="Suche" />
       <DataTable
         headers={['Auswahl', 'Nennung']}
         headerCells={[<EntrySelectAllToggle key="all" select={all} />]}
       >
         <tr>
           <td>
-            <button type="button">Zeile</button>
+            <AppButton>Zeile</AppButton>
           </td>
           <td>{[...selection.ids].join(',')}</td>
         </tr>
