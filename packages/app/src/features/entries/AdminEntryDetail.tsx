@@ -17,6 +17,7 @@ import { entryDetailTabs } from './detail/entryDetailTabs.js';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { Outcome, WorkflowView } from './AdminEntriesModel.js';
 import type { Pending } from './detail/EntryDetailPending.js';
+import { duplicateCancelAction } from './detail/duplicateCancelAction.js';
 import { EntryActionRail } from './detail/EntryActionRail.js';
 import {
   requestableUploads,
@@ -239,6 +240,11 @@ export function AdminEntryDetail({
           {tab === 'overview' && (
             <EntryMissing
               compact={compact}
+              onCancel={duplicateCancelAction(
+                selected,
+                workflow,
+                changeDetailStatus,
+              )}
               busy={busy || api.busy}
               onUpdated={onUpdated}
               entry={selected}

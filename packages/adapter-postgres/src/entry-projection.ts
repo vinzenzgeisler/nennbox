@@ -23,6 +23,7 @@ import { events } from './schema/organization.js';
 import { eventEntryDocumentTypes, entryDocuments } from './schema/documents.js';
 import { waiverPolicies, waiverPolicyFor } from './entry-waiver-policy.js';
 import { projectEntryDocumentLines } from './entry-document-projection.js';
+import { relatedStarterProjection } from './entry-related-starters.js';
 import { entryPassengers } from './schema/passengers.js';
 
 export function mapEntry(
@@ -193,26 +194,12 @@ export async function projectEntryRows(
     id: string;
     workflow: import('@nennbox/core').EntryWorkflow;
   };
-  type StarterRow = {
-    id: string;
-    event_id: string;
-    driver_person_id: string;
-    assigned_start_number: string | null;
-  };
   const workflowMap = new Map(
     (workflowResult as unknown as { rows: WorkflowRow[] }).rows.map((row) => [
       row.id,
       row.workflow,
     ]),
   );
-  const starterGroups = new Map<string, StarterRow[]>();
-  for (const starter of (starterResult as unknown as { rows: StarterRow[] })
-    .rows) {
-    const key = `${starter.event_id}:${starter.driver_person_id}`;
-    const group = starterGroups.get(key) ?? [];
-    group.push(starter);
-    starterGroups.set(key, group);
-  }
   const configMap = new Map(configs.map((row) => [row.eventId, row.config]));
   const stateMap = new Map(
     states.map((row) => [`${row.entryId}:${row.dimension}`, row.value]),
@@ -230,6 +217,12 @@ export async function projectEntryRows(
     eventRows.map((row) => [row.id, row.registrationClosesAt]),
   );
   const waiverMap = waiverPolicies(eventRows);
+  const relatedFor = await relatedStarterProjection(
+    db,
+    ctx,
+    eventIds,
+    starterResult.rows,
+  );
   return rows.map((row) => {
     const rawHints = row.statusHints ?? {
       double_starter: false,
@@ -237,17 +230,9 @@ export async function projectEntryRows(
       late_entry: false,
     };
     const closesAt = closeMap.get(row.eventId);
-    const relatedEntries = (
-      starterGroups.get(`${row.eventId}:${row.driverPersonId}`) ?? []
-    )
-      .filter((starter) => starter.id !== row.id)
-      .sort((a, b) => a.id.localeCompare(b.id))
-      .map((starter) => ({
-        entryId: starter.id,
-        startNumber: starter.assigned_start_number,
-      }));
+    const { relatedEntries, doubleStarter } = relatedFor(row);
     const hints = {
-      double_starter: rawHints.double_starter || relatedEntries.length > 0,
+      double_starter: doubleStarter,
       passenger: rawHints.passenger || passengerEntryIds.has(row.id),
       late_entry:
         rawHints.late_entry || Boolean(closesAt && row.createdAt > closesAt),

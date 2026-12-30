@@ -108,3 +108,5 @@ export {
   participantAccessTokenPattern,
   type ParticipantEmailChangeRepository,
 } from './participant-email-change.js';
+
+export * from './duplicate-pairs.js';

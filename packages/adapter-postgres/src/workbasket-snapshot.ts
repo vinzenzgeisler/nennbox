@@ -1,3 +1,4 @@
+import { duplicatePairKey } from '@nennbox/core';
 import { entryStatusCategory } from './entry-status-category.js';
 import { sql } from 'drizzle-orm';
 import type { RequestContext, WorkbasketSnapshot } from '@nennbox/core';
@@ -84,5 +85,16 @@ export async function loadWorkbasketSnapshot(
   for (const entry of entries)
     if (!entry.status)
       throw new Error(`Unknown entry status: ${entry.statusKey}`);
-  return { ...event, classes, entries } as unknown as WorkbasketSnapshot;
+  const dismissed = await db.execute(
+    sql`SELECT left_entry_id,right_entry_id FROM dismissed_duplicate_pair WHERE organization_id=${org} AND event_id=${eventId}`,
+  );
+  const dismissedDuplicatePairs = dismissed.rows.map((pair) =>
+    duplicatePairKey(String(pair.left_entry_id), String(pair.right_entry_id)),
+  );
+  return {
+    ...event,
+    classes,
+    entries,
+    dismissedDuplicatePairs,
+  } as unknown as WorkbasketSnapshot;
 }

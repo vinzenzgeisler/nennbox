@@ -14,6 +14,7 @@ import { registerParticipantMemoryRoutes } from './routes/participant-memory.js'
 import { registerParticipantMemoryManageRoute } from './routes/participant-memory-manage.js';
 import { registerParticipantMemoryAdminRoutes } from './routes/participant-memory-admin.js';
 import { registerDriverPortalRoutes } from './routes/driver-portal.js';
+import { registerDuplicatePairRoutes } from './routes/duplicate-pairs.js';
 import { registerEntryChangeRoutes } from './routes/entry-changes.js';
 import { Hono } from 'hono';
 import { ArchivedEventError, isSecureStaffOrigin } from '@nennbox/core';
@@ -177,6 +178,7 @@ export function createApp(deps: ApiDeps) {
   registerEventsRoutes(routes);
   registerEntriesRoutes(routes);
   registerEntryChangeRoutes(routes);
+  registerDuplicatePairRoutes(routes);
   registerPassengerAdminRoutes(routes);
   registerMessageRoutes(routes);
   registerPaymentsRoutes(routes);

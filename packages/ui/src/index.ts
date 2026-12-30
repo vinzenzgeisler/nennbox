@@ -32,4 +32,5 @@ export * from './registration/RegistrationSelect.js';
 
 export * from './participant/ParticipantIdentity.js';
 export * from './brand/BrandPreview.js';
+export * from './detail/RecordComparison.js';
 export * from './setup-wizard/SetupWizard.js';

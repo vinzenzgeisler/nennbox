@@ -67,6 +67,7 @@ export interface WorkbasketClass {
 }
 
 export interface WorkbasketSnapshot {
+  readonly dismissedDuplicatePairs?: readonly string[];
   /** ISO date or timestamp. Calendar rules use the literal ISO calendar day. */
   readonly today: string;
   /** Exact instant, separate from the organization-local calendar day. */

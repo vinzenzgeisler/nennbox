@@ -35,6 +35,7 @@ The following documents form the baseline:
 - [Konfigurationsreferenz: alle Umgebungsvariablen](docs/self-hosting/configuration.md)
 - [Verwaltungslinks, Browsernavigation und Zugriffsschutz](docs/architecture/admin-routing.md)
 - [Erscheinungsbild: Daten, sichere Icon-Uploads und Vererbung](docs/architecture/appearance-branding.md)
+- [Doppelnennungen vergleichen und paarweise entscheiden – ohne Daten zusammenzuführen](docs/architecture/duplicate-entry-comparison.md)
 - [Repository and module map](docs/architecture/repository-module-map.md)
 - [Teilnehmerbereich: Oberfläche, Navigation und Sicherheitsgrenzen](docs/architecture/participant-area.md)
 - [ADR index](docs/adr/README.md)

@@ -11,6 +11,8 @@ export type BottomSheetProps = {
   children: React.ReactNode;
   /** Sticky area below the scrolling content, e.g. the confirming button. */
   footer?: React.ReactNode;
+  /** Spacious centered dialog on desktop; unchanged bottom sheet on phones. */
+  size?: 'default' | 'wide';
 };
 
 /**
@@ -137,6 +139,7 @@ function Sheet({
   onClose,
   children,
   footer,
+  size = 'default',
 }: Omit<BottomSheetProps, 'open'>) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -167,7 +170,7 @@ function Sheet({
   return (
     <dialog
       ref={ref}
-      className="nb-bottom-sheet"
+      className={`nb-bottom-sheet${size === 'wide' ? ' is-wide' : ''}`}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
