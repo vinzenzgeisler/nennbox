@@ -91,6 +91,7 @@
   .nb-entry-list-select {
   opacity: 1;
 }
+.nb-entry-list-person .nb-entry-list-photo,
 .nb-entry-list-person img,
 .nb-entry-list-image-empty {
   display: grid;

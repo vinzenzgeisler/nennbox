@@ -132,6 +132,14 @@ describe.skipIf(!url)('driver portal participant information', () => {
         uploadedBy: 'driver',
         validUntil: '2031-01-01',
       });
+      await pool.query(
+        'UPDATE vehicle SET image_url=$1 WHERE id=(SELECT vehicle_id FROM entry WHERE id=$2)',
+        ['https://example.test/own-photo.jpg', waiter],
+      );
+      await pool.query(
+        'UPDATE vehicle SET image_url=$1 WHERE id=(SELECT vehicle_id FROM entry WHERE id=$2)',
+        ['https://example.test/foreign-photo.jpg', b.entry.id],
+      );
       const token = 'a'.repeat(43);
       await db.insert(driverPortalSessions).values({
         organizationId: a.org.id,
@@ -170,6 +178,7 @@ describe.skipIf(!url)('driver portal participant information', () => {
       ]);
 
       expect(view?.entries.find((e) => e.id === waiter)).toMatchObject({
+        vehicleImageUrl: 'https://example.test/own-photo.jpg',
         className: 'Open',
         status: 'wait-1',
         statusCategory: 'waitlisted',
@@ -190,6 +199,7 @@ describe.skipIf(!url)('driver portal participant information', () => {
       });
       const serialized = JSON.stringify(view);
       for (const secret of [
+        'foreign-photo.jpg',
         'Internal secret',
         'Other group secret',
         'Deleted secret',
