@@ -31,12 +31,13 @@ test('participant header and tabs stay put while the page scrolls at every viewp
   request,
 }) => {
   test.setTimeout(150_000);
-  // Own seeded participant (participant-area: Paul Hagedorn, participant-layout: Thomas Berger).
+  // Own seeded participant (participant-area: Paul Hagedorn, participant-layout: Thomas Berger);
+  // no other spec opens or mails Eva Schneider.
   await openParticipantPortal(
     page,
     request,
-    'anja.richter.004@example.org',
-    'Hallo Anja',
+    'eva.schneider.008@example.org',
+    'Hallo Eva',
   );
   for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 800 });
