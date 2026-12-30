@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { ProviderError, type RequestContext } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
 import {
@@ -103,4 +103,7 @@ export const teamHistoryRows = (
         eq(userIdentities.subject, teamHistory.actorSubject),
       ),
     )
-    .where(eq(teamHistory.organizationId, organizationId));
+    .where(eq(teamHistory.organizationId, organizationId))
+    // Rows written in one transaction share created_at (now() is the transaction start): the id
+    // breaks the tie, so the order is the same on every read.
+    .orderBy(asc(teamHistory.createdAt), asc(teamHistory.id));
