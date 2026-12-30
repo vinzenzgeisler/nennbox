@@ -14,6 +14,20 @@
   font: var(--participant-body);
 }
 
+/* The page itself stays the one scroll container (document scrollbar, same edges for bar and content).
+   Header and tabs form one sticky bar; no rubber-band behind it, anchors and focus land below it (#434). */
+html:has(.nb-participant) {
+  overscroll-behavior: none;
+  scroll-padding-top: var(--participant-bar-height);
+}
+
+.nb-participant-bar {
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-shell);
+  background: var(--registration-canvas);
+}
+
 .nb-participant-container {
   width: calc(100% - var(--participant-gutter) * 2);
   max-width: var(--participant-content-max);
@@ -103,7 +117,8 @@
   justify-content: space-between;
   gap: var(--space-6);
   border-top: var(--line-row) solid var(--participant-line);
-  padding-block: var(--participant-footer-top) var(--space-10);
+  padding-block: var(--participant-footer-top)
+    calc(var(--space-10) + env(safe-area-inset-bottom, 0px));
   color: var(--participant-muted);
   font: var(--participant-meta-mobile);
 }
@@ -123,6 +138,10 @@
 }
 
 @media (width <= 700px) {
+  :root:has(.nb-participant) {
+    --participant-bar-height: var(--participant-mobile-header-height);
+  }
+
   .nb-participant {
     font: var(--participant-mobile-body);
   }
@@ -147,6 +166,7 @@
   .nb-participant-footer {
     display: grid;
     gap: var(--space-3);
-    padding-block: var(--space-6) var(--space-8);
+    padding-block: var(--space-6)
+      calc(var(--space-8) + env(safe-area-inset-bottom, 0px));
   }
 }

@@ -1,70 +1,19 @@
-import {
-  expect,
-  test,
-  type APIRequestContext,
-  type Page,
-} from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
+import { openParticipantPortal } from './support/participant-login.js';
 import { openParticipantSection } from './support/portal-navigation.js';
-
-async function openPortal(page: Page, request: APIRequestContext) {
-  // Own seeded participant: participant-area.spec.ts signs in as Paul Hagedorn
-  // in the same run, and one address gets only one access mail per cooldown.
-  const email = 'thomas.berger.002@example.org';
-  const mailpit = process.env.NENNBOX_MAILPIT_URL ?? 'http://localhost:8025';
-  const search =
-    mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + email);
-  const previous = await (await request.get(search)).json();
-  const seen = new Set(
-    (previous.messages ?? []).map((message: { ID: string }) => message.ID),
-  );
-  await page.goto('/events/historischer-bergpreis-2027/my-entry');
-  await page.getByLabel('E-Mail-Adresse', { exact: true }).fill(email);
-  await page
-    .getByRole('button', { name: 'Link per E-Mail erhalten', exact: true })
-    .click();
-  await expect(page.getByText('Bitte prüfe dein Postfach')).toBeVisible();
-  let link = '';
-  await expect
-    .poll(
-      async () => {
-        const list = await (
-          await request.get(
-            mailpit +
-              '/api/v1/search?query=' +
-              encodeURIComponent('to:' + email),
-          )
-        ).json();
-        for (const message of list.messages ?? []) {
-          if (seen.has(message.ID)) continue;
-          const mail = await (
-            await request.get(mailpit + '/api/v1/message/' + message.ID)
-          ).json();
-          const candidate = (mail.Text as string | undefined)?.match(
-            /https?:\/\/[^\s"<>]*my-entry[^\s"<>]*token=[^\s"<>]*/,
-          )?.[0];
-          if (candidate) {
-            link = candidate;
-            return true;
-          }
-        }
-        return false;
-      },
-      { timeout: 60_000 },
-    )
-    .toBe(true);
-  await page.goto(link);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Hallo Thomas', exact: true }),
-  ).toBeVisible();
-}
 
 test('participant shell edges and overview cards share one grid at every viewport', async ({
   page,
   request,
 }) => {
   test.setTimeout(120_000);
-  await openPortal(page, request);
+  await openParticipantPortal(
+    page,
+    request,
+    'thomas.berger.002@example.org',
+    'Hallo Thomas',
+  );
   const shots = process.env.NENNBOX_LAYOUT_EVIDENCE;
   if (shots) await mkdir(shots, { recursive: true });
   for (const width of [1440, 1024, 390]) {
