@@ -193,7 +193,7 @@ describe('payment settings in the event setup', () => {
           '[aria-label="Erlaubte Zahlungsarten"] label',
         ),
       ].map((node) => node.textContent),
-    ).toEqual(['Karte', 'PayPal', 'Klarna']);
+    ).toEqual(['Karte (inkl. Apple Pay und Google Pay)', 'PayPal', 'Klarna']);
   });
 
   it('warns the organizer when online payment is on but the server has no Stripe keys', async () => {
