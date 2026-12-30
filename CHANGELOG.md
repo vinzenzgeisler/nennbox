@@ -110,6 +110,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Einstellungen: ruhiger Seitenwechsel auch auf dem Handy:** Beim Wechsel zwischen Einstellungsseiten und zurück zur Übersicht springt nichts mehr nach unten (Formular, Druck, Übersicht), die Menüspalte sitzt bei allen Seiten gleich, und bereits geladene Formular-Einstellungen erscheinen beim erneuten Öffnen sofort (Part of #456).
+
 - **Nennungsdetail:** Beifahrer stehen wie Fahrer und Fahrzeug in einer gemeinsamen Kartenoptik – auch ohne Angaben und auf dem Handy. Datenstatus erscheint als ruhige Pille mit getrenntem Datum; Verlauf, letzte interne Notiz und Unterlagen/Zahlung erhalten ebenfalls einen Rahmen (#446).
 
 - **Teilnehmerbereich:** Kopfzeile, Menü und alle Unterseiten haben gemeinsame Außenkanten; die beiden Übersichtskarten stehen auf gleicher Höhe (#431, Fixes #416).

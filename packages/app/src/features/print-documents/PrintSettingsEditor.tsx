@@ -170,22 +170,24 @@ function PrintSettingsForm({
             </AppSection>
           </>
         )}
-        <AppActions>
-          <AppButton
-            tone="primary"
-            disabled={
-              !canEdit ||
-              busy ||
-              !settings ||
-              !settings.waiverText.trim() ||
-              !settings.fields.length ||
-              !settings.stations.length
-            }
-            onClick={() => void save()}
-          >
-            {busy ? 'Wird gespeichert …' : 'Druckeinstellungen speichern'}
-          </AppButton>
-        </AppActions>
+        {settings && (
+          <AppActions>
+            <AppButton
+              tone="primary"
+              disabled={
+                !canEdit ||
+                busy ||
+                !settings ||
+                !settings.waiverText.trim() ||
+                !settings.fields.length ||
+                !settings.stations.length
+              }
+              onClick={() => void save()}
+            >
+              {busy ? 'Wird gespeichert …' : 'Druckeinstellungen speichern'}
+            </AppButton>
+          </AppActions>
+        )}
       </AppSection>
     </AppView>
   );

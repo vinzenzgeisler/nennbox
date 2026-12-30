@@ -9,7 +9,7 @@ import {
   AppView,
   useCompactTouch,
 } from '@nennbox/ui';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   type RegistrationFormConfig,
   type RegistrationCustomField,
@@ -42,11 +42,14 @@ export function RegistrationFormSettings({
   embedded = false,
   participant = false,
   publicEvent,
+  after,
 }: {
   eventId: string;
   embedded?: boolean;
   participant?: boolean;
   publicEvent?: { slug: string; status: string } | undefined;
+  /** Rendered below the editor once it has loaded, so late sections never push it down (#456). */
+  after?: ReactNode;
 }) {
   const compact = useCompactTouch();
   const {
@@ -125,9 +128,12 @@ export function RegistrationFormSettings({
   };
   if (error)
     return (
-      <AppNotice tone="error">
-        {error} Speichern ist gesperrt. Bitte die Ansicht erneut öffnen.
-      </AppNotice>
+      <>
+        <AppNotice tone="error">
+          {error} Speichern ist gesperrt. Bitte die Ansicht erneut öffnen.
+        </AppNotice>
+        {after}
+      </>
     );
   if (!loaded)
     return (
@@ -152,120 +158,125 @@ export function RegistrationFormSettings({
     />
   );
   return (
-    <AppView>
-      <AppSection
-        title={participant ? 'Teilnehmerbereich' : 'Formular'}
-        hideTitle={compact}
-        action={<RegistrationFormLink event={publicEvent} />}
-        description={
-          participant
-            ? 'Festlegen, welche Angaben Teilnehmende nach der Nennung ändern dürfen.'
-            : 'Festlegen, welche Angaben Teilnehmende machen. Die Vorschau zeigt jede Änderung sofort.'
-        }
-      >
-        <RegistrationFormScope
-          scope={scope}
-          onChange={setScope}
-          eventId={eventId}
-          inheritedFields={overrides.fields === undefined}
-        />
-        {participant && (
-          <RegistrationChangeRightsSettings
-            config={activeConfig}
-            updateConfig={updateConfig}
+    <>
+      <AppView>
+        <AppSection
+          title={participant ? 'Teilnehmerbereich' : 'Formular'}
+          hideTitle={compact}
+          action={<RegistrationFormLink event={publicEvent} />}
+          description={
+            participant
+              ? 'Festlegen, welche Angaben Teilnehmende nach der Nennung ändern dürfen.'
+              : 'Festlegen, welche Angaben Teilnehmende machen. Die Vorschau zeigt jede Änderung sofort.'
+          }
+        >
+          <RegistrationFormScope
+            scope={scope}
+            onChange={setScope}
+            eventId={eventId}
+            inheritedFields={overrides.fields === undefined}
           />
-        )}
-        <AppSettingsEditor
-          preview={<RegistrationFieldsPreview config={activeConfig} />}
-          secondary={
+          {participant && (
+            <RegistrationChangeRightsSettings
+              config={activeConfig}
+              updateConfig={updateConfig}
+            />
+          )}
+          <AppSettingsEditor
+            preview={<RegistrationFieldsPreview config={activeConfig} />}
+            secondary={
+              <RegistrationFormOptions
+                config={activeConfig}
+                updateConfig={updateConfig}
+                fieldLabels={registrationFieldLabels}
+                group="secondary"
+              />
+            }
+          >
             <RegistrationFormOptions
               config={activeConfig}
               updateConfig={updateConfig}
               fieldLabels={registrationFieldLabels}
-              group="secondary"
+              group="primary"
             />
-          }
-        >
-          <RegistrationFormOptions
-            config={activeConfig}
-            updateConfig={updateConfig}
-            fieldLabels={registrationFieldLabels}
-            group="primary"
-          />
-        </AppSettingsEditor>
-        {scope === 'event' && (
-          <Disclosure label="Geltungsbereich · Vererbung und eigene Werte">
-            <RegistrationInheritance
-              overrides={overrides}
-              busy={busy}
-              embedded={embedded}
-              reset={(key) => {
-                setOverrides((current) => {
-                  const next = { ...current };
-                  delete next[key];
-                  return next;
-                });
-                if (key === 'payments') setPaymentReset((value) => value + 1);
-              }}
-            />
-          </Disclosure>
-        )}
-        {!participant && (
-          <RegistrationChangeRightsSettings
-            config={activeConfig}
-            updateConfig={updateConfig}
-          />
-        )}
-        {!embedded && (
-          <Disclosure label="Eigene Fragen">
-            <RegistrationCustomFields
-              activeConfig={activeConfig}
-              updateConfig={updateConfig}
-              updateCustomField={updateCustomField}
-              change={change}
-            />
-          </Disclosure>
-        )}
-        {!embedded && (
-          <Disclosure label="Beifahrer und weitere Veranstaltungsoptionen">
-            <RegistrationFeatureOptions
+          </AppSettingsEditor>
+          {scope === 'event' && (
+            <Disclosure label="Geltungsbereich · Vererbung und eigene Werte">
+              <RegistrationInheritance
+                overrides={overrides}
+                busy={busy}
+                embedded={embedded}
+                reset={(key) => {
+                  setOverrides((current) => {
+                    const next = { ...current };
+                    delete next[key];
+                    return next;
+                  });
+                  if (key === 'payments') setPaymentReset((value) => value + 1);
+                }}
+              />
+            </Disclosure>
+          )}
+          {!participant && (
+            <RegistrationChangeRightsSettings
               config={activeConfig}
               updateConfig={updateConfig}
             />
-          </Disclosure>
-        )}
-        {!embedded && (
-          <AppSection title={appearanceCopy[detectAuthLocale()].messages.title}>
-            <AppButton
-              tone="ghost"
-              onClick={() => writeSettingsLocation('appearance')}
+          )}
+          {!embedded && (
+            <Disclosure label="Eigene Fragen">
+              <RegistrationCustomFields
+                activeConfig={activeConfig}
+                updateConfig={updateConfig}
+                updateCustomField={updateCustomField}
+                change={change}
+              />
+            </Disclosure>
+          )}
+          {!embedded && (
+            <Disclosure label="Beifahrer und weitere Veranstaltungsoptionen">
+              <RegistrationFeatureOptions
+                config={activeConfig}
+                updateConfig={updateConfig}
+              />
+            </Disclosure>
+          )}
+          {!embedded && (
+            <AppSection
+              title={appearanceCopy[detectAuthLocale()].messages.title}
             >
-              {appearanceCopy[detectAuthLocale()].messages.edit}
-            </AppButton>
-            <AppTextarea
-              label="Hinweise des Veranstalters"
-              maxLength={10000}
-              value={activeConfig.organizerNotice}
-              onChange={(e) => change({ organizerNotice: e.target.value })}
-            />
-          </AppSection>
-        )}
-        {!embedded && (
-          <Disclosure
-            label="Zahlungseinstellungen"
-            {...(showProblems ? { open: true } : {})}
-          >
-            <RegistrationPaymentSettings
-              key={`${scope}:${paymentReset}`}
-              config={activeConfig}
-              updateConfig={updateConfig}
-              onRefundProblem={setRefundProblem}
-              showProblems={showProblems}
-            />
-          </Disclosure>
-        )}
-        {saveBar}
-      </AppSection>
-    </AppView>
+              <AppButton
+                tone="ghost"
+                onClick={() => writeSettingsLocation('appearance')}
+              >
+                {appearanceCopy[detectAuthLocale()].messages.edit}
+              </AppButton>
+              <AppTextarea
+                label="Hinweise des Veranstalters"
+                maxLength={10000}
+                value={activeConfig.organizerNotice}
+                onChange={(e) => change({ organizerNotice: e.target.value })}
+              />
+            </AppSection>
+          )}
+          {!embedded && (
+            <Disclosure
+              label="Zahlungseinstellungen"
+              {...(showProblems ? { open: true } : {})}
+            >
+              <RegistrationPaymentSettings
+                key={`${scope}:${paymentReset}`}
+                config={activeConfig}
+                updateConfig={updateConfig}
+                onRefundProblem={setRefundProblem}
+                showProblems={showProblems}
+              />
+            </Disclosure>
+          )}
+          {saveBar}
+        </AppSection>
+      </AppView>
+      {after}
+    </>
   );
 }

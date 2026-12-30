@@ -50,7 +50,14 @@ function Subpage({
   const location = readSettingsLocation();
   useSettingFocus(content, location.field, location.section);
   return (
-    <div className="nb-app-stack" ref={content}>
+    <div
+      className={
+        compact || !navigate || !activeId
+          ? 'nb-app-stack'
+          : 'nb-app-stack nb-app-view'
+      }
+      ref={content}
+    >
       {compact && (
         <MobilePageHeader
           title={title}
@@ -150,8 +157,8 @@ export function SettingsViews(props: Props) {
           eventId={eventId}
           participant={participantView}
           publicEvent={participantView ? undefined : props.publicEvent}
+          after={<RegistrationConsentSettings eventId={eventId} />}
         />
-        <RegistrationConsentSettings eventId={eventId} />
       </Fragment>
     </AccountSettings>
   );
