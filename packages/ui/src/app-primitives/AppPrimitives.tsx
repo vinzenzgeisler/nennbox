@@ -9,19 +9,26 @@ import type {
 type ActionTone = 'primary' | 'secondary' | 'ghost' | 'danger';
 export function AppButton({
   tone = 'secondary',
+  appearance = 'app',
   type = 'button',
   iconOnly = false,
   className = '',
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   tone?: ActionTone;
+  /** Public payment pages keep the approved 44 px participant action. */
+  appearance?: 'app' | 'registration';
   iconOnly?: boolean;
 }) {
   return (
     <button
       {...props}
       type={type}
-      className={`nb-app-btn nb-app-btn-${tone}${iconOnly ? ' nb-app-icon-btn' : ''} ${className}`}
+      className={
+        appearance === 'registration'
+          ? `nb-reg-btn is-${tone === 'primary' ? 'primary' : 'ghost'} ${className}`
+          : `nb-app-btn nb-app-btn-${tone}${iconOnly ? ' nb-app-icon-btn' : ''} ${className}`
+      }
     />
   );
 }

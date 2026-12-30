@@ -1,3 +1,4 @@
+import { RegistrationDetail, Stack } from '@nennbox/ui';
 import { EmbeddedCheckout } from '../payment/EmbeddedCheckout.js';
 import { startInvoiceCheckout } from '../payment/startInvoiceCheckout.js';
 import type { RegistrationModel } from './RegistrationModel.js';
@@ -45,16 +46,46 @@ export function RegistrationConfirmation({
       )}
       {model.paymentChoice === 'online' &&
         model.submissionResult?.invoiceId && (
-          <section
-            className="registration-payment-return"
-            aria-labelledby="registration-pay-online"
-          >
+          <Stack gap={4} aria-labelledby="registration-pay-online">
             <h3 id="registration-pay-online">
               {locale === 'de' ? 'Jetzt bezahlen' : 'Pay now'}
             </h3>
             <EmbeddedCheckout
               configUrl={`/public/organizations/${encodeURIComponent(organizationId)}/payment-config`}
               locale={locale}
+              summary={
+                <>
+                  <RegistrationDetail
+                    label={locale === 'de' ? 'Fahrer' : 'Driver'}
+                  >
+                    <p>
+                      {model.values.firstName} {model.values.lastName}
+                    </p>
+                  </RegistrationDetail>
+                  {model.vehicles.map((vehicle, index) => (
+                    <RegistrationDetail
+                      key={index}
+                      label={
+                        locale === 'de'
+                          ? 'Fahrzeug / Klasse'
+                          : 'Vehicle / class'
+                      }
+                    >
+                      <p>
+                        {vehicle.make} {vehicle.model} ·{' '}
+                        {
+                          model.payload.classes.find(
+                            (item) => item.id === vehicle.classId,
+                          )?.name
+                        }
+                        {vehicle.requestedStartNumber
+                          ? ` · ${locale === 'de' ? 'Startnummerwunsch' : 'Requested number'} #${vehicle.requestedStartNumber}`
+                          : ''}
+                      </p>
+                    </RegistrationDetail>
+                  ))}
+                </>
+              }
               startCheckout={() =>
                 startInvoiceCheckout(
                   organizationId,
@@ -62,7 +93,7 @@ export function RegistrationConfirmation({
                 )
               }
             />
-          </section>
+          </Stack>
         )}
       {paymentInstructions && (
         <section

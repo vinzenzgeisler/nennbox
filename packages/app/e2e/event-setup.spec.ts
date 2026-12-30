@@ -176,7 +176,9 @@ test('admin creates a class, terms and opens its public registration in the UI',
       name: /^Nur bestimmte Zahlungsarten anbieten/,
     })
     .check();
-  await organizerSettings.getByLabel('Karte', { exact: true }).check();
+  await organizerSettings
+    .getByLabel('Karte (inkl. Apple Pay und Google Pay)', { exact: true })
+    .check();
   await expect(
     organizerSettings.getByLabel('SEPA-Lastschrift', { exact: true }),
   ).toHaveCount(0);

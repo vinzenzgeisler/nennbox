@@ -14,6 +14,7 @@ const baseRequest: CheckoutSessionRequest = {
   amountCents: 4200,
   currency: 'EUR',
   description: 'Test',
+  customerEmail: 'driver@example.com',
   returnUrl: 'https://test.example/return?payment=return',
   paymentMethods: ['card'],
 };
@@ -65,7 +66,39 @@ const embeddedSession = (body: URLSearchParams) => ({
   expires_at: Number(body.get('expires_at')),
 });
 
-describe('embedded checkout request', () => {
+describe('Elements checkout request', () => {
+  it.each([30, 60, 1440])(
+    'preserves the configured %i-minute lifetime',
+    async (minutes) => {
+      const deadline = new Date(Date.now() + minutes * 60_000).toISOString();
+      await withStripe(embeddedSession, async (provider, sent) => {
+        await provider.createCheckoutSession({
+          ...baseRequest,
+          expiresAt: deadline,
+        });
+        expect(
+          Number(sent.bodies[0]!.get('expires_at')),
+        ).toBeGreaterThanOrEqual(Math.floor(Date.parse(deadline) / 1000));
+        expect(Number(sent.bodies[0]!.get('expires_at'))).toBeLessThanOrEqual(
+          Math.floor(Date.parse(deadline) / 1000) + 2,
+        );
+      });
+    },
+  );
+  it('omits absent email and clamps a legacy deadline to Stripe minimum', async () => {
+    const request = { ...baseRequest };
+    Reflect.deleteProperty(request, 'customerEmail');
+    await withStripe(embeddedSession, async (provider, sent) => {
+      await provider.createCheckoutSession({
+        ...request,
+        expiresAt: new Date().toISOString(),
+      });
+      expect(sent.bodies[0]!.has('customer_email')).toBe(false);
+      expect(Number(sent.bodies[0]!.get('expires_at'))).toBeGreaterThanOrEqual(
+        Math.floor(Date.now() / 1000) + 1799,
+      );
+    });
+  });
   it('sends the configured checkout deadline to Stripe, including its minimum thirty-minute window', async () => {
     const deadline = new Date(Date.now() + 90 * 60_000).toISOString();
     await withStripe(embeddedSession, async (provider, sent) => {
@@ -91,7 +124,8 @@ describe('embedded checkout request', () => {
         clientSecret: 'cs_embedded_secret_fixture',
       });
       const body = sent.bodies[0]!;
-      expect(body.get('ui_mode')).toBe('embedded_page');
+      expect(body.get('ui_mode')).toBe('elements');
+      expect(body.get('customer_email')).toBe(baseRequest.customerEmail);
       expect(body.get('return_url')).toBe(baseRequest.returnUrl);
       expect(body.has('success_url')).toBe(false);
       expect(body.has('cancel_url')).toBe(false);
@@ -134,10 +168,37 @@ describe('embedded checkout request', () => {
         'us_bank_account',
         'payto',
       ]);
+      // The Stripe API rejects `link` as an excluded type (verified against the
+      // sandbox); Link is refused on the returned Session instead (next test).
       expect(sent.bodies[0]!.has('excluded_payment_method_types[0]')).toBe(
         false,
       );
     });
+  });
+
+  it('refuses and expires a Session that offers Link', async () => {
+    const paths: string[] = [];
+    await withStripe(
+      (body, path) => {
+        paths.push(path);
+        return path.endsWith('/expire')
+          ? { id: 'cs_link', status: 'expired' }
+          : {
+              ...embeddedSession(body),
+              id: 'cs_link',
+              payment_method_types: ['card', 'link'],
+            };
+      },
+      async (provider) => {
+        await expect(
+          provider.createCheckoutSession({
+            ...baseRequest,
+            paymentMethods: [],
+          }),
+        ).rejects.toThrow(/offers Link/);
+      },
+    );
+    expect(paths.at(-1)).toBe('/v1/checkout/sessions/cs_link/expire');
   });
 
   it('fails when Stripe returns no client secret', async () => {
@@ -155,7 +216,13 @@ describe('embedded checkout request', () => {
 describe('resuming a checkout', () => {
   it('returns the client secret of a session that is still open', async () => {
     await withStripe(
-      () => ({ id: 'cs_open', status: 'open', client_secret: 'secret_open' }),
+      () => ({
+        id: 'cs_open',
+        status: 'open',
+        ui_mode: 'elements',
+        payment_method_types: ['card'],
+        client_secret: 'secret_open',
+      }),
       async (provider) => {
         await expect(
           provider.resumeCheckoutSession({
@@ -169,10 +236,29 @@ describe('resuming a checkout', () => {
 
   it.each([
     [
+      'old embedded page',
+      {
+        status: 'open',
+        ui_mode: 'embedded_page',
+        client_secret: 's',
+        payment_method_types: ['card'],
+      },
+    ],
+    [
+      'Link enabled',
+      {
+        status: 'open',
+        ui_mode: 'elements',
+        client_secret: 's',
+        payment_method_types: ['card', 'link'],
+      },
+    ],
+    [
       'legacy checkout allowing direct debit',
       {
         id: 'cs_x',
         status: 'open',
+        ui_mode: 'elements',
         client_secret: 's',
         payment_method_types: ['card', 'sepa_debit'],
       },

@@ -240,11 +240,13 @@ describe.skipIf(!databaseUrl)(
             status: 201,
             sessionId: `cs-${suffix}-1`,
             clientSecret: `secret-${suffix}-1`,
+            dueAt: null,
           },
           {
             status: 201,
             sessionId: `cs-${suffix}-1`,
             clientSecret: `secret-${suffix}-1`,
+            dueAt: null,
           },
         ]);
         expect.soft(stored[0]).toMatchObject({

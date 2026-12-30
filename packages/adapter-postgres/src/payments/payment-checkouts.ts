@@ -36,6 +36,11 @@ export function createCheckoutRepository(db: Database): CheckoutRepository {
           eventId: invoices.eventId,
           eventSlug: sql<string>`(select e.slug from event e where e.organization_id = invoice.organization_id and e.id = invoice.event_id)`,
           totalCents: invoices.totalCents,
+          eventName: sql<string>`(select e.name from event e where e.organization_id = invoice.organization_id and e.id = invoice.event_id)`,
+          customerEmail: sql<
+            string | null
+          >`(select coalesce(g.contact_email, p.email) from registration_group g join person p on p.organization_id = g.organization_id and p.id = g.person_id where g.organization_id = invoice.organization_id and g.id = invoice.registration_group_id)`,
+          dueAt: invoices.dueAt,
           currency: invoices.currency,
           status: invoices.status,
           paidCents: sql<number>`coalesce((select sum(p.amount_cents) from invoice_payment p where p.organization_id = invoice.organization_id and p.invoice_id = invoice.id), 0)::int`,
@@ -92,6 +97,7 @@ export function createCheckoutRepository(db: Database): CheckoutRepository {
         )) === 0;
       return {
         ...rest,
+        dueAt: invoice.dueAt?.toISOString() ?? null,
         organizationId: invoice.organizationId as typeof ctx.organizationId,
         onlineEnabled: settings?.onlineEnabled ?? false,
         paymentMethods: settings?.onlineMethods ?? [],

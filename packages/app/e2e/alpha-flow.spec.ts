@@ -303,11 +303,18 @@ test('Community registration and admin lifecycle with API setup', async ({
         status: 200,
         contentType: 'application/javascript',
         body: `window.Stripe = () => ({
-          createEmbeddedCheckoutPage: async ({ clientSecret }) => ({
-            mount(element) {
-              element.innerHTML = '<p id="stripe-embedded-mock">Stripe Embedded Checkout Mock ' + clientSecret.length + '</p>';
-            },
-            destroy() {},
+          initCheckoutElementsSdk: ({ clientSecret }) => ({
+            loadActions: async () => ({ type: 'success', actions: {
+              getSession: () => ({ canConfirm: true, email: 'browser@example.test', lineItems: [{ name: 'Historischer Bergpreis 2027' }], total: { total: { amount: '10,00 €' } } }),
+              confirm: async () => ({ type: 'error', error: { message: 'Mock: keine Zahlung ausgeführt' } }),
+            } }),
+            on() {},
+            createPaymentElement: () => ({
+              on(name, handler) { if (name === 'ready') setTimeout(handler, 0); },
+              mount(element) { element.innerHTML = '<p id="stripe-embedded-mock">Stripe Payment Element Mock ' + clientSecret.length + '</p>'; },
+              destroy() {},
+            }),
+            createExpressCheckoutElement: () => ({ on() {}, mount() {}, destroy() {} }),
           }),
         });`,
       }),
@@ -327,7 +334,7 @@ test('Community registration and admin lifecycle with API setup', async ({
   );
   await page
     .getByRole('button', {
-      name: stripeEnabled ? 'Jetzt bezahlen · 10,00 €' : 'Nennung absenden',
+      name: 'Nennung absenden',
     })
     .click();
   const submissionResponse = await submissionResponsePromise;

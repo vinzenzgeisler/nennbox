@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@nennbox/ui';
+import { Button, Stack } from '@nennbox/ui';
 import { EmbeddedCheckout } from '../payment/EmbeddedCheckout.js';
 import { PaymentReturnStatus } from '../payment/PaymentReturnStatus.js';
 import { startInvoiceCheckout } from '../payment/startInvoiceCheckout.js';
@@ -23,10 +23,7 @@ export function PaymentReturn({
   const invoiceId = new URLSearchParams(window.location.search).get('invoice');
   const de = locale === 'de';
   return (
-    <section
-      className="registration-payment-return"
-      aria-labelledby="payment-return-title"
-    >
+    <Stack gap={4} aria-labelledby="payment-return-title">
       <h2 id="payment-return-title">{de ? 'Zahlung' : 'Payment'}</h2>
       {invoiceId ? (
         <PaymentReturnStatus
@@ -58,6 +55,6 @@ export function PaymentReturn({
       <a href={`/events/${encodeURIComponent(eventSlug)}/register`}>
         {de ? 'Zur Veranstaltung' : 'Back to event'}
       </a>
-    </section>
+    </Stack>
   );
 }

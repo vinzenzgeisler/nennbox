@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Onlinezahlung im Vereinsdesign:** Zahlungsfelder mit eigener Zusammenfassung, Vereinsfarben und eigenem Zahlen-Button statt der bisherigen Stripe-Komplettseite. Bekannte E-Mail und Veranstaltungsname werden übernommen; Karten-Wallets erscheinen auf passenden Geräten. Link und Lastschrift bleiben ausgeschlossen; die Zahlungsarten-Auswahl erhält ruhige Abstände (Part of #425).
+
 - **Erscheinungsbild · Grundlage:** Vereine und Veranstaltungen können ein eigenes quadratisches PNG-Icon sicher speichern; bestehende Logo-, Farb- und Vererbungsdaten bleiben erhalten. Die eigene Einstellungsseite und die sichtbare Icon-Anbindung folgen separat (Part of #435).
 
 - **Haftverzicht · Verfahren einstellbar:** In Einstellungen › Druck legst du je Veranstaltung fest, ob der Haftverzicht vor Ort am Veranstaltungstag unterschrieben und nachgehalten wird (Standard für neue Veranstaltungen), vorab zum Ausdrucken bereitgestellt wird oder gar nicht nachgehalten wird. Vor Ort zählt er vorab nicht als fehlend, „Nicht nachhalten“ blendet Haken, Zähler und Teilnehmerhinweis aus. Bestehende Veranstaltungen behalten das bisherige Verhalten (vorab) (Part of #421).

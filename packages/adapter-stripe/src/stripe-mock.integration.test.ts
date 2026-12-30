@@ -13,7 +13,7 @@ describe.skipIf(!apiBaseUrl)('Stripe mock checkout', () => {
     });
     // stripe-mock answers with an example object that has no client secret, so
     // the adapter reports exactly that. What this proves is that the request
-    // (`ui_mode: embedded_page`, `return_url`, line items) passes Stripe's
+    // (`ui_mode: elements`, `return_url`, line items) passes Stripe's
     // OpenAPI validation; the secret itself is covered by the sandbox test.
     await expect(
       provider.createCheckoutSession({

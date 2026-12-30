@@ -8,6 +8,41 @@ NENNBOX-Seite (Nennformular und Fahrerportal), nicht auf einer fremden Seite.
 
 Technischer Hintergrund: [docs/architecture/payments.md](../architecture/payments.md).
 
+## Zahlungsoberfläche und Zahlungsarten
+
+Checkout Sessions bleiben erhalten, die Oberfläche verwendet jetzt Payment Element
+und optional Express Checkout Element (ui_mode=elements unter Dahlia, nicht
+custom). Eigene NENNBOX-Karte, Vereinsfarben und 44-px-Zahlen-Button;
+Kartendaten bleiben in Stripe-Frames. Der Veranstaltungsname und die bekannte
+Kontakt-E-Mail werden serverseitig übernommen. Ein zusätzliches Kontaktfeld ist
+nicht nötig; notwendige methodenspezifische Rechnungsdaten bleiben Stripe-Felder.
+Bank-/3DS-/PayPal-/Klarna-Weiterleitungen behalten ihr eigenes Anbieterdesign.
+
+**Link muss im Stripe-Dashboard aus sein.** Schalte Link unter
+**Einstellungen → Zahlungsmethoden** aus; Stripe erlaubt Link nicht als
+ausgeschlossene Methode in der Session. Sicherheitsnetz: bietet eine neu
+angelegte Session dennoch Link an, beendet NENNBOX sie sofort und startet keine
+Zahlung (Fehlermeldung mit Hinweis auf die Link-Einstellung); das Express-
+Checkout-Element blendet Link zusätzlich aus. NENNBOX bietet
+keine Link-Anmeldung und vorerst keinen Vereins-Opt-in an;
+ein optionaler Opt-in mit Datenschutzhinweis ist ein eigener Folgepunkt.
+Lastschrift einschließlich SEPA bleibt ausgeschlossen. „Stripe entscheidet“
+verwendet die übrigen aktivierten, zum Betrag/Land passenden Methoden. BLIK ist
+PLN-only und wird nicht als EUR-Auswahl angeboten; P24 benötigt vor Freigabe
+eine separate Prüfung von Account und asynchroner Erstattung.
+
+**Karte (inkl. Apple Pay und Google Pay)** bedeutet nicht, dass auf jedem Gerät
+ein Wallet-Button erscheint. Aktiviere die Wallets im Dashboard und registriere
+die jeweilige HTTPS-(Sub-)Domain unter **Einstellungen → Zahlungsmethoden →
+Domains**, getrennt für Sandbox und Live. Browser, eingerichtetes Wallet und
+Gerät müssen passen. Eine leere Wallet-Zeile bleibt verborgen. Domainregistrierung
+oder Dashboard-/Webhookänderungen führt NENNBOX nicht automatisch durch.
+
+Beim Upgrade werden alte offene Embedded-Sessions vor einer neuen Elements-Session
+sicher beendet. Bereits abgeschlossene oder unklar verarbeitete Zahlungen dürfen
+nicht durch einen zweiten Checkout ersetzt werden. Bei Rollback ist der jeweilige
+Session-UI-Modus ebenfalls zu prüfen (siehe Architektur).
+
 ## 1. Schlüssel
 
 Im Stripe-Dashboard unter **Entwickler → API-Schlüssel** brauchst du drei Werte:
@@ -114,11 +149,22 @@ Das Zahlungsfenster lädt `https://js.stripe.com`. Setzt du vor der App eine
 Content-Security-Policy, erlaube mindestens (nach Stripes Dokumentation):
 
 ```
-script-src  https://js.stripe.com
-frame-src   https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com
+script-src  https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com
+frame-src   https://js.stripe.com https://*.js.stripe.com https://hooks.stripe.com https://checkout.stripe.com
 connect-src https://api.stripe.com https://checkout.stripe.com https://merchant-ui-api.stripe.com
 img-src     https://*.stripe.com
 ```
+
+Diese Quellen ergänzen die bestehenden Self-/Data-/Blob-Regeln; sie ersetzen
+sie nicht. Die mitgelieferte Caddy-Policy enthält diese Hosts. Der eng begrenzte
+Checkout-SDK-Host merchant-ui-api.stripe.com ist ebenfalls zugelassen;
+keine pauschalen Stripe-/Link-Connect-Wildcards. Lokale Inter-Fonts werden über
+Vites Fingerprint-Assets in die Stripe-Frames geladen; öffentliche WOFF2-Assets
+bekommen dafür Access-Control-Allow-Origin: *. Eigene Font-Proxys müssen
+entsprechend CORS erlauben. Keine neue Remote-Font-Verbindung und keine
+COOP/COEP-Isolation erzwingen. In der HTTPS-Preview sind Netzwerk/CSP, 3DS,
+Wallet-Verfügbarkeit und Abwesenheit des Link-Prompts separat zu prüfen.
+PCI-/Datenschutzpflichten für die eigene Zahlungsseite bleiben bestehen.
 
 Im Livemodus verlangt Stripe.js HTTPS; im Testmodus genügt für `localhost` HTTP.
 Die API selbst sendet nur JSON mit strenger Policy und braucht keine Ausnahme.

@@ -101,6 +101,8 @@
 @import url('./app-primitives/app-settings-tree.css');
 
 @import url('./registration/registration.css');
+@import url('./registration/registration-controls.css');
+@import url('./registration/registration-details.css');
 @import url('./registration/registration-layout.css');
 @import url('./setup-wizard/setup-wizard.css');
 
