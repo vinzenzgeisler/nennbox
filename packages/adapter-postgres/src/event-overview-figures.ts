@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { EventOverview } from '@nennbox/contracts';
+import { isWaiverMode } from '@nennbox/core';
 import { entryHoldsPlace } from './entry-occupancy.js';
 import { entryStatusCategory } from './entry-status-category.js';
 import { entries } from './schema/entries.js';
@@ -53,6 +54,13 @@ export async function loadReadiness(
       where organization_id = ${organizationId} and event_id = ${eventId} and deleted_at is null`),
   );
   const count = (key: string) => row?.[key] ?? 0;
+  const [mode] = rowsOf<{ waiver_mode: string }>(
+    await db.execute(sql`select waiver_mode from event
+      where organization_id = ${organizationId} and id = ${eventId}`),
+  );
+  const waiverMode = isWaiverMode(mode?.waiver_mode)
+    ? mode.waiver_mode
+    : undefined;
   return {
     documents: {
       total: count('holding'),
@@ -65,6 +73,7 @@ export async function loadReadiness(
       documentsComplete: count('documents'),
       startNumbered: count('numbered'),
       waiverReceived: count('waiver'),
+      ...(waiverMode ? { waiverMode } : {}),
     },
   };
 }

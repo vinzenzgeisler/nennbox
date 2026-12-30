@@ -1,6 +1,7 @@
 import { EntryListEmptyRow } from './EntryListEmpty.js';
 import { EntryChangeApprovals } from './EntryChangeApprovals.js';
 import { PrintDocuments } from '../print-documents/PrintDocuments.js';
+import { EntryBulkBar } from './EntryBulkBar.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useState } from 'react';
 import { MobileEntryList } from './MobileEntryList.js';
@@ -14,7 +15,6 @@ import {
   DataTable,
   Pagination,
   useCompactTouch,
-  SelectionBar,
   TabList,
   TabPanel,
   WorkspaceSplit,
@@ -287,17 +287,16 @@ export function AdminEntryList(props: AdminEntryListProps) {
       >
         {content}
       </TabPanel>
-      {canWrite && selectedIds.size > 0 && (
-        <SelectionBar
-          label="Massenaktionen"
-          summary={`${selectedIds.size} von ${total} ausgewählt`}
-          clearLabel="Auswahl aufheben"
-          onClear={clearSelection}
-          actionLabel={`Zulassen (${eligibleSelectedItems.length} von ${selectedIds.size})`}
-          actionDisabled={busy || eligibleSelectedItems.length === 0}
-          onAction={() => void bulkAccept()}
-        />
-      )}
+      <EntryBulkBar
+        canWrite={canWrite}
+        items={items}
+        total={total}
+        selectedIds={selectedIds}
+        clearSelection={clearSelection}
+        eligibleCount={eligibleSelectedItems.length}
+        busy={busy}
+        bulkAccept={bulkAccept}
+      />
     </WorkspaceSplit>
   );
 }

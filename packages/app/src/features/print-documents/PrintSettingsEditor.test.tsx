@@ -15,6 +15,7 @@ const settings = {
   waiverText: 'Vereinstext',
   stations: ['paperwork'],
   fields: ['driver'],
+  waiverMode: 'on_site' as const,
 };
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -63,8 +64,10 @@ it('loads and saves existing settings inline without a print dialog', async () =
       ?.textContent,
   ).toBe('Haftverzicht');
   expect(
-    host.querySelector('fieldset')?.closest('section')?.querySelector('h2')
-      ?.textContent,
+    host
+      .querySelector('.nb-app-grid-two > fieldset')
+      ?.closest('section')
+      ?.querySelector('h2')?.textContent,
   ).toBe('Stempelkarte');
   expect(host.querySelector('textarea')?.value).toBe('Vereinstext');
   await act(async () => button('Druckeinstellungen speichern').click());
@@ -99,4 +102,37 @@ it('disables saving when all fields are deselected', async () => {
     .querySelector('input')!;
   await act(async () => field.click());
   expect(button('Druckeinstellungen speichern').disabled).toBe(true);
+});
+it('offers the three waiver procedures and saves the chosen one', async () => {
+  await render();
+  const radios = [
+    ...host.querySelectorAll<HTMLInputElement>('input[name="waiver-mode"]'),
+  ];
+  expect(radios).toHaveLength(3);
+  expect(
+    radios.map(
+      (radio) => radio.closest('label')?.querySelector('strong')?.textContent,
+    ),
+  ).toEqual([
+    'Vor Ort unterschreiben und nachhalten',
+    'Vorab zum Ausdrucken bereitstellen',
+    'Nicht nachhalten',
+  ]);
+  expect(radios.map((radio) => radio.checked)).toEqual([true, false, false]);
+  expect(host.textContent).toContain('kein Haken, kein Zähler');
+  await act(async () => radios[2]!.click());
+  await act(async () => button('Druckeinstellungen speichern').click());
+  expect(savePrintSettings).toHaveBeenCalledWith(
+    'event-a',
+    { ...settings, waiverMode: 'off' },
+    expect.any(AbortSignal),
+  );
+});
+it('locks the waiver procedure without event:write', async () => {
+  await render('event-a', ['entry:print']);
+  expect(
+    [
+      ...host.querySelectorAll<HTMLInputElement>('input[name="waiver-mode"]'),
+    ].every((radio) => radio.disabled),
+  ).toBe(true);
 });

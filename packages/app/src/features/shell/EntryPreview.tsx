@@ -4,6 +4,10 @@ import { EntryDataHints } from '../entries/EntryDataHints.js';
 import { recentHistory } from '../entries/EntryHistoryLabel.js';
 import { completionStates } from '../entries/completionStates.js';
 import { useState, type ReactNode } from 'react';
+import {
+  isOpenRequirement,
+  isUntrackedWaiver,
+} from '../entries/waiverTracking.js';
 import { dimensionStatus } from '../entries/dimensionStatus.js';
 import type {
   EntryResponse as Entry,
@@ -81,9 +85,7 @@ export function EntryPreview({
       ?.filter(
         (item) =>
           ['payment', 'technical_inspection', 'waiver'].includes(item.key) &&
-          item.required &&
-          item.meaning !== 'done' &&
-          item.meaning !== 'not_relevant',
+          isOpenRequirement(item),
       )
       .map((item) =>
         item.key === 'payment'
@@ -109,8 +111,9 @@ export function EntryPreview({
       })) ?? [];
   const statusDocuments =
     status
-      ?.filter((item): item is typeof item & { key: StatusDocumentKey } =>
-        isStatusDocumentKey(item.key),
+      ?.filter(
+        (item): item is typeof item & { key: StatusDocumentKey } =>
+          isStatusDocumentKey(item.key) && !isUntrackedWaiver(item),
       )
       .map((item) => ({
         id: item.key,

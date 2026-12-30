@@ -149,6 +149,7 @@ export const events = pgTable(
       >()
       .notNull()
       .default([]),
+    waiverMode: text('waiver_mode').notNull().default('on_site'),
     registrationFormConfig: jsonb('registration_form_config').$type<Record<
       string,
       unknown
@@ -168,6 +169,10 @@ export const events = pgTable(
       sql`${t.status} in ('draft','open','closed','completed','archived')`,
     ),
     check('event_dates_check', sql`${t.endsOn} >= ${t.startsOn}`),
+    check(
+      'event_waiver_mode_check',
+      sql`${t.waiverMode} in ('on_site','advance','off')`,
+    ),
   ],
 );
 export const eventClasses = pgTable(

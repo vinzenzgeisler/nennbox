@@ -19,6 +19,7 @@ const settings = {
   waiverText: 'Text {verein} {veranstaltung}',
   stations: ['paperwork'],
   fields: ['driver'],
+  waiverMode: 'on_site' as const,
 };
 function build(
   permissions = ['entry:print', 'event:write', 'entry:write', 'entry:inspect'],
@@ -96,6 +97,41 @@ describe('core paper printing routes', () => {
       expect(response.status).toBe(400);
     }
     expect(save).not.toHaveBeenCalled();
+  });
+  it('stores the waiver mode with event:write only and rejects unknown modes', async () => {
+    const { app, save } = build();
+    const put = (body: unknown) =>
+      app.request(`/admin/events/${eventId}/print-settings`, json(body, 'PUT'));
+    expect((await put({ ...settings, waiverMode: 'off' })).status).toBe(200);
+    expect(save).toHaveBeenLastCalledWith(expect.anything(), eventId, {
+      ...settings,
+      waiverMode: 'off',
+    });
+    expect((await put({ ...settings, waiverMode: 'sometimes' })).status).toBe(
+      400,
+    );
+    const withoutMode = {
+      waiverText: settings.waiverText,
+      stations: settings.stations,
+      fields: settings.fields,
+    };
+    expect((await put(withoutMode)).status).toBe(200);
+    expect(save).toHaveBeenLastCalledWith(
+      expect.anything(),
+      eventId,
+      withoutMode,
+    );
+    expect(save).toHaveBeenCalledTimes(2);
+    const reader = build(['entry:print']);
+    expect(
+      (
+        await reader.app.request(
+          `/admin/events/${eventId}/print-settings`,
+          json({ ...settings, waiverMode: 'off' }, 'PUT'),
+        )
+      ).status,
+    ).toBe(403);
+    expect(reader.save).not.toHaveBeenCalled();
   });
   it('allows scrutineer receipt via entry:inspect, but not entry:write alone', async () => {
     for (const [permissions, status] of [

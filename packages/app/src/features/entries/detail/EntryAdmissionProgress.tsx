@@ -10,7 +10,7 @@ export function EntryAdmissionProgress({ entry }: { entry: Entry }) {
   const labels = ['Startgeld', 'Unterlagen', 'Abnahme', 'Haftverzicht'];
   return (
     <AdmissionProgress
-      summary={`${states.filter((state) => state === 'done' || state === 'not_relevant').length} von 4 erledigt${missing ? ` · ${missing} ${missing === 1 ? 'Unterlage fehlt' : 'Unterlagen fehlen'}` : ''}`}
+      summary={`${states.filter((state) => state === 'done' || state === 'not_relevant').length} von ${states.length} erledigt${missing ? ` · ${missing} ${missing === 1 ? 'Unterlage fehlt' : 'Unterlagen fehlen'}` : ''}`}
       items={states.map((state, index) => ({
         label: labels[index]!,
         state,

@@ -3,6 +3,7 @@ import type {
   EntryDocumentProjection,
   EntryStatusDimensionProjection,
 } from '@nennbox/core';
+import { isUntrackedWaiver } from '@nennbox/core';
 import { entryDocuments } from './schema/documents.js';
 import { eventEntryDocumentTypes } from './schema/documents.js';
 
@@ -67,7 +68,7 @@ export function projectEntryDocumentLines(
   const waiver = dimensions.find((dimension) => dimension.key === 'waiver');
   const payment = dimensions.find((dimension) => dimension.key === 'payment');
   const lines: EntryDocumentLine[] = [...documentLines];
-  if (waiver)
+  if (waiver && !isUntrackedWaiver(waiver))
     lines.push({
       kind: 'waiver',
       key: 'waiver',

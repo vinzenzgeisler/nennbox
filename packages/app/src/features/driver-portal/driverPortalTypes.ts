@@ -33,6 +33,8 @@ export type Entry = {
 };
 export type View = {
   eventName: string;
+  /** `off`: the event does not track a waiver, so the waiver card is hidden. */
+  waiverMode?: 'on_site' | 'advance' | 'off';
   eventStatus?: string;
   startsOn: string;
   endsOn: string;

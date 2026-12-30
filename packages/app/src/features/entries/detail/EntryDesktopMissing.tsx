@@ -13,11 +13,16 @@ export function EntryDesktopMissing({
   onOpenRelated,
   children,
   changeCount = 0,
+  onWaiver,
+  waiverBusy = false,
 }: {
   entry: EntryResponse;
   warnings?: EntryWarning[];
   children?: ReactNode;
   changeCount?: number;
+  /** Records the waiver in one click; absent without `entry:inspect`. */
+  onWaiver?: (() => void) | undefined;
+  waiverBusy?: boolean;
   onOpenRelated?: ((id: string) => Promise<void>) | undefined;
   onTab: (tab: string) => void;
 }) {
@@ -31,7 +36,12 @@ export function EntryDesktopMissing({
       ?.relatedEntries ?? [];
   const [payment, documents, inspection, waiver] = completionStates(entry);
   const uploads = requestableUploads(entry);
-  const rows = [
+  const rows: {
+    title: string;
+    detail: string;
+    tab: string;
+    action?: () => void;
+  }[] = [
     ...(documents === 'missing'
       ? uploads.length
         ? uploads.map((line) => ({
@@ -51,8 +61,11 @@ export function EntryDesktopMissing({
       ? [
           {
             title: 'Haftverzicht fehlt',
-            detail: 'Noch nicht eingegangen',
+            detail: onWaiver
+              ? 'Als unterschrieben markieren'
+              : 'Noch nicht eingegangen',
             tab: 'documents',
+            ...(onWaiver ? { action: onWaiver } : {}),
           },
         ]
       : []),
@@ -107,13 +120,17 @@ export function EntryDesktopMissing({
         )}
         {rows.map((row) => (
           <li key={row.title}>
-            <AppButton tone="ghost" onClick={() => onTab(row.tab)}>
-              <Icon name="document" />
+            <AppButton
+              tone="ghost"
+              disabled={Boolean(row.action) && waiverBusy}
+              onClick={() => (row.action ? row.action() : onTab(row.tab))}
+            >
+              <Icon name={row.action ? 'approval' : 'document'} />
               <span>
                 <strong>{row.title}</strong>
                 <small>{row.detail}</small>
               </span>
-              <Icon name="next" />
+              {!row.action && <Icon name="next" />}
             </AppButton>
           </li>
         ))}

@@ -1,5 +1,6 @@
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import { formatMoney } from '../../../format.js';
+import { isOpenRequirement } from '../waiverTracking.js';
 
 export const NOT_GIVEN = 'nicht angegeben';
 
@@ -130,13 +131,7 @@ const MISSING_NAMES: Record<string, string> = {
 export function missingRequirements(entry: Entry): string | null {
   const names =
     entry.statusProjection?.dimensions
-      .filter(
-        (item) =>
-          item.key in MISSING_NAMES &&
-          item.required &&
-          item.meaning !== 'done' &&
-          item.meaning !== 'not_relevant',
-      )
+      .filter((item) => item.key in MISSING_NAMES && isOpenRequirement(item))
       .map((item) => MISSING_NAMES[item.key]!) ?? [];
   if (!names.length) return null;
   return names.length > 1

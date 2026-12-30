@@ -86,6 +86,23 @@ actor, timestamp and reason in the dimension audit. Repeating a receipt does not
 replace an existing passenger signature. Migration 0064 imports any receipts
 written by 0063, preserves existing signatures and removes the parallel boolean.
 
+### Waiver mode (event setting)
+
+`event.waiver_mode` decides how the waiver dimension is projected; it is set in
+Einstellungen › Druck (`PUT …/print-settings`, `event:write`, optional field).
+
+| Mode      | Projection of a pending waiver                                                                 |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| `on_site` | Before the first event day (Berlin date): `in_progress` with `deferred: true`, not missing, no next action, not counted. From the event day: `missing` like `advance`. |
+| `advance` | `missing` (the behaviour before the setting existed).                                          |
+| `off`     | `not_relevant`, `required: false`, no action; no document line, no counter, no overview row; the participant area hides the waiver card. |
+
+A received waiver (`f_signed`/`bf_signed`) is always `done`. Migration 0093 adds
+the column with default `advance` for existing events and then switches the
+column default to `on_site`, so only events created afterwards use on-site
+collection. There is no workflow gate for the waiver in the code yet, so the
+mode has no gate to configure.
+
 Print generation and downloads additionally require runtime `documents.print`.
 Finished downloads are associated with their normalized event/kind/scope request;
 changing filters or selection hides a mismatched job. Event print settings remain

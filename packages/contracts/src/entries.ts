@@ -225,6 +225,8 @@ export const EntryResponse = z
                 'not_relevant',
               ]),
               required: z.boolean(),
+              /** Waiver collected on site and not yet due: neither missing nor counted. */
+              deferred: z.boolean().optional(),
               nextAction: z
                 .object({
                   key: z.string().min(1),

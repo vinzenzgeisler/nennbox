@@ -1,5 +1,6 @@
 import type { RequestContext } from './context.js';
 import type { EntryExportFilters } from './artifact-model.js';
+import { defaultWaiverMode, type WaiverMode } from './waiver-mode.js';
 import { defaultWaiverText } from './print-waiver-text.js';
 
 export const printStationKeys = [
@@ -19,6 +20,8 @@ export interface PrintDocumentSettings {
   readonly waiverText: string;
   readonly stations: string[];
   readonly fields: string[];
+  /** Event-level waiver handling; stored on the event, not in the print settings row. */
+  readonly waiverMode: WaiverMode;
 }
 
 export function defaultPrintDocumentSettings(): PrintDocumentSettings {
@@ -26,6 +29,7 @@ export function defaultPrintDocumentSettings(): PrintDocumentSettings {
     waiverText: defaultWaiverText,
     stations: [...printStationKeys],
     fields: [...printFieldKeys],
+    waiverMode: defaultWaiverMode,
   };
 }
 
@@ -56,7 +60,10 @@ export interface PrintDocumentRepository {
   saveSettings(
     ctx: RequestContext,
     eventId: string,
-    settings: PrintDocumentSettings,
+    settings: Omit<PrintDocumentSettings, 'waiverMode'> & {
+      /** Omitted: keep the stored mode. */
+      readonly waiverMode?: WaiverMode | undefined;
+    },
   ): Promise<boolean>;
   listEntries(
     ctx: RequestContext,

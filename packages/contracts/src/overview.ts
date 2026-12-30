@@ -92,6 +92,8 @@ export const EventOverviewSchema = z.object({
     documentsComplete: CountSchema,
     startNumbered: CountSchema,
     waiverReceived: CountSchema,
+    /** Event waiver handling; `off` hides the waiver row. Absent = `advance`. */
+    waiverMode: z.enum(['on_site', 'advance', 'off']).optional(),
   }),
   /** Setup checklist while the event is still in preparation; `null` afterwards. */
   setup: z

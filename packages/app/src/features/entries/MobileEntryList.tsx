@@ -1,4 +1,5 @@
 import { EntryListEmpty } from './EntryListEmpty.js';
+import { WaiverBulkButton } from './ListWaiverReceipts.js';
 import { EntryChangeApprovals } from './EntryChangeApprovals.js';
 import { useContext, useState } from 'react';
 import { useMobileEntrySearch } from './useMobileEntrySearch.js';
@@ -139,6 +140,11 @@ export function MobileEntryList(
               Zulassen ({props.eligibleSelectedItems.length})
             </AppButton>
           )}
+          <WaiverBulkButton
+            items={props.items}
+            selectedIds={selectedIds}
+            clear={props.clearSelection}
+          />
           {props.canWrite && (
             <AppButton
               tone={

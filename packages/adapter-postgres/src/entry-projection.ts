@@ -21,6 +21,7 @@ import { eq, and, inArray } from 'drizzle-orm';
 import { invoices } from './schema/billing.js';
 import { events } from './schema/organization.js';
 import { eventEntryDocumentTypes, entryDocuments } from './schema/documents.js';
+import { waiverPolicies, waiverPolicyFor } from './entry-waiver-policy.js';
 import { projectEntryDocumentLines } from './entry-document-projection.js';
 import { entryPassengers } from './schema/passengers.js';
 
@@ -139,6 +140,8 @@ export async function projectEntryRows(
       .select({
         id: events.id,
         registrationClosesAt: events.registrationClosesAt,
+        startsOn: events.startsOn,
+        waiverMode: events.waiverMode,
       })
       .from(events)
       .where(
@@ -226,6 +229,7 @@ export async function projectEntryRows(
   const closeMap = new Map(
     eventRows.map((row) => [row.id, row.registrationClosesAt]),
   );
+  const waiverMap = waiverPolicies(eventRows);
   return rows.map((row) => {
     const rawHints = row.statusHints ?? {
       double_starter: false,
@@ -266,6 +270,7 @@ export async function projectEntryRows(
         waiverStatus: stateMap.get(`${row.id}:waiver`) ?? 'not_relevant',
         emailStatus: row.verificationStatus,
         config: configMap.get(row.eventId) ?? defaultEntryStatusDimensionConfig,
+        ...waiverPolicyFor(waiverMap, row.eventId),
         hints,
         doubleStarterEntries: relatedEntries,
       }),
