@@ -1,6 +1,8 @@
 import React from 'react';
 
 export type IconName =
+  | 'edit'
+  | 'close'
   | 'list'
   | 'document'
   | 'mail'
@@ -26,6 +28,8 @@ export type IconName =
   | 'trash';
 
 const paths: Record<IconName, React.ReactNode> = {
+  edit: <path d="M14 5l5 5M4 20l5-1L20 8l-5-5L4 14z" />,
+  close: <path d="M6 6l12 12M18 6L6 18" />,
   // Navigation glyphs follow the app reference (quelle/N2Nennungen.dc.html).
   list: <path d="M5 6h14M5 12h14M5 18h9" />,
   document: (
