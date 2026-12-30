@@ -1,3 +1,4 @@
+import { duplicatePairKey } from './duplicate-pairs.js';
 import type { WorkbasketConfig } from './workbasket-config.js';
 import { workbasketDay } from './workbasket-checks.js';
 import type {
@@ -45,6 +46,7 @@ export function duplicateTasks(
   entries: readonly WorkbasketEntry[],
   classes: ReadonlyMap<string, WorkbasketClass>,
   config: WorkbasketConfig,
+  dismissed: ReadonlySet<string> = new Set(),
 ): WorkbasketTask[] {
   const tasks: WorkbasketTask[] = [];
   const allows = (classId: string) =>
@@ -116,23 +118,30 @@ export function duplicateTasks(
             classCounts.get(entry.classId) === 1
           )
             continue;
-          let fields = evidence.get(entry);
-          if (!fields) evidence.set(entry, (fields = new Set()));
-          for (const field of dimension.fields) fields.add(field);
+
           // One actual conflicting neighbour per dimension bounds dense projections.
-          const neighbour = [
-            ...(firstByClass.get(entry.classId) ?? []),
-            ...restrictedEntries,
-            ...bucket.slice(0, 2),
-          ].find(
+          const neighbour = (
+            ruleId === 'duplicatePerson' && dismissed.size
+              ? bucket
+              : [
+                  ...(firstByClass.get(entry.classId) ?? []),
+                  ...restrictedEntries,
+                  ...bucket.slice(0, 2),
+                ]
+          ).find(
             (other) =>
               other.id !== entry.id &&
+              (ruleId !== 'duplicatePerson' ||
+                !dismissed.has(duplicatePairKey(entry.id, other.id))) &&
               (ruleId === 'duplicateStartNumber' ||
                 other.classId === entry.classId ||
                 !allows(entry.classId) ||
                 !allows(other.classId)),
           );
           if (neighbour) {
+            let fields = evidence.get(entry);
+            if (!fields) evidence.set(entry, (fields = new Set()));
+            for (const field of dimension.fields) fields.add(field);
             const matches =
               related.get(entry) ?? new Map<string, Set<string>>();
             const matchedFields =

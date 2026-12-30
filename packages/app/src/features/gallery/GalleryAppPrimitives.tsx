@@ -1,4 +1,5 @@
 import {
+  RecordComparison,
   AppButton,
   AppChip,
   AppCheckbox,
@@ -21,6 +22,25 @@ export function GalleryAppPrimitives({
   return (
     <section>
       <h2>App-Design · neue Muster</h2>
+      <RecordComparison
+        headers={[
+          <h3 key="a">Nennung 42 · Anna</h3>,
+          <h3 key="b">Nennung 43 · Anna</h3>,
+        ]}
+        fields={[
+          {
+            key: 'name',
+            label: 'Name',
+            values: ['Anna Muster', 'Anna Muster'],
+          },
+          { key: 'vehicle', label: 'Fahrzeug', values: ['NSU TT', 'BMW 2002'] },
+        ]}
+        summaries={[
+          <p key="a">Unterlagen 2/2 · Bezahlt</p>,
+          <p key="b">Unterlagen 1/2 · Offen</p>,
+        ]}
+        differentLabel="abweichend"
+      />
       <div className="nb-gallery-row">
         <AppButton tone="primary">Zulassen</AppButton>
         <AppButton>Nachricht schreiben</AppButton>

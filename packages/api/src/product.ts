@@ -12,6 +12,7 @@ import {
   createEntryDocumentsRepository,
   createEntryExportRepository,
   createEntryRepository,
+  createDuplicatePairRepository,
   createEntryStatusDimensionRepository,
   createEntryWorkflowRepository,
   createEventClassPricingRepository,
@@ -290,6 +291,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
     paymentRecipients: createPaymentRecipientRepository(db),
     pricing: createEventClassPricingRepository(db),
     entries: createEntryRepository(db),
+    duplicatePairs: createDuplicatePairRepository(db),
     messages: createMessageRepository(db, objectStorage, canonicalOrigin),
     entryDocuments: createEntryDocumentsRepository(db),
     // Optional event modules are registered statically here (ADR 0004). Community
