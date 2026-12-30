@@ -93,10 +93,16 @@ export function AdminEntryRow({
           {pendingChangeText(entry) && (
             <small>{pendingChangeText(entry)}</small>
           )}
-          <EntryDataHints entry={entry} compact />
-          <EntryWarnings warnings={warnings} compact />
+          <EntryDataHints
+            entry={entry}
+            compact
+            warned={
+              warnings?.some((item) => item.severity === 'warning') ?? false
+            }
+          />
         </>
       }
+      flag={<EntryWarnings warnings={warnings} compact />}
       className={
         details?.eventClass.name ??
         classes.find((item) => item.id === entry.classId)?.name ??

@@ -1,3 +1,4 @@
+import { sendParticipantLink } from './support/participant-link-request.js';
 import {
   expectParticipantReady,
   openParticipantSection,
@@ -183,7 +184,10 @@ test('form settings → participant requests a change → office accepts with ma
     guest.getByRole('heading', { name: 'Zugang zu deinem Teilnehmerbereich' }),
   ).toBeVisible();
   await guest.getByLabel('E-Mail-Adresse').fill(address);
-  await guest.getByRole('button', { name: 'Link per E-Mail erhalten' }).click();
+  await sendParticipantLink(
+    guest,
+    guest.getByRole('button', { name: 'Link per E-Mail erhalten' }),
+  );
   await expect(guest.getByText('Bitte prüfe dein Postfach')).toBeVisible();
   const link = linkIn(
     await mailTo(request, address, '/my-entry#token='),

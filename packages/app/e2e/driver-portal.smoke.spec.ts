@@ -1,3 +1,4 @@
+import { sendParticipantLink } from './support/participant-link-request.js';
 import {
   expectParticipantReady,
   openParticipantSection,
@@ -242,7 +243,10 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
   ).toBeVisible();
   await shoot(guest, 'request');
   await guest.getByLabel('E-Mail-Adresse').fill(address);
-  await guest.getByRole('button', { name: 'Link per E-Mail erhalten' }).click();
+  await sendParticipantLink(
+    guest,
+    guest.getByRole('button', { name: 'Link per E-Mail erhalten' }),
+  );
   await expect(guest.getByText('Bitte prüfe dein Postfach')).toBeVisible();
   await expect(guest.getByText(address).first()).toBeVisible();
   await expect(

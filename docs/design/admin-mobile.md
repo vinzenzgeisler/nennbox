@@ -67,6 +67,10 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
   werden Zeilen, Anzahl und Verlauf aktualisiert; entschiedene Anfragen und der
   frühere separate Block unter den Daten entfallen. Desktop nutzt denselben Ablauf.
 
+### Detailkarten
+
+Fahrer, Fahrzeug, Beifahrer und Ersatzfahrzeug nutzen `AppSection appearance="card"` aus `packages/ui`, mit `FieldGrid`/`FieldItem` für Beschriftung und Wert. Beifahrer bleiben auch ohne Angaben als kompakte Karte sichtbar. Ihr Status nutzt `AppStatusPill`; Abschluss- oder Linkdatum steht getrennt und dezent darunter. Die Daten ergänzt weiterhin der Beifahrer über seinen persönlichen Link; die Verwaltung erhält keinen funktionslosen Bearbeiten-Knopf. Verlauf, letzte interne Notiz und Unterlagen/Zahlung verwenden denselben Kartenrahmen.
+
 ## Teil 2: Zahlungen, Übersicht, Tickets, Nachrichten
 
 Gleiche Regel: nur unter `useCompactTouch()`, Desktop und Tablet bleiben unverändert.

@@ -1,3 +1,4 @@
+import { requestParticipantLink } from './participant-link-request.js';
 import {
   continueRegistration,
   passOptionalRegistrationSteps,
@@ -178,12 +179,11 @@ export async function registerAndMailLink(
   await page.goto(verification);
   await expect(page.getByRole('status')).toContainText('E-Mail bestätigt');
   // The personal link arrives by mail; its token sits in the URL fragment.
-  const requestLink = await request.post(
-    `${api}/public/driver-portal/request`,
-    {
-      data: { eventSlug: slug, email: address, locale: 'de' },
-    },
-  );
+  const requestLink = await requestParticipantLink(request, api, {
+    eventSlug: slug,
+    email: address,
+    locale: 'de',
+  });
   expect(requestLink.status()).toBe(200);
   const link = linkIn(
     await mailTo(request, address, '/my-entry#token='),

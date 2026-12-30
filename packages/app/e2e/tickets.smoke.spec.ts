@@ -1,3 +1,4 @@
+import { sendParticipantLink } from './support/participant-link-request.js';
 import {
   expectParticipantReady,
   openParticipantSection,
@@ -196,9 +197,10 @@ test('participant question, office reply and internal note stay in their authori
     const guest = await guestContext.newPage();
     await guest.goto(`/events/${slug}/my-entry`);
     await guest.getByLabel('E-Mail-Adresse').fill(email);
-    await guest
-      .getByRole('button', { name: 'Link per E-Mail erhalten' })
-      .click();
+    await sendParticipantLink(
+      guest,
+      guest.getByRole('button', { name: 'Link per E-Mail erhalten' }),
+    );
     await expect(guest.getByText('Bitte prüfe dein Postfach')).toBeVisible();
     await guest.goto(await mailLink('/my-entry#token='));
     await expectParticipantReady(guest, event.name);

@@ -1,3 +1,4 @@
+import { sendParticipantLink } from './support/participant-link-request.js';
 import {
   expectParticipantReady,
   openParticipantSection,
@@ -345,9 +346,10 @@ test('delivered registration, status and participant-access mails fit 600px and 
         }),
       ).toBeVisible();
       await anonymous.getByLabel('E-Mail-Adresse').fill(email);
-      await anonymous
-        .getByRole('button', { name: 'Link per E-Mail erhalten' })
-        .click();
+      await sendParticipantLink(
+        anonymous,
+        anonymous.getByRole('button', { name: 'Link per E-Mail erhalten' }),
+      );
       await expect(
         anonymous.getByText('Bitte prüfe dein Postfach'),
       ).toBeVisible();

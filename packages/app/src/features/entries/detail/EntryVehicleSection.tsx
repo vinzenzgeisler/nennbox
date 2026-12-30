@@ -6,7 +6,7 @@ import {
   AppNotice,
   AppButton,
   Button,
-  DetailSection,
+  AppSection,
   FieldGrid,
   FieldItem,
   FieldValue,
@@ -107,7 +107,8 @@ export function EntryVehicleSection({
     else setError(result.message);
   }
   return (
-    <DetailSection
+    <AppSection
+      appearance="card"
       title="Fahrzeug"
       action={
         canWrite && !editing ? (
@@ -240,6 +241,6 @@ export function EntryVehicleSection({
           </FieldGrid>
         )}
       </MediaDetail>
-    </DetailSection>
+    </AppSection>
   );
 }
