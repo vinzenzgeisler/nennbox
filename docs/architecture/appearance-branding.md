@@ -40,11 +40,27 @@ Datei-/Zeilenangaben der Routen beziehen sich auf packages/api/src; die Icon-
 Validierung liegt ebenfalls dort. Die Speicherprüfung prüft tatsächliche
 PostgreSQL-Tenantfilter, nicht nur einen UI-Scope.
 
-## Noch offen (Teil 2)
+## Einstellungsseite (Teil 2)
 
-Eigene Einstellungsseite und Vorschauen, Formular-/Assistentenlinks, einheitliche
-Branding-Anbindung von Formular und Teilnehmerbereich sowie Tab-Icon. Das
-installierte PWA-Manifest bleibt bis zur gesonderten dynamischen Manifest-Anbindung
+Die Seite /app/events/<slug>/settings/appearance liegt unter Verein & Team.
+Sie bearbeitet die bestehenden Vereinswerte oder gezielte Veranstaltungsabweichungen,
+mit Schreibrecht pro Geltungsbereich; Leser sehen deaktivierte Felder. Zurücksetzen
+entfernt nur branding und welcomeText aus der Veranstaltungsabweichung. Andere
+Formulareinstellungen bleiben erhalten. Formular und Einrichtungsassistent verlinken
+denselben Editor. Die Logo-/Farbauswahl des ausdrücklich lokalen Onboarding-Prototyps
+bleibt davon getrennt und verweist auf den echten Editor.
+
+Die Vorschau nutzt BrandPreview aus packages/ui, keine Feature-Styles. Rasterbilder
+können nach erfolgreicher Serverprüfung lokal als Blob dargestellt werden; SVGs
+erscheinen erst über die gespeicherte, serverseitig bereinigte Asset-Auslieferung.
+Kontrastwarnungen sperren Speichern nicht; deriveAccessibleBrandColors bestimmt die
+lesbaren Darstellungstöne. Die Überschriftenschrift ist vertragsgemäß fest Archivo.
+
+Runtime-Bootstrap löst auf öffentlichen Veranstaltungsseiten per event-Query dieselben
+Werte auf. Teilnehmerkopf und Tab-Icon verwenden die effektiven Werte und ausschließlich
+veranstaltungsreferenzierte Bilder. Ohne gültige öffentliche Veranstaltung werden
+keine Object-IDs als Asset-URLs veröffentlicht. E-Mails/PDFs bleiben unverändert neutral.
+Das installierte PWA-Manifest bleibt bis zur gesonderten dynamischen Manifest-Anbindung
 neutral; der Upload allein ändert keine Installation.
 
 ## Prüfung

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  BrandPreview,
   AppButton,
   SetupWizard,
   SetupDeviceHint,
@@ -26,6 +27,18 @@ export function GalleryAppSettings() {
   const [state, setState] = useState('optional');
   return (
     <AppSection title="App-Design · Einrichtung und Hilfe">
+      <BrandPreview
+        kind="form"
+        primary="#174F35"
+        foreground="#FFFFFF"
+        accent="#FFD966"
+        accentForeground="#111A16"
+        rounded
+        mobile={false}
+        title="Eure Veranstaltung"
+        club="MSC Bergland"
+        welcome="Willkommen zur Nennung"
+      />
       <AppSettingsList>
         <AppSettingsCard
           title="Veranstaltung"

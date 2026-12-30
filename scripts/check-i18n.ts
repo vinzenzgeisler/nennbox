@@ -1,3 +1,4 @@
+import { appearanceCopy } from '../packages/app/src/features/appearance/appearance-copy.js';
 import { checkCatalogs } from '../packages/contracts/src/i18n/check-catalogs.js';
 import { registrationValidationCatalogs } from '../packages/contracts/src/i18n/registration-validation.js';
 import { distinctParticipantCatalogs } from '../packages/contracts/src/i18n/distinct-participants.js';
@@ -14,6 +15,7 @@ const errors = Object.entries(catalogs).flatMap(([name, catalog]) =>
   checkCatalogs(name, catalog),
 );
 errors.push(...checkCatalogs('club-memory', clubMemoryCopy, ['de', 'en']));
+errors.push(...checkCatalogs('appearance', appearanceCopy, ['de', 'en']));
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;

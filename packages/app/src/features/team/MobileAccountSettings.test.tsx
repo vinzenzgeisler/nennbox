@@ -84,7 +84,12 @@ it('uses six compact groups with chevrons, opens editors and returns with the sa
   const navigate = mount();
   expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(6);
   expect(host.querySelector('.nb-app-settings-nav')).toBeNull();
-  expect(host.querySelectorAll('.nb-mgroup .nb-mrow-main')).toHaveLength(14);
+  expect(host.querySelectorAll('.nb-mgroup .nb-mrow-main')).toHaveLength(15);
+  expect(
+    [...host.querySelectorAll('.nb-mgroup .nb-mrow-main')].some((item) =>
+      item.textContent?.includes('Erscheinungsbild'),
+    ),
+  ).toBe(true);
   press('Formular');
   expect(host.textContent).toContain('Registration editor');
   expect(host.querySelector('h1')?.textContent).toBe('Formular');

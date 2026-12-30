@@ -46,6 +46,11 @@ export function RegistrationHeader({
   eventSlug: string;
 }) {
   const { locale, setLocale, payload } = model;
+  const branding = payload.registrationFormConfig.branding;
+  const logo =
+    model.contrastColors.primaryForeground === '#FFFFFF'
+      ? (branding.logoDarkObjectId ?? branding.logoLightObjectId)
+      : branding.logoLightObjectId;
   const changeLocale = (next: 'de' | 'en') => {
     if (next === locale) return;
     model.setStep(
@@ -65,7 +70,7 @@ export function RegistrationHeader({
       <header className="registration-header">
         <div className="registration-header-inner">
           <div className="registration-brand">
-            {payload.registrationFormConfig.branding.logoLightObjectId ? (
+            {logo ? (
               <img
                 className="registration-logo"
                 src={
@@ -74,9 +79,7 @@ export function RegistrationHeader({
                   '/events/' +
                   encodeURIComponent(eventSlug) +
                   '/registration-assets/' +
-                  encodeURIComponent(
-                    payload.registrationFormConfig.branding.logoLightObjectId,
-                  )
+                  encodeURIComponent(logo)
                 }
                 alt=""
               />

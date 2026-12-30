@@ -9,6 +9,7 @@ import { DriverPortal } from './features/driver-portal/DriverPortal.js';
 import { ParticipantMemoryPage } from './features/participant-memory/ParticipantMemoryPage.js';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
+  deriveAccessibleBrandColors,
   RuntimeBootstrapResponse,
   type RuntimeBootstrapResponse as RuntimeConfig,
 } from '@nennbox/contracts';
@@ -81,17 +82,38 @@ export function App({ renderContribution }: AppProps = {}) {
     )
       return;
     let current = true;
-    fetch('/runtime/bootstrap', {
-      credentials: 'same-origin',
-      cache: 'no-cache',
-    })
+    const eventMatch = window.location.pathname.match(/^\/events\/([^/]+)\//);
+    const eventSlug = eventMatch?.[1]
+      ? decodeURIComponent(eventMatch[1])
+      : null;
+    fetch(
+      '/runtime/bootstrap' +
+        (eventSlug ? '?event=' + encodeURIComponent(eventSlug) : ''),
+      {
+        credentials: 'same-origin',
+        cache: 'no-cache',
+      },
+    )
       .then((response) => {
         if (!response.ok) throw new Error('Runtime unavailable');
         return response.json();
       })
       .then((payload: unknown) => RuntimeBootstrapResponse.parse(payload))
       .then((config) => {
-        if (current) setState({ kind: 'ready', config });
+        if (current) {
+          setState({ kind: 'ready', config });
+          if (config.branding.iconUrl) {
+            let icon =
+              document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+            if (!icon) {
+              icon = document.createElement('link');
+              icon.rel = 'icon';
+              document.head.append(icon);
+            }
+            icon.href = config.branding.iconUrl;
+            icon.type = 'image/png';
+          }
+        }
       })
       .catch(() => {
         if (current) setState({ kind: 'unavailable' });
@@ -167,7 +189,22 @@ export function App({ renderContribution }: AppProps = {}) {
   );
   if (driverPortalMatch)
     return (
-      <main className="shell registration-shell">
+      <main
+        className="shell registration-shell"
+        style={(() => {
+          const colors = deriveAccessibleBrandColors(
+            config.branding.primaryColor,
+            config.branding.accentColor,
+          );
+          return {
+            '--brand-primary': colors.primarySurface,
+            '--brand-primary-text': colors.primaryForeground,
+            '--brand-accent': colors.accentSurface,
+            '--brand-accent-text': colors.accentForeground,
+            '--brand-link': colors.linkColor,
+          } as import('react').CSSProperties;
+        })()}
+      >
         <DriverPortal
           eventSlug={decodeURIComponent(driverPortalMatch[1]!)}
           organizationName={config.organization.name}

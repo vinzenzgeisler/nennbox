@@ -27,8 +27,13 @@ export function AppSelectionList({
 export function AppFileInput({
   label,
   onChange,
+  chooseLabel = 'Datei auswählen',
+  emptyLabel = 'Keine Datei ausgewählt',
   ...props
-}: Omit<ComponentProps<typeof AppTextInput>, 'type'>) {
+}: Omit<ComponentProps<typeof AppTextInput>, 'type'> & {
+  chooseLabel?: string;
+  emptyLabel?: string;
+}) {
   const [filename, setFilename] = useState('');
   return (
     <label className="nb-app-input nb-app-file">
@@ -47,14 +52,14 @@ export function AppFileInput({
           }}
         />
         <span className="nb-app-btn nb-app-btn-secondary" aria-hidden="true">
-          Datei auswählen
+          {chooseLabel}
         </span>
         <span
           className="nb-app-file-name"
           aria-hidden="true"
           {...(filename ? { 'data-selected': '', title: filename } : {})}
         >
-          {filename || 'Keine Datei ausgewählt'}
+          {filename || emptyLabel}
         </span>
       </span>
     </label>

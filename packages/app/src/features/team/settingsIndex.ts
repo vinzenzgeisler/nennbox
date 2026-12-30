@@ -87,6 +87,12 @@ export const settingsSections = [
     group: 3,
   },
   {
+    id: 'appearance',
+    title: 'Erscheinungsbild',
+    description: 'Logo, Icon, Farben und Begrüßung',
+    group: 4,
+  },
+  {
     id: 'club',
     title: 'Vereinsdaten',
     description: 'Anschrift, Impressum und Kontakt',

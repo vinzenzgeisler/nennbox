@@ -54,6 +54,7 @@ export const RuntimeBootstrapResponse = z
     branding: z
       .object({
         logoUrl: safeRuntimeUrl.nullable(),
+        iconUrl: safeRuntimeUrl.nullable().default(null),
         primaryColor,
         accentColor: brandAccentColor,
         contactEmail: z.string().email().nullable(),

@@ -1,9 +1,17 @@
 import {
   resolveOrganizationModuleCapabilities,
+  resolveCanonicalOrigin,
   validatePaymentRecipient,
   type TenantRef,
 } from '@nennbox/core';
-import { RuntimeBootstrapResponse } from '@nennbox/contracts';
+import {
+  deriveAccessibleBrandColors,
+  RuntimeBootstrapResponse,
+  RegistrationFormConfigSchema,
+  RegistrationFormConfigPatchSchema,
+  defaultRegistrationFormConfig,
+  mergeRegistrationFormConfig,
+} from '@nennbox/contracts';
 import type { ApiRoutesContext } from './context.js';
 
 /** Presentation-only runtime contract; every value is resolved server-side per request. */
@@ -53,6 +61,50 @@ export function registerRuntimeBootstrapRoute({
         ).catch(() => []))
           capabilities.add(key);
       }
+      const eventSlug = c.req.query('event');
+      const stored = await Promise.resolve()
+        .then(() => deps.registrationFormConfigs.getOrganization(context))
+        .catch(() => null);
+      const organizationConfig = RegistrationFormConfigSchema.parse(
+        stored ?? {
+          ...defaultRegistrationFormConfig,
+          branding: {
+            ...defaultRegistrationFormConfig.branding,
+            primaryColor:
+              deps.runtimeBootstrap?.branding?.primaryColor ?? '#174ea6',
+            accentColor:
+              deps.runtimeBootstrap?.branding?.accentColor ?? '#8a5a00',
+          },
+        },
+      );
+      const form =
+        eventSlug && deps.publicRegistration
+          ? await deps.publicRegistration.service.getForm(context, eventSlug)
+          : null;
+      const effective = form
+        ? mergeRegistrationFormConfig(
+            organizationConfig,
+            RegistrationFormConfigPatchSchema.parse(
+              (form as Record<string, unknown>).registrationFormConfig ?? {},
+            ),
+          )
+        : organizationConfig;
+      const publicOrigin = deps.canonicalOrigin
+        ? await resolveCanonicalOrigin(deps.canonicalOrigin, context)
+        : null;
+      // Public asset delivery independently verifies that the event references the object.
+      const asset = (id: string | null) =>
+        id && eventSlug && form
+          ? new URL(
+              '/public/organizations/' +
+                encodeURIComponent(context.organizationId) +
+                '/events/' +
+                encodeURIComponent(eventSlug) +
+                '/registration-assets/' +
+                encodeURIComponent(id),
+              publicOrigin ?? c.req.url,
+            ).href
+          : null;
       const result = RuntimeBootstrapResponse.parse({
         schemaVersion: 1,
         configurationVersion:
@@ -65,13 +117,26 @@ export function registerRuntimeBootstrapRoute({
           name: organization.name,
         },
         branding: {
-          logoUrl: deps.runtimeBootstrap?.branding?.logoUrl ?? null,
-          primaryColor:
-            deps.runtimeBootstrap?.branding?.primaryColor ?? '#174ea6',
-          accentColor:
-            deps.runtimeBootstrap?.branding?.accentColor ?? '#8a5a00',
+          logoUrl:
+            asset(
+              deriveAccessibleBrandColors(
+                effective.branding.primaryColor,
+                effective.branding.accentColor,
+              ).primaryForeground === '#FFFFFF'
+                ? (effective.branding.logoDarkObjectId ??
+                    effective.branding.logoLightObjectId)
+                : effective.branding.logoLightObjectId,
+            ) ??
+            deps.runtimeBootstrap?.branding?.logoUrl ??
+            null,
+          iconUrl: asset(effective.branding.iconObjectId),
+          primaryColor: effective.branding.primaryColor,
+          accentColor: effective.branding.accentColor,
           contactEmail: organization.contactEmail,
-          eventImageUrl: deps.runtimeBootstrap?.branding?.eventImageUrl ?? null,
+          eventImageUrl:
+            asset(effective.branding.headerImageObjectId) ??
+            deps.runtimeBootstrap?.branding?.eventImageUrl ??
+            null,
         },
         locale: organization.locale,
         // The current event lifecycle contract has no authoritative "active" event selection.
