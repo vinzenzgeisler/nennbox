@@ -77,7 +77,14 @@ export function evaluateWorkbasket(
       ),
     );
 
-  tasks.push(...duplicateTasks(entries, classes, config));
+  tasks.push(
+    ...duplicateTasks(
+      entries,
+      classes,
+      config,
+      new Set(snapshot.dismissedDuplicatePairs),
+    ),
+  );
 
   const warned = new Set(
     tasks

@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Doppelnennungen vergleichen:** Zwei Nennungen nebeneinander oder auf dem Handy untereinander prüfen, Abweichungen erkennen und beide mit protokollierter Paarentscheidung behalten; der vorhandene Absageablauf bleibt verfügbar. Keine Zusammenführung von Daten (Part of #419).
+
 - **Onlinezahlung im Vereinsdesign:** Zahlungsfelder mit eigener Zusammenfassung, Vereinsfarben und eigenem Zahlen-Button statt der bisherigen Stripe-Komplettseite. Bekannte E-Mail und Veranstaltungsname werden übernommen; Karten-Wallets erscheinen auf passenden Geräten. Link und Lastschrift bleiben ausgeschlossen; die Zahlungsarten-Auswahl erhält ruhige Abstände (Part of #425).
 
 - **Erscheinungsbild · Grundlage:** Vereine und Veranstaltungen können ein eigenes quadratisches PNG-Icon sicher speichern; bestehende Logo-, Farb- und Vererbungsdaten bleiben erhalten. Die eigene Einstellungsseite und die sichtbare Icon-Anbindung folgen separat (Part of #435).

@@ -1,5 +1,7 @@
 {
-  "packages/adapter-local-storage/src/index.ts": ["createLocalObjectStorage"],
+  "packages/adapter-local-storage/src/index.ts": [
+    "createLocalObjectStorage"
+  ],
   "packages/adapter-oidc/src/index.ts": [
     "OIDCConfig",
     "createOIDCIdentityProvider"
@@ -33,6 +35,7 @@
     "createCheckoutRepository",
     "createDatabase",
     "createDriverPortalRepository",
+    "createDuplicatePairRepository",
     "createEntryAdminActionsRepository",
     "createEntryChangeRepository",
     "createEntryConfirmationRepository",
@@ -99,6 +102,7 @@
     "deriveParticipantMemoryToken",
     "deriveParticipantStepUpCode",
     "deriveTeamInvitationToken",
+    "dismissedDuplicatePairs",
     "driverPortalAuditEvents",
     "driverPortalLinks",
     "driverPortalSessions",
@@ -645,6 +649,7 @@
     "DeploymentMode",
     "DistinctParticipantViolation",
     "DistinctParticipantsInput",
+    "DuplicatePairRepository",
     "ENTRY_DOCUMENT_MAX_BYTES",
     "ENTRY_DOCUMENT_TYPES",
     "Entry",
@@ -1028,6 +1033,7 @@
     "describeStaffDevice",
     "disabledRefundPolicy",
     "dueWaitlistOffers",
+    "duplicatePairKey",
     "effectiveParticipantMemoryRetentionDays",
     "effectivePassengerMode",
     "entryExportFields",
@@ -1261,6 +1267,7 @@
     "ChoiceGroupProps",
     "CommandItem",
     "CommandPalette",
+    "ComparisonField",
     "CompletionDots",
     "CompletionState",
     "DataField",
@@ -1399,6 +1406,7 @@
     "RailAction",
     "RailNote",
     "ReasonDialog",
+    "RecordComparison",
     "RegistrationAccentNotice",
     "RegistrationAddButton",
     "RegistrationAddButtonProps",

@@ -79,6 +79,7 @@ export interface CoreApiDeps {
   eventConsents: EventConsentService;
   entries: AdminEntryRepository;
   entryDetails: EntryDetailRepository;
+  duplicatePairs: import('@nennbox/core').DuplicatePairRepository;
   entryChanges: import('@nennbox/core').EntryChangeRepository;
   entryAdminActions: EntryAdminActionsRepository;
   entryWorkflows: EntryWorkflowRepository;

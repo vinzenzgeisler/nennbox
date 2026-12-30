@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { duplicateRelated } from './duplicateRelated.js';
 import type { ReactNode } from 'react';
 import type { EntryWarning } from '../warnings/entryWarnings.js';
 import { AppButton, Icon, BottomSheet } from '@nennbox/ui';
@@ -31,9 +32,7 @@ export function EntryDesktopMissing({
     (warning) =>
       warning.ruleId === 'duplicatePerson' && warning.severity === 'warning',
   );
-  const related =
-    entry.statusProjection?.hints?.find((hint) => hint.key === 'double_starter')
-      ?.relatedEntries ?? [];
+  const related = duplicateRelated(entry, warnings);
   const [payment, documents, inspection, waiver] = completionStates(entry);
   const uploads = requestableUploads(entry);
   const rows: {

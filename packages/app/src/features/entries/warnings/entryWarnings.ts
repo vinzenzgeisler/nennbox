@@ -8,6 +8,9 @@ export const entryWarningSchema = z.object({
   reason: z.string(),
   fields: z.array(z.string()),
   severity: z.enum(['warning', 'task']),
+  relatedEntries: z
+    .array(z.object({ id: z.string(), startNumber: z.string().nullable() }))
+    .optional(),
 });
 export type EntryWarning = z.infer<typeof entryWarningSchema>;
 export const warningsResponseSchema = z.object({

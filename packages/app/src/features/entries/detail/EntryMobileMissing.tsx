@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { duplicateRelated } from './duplicateRelated.js';
 import type { EntryWarning } from '../warnings/entryWarnings.js';
 import { useState } from 'react';
 import { AppButton, BottomSheet, MobileGlyph } from '@nennbox/ui';
@@ -35,9 +36,7 @@ export function EntryMobileMissing({
   const [, openActions] = useActionsSheet();
   const [review, setReview] = useState(false);
   const [payment, documents, , waiver] = completionStates(entry);
-  const related =
-    entry.statusProjection?.hints?.find((hint) => hint.key === 'double_starter')
-      ?.relatedEntries ?? [];
+  const related = duplicateRelated(entry, warnings);
   const findings = warnings.filter(
     (warning) =>
       warning.severity === 'warning' && warning.ruleId === 'duplicatePerson',

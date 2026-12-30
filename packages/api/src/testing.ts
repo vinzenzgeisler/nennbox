@@ -67,6 +67,7 @@ export function testDeps(wired: WiredForTest): ApiDeps {
     eventConsents: unwired('eventConsents', wired.eventConsents),
     entries: unwired('entries', wired.entries),
     entryDetails: unwired('entryDetails', wired.entryDetails),
+    duplicatePairs: unwired('duplicatePairs', wired.duplicatePairs),
     entryChanges: unwired('entryChanges', wired.entryChanges),
     entryAdminActions: unwired('entryAdminActions', wired.entryAdminActions),
     entryWorkflows: unwired('entryWorkflows', wired.entryWorkflows),
