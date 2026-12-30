@@ -102,13 +102,23 @@ export function createStripePaymentProvider(
             },
           ],
           // Without a restriction by the organizer no list is sent and the
-          // methods enabled in the Stripe dashboard decide (dynamic payment methods).
+          // methods enabled in the Stripe dashboard decide (dynamic payment
+          // methods). Stripe cannot exclude `link` here (the API rejects it as
+          // an excluded type); a Session that offers Link is refused below.
           ...(request.paymentMethods.length > 0
             ? { payment_method_types: [...request.paymentMethods] }
-            : { excluded_payment_method_types: [...debitMethods, 'link'] }),
+            : { excluded_payment_method_types: [...debitMethods] }),
         },
         { idempotencyKey: request.idempotencyKey },
       );
+      if (session.payment_method_types?.includes('link')) {
+        // Link is off by policy. Fail closed: never hand out a Session that
+        // would show the Link prompt; the Link setting in the dashboard is wrong.
+        await stripe.checkout.sessions.expire(session.id).catch(() => null);
+        throw new Error(
+          'Stripe Checkout Session offers Link; disable Link in the Stripe payment method settings',
+        );
+      }
       if (!session.client_secret)
         throw new Error('Stripe did not return a checkout client secret');
       return {

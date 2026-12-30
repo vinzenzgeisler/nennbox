@@ -18,8 +18,12 @@ Kontakt-E-Mail werden serverseitig übernommen. Ein zusätzliches Kontaktfeld is
 nicht nötig; notwendige methodenspezifische Rechnungsdaten bleiben Stripe-Felder.
 Bank-/3DS-/PayPal-/Klarna-Weiterleitungen behalten ihr eigenes Anbieterdesign.
 
-**Link ist standardmäßig im Code ausgeschlossen.** Schalte Link zusätzlich im
-Stripe-Dashboard unter **Einstellungen → Zahlungsmethoden** aus. NENNBOX bietet
+**Link muss im Stripe-Dashboard aus sein.** Schalte Link unter
+**Einstellungen → Zahlungsmethoden** aus; Stripe erlaubt Link nicht als
+ausgeschlossene Methode in der Session. Sicherheitsnetz: bietet eine neu
+angelegte Session dennoch Link an, beendet NENNBOX sie sofort und startet keine
+Zahlung (Fehlermeldung mit Hinweis auf die Link-Einstellung); das Express-
+Checkout-Element blendet Link zusätzlich aus. NENNBOX bietet
 keine Link-Anmeldung und vorerst keinen Vereins-Opt-in an;
 ein optionaler Opt-in mit Datenschutzhinweis ist ein eigener Folgepunkt.
 Lastschrift einschließlich SEPA bleibt ausgeschlossen. „Stripe entscheidet“

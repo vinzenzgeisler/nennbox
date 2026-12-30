@@ -167,12 +167,38 @@ describe('Elements checkout request', () => {
         'sepa_debit',
         'us_bank_account',
         'payto',
-        'link',
       ]);
+      // The Stripe API rejects `link` as an excluded type (verified against the
+      // sandbox); Link is refused on the returned Session instead (next test).
       expect(sent.bodies[0]!.has('excluded_payment_method_types[0]')).toBe(
         false,
       );
     });
+  });
+
+  it('refuses and expires a Session that offers Link', async () => {
+    const paths: string[] = [];
+    await withStripe(
+      (body, path) => {
+        paths.push(path);
+        return path.endsWith('/expire')
+          ? { id: 'cs_link', status: 'expired' }
+          : {
+              ...embeddedSession(body),
+              id: 'cs_link',
+              payment_method_types: ['card', 'link'],
+            };
+      },
+      async (provider) => {
+        await expect(
+          provider.createCheckoutSession({
+            ...baseRequest,
+            paymentMethods: [],
+          }),
+        ).rejects.toThrow(/offers Link/);
+      },
+    );
+    expect(paths.at(-1)).toBe('/v1/checkout/sessions/cs_link/expire');
   });
 
   it('fails when Stripe returns no client secret', async () => {
