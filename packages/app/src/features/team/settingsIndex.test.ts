@@ -27,7 +27,9 @@ describe('event-scoped settings', () => {
       'registration',
     ])
       expect(ids).not.toContain(hidden);
-    expect(ids).toEqual(expect.arrayContaining(['setup', 'registration']));
+    expect(ids).toEqual(
+      expect.arrayContaining(['setup', 'workflow', 'documents']),
+    );
     expect(
       settingsSections.every((section) =>
         settingsSectionOffered(section.id, false),

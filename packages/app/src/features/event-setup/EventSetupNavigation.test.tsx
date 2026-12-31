@@ -6,6 +6,7 @@ import { EventSetupNavigation, setupParent } from './EventSetupNavigation.js';
 
 vi.mock('../shell/SessionPermissions.js', () => ({
   useSessionPermission: () => true,
+  useEventScoped: () => false,
 }));
 
 const widths = (narrow: boolean) =>
