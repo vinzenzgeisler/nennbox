@@ -19,6 +19,36 @@
 .nb-menu summary::-webkit-details-marker {
   display: none;
 }
+.nb-menu[data-text-label] summary {
+  width: auto;
+  height: auto;
+  padding: var(--nb-space-1);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.nb-menu[data-text-label] > .nb-menu-disclosure {
+  position: fixed;
+  right: auto;
+  overflow: auto;
+}
+.nb-column-menu-label {
+  display: grid;
+  gap: var(--nb-space-1);
+}
+.nb-column-menu-label[data-active] {
+  color: var(--nb-fg);
+}
+.nb-column-menu-label small {
+  font: inherit;
+  text-transform: none;
+}
+.nb-column-menu-group {
+  display: block;
+  padding: var(--nb-space-2);
+  color: var(--nb-fg-faint);
+  font: var(--nb-text-sm) var(--nb-font);
+}
 .nb-menu summary:hover,
 .nb-menu[open] summary {
   background: var(--nb-bg-hover);

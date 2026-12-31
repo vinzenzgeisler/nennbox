@@ -86,6 +86,9 @@ Community 1.0 ist die erste produktive Version für einen Verein pro Installatio
 - **Verwaltung:** Dashboard „Heute zu tun“, Nennungsliste mit Filtern und
   Sammelaktionen, Detailansicht mit Status und Verlauf, Prüfung von Unterlagen,
   PDF-Bestätigung, deutscher CSV-Export.
+  Am Desktop öffnen die Spaltenköpfe Klasse, Status und Vollständigkeit direkt
+  ihre Filter; Nennung bietet Sortierung. Strg/Cmd+A wählt die sichtbare Seite
+  auch ohne Tabellenfokus. [Bedienung und Filterzustand](docs/development/entry-column-filters.md).
 - **Zahlung:** Stripe Payment Elements im Vereinsdesign (ohne Link/Lastschrift), Überweisung mit
   EPC-QR-Code, manuelle Zahlungserfassung, Rückzahlung per Stripe oder Überweisung.
 - **Mail:** Bestätigungen und Status-Mails (Zulassung, Ablehnung, Zahlung,

@@ -1280,6 +1280,7 @@
     "CompletionState",
     "DataField",
     "DataTable",
+    "DataTableColumnMenu",
     "DateInput",
     "DateInputProps",
     "DetailActionBar",
