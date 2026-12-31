@@ -1227,6 +1227,7 @@
     "AppField",
     "AppFileInput",
     "AppGrid",
+    "AppInlineEdit",
     "AppMenuItem",
     "AppNotice",
     "AppOptionCard",

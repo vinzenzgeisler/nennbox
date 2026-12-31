@@ -72,7 +72,8 @@ it('shows server findings next to implicated vehicle, driver and start-number fi
       entry={{ id: 'one', createdAt: '2026-01-01' } as Entry}
       busy={false}
       saveNote={vi.fn()}
-      onNumber={vi.fn()}
+      onUpdated={vi.fn()}
+      performAdminAction={vi.fn()}
       warnings={[
         {
           ...warning,

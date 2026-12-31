@@ -168,7 +168,8 @@ it('renders the full Berlin arrival timestamp and retains an accessible internal
       entry={entry}
       busy={false}
       saveNote={vi.fn()}
-      onNumber={vi.fn()}
+      onUpdated={vi.fn()}
+      performAdminAction={vi.fn()}
     />,
   );
   expect(host.textContent).toContain('12. Apr., 18:12');

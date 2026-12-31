@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   AppActions,
+  AppInlineEdit,
   AppEditorRow,
   AppWorkflowPill,
   AppTextInput,
@@ -17,6 +18,7 @@ import {
 } from '@nennbox/ui';
 
 export function GalleryAdminEditors() {
+  const [property, setProperty] = useState('42');
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState(
@@ -26,6 +28,18 @@ export function GalleryAdminEditors() {
   return (
     <AppSection title="App-Design · Nachrichten und Verwaltungsdialoge">
       <AppView>
+        <AppInlineEdit
+          label="Startnummer"
+          display={property}
+          value={property}
+          editLabel="Startnummer bearbeiten"
+          saveLabel="Speichern"
+          cancelLabel="Abbrechen"
+          onSave={async (value) => {
+            setProperty(value);
+            return { ok: true };
+          }}
+        />
         <AppEditorRow
           label="Beispielstatus bearbeiten"
           preview={<AppWorkflowPill label="Offen" />}

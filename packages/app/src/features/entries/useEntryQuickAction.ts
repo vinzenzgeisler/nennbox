@@ -17,7 +17,7 @@ export function useEntryQuickAction({
   workflow,
   onMessage,
   setTab,
-  setNumberOpen,
+  setNumberRequest,
   setPending,
   onHandled,
 }: {
@@ -26,7 +26,7 @@ export function useEntryQuickAction({
   workflow: WorkflowView | null;
   onMessage?: ((seed: MessageSeed) => void) | undefined;
   setTab: (tab: string) => void;
-  setNumberOpen: (open: boolean) => void;
+  setNumberRequest: (token: number) => void;
   setPending: (pending: Pending) => void;
   onHandled?: (() => void) | undefined;
 }) {
@@ -50,7 +50,7 @@ export function useEntryQuickAction({
         else setTab('documents');
       } else if (action.kind === 'start_number') {
         setTab('overview');
-        setNumberOpen(true);
+        setNumberRequest(request.token);
       } else if (action.kind === 'delete')
         setPending({ kind: 'admin', action: 'delete' });
       else
@@ -70,7 +70,7 @@ export function useEntryQuickAction({
     workflow,
     onMessage,
     setTab,
-    setNumberOpen,
+    setNumberRequest,
     setPending,
     onHandled,
   ]);
