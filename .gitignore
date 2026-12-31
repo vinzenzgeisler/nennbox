@@ -19,3 +19,6 @@ examples/print/
 !.env.example
 backups/
 /.openclaw/
+
+# Lane handover notes are local only
+.openclaw/
