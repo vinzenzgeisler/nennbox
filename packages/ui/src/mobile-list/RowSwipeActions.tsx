@@ -29,10 +29,13 @@ export function RowSwipeActions({
   revealed,
   close,
   menu = true,
+  disabled = false,
 }: RowSwipeProps & {
   revealed: 'left' | 'right' | null;
   close: () => void;
   menu?: boolean;
+  /** During finger tracking the action is only a visual preview. */
+  disabled?: boolean;
 }) {
   const touch = useRef<{
     id: number;
@@ -56,6 +59,7 @@ export function RowSwipeActions({
         <button
           type="button"
           className="nb-mrow-swipe-action"
+          disabled={disabled}
           onPointerDown={(event) => {
             touch.current =
               event.pointerType === 'touch' && event.isPrimary !== false
@@ -84,7 +88,7 @@ export function RowSwipeActions({
           onPointerUp={(event) => {
             const press = touch.current;
             touch.current = null;
-            if (!press || press.id !== event.pointerId) return;
+            if (disabled || !press || press.id !== event.pointerId) return;
             // A touch release can arrive without a browser-synthesized click after a swipe.
             guardCompatibilityClick();
             const box = event.currentTarget.getBoundingClientRect();
@@ -97,13 +101,15 @@ export function RowSwipeActions({
             )
               invoke(action.onAction);
           }}
-          onClick={() => invoke(action.onAction)}
+          onClick={() => {
+            if (!disabled) invoke(action.onAction);
+          }}
         >
           {action.label}
         </button>
       )}
       {menu && (swipeRight || swipeLeft) && (
-        <span className="nb-mrow-tools">
+        <span className="nb-mrow-tools" onClickCapture={close}>
           <Menu label="Weitere Aktionen">
             {[swipeRight, swipeLeft].map(
               (item, index) =>

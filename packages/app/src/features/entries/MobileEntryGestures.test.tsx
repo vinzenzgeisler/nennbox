@@ -176,7 +176,7 @@ function rowSwipe(x: number) {
     Object.assign(event, {
       pointerType: 'touch',
       pointerId: 1,
-      clientX,
+      clientX: 120 + clientX,
       clientY: 0,
     });
     act(() => target.dispatchEvent(event));

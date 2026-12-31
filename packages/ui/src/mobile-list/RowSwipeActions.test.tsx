@@ -112,6 +112,24 @@ it.each(['pointercancel', 'lostpointercapture'])(
     expect(action).not.toHaveBeenCalled();
   },
 );
+it('does not activate a drag preview', () => {
+  act(() =>
+    root.render(
+      <RowSwipeActions
+        revealed="left"
+        swipeLeft={{ label: 'Mehr', onAction: action }}
+        close={close}
+        disabled
+      />,
+    ),
+  );
+  tap();
+  click(button);
+  expect(button.disabled).toBe(true);
+  expect(action).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+});
+
 it('rejects a second finger and leaves mouse activation on native click', () => {
   pointer('pointerdown');
   pointer('pointerdown', { pointerId: 2, isPrimary: false });

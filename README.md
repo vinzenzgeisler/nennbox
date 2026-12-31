@@ -22,6 +22,12 @@ unverändert 365–1095 Tage (Standard 730). Friständerungen gelten auch für b
 Angaben; Abschalten löscht das Gedächtnis, nicht bestehende Nennungen.
 Details: [Datenschutz des Teilnehmer-Gedächtnisses](docs/security/participant-memory-privacy.md).
 
+Mobile Listen unterstützen horizontales Wischen innerhalb der Zeile: Die Aktion
+wird aufgedeckt und erst durch Antippen ausgeführt. Vertikales Scrollen und
+Pinch-Zoom bleiben nativ; die Bildschirmränder bleiben für Browser-Zurück/Vor
+frei. Außenkontakt oder Scrollen schließt aufgedeckte Aktionen. Details für
+Entwicklung und Abnahme: [Mobile Zeilengesten](docs/development/mobile-row-gestures.md).
+
 The following documents form the baseline:
 
 - [ADR 0001: editions, shared core, and deployment modes](docs/adr/0001-editions-shared-core-and-deployment-modes.md)
