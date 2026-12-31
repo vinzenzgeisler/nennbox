@@ -1,0 +1,37 @@
+---
+title: NENNBOX Doku
+description: Nennungen für Motorsport-Veranstaltungen verwalten – Dokumentation der Community-Edition.
+template: splash
+hero:
+  tagline: Veranstaltungen anlegen, Nennungen annehmen, Teilnehmende betreuen – und NENNBOX selbst betreiben.
+  actions:
+    - text: Get started
+      link: /get-started/docker-installation/
+      icon: right-arrow
+    - text: Was ist NENNBOX?
+      link: /start/was-ist-nennbox/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+:::note[Community: kein Support]
+Für die Community-Edition gibt es keinen NENNBOX-Support. Hilfe gibt es in dieser
+Dokumentation und über [GitHub Issues](https://github.com/vinzenzgeisler/nennbox/issues).
+:::
+
+<CardGrid stagger>
+  <Card title="Get started" icon="rocket">
+    Mit Docker installieren, ersten Admin anlegen, erste Veranstaltung einrichten
+    und das Nennformular veröffentlichen. [Los geht’s](/get-started/docker-installation/)
+  </Card>
+  <Card title="Anleitungen" icon="open-book">
+    Nennungen, Zahlungen, Team und Veranstaltungstag. [Zu den Anleitungen](/anleitungen/nennungen-verwalten/)
+  </Card>
+  <Card title="Selbst betreiben" icon="setting">
+    Konfiguration, Backup, Updates und Datenschutz-Hinweise. [Betrieb](/selbst-betreiben/konfiguration/)
+  </Card>
+  <Card title="FAQ" icon="information">
+    Kurze Antworten auf häufige Fragen. [Zur FAQ](/faq/)
+  </Card>
+</CardGrid>
