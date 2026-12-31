@@ -19,7 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Teilnehmersprachen · Event-Grundlage:** Veranstaltungen können angebotene Sprachen zentral speichern (DE/EN als unveränderter Standard, CS/PL vorbereitend). Übersetzungen von Veranstaltungsnamen, Hinweisen und Klassen behalten einen expliziten Bearbeitungsstatus; vorhandene Originaltexte bleiben erhalten. Die Freischaltung im Formular, Sprachwahl im Event-Setup und Mail-/PDF-Anbindung folgen separat (Part of #109).
+- **Teilnehmersprachen · Event-Grundlage:** Veranstaltungen können angebotene Sprachen zentral speichern (DE/EN als unveränderter Standard, CS/PL vorbereitend). Übersetzungen von Veranstaltungsnamen, Hinweisen und Klassen behalten einen expliziten Bearbeitungsstatus; vorhandene Originaltexte bleiben erhalten. Die Freischaltung im Formular, Sprachwahl im Event-Setup und Mail-/PDF-Anbindung folgen separat (#478, Part of #109).
 
 - **Startnummer und Startgeld direkt bearbeiten:** Beide Werte lassen sich im Eigenschaften-Block am Ort ändern, auch auf dem Handy und über das Zeilenmenü. Konflikte stehen direkt am Feld; Betragsänderungen verlangen einen Grund und verändern keine Zahlungsbuchungen (Fixes #447).
 
