@@ -1,0 +1,60 @@
+/* NENNBOX-Marken-Tokens (Quelle: packages/ui/src/app-tokens.css).
+   Keine Webfonts von Dritten: Inter nur, wenn lokal installiert. */
+:root {
+  --nb-brand: #193b30;
+  --nb-brand-hover: #0f2219;
+  --nb-brand-subtle: #f2f7f4;
+  --nb-brand-accent: #b5e0ca;
+  --nb-focus: #3fb97a;
+  --nb-fg: #18201c;
+  --nb-fg-secondary: #454d48;
+  --nb-fg-muted: #6e7570;
+  --nb-border: #eaebe8;
+  --nb-bg-subtle: #f7f7f5;
+  --sl-font:
+    Inter, 'Helvetica Neue', Arial, sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: var(--nb-brand-subtle);
+  --sl-color-accent: #2a6350;
+  --sl-color-accent-high: var(--nb-brand);
+  --sl-color-white: var(--nb-fg);
+  --sl-color-gray-1: var(--nb-fg);
+  --sl-color-gray-2: var(--nb-fg-secondary);
+  --sl-color-gray-3: var(--nb-fg-muted);
+  --sl-color-gray-5: #dcdeda;
+  --sl-color-gray-6: var(--nb-border);
+  --sl-color-gray-7: var(--nb-bg-subtle);
+  --sl-color-black: #ffffff;
+}
+
+:root[data-theme='dark'] {
+  --sl-color-accent-low: #12302a;
+  --sl-color-accent: #3fb97a;
+  --sl-color-accent-high: var(--nb-brand-accent);
+  --sl-color-black: #101613;
+  --sl-color-gray-6: #18201c;
+  --sl-color-gray-5: #2a332e;
+}
+
+:focus-visible {
+  outline-color: var(--nb-focus);
+}
+
+.platzhalter {
+  border-inline-start: 4px solid #e07a1f;
+}
+
+/* Hinweis-Kästen in Markenfarben statt Standard-Blau */
+:root[data-theme='light'] {
+  --sl-color-blue-low: var(--nb-brand-subtle);
+  --sl-color-blue: #2a6350;
+  --sl-color-blue-high: var(--nb-brand);
+}
+:root[data-theme='dark'] {
+  --sl-color-blue-low: #12302a;
+  --sl-color-blue: #3fb97a;
+  --sl-color-blue-high: var(--nb-brand-accent);
+}
