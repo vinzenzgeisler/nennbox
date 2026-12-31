@@ -73,11 +73,8 @@ it('renders the real draft form, banner, languages and disabled final submit wit
     host.querySelector('.nb-reg-notice.is-warning')?.getAttribute('role'),
   ).toBe('status');
   expect(host.textContent).not.toContain('Nennung geöffnet');
-  expect(
-    [...host.querySelectorAll('button')].find(
-      (b) => b.textContent === 'Zwischenspeichern',
-    )?.disabled,
-  ).toBe(true);
+  expect(host.querySelector('.registration-draft-action')).toBeNull();
+  expect(host.textContent).not.toContain('Zwischenspeichern');
   let uploadSeen = false;
   for (let i = 0; i < 10; i++) {
     const next = host.querySelector<HTMLButtonElement>(
@@ -108,6 +105,8 @@ it('renders the real draft form, banner, languages and disabled final submit wit
       .click(),
   );
   expect(host.textContent).toContain('Preview – nothing is saved or sent');
+  expect(host.textContent).not.toContain('Save for later');
+  expect(host.querySelector('.registration-draft-action')).toBeNull();
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]?.[0]).toBe(
     '/admin/events/by-slug/draft/registration-preview',

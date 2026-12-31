@@ -171,6 +171,14 @@ neue Unterlagen-Mock verwendet den korrekten Literaltyp für leere Feldfehler.
   px-Vorkommen **131 → 129**. Die Baseline wurde nicht angehoben; der
   Überlauffix liegt ausschließlich in der UI-Library.
 
+### Admin-Formular-Vorschau
+
+Die veranstaltungsbezogene Vorschau blendet „Zwischenspeichern“ vollständig aus,
+statt eine wirkungslose Aktion anzubieten. Die bestehende Sperre in den Aktionen
+bleibt zusätzlich erhalten: kein Entwurf, Upload, Versand oder finale Nennung.
+`event-form-preview.spec.ts` prüft bei 390 px auf jedem Schritt genau eine
+Hauptaktion sowie sichtbare, getrennte Schaltflächen ohne horizontalen Überlauf.
+
 ### CI-Integrationsverträge
 
 Die erste vollständige CI des integrierten Stands bestand alle 13 übrigen Jobs;
