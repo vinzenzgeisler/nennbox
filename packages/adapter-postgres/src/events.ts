@@ -146,6 +146,12 @@ export function createEventRepository(db: Database): EventRepository {
                   : null,
               }
             : {}),
+          ...(patch.languages !== undefined
+            ? { languages: patch.languages }
+            : {}),
+          ...(patch.translations !== undefined
+            ? { translations: patch.translations }
+            : {}),
           updatedAt: new Date(),
         })
         .where(
@@ -250,6 +256,7 @@ export function createEventSetupRepository(db: Database): EventSetupRepository {
               organizationId: ctx.organizationId,
               eventId: row.id,
               name: item.name,
+              translations: item.translations ?? {},
               code: item.code,
               vehicleType: item.vehicleType,
               sortOrder,

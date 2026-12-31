@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teilnehmersprachen · Event-Grundlage:** Veranstaltungen können angebotene Sprachen zentral speichern (DE/EN als unveränderter Standard, CS/PL vorbereitend). Übersetzungen von Veranstaltungsnamen, Hinweisen und Klassen behalten einen expliziten Bearbeitungsstatus; vorhandene Originaltexte bleiben erhalten. Die Freischaltung im Formular, Sprachwahl im Event-Setup und Mail-/PDF-Anbindung folgen separat (Part of #109).
+
 - **Startnummer und Startgeld direkt bearbeiten:** Beide Werte lassen sich im Eigenschaften-Block am Ort ändern, auch auf dem Handy und über das Zeilenmenü. Konflikte stehen direkt am Feld; Betragsänderungen verlangen einen Grund und verändern keine Zahlungsbuchungen (Fixes #447).
 
 - **Einladung für bestimmte Veranstaltungen:** Im Einladungs-Dialog lässt sich „Ganzer Verein“ oder eine Auswahl von Veranstaltungen wählen. Die Team-Liste zeigt je Person „Ganzer Verein“ oder die Veranstaltungen; Einladungsmail und Annahme-Seite nennen vorab nur deren Namen. Personen mit Veranstaltungszugang sehen nur ihre Veranstaltungen, keine Vereinsbereiche (Team, Vereinsdaten, Domain, Rechtstexte, Zahlungsarten, Erscheinungsbild) und erhalten für fremde Links die ruhige 404-Seite (Fixes #444).

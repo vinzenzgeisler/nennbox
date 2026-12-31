@@ -36,6 +36,18 @@ export type {
   RegistrationFormConfigPatch,
 } from './registration-config.js';
 export {
+  ParticipantLocaleSchema,
+  defaultEventLanguages,
+  EventLanguagesSchema,
+  AuthorTranslationSchema,
+  AuthorTranslationsSchema,
+  EventContentTranslationsSchema,
+} from './event-languages.js';
+export type {
+  AuthorTranslations,
+  EventContentTranslations,
+} from './event-languages.js';
+export {
   EventStatusSchema,
   EventClassSchema,
   EventSchema,

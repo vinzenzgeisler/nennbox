@@ -7,6 +7,8 @@ export function mapEvent(row: typeof events.$inferSelect): Event {
     slug: row.slug,
     orgaCodePrefix: row.orgaCodePrefix,
     name: row.name,
+    languages: row.languages,
+    translations: row.translations,
     ...(row.organizerName !== null ? { organizerName: row.organizerName } : {}),
     ...(row.organizerAddress !== null
       ? { organizerAddress: row.organizerAddress }
