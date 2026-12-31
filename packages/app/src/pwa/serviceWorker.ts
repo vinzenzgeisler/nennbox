@@ -16,6 +16,20 @@ const listeners = new Set<Listener>();
 let waiting: ServiceWorker | null = null;
 let reloading = false;
 
+/**
+ * The first install claims the open page (`clients.claim()`); reloading then would drop what the
+ * page already consumed, e.g. the `/setup#token=` fragment (#464). Only a takeover from an
+ * existing controller (an update the person confirmed) reloads onto the new bundles.
+ */
+export function createTakeoverGate(controlled: boolean) {
+  let hasController = controlled;
+  return () => {
+    const reload = hasController;
+    hasController = true;
+    return reload;
+  };
+}
+
 function setWaiting(worker: ServiceWorker | null) {
   waiting = worker;
   for (const listener of listeners) listener(worker !== null);
@@ -56,8 +70,11 @@ export function registerServiceWorker(
   },
 ) {
   if (!canRegisterServiceWorker(env)) return;
+  const shouldReload = createTakeoverGate(
+    navigator.serviceWorker.controller !== null,
+  );
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloading) return;
+    if (!shouldReload() || reloading) return;
     reloading = true;
     window.location.reload();
   });
