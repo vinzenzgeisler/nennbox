@@ -50,6 +50,44 @@ describe('invitation mail information', () => {
       );
     });
   }
+  it.each([
+    ['de', 'Zugang nur zu: Frühjahrslauf, Herbstlauf.'],
+    ['en', 'Access limited to: Frühjahrslauf, Herbstlauf.'],
+  ] as const)(
+    'names the assigned events in %s and escapes them in HTML',
+    (locale, line) => {
+      const mail = renderMailTemplate(
+        defaultMailTemplate('team-invitation', locale),
+        'team-invitation',
+        {
+          role: 'office',
+          eventNames: 'Frühjahrslauf\nHerbstlauf',
+          linkUrl: 'https://club.example/invitation',
+        },
+        { locale, branding: { name: 'MSC Beispiel' } },
+      );
+      expect(mail.text).toContain(line);
+      expect(mail.html).toContain(line);
+      const whole = renderMailTemplate(
+        defaultMailTemplate('team-invitation', locale),
+        'team-invitation',
+        { role: 'office', linkUrl: 'https://club.example/invitation' },
+        { locale, branding: { name: 'MSC Beispiel' } },
+      );
+      expect(whole.text).not.toMatch(/Zugang nur|Access limited/);
+      const injected = renderMailTemplate(
+        defaultMailTemplate('team-invitation', locale),
+        'team-invitation',
+        {
+          role: 'office',
+          eventNames: '<b>Lauf</b>',
+          linkUrl: 'https://x.example/i',
+        },
+        { locale, branding: { name: 'MSC' } },
+      );
+      expect(injected.html).not.toContain('<b>Lauf');
+    },
+  );
   it('escapes inviter and club values and prevents injected subject headers', () => {
     const mail = renderMailTemplate(
       defaultMailTemplate('team-invitation', 'de'),

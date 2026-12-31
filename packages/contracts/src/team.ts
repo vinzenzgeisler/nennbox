@@ -59,6 +59,11 @@ export const TeamRoleSchema = z.enum([
   'viewer',
 ]);
 export type TeamRole = z.infer<typeof TeamRoleSchema>;
+const TeamScope = {
+  scopeKind: z.enum(['organization', 'event']).default('organization'),
+  /** Names of the events a restricted grant covers; empty for the whole club. */
+  events: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
+};
 export const TeamResponse = z.object({
   members: z.array(
     z.object({
@@ -68,6 +73,7 @@ export const TeamResponse = z.object({
       role: TeamRoleSchema,
       status: z.enum(['active', 'disabled']),
       lastSignedInAt: z.string().nullable(),
+      ...TeamScope,
     }),
   ),
   invitations: z.array(
@@ -78,6 +84,7 @@ export const TeamResponse = z.object({
       expiresAt: z.string(),
       revokedAt: z.string().nullable(),
       redeemedAt: z.string().nullable(),
+      ...TeamScope,
     }),
   ),
   history: z.array(

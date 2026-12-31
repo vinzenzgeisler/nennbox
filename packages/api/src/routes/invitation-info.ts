@@ -65,12 +65,13 @@ export function registerInvitationInfoRoute(
             ';base64,' +
             Buffer.from(object.body).toString('base64');
       }
-      // Explicit allowlist: no address, recipient, IDs, event list or internal configuration.
+      // Explicit allowlist: no address, recipient, IDs or internal configuration; event names only for event-scoped invitations.
       return c.json({
         organizationName: info.organizationName,
         role: info.role,
         invitedBy: info.invitedBy,
         logoUrl,
+        eventNames: info.eventNames,
       });
     } catch {
       return unavailable();

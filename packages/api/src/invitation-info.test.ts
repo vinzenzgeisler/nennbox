@@ -65,6 +65,7 @@ describe('minimal invitation bearer information', () => {
       role: 'office',
       invitedBy: 'Eva',
       logoObjectId: null,
+      eventNames: [],
       email: 'private@example.test',
       tokenHash: 'secret',
     } as never);
@@ -75,8 +76,26 @@ describe('minimal invitation bearer information', () => {
       role: 'office',
       invitedBy: 'Eva',
       logoUrl: null,
+      eventNames: [],
     });
     expect(f.authenticate).not.toHaveBeenCalled();
+  });
+  it('names only the assigned events of an event-scoped invitation', async () => {
+    const f = fixture();
+    f.lookup.mockResolvedValue({
+      organizationName: 'MSC',
+      role: 'office',
+      invitedBy: null,
+      logoObjectId: null,
+      eventNames: ['Frühjahrslauf', 'Herbstlauf'],
+    });
+    expect(await (await f.post({ token })).json()).toEqual({
+      organizationName: 'MSC',
+      role: 'office',
+      invitedBy: null,
+      logoUrl: null,
+      eventNames: ['Frühjahrslauf', 'Herbstlauf'],
+    });
   });
   it('loads only the tenant-owned referenced raster logo and exposes no storage ID', async () => {
     const f = fixture();
@@ -85,6 +104,7 @@ describe('minimal invitation bearer information', () => {
       role: 'viewer',
       invitedBy: null,
       logoObjectId: 'private-object-id',
+      eventNames: [],
     });
     f.getObject.mockResolvedValue({
       ref: { contentType: 'image/png' },
@@ -100,6 +120,7 @@ describe('minimal invitation bearer information', () => {
       role: 'viewer',
       invitedBy: null,
       logoUrl: 'data:image/png;base64,AQID',
+      eventNames: [],
     });
     f.getObject.mockResolvedValue({
       ref: { contentType: 'image/svg+xml' },

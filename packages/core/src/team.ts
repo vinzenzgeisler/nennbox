@@ -13,6 +13,8 @@ export interface TeamInvitationInfo {
   role: MembershipRole;
   invitedBy: string | null;
   logoObjectId: string | null;
+  /** Names of the assigned events only; empty for a whole-club invitation. */
+  eventNames: string[];
 }
 export interface TeamSnapshot {
   members: Record<string, unknown>[];
