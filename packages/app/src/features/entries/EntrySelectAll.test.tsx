@@ -92,13 +92,13 @@ it('shows empty, partial and full selection in the table head and toggles the sh
   expect(some.ids()).toBe('b,a,c');
 });
 
-it('selects all with Ctrl+A only while focus is in the list', () => {
+it('selects visible rows with Ctrl+A without focus or prior selection', () => {
   const view = mount();
   const search = view.host.querySelector('input[aria-label="Suche"]')!;
   ctrlA(search);
   expect(view.ids()).toBe('');
   ctrlA(document.body);
-  expect(view.ids()).toBe('');
+  expect(view.ids()).toBe('a,b,c');
   const row = view.host.querySelector('tbody button')!;
   let prevented = false;
   act(() => {
@@ -112,6 +112,35 @@ it('selects all with Ctrl+A only while focus is in the list', () => {
     );
   });
   expect(prevented).toBe(true);
+  expect(view.ids()).toBe('a,b,c');
+});
+
+it('supports Cmd+A and preserves native editing and dialog shortcuts', () => {
+  const view = mount();
+  for (const tag of ['input', 'textarea', 'select', 'div']) {
+    const field = document.createElement(tag);
+    if (tag === 'div') field.setAttribute('contenteditable', 'true');
+    view.host.append(field);
+    ctrlA(field);
+    expect(view.ids()).toBe('');
+  }
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('open', '');
+  view.host.append(dialog);
+  ctrlA(document.body);
+  expect(view.ids()).toBe('');
+  dialog.remove();
+  act(() => {
+    const allowed = document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'a',
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    expect(allowed).toBe(false);
+  });
   expect(view.ids()).toBe('a,b,c');
 });
 

@@ -14,6 +14,7 @@ export * from './data-field/DataField.js';
 export * from './toast/Toast.js';
 export * from './selection-bar/SelectionBar.js';
 export * from './data-table/DataTable.js';
+export * from './data-table/DataTableColumnMenu.js';
 export * from './menu/Menu.js';
 export * from './text-input/TextInput.js';
 export * from './textarea/Textarea.js';

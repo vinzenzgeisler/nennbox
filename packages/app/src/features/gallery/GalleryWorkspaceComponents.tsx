@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GalleryColumnMenus } from './GalleryColumnMenus.js';
 import {
   ActionPanel,
   AdminNavigation,
@@ -270,6 +271,7 @@ export function GalleryWorkspaceComponents() {
         </AdminWorkspace>
       </div>
       <div className="nb-gallery-workspace-states">
+        <GalleryColumnMenus />
         <ActionPanel
           title="Keine nächste Aktion"
           hint="Alle Schritte sind erledigt."

@@ -118,6 +118,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 - **Flüssige Wischgesten auf dem Handy:** Listenzeilen folgen dem Finger, decken Aktionen erst bei eindeutigem horizontalem Wischen auf und schließen beim Scrollen oder Außenkontakt. Normales Tippen, Zoom und Browser-Zurück am Bildschirmrand bleiben verfügbar (#471, Fixes #465).
 
+- **Nennungsliste am Desktop:** Klasse, Status und Vollständigkeit lassen sich direkt im Spaltenkopf filtern und zurücksetzen; die Sortierung bleibt erreichbar. Strg/Cmd+A wählt alle sichtbaren Nennungen auch ohne Vorauswahl oder Tabellenfokus, nicht aber beim Bearbeiten eines Feldes oder in offenen Dialogen (#472, Fixes #470).
+
 - **Einstellungen: ruhiger Seitenwechsel auch auf dem Handy:** Beim Wechsel zwischen Einstellungsseiten und zurück zur Übersicht springt nichts mehr nach unten (Formular, Druck, Übersicht) und bereits geladene Formular-Einstellungen erscheinen beim erneuten Öffnen sofort (Part of #456).
 
 - Fahrzeugfotos lassen sich in Verwaltung und eigenem Teilnehmerbereich per Klick oder Tipp groß öffnen; Schließen per Escape, Schaltfläche oder Hintergrund. Der Upload-Hinweis entfällt (Fixes #445).

@@ -1,4 +1,9 @@
 import { EntryListEmptyRow } from './EntryListEmpty.js';
+import {
+  entryColumnHeaders,
+  entryTableLabels,
+  entryTableHeaderClasses,
+} from './EntryColumnHeaders.js';
 import { EntryChangeApprovals } from './EntryChangeApprovals.js';
 import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import { EntryBulkBar } from './EntryBulkBar.js';
@@ -147,25 +152,18 @@ export function AdminEntryList(props: AdminEntryListProps) {
     );
   const table = (
     <DataTable
-      headerCellClassNames={[
-        'nb-entry-column-label',
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        'nb-entry-column-label',
-      ]}
+      headerCellClassNames={entryTableHeaderClasses}
       headerCells={[
         <EntrySelectAllToggle key="select-all" select={selectAll} />,
+        ...entryColumnHeaders({
+          draft,
+          setDraft,
+          classes,
+          workflow,
+          changeSort,
+        }),
       ]}
-      headers={[
-        'Auswahl',
-        'Nennung',
-        'Klasse',
-        'Status',
-        'Vollständigkeit',
-        'Aktionen',
-      ]}
+      headers={entryTableLabels}
     >
       {apiState === 'ready' &&
         visibleItems.map((entry) => (

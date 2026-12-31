@@ -49,11 +49,12 @@ export function useEntrySelectAll(
       )
         return;
       const target = event.target;
-      // Only with focus inside the list, so Ctrl+A in the search field keeps selecting its text.
+      // Page-wide on the desktop list; editing and modal surfaces keep their native shortcut.
       if (
         !(target instanceof Element) ||
-        !target.closest('.nb-table') ||
-        target.closest('input:not([type=checkbox]), textarea, select') ||
+        target.closest(
+          'input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]',
+        ) ||
         document.querySelector('dialog[open], [role=dialog]')
       )
         return;
