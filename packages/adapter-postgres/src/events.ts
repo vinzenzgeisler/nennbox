@@ -1,3 +1,5 @@
+import { mapEvent } from './event-record.js';
+import { resolveAccessEvent } from './event-access.js';
 import { getMutationEvent } from './guards/event-write-guard.js';
 import {
   closeExpiredRegistration,
@@ -8,9 +10,7 @@ import type { Database } from './database.js';
 import type {
   EventRepository,
   EventClassRepository,
-  Event,
   EventClass,
-  EventStatus,
   EventInput,
   EventPatch,
   EventClassInput,
@@ -25,36 +25,14 @@ import { eventConsentTermsAudit } from './schema/forms.js';
 import { organizationId } from '@nennbox/core';
 
 import { deletePersistedEvent, lifecycleActor } from './event-delete.js';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, inArray } from 'drizzle-orm';
 
 import { sql } from 'drizzle-orm';
 
-function mapEvent(row: typeof events.$inferSelect): Event {
-  return {
-    id: row.id,
-    organizationId: organizationId(row.organizationId),
-    slug: row.slug,
-    orgaCodePrefix: row.orgaCodePrefix,
-    name: row.name,
-    ...(row.organizerName !== null ? { organizerName: row.organizerName } : {}),
-    ...(row.organizerAddress !== null
-      ? { organizerAddress: row.organizerAddress }
-      : {}),
-    ...(row.arrivalNotes !== null ? { arrivalNotes: row.arrivalNotes } : {}),
-    ...(row.paddockNotes !== null ? { paddockNotes: row.paddockNotes } : {}),
-    startsOn: row.startsOn,
-    endsOn: row.endsOn,
-    status: row.status as EventStatus,
-    registrationOpensAt: row.registrationOpensAt?.toISOString() ?? null,
-    registrationClosesAt: row.registrationClosesAt?.toISOString() ?? null,
-    openedAt: row.openedAt?.toISOString() ?? null,
-    closedAt: row.closedAt?.toISOString() ?? null,
-    archivedAt: row.archivedAt?.toISOString() ?? null,
-  };
-}
-
 export function createEventRepository(db: Database): EventRepository {
   return {
+    resolveAccessEvent: (ctx, resource) =>
+      resolveAccessEvent(db, ctx, resource),
     getMutationEvent: (ctx, target) =>
       getMutationEvent(db, ctx.organizationId, target),
     delete: (ctx, eventId, confirmation) =>
@@ -65,7 +43,14 @@ export function createEventRepository(db: Database): EventRepository {
         await db
           .select()
           .from(events)
-          .where(eq(events.organizationId, ctx.organizationId))
+          .where(
+            and(
+              eq(events.organizationId, ctx.organizationId),
+              ctx.eventIds !== undefined
+                ? inArray(events.id, [...ctx.eventIds])
+                : undefined,
+            ),
+          )
       ).map(mapEvent);
     },
     getById: async (ctx, eventId) => {
@@ -76,6 +61,9 @@ export function createEventRepository(db: Database): EventRepository {
         .where(
           and(
             eq(events.id, eventId),
+            ...(ctx.eventIds !== undefined
+              ? [inArray(events.id, [...ctx.eventIds])]
+              : []),
             eq(events.organizationId, ctx.organizationId),
           ),
         );
@@ -164,6 +152,9 @@ export function createEventRepository(db: Database): EventRepository {
           and(
             eq(events.organizationId, ctx.organizationId),
             eq(events.id, eventId),
+            ...(ctx.eventIds !== undefined
+              ? [inArray(events.id, [...ctx.eventIds])]
+              : []),
             sql`${events.status} <> 'archived'`,
           ),
         )

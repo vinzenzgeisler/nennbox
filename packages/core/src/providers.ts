@@ -57,6 +57,14 @@ export interface MembershipBootstrap {
 }
 
 export interface MembershipRepository {
+  /** Null = organization grant; empty eventIds = scoped but no accessible events. */
+  resolveEventGrant?(
+    identity: Pick<ExternalIdentity, 'issuer' | 'subject'>,
+    organizationId: OrganizationId,
+  ): Promise<{
+    permissions: ReadonlySet<string>;
+    eventIds: readonly string[];
+  } | null>;
   /** True while the organization has no membership at all, active or not (first-start state). */
   hasNoMembers?(organizationId: OrganizationId): Promise<boolean>;
   /** Called only by the successful login completion boundary, never request resolution. */

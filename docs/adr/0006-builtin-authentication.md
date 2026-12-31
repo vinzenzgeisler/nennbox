@@ -105,6 +105,11 @@ replaces `oidcAuthClient` behind the existing `AuthClient` interface.
   organization admin membership. Replaces `OIDC_BOOTSTRAP_SUBJECT/EMAIL`.
 
 ### 5. Roles as scoped grants
+
+Amended for Community 1.0 by [ADR 0007](0007-event-scoped-membership.md): the owner
+decision of 2026-12-30 enables explicit event assignments in addition to whole-organization
+grants. Class grants remain reserved and fail closed. The original implementation
+status below is historical; the event-scope ADR defines the new boundary.
 Roles stay the canonical set (`admin`, `office`, `cashier`, `scrutineer` = "Abnahme
 vor Ort", `viewer`); code checks **permissions**, never role names. A membership
 grant gains a **scope**: `organization` (only one implemented in 1.0), with
