@@ -29,7 +29,9 @@ metadata does not claim that a legacy original was translated or reviewed.
 A translation metadata update replaces the supplied metadata object; callers
 must merge intentionally when editing a single locale. No runtime automatically
 translates content or substitutes system-message fallback into authored text.
-These records are not a legal-consent publication mechanism.
+These records are not a legal-consent publication mechanism. Event/class
+translation metadata is admin-only: public event and registration-form
+projections exclude it until an explicit publication/readiness flow exists.
 
 ## Remaining b1 work / release boundary
 
@@ -62,5 +64,9 @@ Focused contracts/core/API specs cover legacy defaults, invalid lists,
 translation status and HTTP/setup propagation. The PostgreSQL spec executes
 the actual new migration against temporary legacy tables, checks untouched
 consent/original text, and exercises persisted defaults, explicit lists, class
-translations, tenant boundaries and invalid direct DB writes. No UI/CSS,
+translations, tenant boundaries and invalid direct DB writes. A historical
+pre-0066 fixture seed also remains compatible with its older schema; its class
+insert uses stable SQL columns rather than the current ORM-wide projection.
+The repository projection assertion remains an exact allowlist with the two
+new documented fields; consentTerms stays excluded. No UI/CSS,
 preview/service, security, job or module contracts change in this slice.

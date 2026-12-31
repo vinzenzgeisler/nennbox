@@ -1199,6 +1199,7 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         'closedAt',
         'endsOn',
         'id',
+        'languages',
         'name',
         'openedAt',
         'orgaCodePrefix',
@@ -1208,7 +1209,9 @@ describe.skipIf(!url)('PostgreSQL integration', () => {
         'slug',
         'startsOn',
         'status',
+        'translations',
       ]);
+      expect(projectedEvent).not.toHaveProperty('consentTerms');
       const [b] = await db
         .insert(organizations)
         .values({

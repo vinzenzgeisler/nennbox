@@ -45,18 +45,28 @@ export function workbasketSeed(db: Database) {
       RETURNING id, organization_id AS "organizationId", slug, name,
         starts_on::text AS "startsOn", ends_on::text AS "endsOn"
     `);
-    const [klass] = await db
-      .insert(eventClasses)
-      .values({
-        organizationId: org!.id,
-        eventId: event!.id,
-        name: 'Open',
-        code: 'OPEN',
-        vehicleType: 'car',
-        maxParticipants: 2,
-        maxDisplacementCc: 2000,
-      })
-      .returning();
+    // The pre-0066 schema has no event-class translations column either.
+    const {
+      rows: [klass],
+    } = await db.execute<
+      Pick<
+        typeof eventClasses.$inferSelect,
+        | 'id'
+        | 'organizationId'
+        | 'eventId'
+        | 'name'
+        | 'code'
+        | 'vehicleType'
+        | 'maxParticipants'
+        | 'maxDisplacementCc'
+      >
+    >(sql`
+      INSERT INTO event_class (organization_id, event_id, name, code, vehicle_type, max_participants, max_displacement_cc)
+      VALUES (${org!.id}, ${event!.id}, 'Open', 'OPEN', 'car', 2, 2000)
+      RETURNING id, organization_id AS "organizationId", event_id AS "eventId",
+        name, code, vehicle_type AS "vehicleType", max_participants AS "maxParticipants",
+        max_displacement_cc AS "maxDisplacementCc"
+    `);
     const [person] = await db
       .insert(people)
       .values({

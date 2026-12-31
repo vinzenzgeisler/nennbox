@@ -1,3 +1,6 @@
+import { staticCanonicalOrigin } from '@nennbox/core';
+import { createRegistrationFormMethods } from './registration-form.js';
+import { labelMigrationFixture } from './workflow-label-migration-fixture.js';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
@@ -75,6 +78,27 @@ describe.skipIf(!url)('event language persistence', () => {
       await pool.end();
     }
   });
+  it('seeds the historical class schema before upgrading to language columns', async () => {
+    const fixture = await labelMigrationFixture(url!);
+    try {
+      const seed = await fixture.seed('language-historical');
+      expect(seed.klass).toMatchObject({
+        name: 'Open',
+        maxParticipants: 2,
+        maxDisplacementCc: 2000,
+      });
+      await fixture.upgrade();
+      const event = (
+        await fixture.pool.query(
+          'SELECT languages, translations FROM event WHERE id=$1',
+          [seed.event.id],
+        )
+      ).rows[0];
+      expect(event).toEqual({ languages: ['de', 'en'], translations: {} });
+    } finally {
+      await fixture.cleanup();
+    }
+  });
   it('defaults legacy events to DE/EN, persists explicit configuration and translation status, and rejects invalid DB values', async () => {
     await migrate(url!);
     const { db, pool } = await createDatabase(url!);
@@ -143,9 +167,15 @@ describe.skipIf(!url)('event language persistence', () => {
         .update(events)
         .set({ status: 'open' })
         .where(eq(events.id, legacy.id));
-      expect(
-        await repo.getPublicBySlug!(ctx, legacy.slug, new Date()),
-      ).toMatchObject({ languages: ['de', 'en', 'cs', 'pl'], translations });
+      const publicEvent = await repo.getPublicBySlug!(
+        ctx,
+        legacy.slug,
+        new Date(),
+      );
+      expect(publicEvent).toMatchObject({
+        languages: ['de', 'en', 'cs', 'pl'],
+      });
+      expect(publicEvent).not.toHaveProperty('translations');
       for (const languages of [[], ['de', 'de'], ['fr'], ['de', null]]) {
         await expect(
           pool.query('UPDATE event SET languages = $1 WHERE id = $2', [
@@ -204,6 +234,27 @@ describe.skipIf(!url)('event language persistence', () => {
         name: 'Original class',
         translations: { en: { status: 'draft', text: 'English class' } },
       });
+      await db
+        .update(events)
+        .set({ status: 'open' })
+        .where(eq(events.id, setup.id));
+      const publicSetup = await repo.getPublicBySlug!(
+        ctx,
+        setup.slug,
+        new Date(),
+      );
+      expect(publicSetup).not.toHaveProperty('translations');
+      expect(publicSetup?.classes[0]).not.toHaveProperty('translations');
+      const forms = createRegistrationFormMethods({
+        db,
+        options: {},
+        canonicalOrigin: staticCanonicalOrigin(
+          'https://language-test.example.test',
+        ),
+        hashToken: (token) => token,
+      });
+      const form = await forms.getForm(ctx, setup.slug);
+      expect(form?.classes[0]).not.toHaveProperty('translations');
       await classes.update(ctx, setup.id, klass!.id, {
         translations: { cs: { status: 'missing' } },
       });

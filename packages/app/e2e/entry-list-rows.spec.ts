@@ -86,8 +86,9 @@ async function openList(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await signInAsAdmin(page);
   const event = page.getByRole('combobox', { name: 'Veranstaltung' });
-  if (await event.isVisible())
-    await event.selectOption({ label: 'Historischer Bergpreis 2027' });
+  // Bootstrap may still be loading: never silently keep another event selected.
+  await expect(event).toBeVisible();
+  await event.selectOption({ label: 'Historischer Bergpreis 2027' });
   await expect(page.locator('.nb-entry-list-row').first()).toBeVisible();
   // Warnings load after the rows; wait until they are in so the grid is final.
   await expect(

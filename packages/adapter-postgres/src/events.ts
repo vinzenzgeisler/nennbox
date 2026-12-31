@@ -1,4 +1,4 @@
-import { mapEvent } from './event-record.js';
+import { mapEvent, publicEventView } from './event-record.js';
 import { resolveAccessEvent } from './event-access.js';
 import { getMutationEvent } from './guards/event-write-guard.js';
 import {
@@ -87,7 +87,7 @@ export function createEventRepository(db: Database): EventRepository {
       const [classes] = await Promise.all([
         createEventClassRepository(db).listByEvent(ctx, event.id),
       ]);
-      return { ...event, classes };
+      return publicEventView(event, classes);
     },
     create: async (ctx, input: EventInput) => {
       const [row] = await db
