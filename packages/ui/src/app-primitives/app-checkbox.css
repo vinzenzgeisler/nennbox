@@ -33,6 +33,16 @@
   font-size: 12px;
   line-height: 1;
 }
+.nb-app-checkbox input:indeterminate + span {
+  background: var(--nb-brand);
+  box-shadow: none;
+}
+.nb-app-checkbox input:indeterminate + span::after {
+  content: '–';
+  color: var(--nb-bg);
+  font-size: 12px;
+  line-height: 1;
+}
 .nb-app-checkbox input:focus-visible + span {
   box-shadow: var(--nb-focus-ring);
 }

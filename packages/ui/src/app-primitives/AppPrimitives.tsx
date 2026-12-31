@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type {
   AnchorHTMLAttributes,
   ButtonHTMLAttributes,
@@ -159,16 +160,24 @@ export function AppSegmented({
 export function AppCheckbox({
   label,
   visuallyHiddenLabel = false,
+  indeterminate = false,
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   label: string;
   /** Keeps the label for assistive technology but draws only the box (list rows). */
   visuallyHiddenLabel?: boolean;
+  /** Some, not all: drawn as a dash and announced as mixed; `checked` stays the "all" state. */
+  indeterminate?: boolean;
 }) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (input.current) input.current.indeterminate = indeterminate;
+  }, [indeterminate]);
   return (
     <label className="nb-app-checkbox">
       <input
         {...props}
+        ref={input}
         type="checkbox"
         {...(visuallyHiddenLabel ? { 'aria-label': label } : {})}
       />
