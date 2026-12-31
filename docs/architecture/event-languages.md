@@ -33,6 +33,29 @@ These records are not a legal-consent publication mechanism. Event/class
 translation metadata is admin-only: public event and registration-form
 projections exclude it until an explicit publication/readiness flow exists.
 
+## Setup language selection (next bounded b1 slice)
+
+Event setup and live event creation now expose “Angebotene Sprachen”: DE/EN
+selectable, CS/PL visible but disabled as “in Vorbereitung”, at least one selectable
+language retained, and DE+EN as the new/legacy draft default. This is participant
+configuration, not the administrative interface language. The field explains that
+organizer content and participation terms must exist in each offered language.
+
+The setup client parses the central language contract, keeps the stored list when
+loading and copying a template, and sends explicit selections through the existing
+atomic setup route or event POST/PATCH. Omitted values on unrelated legacy writes
+remain omitted, rather than resetting persisted configuration. Existing prepared
+CS/PL values survive round trips without enabling their checkboxes or public form.
+Template copies own their language arrays and still exclude participant data,
+identifiers, dates, closures and bank details. No new persistence or migration is
+needed for this UI-only slice; migration 0097 remains the storage contract.
+
+**This is configuration UI, not completed participant-language enforcement.**
+Until the following slices land, saving one offered language does not prove that
+public writes/form choices, legal readiness, mail or PDF paths enforce that list.
+This Draft must not be presented as complete b1 or as a release-ready single-language
+event implementation. CS/PL remain unavailable to participants until b2–d2.
+
 ## Remaining b1 work / release boundary
 
 This slice deliberately does not enable CS/PL in the registration UI or change
@@ -41,8 +64,6 @@ proof of participant-flow readiness; the draft is not full end-to-end b1.
 
 The next slice must:
 
-- add the Event-Setup/onboarding choice with DE/EN selectable and CS/PL visible
-  as in preparation; preserve settings on load/copy/save;
 - widen registration request/draft/response, group and passenger locale paths,
   including the passenger DB check, and enforce the offered list at public
   writes (including drafts/resume/passenger) and in available form choices;
@@ -60,7 +81,14 @@ that projection, with migration and dedicated consent regression tests.
 
 ## Verification
 
-Focused contracts/core/API specs cover legacy defaults, invalid lists,
+Setup UI specs cover DE+EN defaults, DE-only/EN-only selection, the last selectable
+language guard, prepared locales, independent reset defaults, template copies,
+loading and explicit atomic/ordinary create/PATCH requests. A focused browser spec
+uses a uniquely invited administrator and a new event to exercise creation, reload,
+editing and copying through the real stack. No app CSS or public package exports
+are added; visual acceptance remains with the lead.
+
+For the merged foundation, focused contracts/core/API specs cover legacy defaults, invalid lists,
 translation status and HTTP/setup propagation. The PostgreSQL spec executes
 the actual new migration against temporary legacy tables, checks untouched
 consent/original text, and exercises persisted defaults, explicit lists, class
@@ -68,5 +96,6 @@ translations, tenant boundaries and invalid direct DB writes. A historical
 pre-0066 fixture seed also remains compatible with its older schema; its class
 insert uses stable SQL columns rather than the current ORM-wide projection.
 The repository projection assertion remains an exact allowlist with the two
-new documented fields; consentTerms stays excluded. No UI/CSS,
-preview/service, security, job or module contracts change in this slice.
+new documented fields; consentTerms stays excluded. The foundation changed no UI/CSS.
+The subsequent setup UI slice adds no CSS and changes no preview/service, security,
+job or module contracts.

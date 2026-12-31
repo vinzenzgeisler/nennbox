@@ -1,4 +1,5 @@
 import { localRegistrationTime } from './registrationWindow.js';
+import { defaultEventLanguages } from '@nennbox/contracts';
 import {
   listClasses,
   listPricing,
@@ -39,6 +40,7 @@ export async function loadSetupDraft(
     registrationOpensAt: localRegistrationTime(event.registrationOpensAt),
     registrationClosesAt: localRegistrationTime(event.registrationClosesAt),
     name: event.name,
+    languages: event.languages ?? [...defaultEventLanguages],
     slug: event.slug,
     startsOn: event.startsOn.slice(0, 10),
     endsOn: event.endsOn.slice(0, 10),

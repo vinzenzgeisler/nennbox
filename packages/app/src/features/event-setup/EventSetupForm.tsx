@@ -1,4 +1,5 @@
 import { RegistrationWindowFields } from './RegistrationWindowFields.js';
+import { EventLanguageFields } from './EventLanguageFields.js';
 import { EventLifecycle } from './EventLifecycle.js';
 import {
   AppButton,
@@ -147,6 +148,7 @@ export function EventSetupForm({
               setDraft={setDraft}
               busy={busy}
             />
+            <EventLanguageFields draft={draft} setDraft={setDraft} />
             <section id="event-setup-classes" className="nb-app-anchor">
               <AppSection appearance="card" title="Klassen und Startgeld">
                 <EventSetupClasses

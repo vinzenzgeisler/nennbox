@@ -1,12 +1,17 @@
 import { registrationWindow } from './registrationWindow.js';
 import { z } from 'zod';
 import {
+  EventLanguagesSchema,
+  defaultEventLanguages,
+} from '@nennbox/contracts';
+import {
   request,
   type SetupDraft,
   type SetupEvent,
   type SetupConsent,
 } from './eventSetupApi.js';
 const SetupEventSchema = z.object({
+  languages: EventLanguagesSchema.default([...defaultEventLanguages]),
   id: z.string(),
   name: z.string(),
   slug: z.string(),
@@ -70,6 +75,7 @@ export async function createEventSetup(draft: SetupDraft): Promise<SetupEvent> {
       event: {
         ...registrationWindow(draft),
         name: draft.name.trim(),
+        ...(draft.languages !== undefined && { languages: draft.languages }),
         slug: draft.slug.trim(),
         startsOn: draft.startsOn,
         endsOn: draft.endsOn,

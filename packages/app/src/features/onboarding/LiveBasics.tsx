@@ -1,4 +1,5 @@
 import { OnboardingField } from '@nennbox/ui';
+import { EventLanguageFields } from '../event-setup/EventLanguageFields.js';
 import type { SetupDraft } from '../event-setup/eventSetupApi.js';
 
 export function LiveBasics({
@@ -54,6 +55,7 @@ export function LiveBasics({
           setDraft((current) => ({ ...current, endsOn: event.target.value }))
         }
       />
+      <EventLanguageFields draft={draft} setDraft={setDraft} />
     </>
   );
 }

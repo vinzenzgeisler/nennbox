@@ -22,6 +22,14 @@ unverändert 365–1095 Tage (Standard 730). Friständerungen gelten auch für b
 Angaben; Abschalten löscht das Gedächtnis, nicht bestehende Nennungen.
 Details: [Datenschutz des Teilnehmer-Gedächtnisses](docs/security/participant-memory-privacy.md).
 
+Unter **Einstellungen → Eckdaten & Klassen** und beim Anlegen einer Veranstaltung
+lässt sich „Angebotene Sprachen“ vorbereitend speichern: Deutsch und/oder Englisch,
+mindestens eine Sprache, Standard DE+EN. Tschechisch und Polnisch bleiben „in
+Vorbereitung“. Die vollständige Durchsetzung in Teilnehmerwegen und die
+sprachbezogene Rechtstextprüfung folgen separat; dieser Konfigurationsschritt
+schaltet keine zusätzlichen Formularsprachen frei.
+Details: [Event-Sprachen und verbleibende Release-Grenze](docs/architecture/event-languages.md).
+
 Mobile Listen unterstützen horizontales Wischen innerhalb der Zeile: Die Aktion
 wird aufgedeckt und erst durch Antippen ausgeführt. Vertikales Scrollen und
 Pinch-Zoom bleiben nativ; die Bildschirmränder bleiben für Browser-Zurück/Vor
