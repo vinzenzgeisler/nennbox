@@ -58,3 +58,19 @@
   --sl-color-blue: #3fb97a;
   --sl-color-blue-high: var(--nb-brand-accent);
 }
+
+/* Karten-Icons der Startseite in Markenfarben */
+:root[data-theme='light'] {
+  --sl-color-orange-low: var(--nb-brand-subtle);
+  --sl-color-orange: #2a6350;
+  --sl-color-orange-high: var(--nb-brand);
+}
+:root[data-theme='dark'] {
+  --sl-color-orange-low: #12302a;
+  --sl-color-orange: #3fb97a;
+  --sl-color-orange-high: var(--nb-brand-accent);
+}
+.card .icon {
+  color: var(--sl-color-accent);
+  border-color: var(--sl-color-accent);
+}
