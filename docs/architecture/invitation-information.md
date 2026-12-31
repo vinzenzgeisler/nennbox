@@ -1,10 +1,10 @@
 # Invitation information (Community 1.0, #444 / slice 1)
 
-Invitations currently grant an organization-wide role. The canonical role model
-and permissions remain unchanged. Slice 2 will separately specify optional event
-assignments, scoped memberships and every cross-event authorization boundary,
-with an ADR amendment and security review. This change does not imply or grant
-an event restriction.
+Slice 1 introduced organization-wide invitation information without changing
+authority. Slice 2 adds the backend event-assignment boundary specified by
+[ADR 0007](../adr/0007-event-scoped-membership.md). Canonical roles and permissions
+remain unchanged; the persisted grant restricts their resource scope. The separate
+UI/copy slice will name the selected events in invitations and acceptance.
 
 ## Information and identity
 

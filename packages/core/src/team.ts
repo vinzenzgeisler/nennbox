@@ -5,6 +5,8 @@ export interface TeamInvitationInput {
   email: string;
   role: MembershipRole;
   lifetimeSeconds?: number | undefined;
+  /** Omitted = whole organization; an explicit empty selection is invalid. */
+  eventIds?: string[] | undefined;
 }
 export interface TeamInvitationInfo {
   organizationName: string;

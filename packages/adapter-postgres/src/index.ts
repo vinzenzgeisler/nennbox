@@ -185,4 +185,5 @@ export * from './staff-password-schema.js';
 export { createSupportRequestSender } from './support-request.js';
 
 export * from './duplicate-pairs.js';
+export * from './team-event-schema.js';
 export * from './schema/duplicate-pairs.js';

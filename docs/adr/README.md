@@ -14,6 +14,8 @@ current evidence from remaining obligations.
 | [0005](0005-shared-product-composition.md) | Shared API/worker composition | Accepted; common assembly does not establish edition parity |
 | [0006](0006-builtin-authentication.md) | Built-in authentication and scoped role grants | Accepted owner replacement decision; partial implementation (#248) |
 
+[ADR 0007](0007-event-scoped-membership.md) amends ADR 0006 §5 for event-scoped Community 1.0 invitations (#444).
+
 ADR 0003 resolves ADR 0002's tooling choices. ADR 0005 makes the common product
 assembly explicit. ADR 0006 amends the mandatory external-OIDC identity requirement
 in ADRs 0001, 0002 and 0005; its unfinished requirements remain obligations.
