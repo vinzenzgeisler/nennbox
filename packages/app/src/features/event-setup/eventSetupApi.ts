@@ -1,8 +1,14 @@
 import { registrationWindow } from './registrationWindow.js';
 import { adminFetch } from '../../auth.js';
 import { z } from 'zod';
+import {
+  EventLanguagesSchema,
+  defaultEventLanguages,
+  type ParticipantLocale,
+} from '@nennbox/contracts';
 
 export type SetupEvent = {
+  languages?: ParticipantLocale[];
   id: string;
   name: string;
   slug: string;
@@ -58,6 +64,7 @@ export type SetupClassDraft = {
   earlyBirdDiscountCents?: number;
 };
 export type SetupDraft = {
+  languages?: ParticipantLocale[];
   id?: string;
   status?: SetupEvent['status'];
   registrationOriginals?: {
@@ -85,6 +92,7 @@ export type SetupDraft = {
 };
 export type EventOption = Pick<SetupEvent, 'id' | 'name' | 'slug' | 'status'>;
 const SetupEventSchema = z.object({
+  languages: EventLanguagesSchema.default([...defaultEventLanguages]),
   id: z.string(),
   name: z.string(),
   slug: z.string(),
@@ -182,6 +190,9 @@ export const saveEvent = (draft: SetupDraft) =>
           body: JSON.stringify({
             ...registrationWindow(draft),
             name: draft.name.trim(),
+            ...(draft.languages !== undefined && {
+              languages: draft.languages,
+            }),
             slug: draft.slug.trim(),
             startsOn: draft.startsOn,
             endsOn: draft.endsOn,
@@ -197,6 +208,7 @@ export const saveEvent = (draft: SetupDraft) =>
         body: JSON.stringify({
           ...registrationWindow(draft),
           name: draft.name.trim(),
+          ...(draft.languages !== undefined && { languages: draft.languages }),
           slug: draft.slug.trim(),
           startsOn: draft.startsOn,
           endsOn: draft.endsOn,

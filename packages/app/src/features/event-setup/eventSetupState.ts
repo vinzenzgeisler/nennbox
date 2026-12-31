@@ -1,6 +1,8 @@
 import type { EventOption, SetupDraft } from './eventSetupApi.js';
+import { defaultEventLanguages } from '@nennbox/contracts';
 
 const emptyDraft = (): SetupDraft => ({
+  languages: [...defaultEventLanguages],
   name: '',
   slug: '',
   startsOn: '',

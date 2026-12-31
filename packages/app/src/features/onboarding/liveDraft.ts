@@ -1,5 +1,6 @@
 import {
   defaultRegistrationFormConfig,
+  defaultEventLanguages,
   type RegistrationFormConfig,
 } from '@nennbox/contracts';
 import { initialState } from '../event-setup/eventSetupState.js';
@@ -16,6 +17,7 @@ import {
 export function templateDraft(source: SetupDraft): SetupDraft {
   return {
     ...initialState().draft,
+    languages: [...(source.languages ?? defaultEventLanguages)],
     organizerName: source.organizerName,
     organizerAddress: source.organizerAddress,
     arrivalNotes: source.arrivalNotes,

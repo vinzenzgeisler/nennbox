@@ -44,6 +44,7 @@ it('templates only setup configuration, resetting IDs, dates, closures and bank 
   const source = {
     ...initialState().draft,
     id: 'old',
+    languages: ['en', 'cs'] as NonNullable<SetupDraft['languages']>,
     name: 'Old',
     slug: 'old',
     startsOn: '2026-01-01',
@@ -73,6 +74,7 @@ it('templates only setup configuration, resetting IDs, dates, closures and bank 
     endsOn: '',
     organizerName: 'MSC',
     accountName: '',
+    languages: ['en', 'cs'],
     iban: '',
     classes: [
       {
@@ -84,6 +86,7 @@ it('templates only setup configuration, resetting IDs, dates, closures and bank 
     ],
   });
   expect(next.id).toBeUndefined();
+  expect(next.languages).not.toBe(source.languages);
   expect(next.registrationClosesAt).toBeUndefined();
   expect(next.classes[0]).not.toHaveProperty('id');
   expect(next.classes[0]).not.toHaveProperty('closed');
