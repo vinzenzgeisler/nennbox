@@ -1,3 +1,4 @@
+import { resolveEventGrant } from './membership-event-grant.js';
 import { lockStaffAccount, revokeStaffSessions } from './staff-auth-locks.js';
 import { auditStaffAuth } from './staff-session-audit.js';
 import type { Database } from './database.js';
@@ -23,6 +24,8 @@ export function createMembershipRepository(
   db: Pick<Database, 'select' | 'update' | 'transaction'>,
 ): MembershipRepository {
   return {
+    resolveEventGrant: (identity, orgId) =>
+      resolveEventGrant(db, identity, orgId),
     hasNoMembers: async (orgId) => {
       const [row] = await db
         .select({ id: organizationMemberships.userIdentityId })
@@ -50,7 +53,6 @@ export function createMembershipRepository(
             eq(organizationMemberships.organizationId, orgId),
             eq(organizationMemberships.userIdentityId, user.id),
             eq(organizationMemberships.status, 'active'),
-            eq(organizationMemberships.scopeKind, 'organization'),
           ),
         )
         .returning({ id: organizationMemberships.userIdentityId });

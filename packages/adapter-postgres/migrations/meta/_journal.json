@@ -673,6 +673,13 @@
       "when": 1798654328162,
       "tag": "0095_invitation_sender",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798701596749,
+      "tag": "0096_event_scoped_memberships",
+      "breakpoints": true
     }
   ]
 }

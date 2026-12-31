@@ -35,6 +35,7 @@ export function createPostgresTicketRepository(db: Database): TicketRepository {
         Ticket & Record<string, unknown>
       >(sql`select ${ticketColumns}, ${unread(publicOnly)} as "unreadCount"
         from ticket t where organization_id=${ctx.organizationId}
+        ${ctx.eventIds !== undefined ? sql`and event_id = any(${sql.param(ctx.eventIds)}::uuid[])` : sql``}
         ${filter.eventId ? sql`and event_id=${filter.eventId}` : sql``}
         ${filter.registrationGroupId ? sql`and registration_group_id=${filter.registrationGroupId}` : sql``}
         ${filter.entryId ? sql`and entry_id=${filter.entryId}` : sql``}
@@ -210,7 +211,8 @@ export function createPostgresTicketRepository(db: Database): TicketRepository {
       const rows = await db.execute<{
         count: number;
       }>(sql`select coalesce(sum(${unread(false)}),0)::int as count
-        from ticket t where organization_id=${ctx.organizationId} and status <> 'resolved'`);
+        from ticket t where organization_id=${ctx.organizationId} and status <> 'resolved'
+        ${ctx.eventIds !== undefined ? sql`and event_id = any(${sql.param(ctx.eventIds)}::uuid[])` : sql``}`);
       return rows.rows[0]!.count;
     },
   };

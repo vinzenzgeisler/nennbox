@@ -1,5 +1,7 @@
 {
-  "packages/adapter-local-storage/src/index.ts": ["createLocalObjectStorage"],
+  "packages/adapter-local-storage/src/index.ts": [
+    "createLocalObjectStorage"
+  ],
   "packages/adapter-oidc/src/index.ts": [
     "OIDCConfig",
     "createOIDCIdentityProvider"
@@ -153,6 +155,7 @@
     "invoices",
     "loadParticipantNotificationTemplate",
     "loadPaymentSettings",
+    "membershipEventScopes",
     "messageCampaignAudits",
     "messageCampaignRecipients",
     "messageCampaigns",
@@ -207,6 +210,7 @@
     "staffSessions",
     "startNumberRanges",
     "teamHistory",
+    "teamInvitationEvents",
     "teamInvitations",
     "userIdentities",
     "vehicles",
@@ -705,6 +709,9 @@
     "EntryWorkflowStatus",
     "EntryWorkflowTransition",
     "Event",
+    "EventAccessKind",
+    "EventAccessResolver",
+    "EventAccessResource",
     "EventClass",
     "EventClassInput",
     "EventClassPricingRepository",
@@ -1044,6 +1051,7 @@
     "errorCodeOf",
     "evaluateEventOpenReadiness",
     "evaluateWorkbasket",
+    "eventAccessKinds",
     "findAvailableOrgaCode",
     "fingerprintMessageRequest",
     "formatChangeValue",

@@ -11,6 +11,7 @@ const invitation = z
     email: z.string().max(1024),
     role: z.enum(membershipRoles),
     lifetimeSeconds: z.number().int().positive().optional(),
+    eventIds: z.array(id).min(1).max(100).optional(),
   })
   .strict();
 const change = z.discriminatedUnion('kind', [

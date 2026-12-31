@@ -48,7 +48,14 @@ export function registerEventsRoutes(context: ApiRoutesContext): void {
     const guard = await requireMember(c.req.raw, 'event:read');
     if (!guard.ok) return c.json({ error: guard.error }, guard.status);
     const context = guard.context;
-    return c.json(await deps.events.listByOrganization(context));
+    const events = await deps.events.listByOrganization(context);
+    return c.json(
+      context.eventIds === undefined
+        ? events
+        : events.filter((event) =>
+            context.eventIds!.includes((event as { id: string }).id),
+          ),
+    );
   });
   app.post('/admin/events', async (c) => {
     const guard = await requireMember(c.req.raw);

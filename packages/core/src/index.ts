@@ -110,3 +110,4 @@ export {
 } from './participant-email-change.js';
 
 export * from './duplicate-pairs.js';
+export * from './event-access.js';

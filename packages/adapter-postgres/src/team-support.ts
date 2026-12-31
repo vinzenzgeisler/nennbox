@@ -31,6 +31,9 @@ export function teamGuards() {
     });
   };
   const lock = async (tx: TransactionDatabase, ctx: RequestContext) => {
+    await tx.execute(
+      sql`select set_config('app.organization_id', ${ctx.organizationId}, true)`,
+    );
     // Share bootstrap's tenant-scoped lock, never a table lock.
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`nennbox.membership.bootstrap:${ctx.organizationId}`}, 0))`,
@@ -55,6 +58,7 @@ export function teamGuards() {
           eq(userIdentities.subject, ctx.subject.subject),
           eq(organizationMemberships.status, 'active'),
           eq(organizationMemberships.role, 'admin'),
+          eq(organizationMemberships.scopeKind, 'organization'),
         ),
       );
     if (!rows.length) return teamFailure('forbidden');
