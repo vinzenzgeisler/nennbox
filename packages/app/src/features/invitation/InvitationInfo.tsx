@@ -16,6 +16,8 @@ const infoSchema = z.object({
   role: TeamRoleSchema,
   invitedBy: z.string().nullable(),
   logoUrl: z.string().nullable(),
+  /** Only for event-scoped invitations: the events this access is limited to. */
+  eventNames: z.array(z.string()).default([]),
 });
 type Info = z.infer<typeof infoSchema>;
 export const InvitationLocale = createContext<ReturnType<
@@ -94,7 +96,11 @@ export function InvitationInfo({
         <p role="status">{copy.loading}</p>
       </SignInFrame>
     );
-  const role = invitationRoleCopy(info.role, locale);
+  const role = invitationRoleCopy(
+    info.role,
+    locale,
+    info.eventNames.length > 0,
+  );
   const inviter =
     info.invitedBy || invitationTeamLabel(info.organizationName, locale);
   return (
@@ -131,6 +137,13 @@ export function InvitationInfo({
                 ' eingeladen.'}
           </p>
           <p>{role.description}</p>
+          {info.eventNames.length > 0 && (
+            <p>
+              {(en ? 'Access limited to: ' : 'Zugang nur zu: ') +
+                info.eventNames.join(', ') +
+                '.'}
+            </p>
+          )}
         </header>
         {children}
       </SignInFrame>

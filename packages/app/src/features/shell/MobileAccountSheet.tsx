@@ -6,6 +6,7 @@ import { detectAuthLocale } from '../signin/signin-copy.js';
 import { SecuritySettings } from '../security/SecuritySettings.js';
 import type { EventOption } from './ShellEventPicker.js';
 import { HelpLinks } from './HelpLinks.js';
+import { useEventScoped } from './SessionPermissions.js';
 
 type Sheet = 'account' | 'events' | 'security' | null;
 
@@ -39,6 +40,7 @@ export function MobileAccountSheet({
   onNavigate: (id: string) => void;
 }) {
   const support = useSupportAvailable();
+  const eventScoped = useEventScoped();
   const english = detectAuthLocale() === 'en';
   const securityLabel = english ? 'Security' : 'Sicherheit';
   const [archived, setArchived] = useState(false);
@@ -103,7 +105,7 @@ export function MobileAccountSheet({
             chevron
             onClick={() => go('exports')}
           />
-          {canAdmin && (
+          {canAdmin && !eventScoped && (
             <SheetAction
               label={english ? 'Team' : 'Team verwalten'}
               chevron

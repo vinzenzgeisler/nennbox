@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { registrationFieldLabels } from '../registration/registrationFieldLabels.js';
 import {
   settingsIndex,
+  settingsSectionOffered,
   settingsSections,
   settingTarget,
   matchesSetting,
@@ -11,6 +12,29 @@ import {
 } from './settingsIndex.js';
 
 afterEach(() => history.replaceState(null, '', '/'));
+describe('event-scoped settings', () => {
+  it('offers event areas only and hides every club-wide area', () => {
+    const ids = settingsSections
+      .map((section) => section.id)
+      .filter((id) => settingsSectionOffered(id, true));
+    for (const hidden of [
+      'team',
+      'club',
+      'domain',
+      'legal',
+      'payments',
+      'appearance',
+      'registration',
+    ])
+      expect(ids).not.toContain(hidden);
+    expect(ids).toEqual(expect.arrayContaining(['setup', 'registration']));
+    expect(
+      settingsSections.every((section) =>
+        settingsSectionOffered(section.id, false),
+      ),
+    ).toBe(true);
+  });
+});
 describe('settings field index', () => {
   it('indexes every existing settings section and standard form field', () => {
     for (const section of settingsSections)

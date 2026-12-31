@@ -13,11 +13,15 @@ import {
 } from '@nennbox/ui';
 import { adminFetch } from '../../auth.js';
 import { ParticipantMemorySettingsSchema } from '@nennbox/contracts';
-import { useSessionPermission } from '../shell/SessionPermissions.js';
+import {
+  useEventScoped,
+  useSessionPermission,
+} from '../shell/SessionPermissions.js';
 import { useRegistrationConfig } from '../registration/useRegistrationConfig.js';
 import {
   settingsGroups,
   settingsIndex,
+  settingsSectionOffered,
   settingsSections,
   matchesSetting,
   type SettingsSection,
@@ -41,6 +45,7 @@ export function SettingsOverview({
 }) {
   const compact = useCompactTouch();
   const canManageMemory = useSessionPermission('organization:update');
+  const eventScoped = useEventScoped();
   const [query, setQuery] = useState('');
   const { config, loaded, error } = useRegistrationConfig(eventId);
   const cacheKey = eventId + (canManageMemory ? ':memory' : '');
@@ -78,24 +83,28 @@ export function SettingsOverview({
         lastChecks.set(cacheKey, next);
         return next;
       });
-    void check('/admin/organization', 'club', (data) => {
-      const club = data as { name?: string; address?: string };
-      return club.name?.trim() && club.address?.trim()
-        ? { label: 'Eingerichtet' }
-        : { label: 'Angaben fehlen', warning: true };
-    });
-    void check('/admin/legal-texts', 'legal', (data) => {
-      const documents = (
-        data as { documents: { adopted: unknown; updateAvailable: boolean }[] }
-      ).documents;
-      const missing = documents.filter(
-        (item) => !item.adopted || item.updateAvailable,
-      ).length;
-      return missing
-        ? { label: missing + ' Texte prüfen', warning: true }
-        : { label: 'Eingerichtet' };
-    });
-    if (canManageMemory)
+    if (!eventScoped) {
+      void check('/admin/organization', 'club', (data) => {
+        const club = data as { name?: string; address?: string };
+        return club.name?.trim() && club.address?.trim()
+          ? { label: 'Eingerichtet' }
+          : { label: 'Angaben fehlen', warning: true };
+      });
+      void check('/admin/legal-texts', 'legal', (data) => {
+        const documents = (
+          data as {
+            documents: { adopted: unknown; updateAvailable: boolean }[];
+          }
+        ).documents;
+        const missing = documents.filter(
+          (item) => !item.adopted || item.updateAvailable,
+        ).length;
+        return missing
+          ? { label: missing + ' Texte prüfen', warning: true }
+          : { label: 'Eingerichtet' };
+      });
+    }
+    if (canManageMemory && !eventScoped)
       void check('/admin/participant-memory', 'memory', (data) => ({
         label: ParticipantMemorySettingsSchema.parse(data).enabled
           ? 'An'
@@ -118,7 +127,7 @@ export function SettingsOverview({
         },
       );
     return () => controller.abort();
-  }, [eventId, canManageMemory, cacheKey]);
+  }, [eventId, canManageMemory, cacheKey, eventScoped]);
   const status = (id: string): State => {
     if (checks[id]) return checks[id];
     if (['registration', 'participant', 'payments'].includes(id)) {
@@ -140,7 +149,8 @@ export function SettingsOverview({
   const available = settingsSections.filter(
     (section) =>
       (section.id !== 'modules' || canManageModules) &&
-      (section.id !== 'memory' || canManageMemory),
+      (section.id !== 'memory' || canManageMemory) &&
+      settingsSectionOffered(section.id, eventScoped),
   );
   const custom: SettingEntry[] = loaded
     ? config.customFields.map((field) => ({
@@ -157,9 +167,8 @@ export function SettingsOverview({
   );
   const attention = available.filter((section) => status(section.id).warning);
   const expected = [
-    'club',
-    'legal',
-    ...(canManageMemory ? ['memory'] : []),
+    ...(eventScoped ? [] : ['club', 'legal']),
+    ...(canManageMemory && !eventScoped ? ['memory'] : []),
     ...(eventId ? ['setup'] : []),
   ];
   const settled =
@@ -216,66 +225,69 @@ export function SettingsOverview({
             </AppNotice>
           )}
           <div className="nb-settings-groups">
-            {settingsGroups.map((group, index) => (
-              <AppSection
-                key={group.title}
-                title={group.title}
-                description={
-                  index === 5 && !canManageModules
-                    ? 'App-Adresse und gemeinsame Sicherheit verwalten.'
-                    : group.description
-                }
-              >
-                {compact ? (
-                  <ul className="nb-mrows nb-mgroup">
-                    {available
-                      .filter((section) => section.group === index)
-                      .map((section) => (
-                        <MobileRow
-                          key={section.id}
-                          title={section.title}
-                          openLabel={section.title}
-                          detail={
-                            <>
-                              {status(section.id).label} · {section.description}
-                            </>
-                          }
-                          value={
-                            <MobileGlyph
-                              name="chevron"
-                              className="nb-mrow-chevron"
-                            />
-                          }
-                          onOpen={() => onOpen(section.id)}
-                        />
-                      ))}
-                  </ul>
-                ) : (
-                  <AppSettingsList>
-                    {available
-                      .filter((section) => section.group === index)
-                      .map((section) => {
-                        const state = status(section.id);
-                        return (
-                          <AppSettingsCard
+            {settingsGroups.map((group, index) =>
+              available.some((section) => section.group === index) ? (
+                <AppSection
+                  key={group.title}
+                  title={group.title}
+                  description={
+                    index === 5 && !canManageModules
+                      ? 'App-Adresse und gemeinsame Sicherheit verwalten.'
+                      : group.description
+                  }
+                >
+                  {compact ? (
+                    <ul className="nb-mrows nb-mgroup">
+                      {available
+                        .filter((section) => section.group === index)
+                        .map((section) => (
+                          <MobileRow
                             key={section.id}
                             title={section.title}
-                            description={section.description}
-                            onClick={() => onOpen(section.id)}
-                            status={
-                              <AppStatusPill
-                                status={state.warning ? 'vor' : 'offen'}
-                              >
-                                {state.label}
-                              </AppStatusPill>
+                            openLabel={section.title}
+                            detail={
+                              <>
+                                {status(section.id).label} ·{' '}
+                                {section.description}
+                              </>
                             }
+                            value={
+                              <MobileGlyph
+                                name="chevron"
+                                className="nb-mrow-chevron"
+                              />
+                            }
+                            onOpen={() => onOpen(section.id)}
                           />
-                        );
-                      })}
-                  </AppSettingsList>
-                )}
-              </AppSection>
-            ))}
+                        ))}
+                    </ul>
+                  ) : (
+                    <AppSettingsList>
+                      {available
+                        .filter((section) => section.group === index)
+                        .map((section) => {
+                          const state = status(section.id);
+                          return (
+                            <AppSettingsCard
+                              key={section.id}
+                              title={section.title}
+                              description={section.description}
+                              onClick={() => onOpen(section.id)}
+                              status={
+                                <AppStatusPill
+                                  status={state.warning ? 'vor' : 'offen'}
+                                >
+                                  {state.label}
+                                </AppStatusPill>
+                              }
+                            />
+                          );
+                        })}
+                    </AppSettingsList>
+                  )}
+                </AppSection>
+              ) : null,
+            )}
           </div>
         </>
       )}

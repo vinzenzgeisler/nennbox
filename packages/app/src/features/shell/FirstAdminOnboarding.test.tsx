@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({ admin: true }));
 vi.mock('./useAdminIdentity.js', () => ({
   useAdminIdentity: () => ({
     permissions: state.admin ? ['role:admin'] : [],
+    clubAdmin: state.admin,
     name: 'Admin',
     role: 'Admin',
   }),

@@ -2,7 +2,7 @@ import { useAdminRouting } from './useAdminRouting.js';
 import { AdminRouteStatus } from './AdminRouteStatus.js';
 import { navigateEvent, navigateEntriesRoot } from './adminNavigation.js';
 import { useEventOnboarding } from './useEventOnboarding.js';
-import { SessionPermissions, eventPermissions } from './SessionPermissions.js';
+import { SessionAccess, eventPermissions } from './SessionPermissions.js';
 import {
   usePreviewPreference,
   readEntryEvent,
@@ -142,7 +142,7 @@ export function AdminApplication() {
     />
   );
   const onboarding = useEventOnboarding({
-    admin: identity?.permissions?.includes('role:admin') ?? false,
+    admin: identity?.clubAdmin ?? false,
     eventsLoaded,
     events,
     selectedEvent,
@@ -155,8 +155,9 @@ export function AdminApplication() {
     return <AdminRouteStatus code={routing.error} />;
   if (onboarding.wizard && !events.length) return onboarding.wizard;
   return (
-    <SessionPermissions.Provider
-      value={eventPermissions(identity?.permissions, archived)}
+    <SessionAccess
+      permissions={eventPermissions(identity?.permissions, archived)}
+      eventScoped={identity?.eventScoped ?? false}
     >
       <AppShell
         initialView={onboarding.created ? 'setup' : 'entries'}
@@ -294,6 +295,6 @@ export function AdminApplication() {
           )
         }
       </AppShell>
-    </SessionPermissions.Provider>
+    </SessionAccess>
   );
 }

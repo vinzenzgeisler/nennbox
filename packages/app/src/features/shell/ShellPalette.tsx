@@ -5,6 +5,7 @@ import { entrySearchCommand, shellCommands } from './shellCommands.js';
 import { useHeadingFocusAfterPalette } from './useHeadingFocusAfterPalette.js';
 import { usePaletteEntries } from './usePaletteEntries.js';
 import type { EventOption } from './ShellEventPicker.js';
+import { useEventScoped } from './SessionPermissions.js';
 import type { View } from './navigationRegistry.js';
 
 /** „Suchen und springen“: destinations, events and entries; typed text opens the entry search. */
@@ -33,6 +34,7 @@ export function ShellPalette({
   onEntrySearch?: ((search: string) => void) | undefined;
   onClearMessageSelection?: (() => void) | undefined;
 }) {
+  const eventScoped = useEventScoped();
   const focusHeadingAfterJump = useHeadingFocusAfterPalette(open, view);
   const entryCommands = usePaletteEntries(open, activeEvent, onEntrySelect);
   const { config, loaded } = useRegistrationConfig(
@@ -46,6 +48,7 @@ export function ShellPalette({
       items={[
         ...shellCommands({
           navigation: navigationItems,
+          eventScoped,
           extraSettings: loaded
             ? config.customFields.map((field) => ({
                 id: 'custom-' + field.key,

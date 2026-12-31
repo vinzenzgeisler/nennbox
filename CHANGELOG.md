@@ -21,6 +21,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 - **Startnummer und Startgeld direkt bearbeiten:** Beide Werte lassen sich im Eigenschaften-Block am Ort ändern, auch auf dem Handy und über das Zeilenmenü. Konflikte stehen direkt am Feld; Betragsänderungen verlangen einen Grund und verändern keine Zahlungsbuchungen (Fixes #447).
 
+- **Einladung für bestimmte Veranstaltungen:** Im Einladungs-Dialog lässt sich „Ganzer Verein“ oder eine Auswahl von Veranstaltungen wählen. Die Team-Liste zeigt je Person „Ganzer Verein“ oder die Veranstaltungen; Einladungsmail und Annahme-Seite nennen vorab nur deren Namen. Personen mit Veranstaltungszugang sehen nur ihre Veranstaltungen, keine Vereinsbereiche (Team, Vereinsdaten, Domain, Rechtstexte, Zahlungsarten, Erscheinungsbild) und erhalten für fremde Links die ruhige 404-Seite (Fixes #444).
+
 - **Echte Formular-Vorschau:** Veranstalter können das Nennformular auch im Entwurf oder nach Nennschluss mit gespeicherten Klassen, Texten, Sprachen und Erscheinungsbild prüfen. Nur für angemeldete Admins; ohne Speichern, Versand, Upload oder Zahlung. Die Hauptaktion steht auf dem Handy unter dem Beschreibungstext (Fixes #430).
 
 - **Teameinladungen verständlich:** Mail und Annahmeseite zeigen den Verein mit hinterlegtem Logo, die Rolle mit ihren Aufgaben und den Einladenden; abgelaufene, widerrufene oder bereits angenommene Links führen auf eine ruhige Hinweisseite. Deutsch und Englisch, ohne vorab interne Vereinsdaten offenzulegen (Part of #444).
