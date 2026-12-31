@@ -1,14 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { signInAsAdmin } from './support/admin-session.js';
+import { eventWithEntries } from './support/entry-list-fixture.js';
+
+// Own event with six entries: the shared demo event is changed by parallel specs.
+const ENTRIES = 6;
 
 async function openList(page: Page, width = 1440) {
   await page.setViewportSize({ width, height: 900 });
   await signInAsAdmin(page);
-  const event = page.getByRole('combobox', { name: 'Veranstaltung' });
-  if (await event.isVisible())
-    await event.selectOption({ label: 'Historischer Bergpreis 2027' });
-  await expect(page.locator('.nb-entry-list-row').first()).toBeVisible();
+  const eventId = await eventWithEntries(page, 'select-all', ENTRIES);
+  await page.goto(`/app?eventId=${eventId}`);
+  await expect(page.locator('.nb-entry-list-row').first()).toBeVisible({
+    timeout: 15_000,
+  });
 }
 
 test('select all from the table head, the selection bar and Ctrl+A', async ({
@@ -17,8 +22,8 @@ test('select all from the table head, the selection bar and Ctrl+A', async ({
   test.setTimeout(90_000);
   await openList(page);
   const rows = page.locator('.nb-entry-list-row');
-  const count = await rows.count();
-  expect(count).toBeGreaterThan(2);
+  await expect(rows).toHaveCount(ENTRIES);
+  const count = ENTRIES;
   const head = page.locator('thead input[type=checkbox]');
   const checked = page.locator('tbody input[type=checkbox]:checked');
   await expect(head).not.toBeChecked();
