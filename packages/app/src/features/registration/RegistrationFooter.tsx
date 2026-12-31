@@ -12,22 +12,24 @@ export function RegistrationFooter({
   const de = locale === 'de';
   return (
     <div className="registration-footer">
-      <div className="registration-draft-action">
-        <Button
-          type="button"
-          variant="text"
-          disabled={savingDraft || model.preview}
-          onClick={() => void actions.saveDraft()}
-        >
-          {savingDraft
-            ? de
-              ? 'Entwurf wird gesendet …'
-              : 'Sending draft …'
-            : de
-              ? 'Zwischenspeichern'
-              : 'Save for later'}
-        </Button>
-      </div>
+      {!model.preview && (
+        <div className="registration-draft-action">
+          <Button
+            type="button"
+            variant="text"
+            disabled={savingDraft}
+            onClick={() => void actions.saveDraft()}
+          >
+            {savingDraft
+              ? de
+                ? 'Entwurf wird gesendet …'
+                : 'Sending draft …'
+              : de
+                ? 'Zwischenspeichern'
+                : 'Save for later'}
+          </Button>
+        </div>
+      )}
       <DetailActionBar variant="form" label={model.t.registrationSteps}>
         {step > 0 ? (
           <Button
