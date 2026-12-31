@@ -687,7 +687,7 @@ describe('campaign attachment storage delivery', () => {
 });
 
 describe('mail layout branding boundary', () => {
-  it('uses club identity for participants, but never for team invitations', async () => {
+  it('uses club identity for invitations too, but keeps contact details out of invitation previews', async () => {
     for (const key of ['verification', 'team-invitation'] as const) {
       const h = setup('org-a', {
         templateKey: key,
@@ -719,8 +719,9 @@ describe('mail layout branding boundary', () => {
         expect(mail.html).toContain('&lt;Club&gt;');
         expect(branding).toHaveBeenCalledOnce();
       } else {
-        expect(mail.html).not.toContain('&lt;Club&gt;');
-        expect(branding).not.toHaveBeenCalled();
+        expect(mail.html).toContain('&lt;Club&gt;');
+        expect(mail.html).not.toContain('office@club.example.test');
+        expect(branding).toHaveBeenCalledOnce();
       }
     }
   });

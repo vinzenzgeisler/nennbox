@@ -66,6 +66,8 @@ Community 1.0 ist die erste produktive Version für einen Verein pro Installatio
 
 - **Anmeldung und Team:** Anmeldung per E-Mail-Code ohne Passwort und ohne Keycloak,
   Ersteinrichtung über `/setup`, Einladungen, Rollen (u. a. Admin, Kasse).
+  Einladungsmail und Annahmeseite nennen Verein, Rolle mit Aufgaben und
+  Einladenden; [Datenschutz und Ablauf](docs/architecture/invitation-information.md).
 - **Veranstaltung:** Geführtes Onboarding, Klassen, Startgeld, Nennzeitraum,
   Schließen, Wiederöffnen und Abschließen, Formularfelder, Teilnahmebedingungen.
 - **Nennung:** Öffentliches Nennformular mit E-Mail-Bestätigung, Entwürfen,
@@ -119,6 +121,12 @@ The [CI workflow](.github/workflows/ci.yml) runs lint, typecheck, tests, build, 
 package-boundary check, and the documentation validators. The documentation
 validators check the tenant inventory, fixture, test references, global rationales,
 and relative links.
+
+## Formular-Vorschau
+
+Unter **Einstellungen → Formular** öffnet „Formular-Vorschau“ das echte Formular
+nicht veröffentlichter Veranstaltungen ausschließlich für angemeldete Admins,
+ohne Speichern, Versand, Upload oder Zahlung. [Details](docs/features/registration-form-preview.md).
 
 ## Development
 

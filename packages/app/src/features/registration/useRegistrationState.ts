@@ -1,3 +1,4 @@
+import { adminFetch } from '../../auth.js';
 import type { RegistrationSubmissionResult } from './completeRegistrationPayment.js';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -17,11 +18,13 @@ export function useRegistrationState({
   eventSlug,
   defaultLocale,
   initialDraft,
+  preview = false,
 }: {
   organizationId: string;
   eventSlug: string;
   defaultLocale: string;
   initialDraft?: RegistrationDraft;
+  preview?: boolean;
 }) {
   const [locale, setLocale] = useState<'de' | 'en'>(
     defaultLocale.toLowerCase().startsWith('de') ? 'de' : 'en',
@@ -96,8 +99,10 @@ export function useRegistrationState({
 
   useEffect(() => {
     let alive = true;
-    fetch(
-      `/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration/form`,
+    (preview ? adminFetch : fetch)(
+      preview
+        ? `/admin/events/by-slug/${encodeURIComponent(eventSlug)}/registration-preview`
+        : `/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration/form`,
       { cache: 'no-store' },
     )
       .then(async (response) => {
@@ -123,9 +128,10 @@ export function useRegistrationState({
     return () => {
       alive = false;
     };
-  }, [organizationId, eventSlug, loadRevision]);
+  }, [organizationId, eventSlug, loadRevision, preview]);
 
   return {
+    preview,
     locale,
     setLocale,
     t,

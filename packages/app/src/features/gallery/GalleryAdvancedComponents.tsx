@@ -6,6 +6,7 @@ import {
   ButtonLink,
   DateInput,
   Dialog,
+  ImageLightbox,
   Disclosure,
   EmptyState,
   Skeleton,
@@ -66,6 +67,16 @@ export function GalleryAdvancedComponents() {
           selectedFileName="fahrzeugfoto.jpg"
         />
       </FormSection>
+      <h2>ImageLightbox · Fahrzeugfoto</h2>
+      <ImageLightbox
+        src={
+          'data:image/svg+xml,' +
+          encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#e4eae3"/><path d="M90 270v-60l90-20 65-80h160l80 80 65 20v60Z" fill="#193b30"/><circle cx="190" cy="270" r="40"/><circle cx="450" cy="270" r="40"/></svg>',
+          )
+        }
+        alt="Honda RS 250"
+      />
       <h2>Navigation und Inhalte</h2>
       <Tabs
         label="Inhaltsansicht"

@@ -43,7 +43,8 @@ afterEach(() => {
   host?.remove();
   window.history.replaceState(null, '', '/');
 });
-function mount(compact = true, canManageModules = true) {
+/** The overview waits for its status checks (#456): let them settle before looking. */
+async function mount(compact = true, canManageModules = true) {
   vi.stubGlobal('matchMedia', () => ({
     matches: compact,
     addEventListener: vi.fn(),
@@ -53,7 +54,7 @@ function mount(compact = true, canManageModules = true) {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  act(() =>
+  await act(async () =>
     root.render(
       <MobileShellContext.Provider
         value={{ navigate, headerSlot: null, setSearch: vi.fn() }}
@@ -80,8 +81,8 @@ function press(label: string) {
   act(() => button!.click());
 }
 // #357 replaces the old two broad groups with the six approved purpose-based groups.
-it('uses six compact groups with chevrons, opens editors and returns with the same header', () => {
-  const navigate = mount();
+it('uses six compact groups with chevrons, opens editors and returns with the same header', async () => {
+  const navigate = await mount();
   expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(6);
   expect(host.querySelector('.nb-app-settings-nav')).toBeNull();
   expect(host.querySelectorAll('.nb-mgroup .nb-mrow-main')).toHaveLength(15);
@@ -102,21 +103,21 @@ it('uses six compact groups with chevrons, opens editors and returns with the sa
   press('Zurück zur Übersicht');
   expect(navigate).toHaveBeenLastCalledWith('overview');
 });
-it('preserves legal-text deep links and clears them when returning to the hub', () => {
+it('preserves legal-text deep links and clears them when returning to the hub', async () => {
   window.location.hash = '#legal-texts';
-  mount();
+  await mount();
   expect(host.textContent).toContain('Legal editor');
   press('Zurück zu Einstellungen');
   expect(window.location.hash).toBe('');
   expect(host.querySelectorAll('.nb-mgroup')).toHaveLength(6);
 });
-it('hides module management without permission', () => {
-  mount(true, false);
+it('hides module management without permission', async () => {
+  await mount(true, false);
   expect(host.textContent).not.toContain('Module');
 });
 // Approved hub has full-width groups; editor subpages retain their local navigation.
-it('retains desktop editor navigation and cards without a mobile header', () => {
-  mount(false);
+it('retains desktop editor navigation and cards without a mobile header', async () => {
+  await mount(false);
   expect(host.querySelectorAll('.nb-app-settings-nav')).toHaveLength(1);
   expect(host.querySelector('.nb-app-settings-card')).not.toBeNull();
   expect(host.querySelector('.nb-mheader')).toBeNull();
@@ -128,8 +129,8 @@ it('retains desktop editor navigation and cards without a mobile header', () => 
   expect(host.textContent).toContain('Club editor');
 });
 
-it('keeps routed settings in the same desktop submenu and preserves module permission', () => {
-  const navigate = mount(false, false);
+it('keeps routed settings in the same desktop submenu and preserves module permission', async () => {
+  const navigate = await mount(false, false);
   const links = () => [...host.querySelectorAll<HTMLAnchorElement>('nav a')];
   expect(links().find((link) => link.textContent === 'Module')).toBeUndefined();
   const workflow = links().find(
