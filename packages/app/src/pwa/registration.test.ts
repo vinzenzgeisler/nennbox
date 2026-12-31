@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { canRegisterServiceWorker } from './serviceWorker.js';
+import {
+  canRegisterServiceWorker,
+  createTakeoverGate,
+} from './serviceWorker.js';
 import { installHintMode, isAdminAppPath, isIosSafari } from './installHint.js';
 
 describe('service worker registration', () => {
@@ -13,6 +16,18 @@ describe('service worker registration', () => {
       false,
     );
     expect(canRegisterServiceWorker({ ...ok, supported: false })).toBe(false);
+  });
+});
+
+describe('service worker takeover', () => {
+  it('does not reload when the first install claims the page (#464)', () => {
+    const shouldReload = createTakeoverGate(false);
+    expect(shouldReload()).toBe(false);
+    // A later update takes over from the now existing controller.
+    expect(shouldReload()).toBe(true);
+  });
+  it('reloads when an update replaces an existing controller', () => {
+    expect(createTakeoverGate(true)()).toBe(true);
   });
 });
 
