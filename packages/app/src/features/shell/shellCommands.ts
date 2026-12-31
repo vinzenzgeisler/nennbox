@@ -1,6 +1,7 @@
 import type { CommandItem, IconName } from '@nennbox/ui';
 import {
   settingsIndex,
+  settingsSectionOffered,
   settingTarget,
   type SettingEntry,
 } from '../team/settingsIndex.js';
@@ -83,9 +84,11 @@ export function shellCommands({
   navigate,
   changeEvent,
   extraSettings = [],
+  eventScoped = false,
 }: {
   navigation: NavigationTarget[];
   extraSettings?: SettingEntry[];
+  eventScoped?: boolean;
   events: EventTarget[];
   activeEvent: string;
   navigate: (id: string) => void;
@@ -97,8 +100,10 @@ export function shellCommands({
   const otherEvents = events.filter((event) => event.id !== activeEvent);
   return [
     ...[...settingsIndex, ...extraSettings]
-      .filter((entry) =>
-        available.has(entry.section === 'modules' ? 'modules' : 'account'),
+      .filter(
+        (entry) =>
+          available.has(entry.section === 'modules' ? 'modules' : 'account') &&
+          settingsSectionOffered(entry.section, eventScoped),
       )
       .map((entry): CommandItem => ({
         id: 'setting-' + entry.id,

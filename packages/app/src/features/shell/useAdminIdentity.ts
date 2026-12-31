@@ -7,6 +7,10 @@ export type ShellIdentity = AuthIdentity & {
   organization?: string;
   permissions?: readonly string[];
   canManageModules?: boolean;
+  /** Limited to selected events: club-wide areas are not offered. */
+  eventScoped?: boolean;
+  /** Administrator of the whole club (may create events and change club settings). */
+  clubAdmin?: boolean;
 };
 
 /**
@@ -34,6 +38,7 @@ export function useAdminIdentity(): ShellIdentity | null {
           ? (response.json() as Promise<{
               role: string;
               permissions?: string[];
+              eventIds?: string[];
             }>)
           : null,
       )
@@ -45,7 +50,9 @@ export function useAdminIdentity(): ShellIdentity | null {
               ? teamRoles[session.role as keyof typeof teamRoles].label
               : 'Nur lesen',
             permissions: sessionPermissions(session),
-            canManageModules: session.role === 'admin',
+            canManageModules: session.role === 'admin' && !session.eventIds,
+            eventScoped: session.eventIds !== undefined,
+            clubAdmin: session.role === 'admin' && !session.eventIds,
           }));
       })
       .catch(() => undefined);

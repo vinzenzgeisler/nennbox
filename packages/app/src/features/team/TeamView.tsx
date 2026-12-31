@@ -15,13 +15,10 @@ import {
   TabList,
   TabPanel,
 } from '@nennbox/ui';
+import { TeamInvitationRow } from './TeamInvitationRow.js';
+import { TeamScopePills } from './TeamScopePills.js';
 import { TeamDialogs, type TeamDialog } from './TeamDialogs.js';
-import {
-  dialogMutation,
-  teamDate,
-  teamLastSignIn,
-  teamRequest,
-} from './teamApi.js';
+import { dialogMutation, teamLastSignIn, teamRequest } from './teamApi.js';
 import './team.css';
 
 export function TeamView() {
@@ -85,7 +82,11 @@ export function TeamView() {
     setError(null);
     setDialog(next);
   };
-  const submit = (input: { email: string; role: TeamRole }) => {
+  const submit = (input: {
+    email: string;
+    role: TeamRole;
+    eventIds?: string[];
+  }) => {
     if (dialog) void mutate(...dialogMutation(dialog, input));
   };
   if (!team)
@@ -152,6 +153,10 @@ export function TeamView() {
                       </div>
                       <div className="nb-team-meta">
                         <AppChip>{teamRoles[member.role].label}</AppChip>
+                        <TeamScopePills
+                          scopeKind={member.scopeKind}
+                          events={member.events}
+                        />
                         <AppStatusPill
                           status={member.status === 'active' ? 'zu' : 'ab'}
                         >
@@ -220,58 +225,28 @@ export function TeamView() {
             >
               {invitations.length ? (
                 <ul className="nb-team-list">
-                  {invitations.map((row) => {
-                    const actor = team.history.find(
-                      (change) =>
-                        change.targetId === row.id &&
-                        change.action === 'invited',
-                    );
-                    return (
-                      <li className="nb-team-row" key={row.id}>
-                        <div className="nb-team-person">
-                          <strong>{row.email}</strong>
-                          <span>
-                            Eingeladen von{' '}
-                            {actor?.actorName ||
-                              actor?.actorSubject ||
-                              'Unbekannt'}
-                          </span>
-                        </div>
-                        <div className="nb-team-meta">
-                          <AppChip>{teamRoles[row.role].label}</AppChip>
-                          <AppStatusPill status="vor">Eingeladen</AppStatusPill>
-                          <small>Gültig bis {teamDate(row.expiresAt)}</small>
-                        </div>
-                        <Menu label={`Aktionen für ${row.email}`}>
-                          <MenuItem
-                            disabled={busy}
-                            onClick={() =>
-                              void mutate(
-                                `/invitations/${row.id}/resend`,
-                                null,
-                                'Einladung wurde erneut gesendet. Der vorherige Link ist ungültig.',
-                              )
-                            }
-                          >
-                            Erneut senden
-                          </MenuItem>
-                          <MenuItem
-                            tone="danger"
-                            disabled={busy}
-                            onClick={() =>
-                              open({
-                                kind: 'revoke',
-                                id: row.id,
-                                name: row.email,
-                              })
-                            }
-                          >
-                            Widerrufen
-                          </MenuItem>
-                        </Menu>
-                      </li>
-                    );
-                  })}
+                  {invitations.map((row) => (
+                    <TeamInvitationRow
+                      key={row.id}
+                      row={row}
+                      actor={team.history.find(
+                        (change) =>
+                          change.targetId === row.id &&
+                          change.action === 'invited',
+                      )}
+                      busy={busy}
+                      onResend={() =>
+                        void mutate(
+                          `/invitations/${row.id}/resend`,
+                          null,
+                          'Einladung wurde erneut gesendet. Der vorherige Link ist ungültig.',
+                        )
+                      }
+                      onRevoke={() =>
+                        open({ kind: 'revoke', id: row.id, name: row.email })
+                      }
+                    />
+                  ))}
                 </ul>
               ) : (
                 <p>Keine offenen Einladungen.</p>

@@ -35,6 +35,7 @@ import {
   VIEW_TITLES,
   type View,
 } from './navigationRegistry.js';
+import { useEventScoped } from './SessionPermissions.js';
 import { canOpenShellView } from './navigationPermissions.js';
 import { useCommandShortcut } from './useCommandShortcut.js';
 export { APP_NAVIGATION_REGISTRY } from './navigationRegistry.js';
@@ -90,6 +91,7 @@ export function AppShell({
     permissions.includes('ticket:read'),
   );
   const canAdmin = permissions.includes('role:admin');
+  const eventScoped = useEventScoped();
   const allowed = (id: View) =>
     canOpenShellView(id, permissions, canManageModules);
   const currentView = allowed(requestedView) ? requestedView : 'entries';
@@ -115,7 +117,7 @@ export function AppShell({
       events={events}
       activeEvent={activeEvent}
       canAdmin={canAdmin}
-      onNewEvent={onNewEvent}
+      onNewEvent={eventScoped ? undefined : onNewEvent}
       onEventChange={onEventChange}
     />
   );
@@ -233,7 +235,7 @@ export function AppShell({
                 canMessages={allowed('messages')}
                 canTickets={allowed('tickets')}
                 unreadTickets={unreadTickets}
-                onNewEvent={onNewEvent}
+                onNewEvent={eventScoped ? undefined : onNewEvent}
                 onEventChange={onEventChange}
                 onNavigate={navigate}
                 slotRef={setHeaderSlot}
@@ -271,7 +273,7 @@ export function AppShell({
                 events={events}
                 activeEvent={activeEvent}
                 canAdmin={canAdmin}
-                onNewEvent={onNewEvent}
+                onNewEvent={eventScoped ? undefined : onNewEvent}
                 onEventChange={onEventChange}
               />
             </>

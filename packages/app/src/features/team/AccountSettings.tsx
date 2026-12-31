@@ -5,6 +5,8 @@ import {
   useCompactTouch,
   useHeldHeight,
 } from '@nennbox/ui';
+import { AdminRouteError } from '../shell/AdminRouteStatus.js';
+import { useEventScoped } from '../shell/SessionPermissions.js';
 import { MobileShellContext } from '../shell/MobileShellContext.js';
 import { LegalTextsSettings } from '../legal/LegalTextsSettings.js';
 import { ParticipantNotificationSettings } from '../participant-notifications/ParticipantNotificationSettings.js';
@@ -22,6 +24,7 @@ import { SettingsNavigation } from './SettingsNavigation.js';
 import {
   readSettingsLocation,
   writeSettingsLocation,
+  settingsSectionOffered,
   settingsSections,
   type SettingsSection,
 } from './settingsIndex.js';
@@ -42,6 +45,7 @@ export function AccountSettings({
   canManageModules?: boolean;
 }) {
   const compact = useCompactTouch();
+  const eventScoped = useEventScoped();
   const shell = useContext(MobileShellContext);
   const [location, setLocation] = useState(readSettingsLocation);
   const content = useRef<HTMLDivElement>(null);
@@ -76,47 +80,47 @@ export function AccountSettings({
   const title =
     settingsSections.find((item) => item.id === section)?.title ??
     'Einstellungen';
-  const editor =
-    section === 'club' ? (
-      <ClubSettings />
-    ) : section === 'appearance' ? (
-      <AppearanceSettings key={eventId} eventId={eventId} />
-    ) : section === 'memory' ? (
-      <ClubMemorySettings />
-    ) : section === 'legal' ? (
-      <LegalTextsSettings />
-    ) : section === 'team' ? (
-      <TeamView />
-    ) : section === 'notifications' ? (
-      <ParticipantNotificationSettings />
-    ) : section === 'domain' ? (
-      <DomainSettings />
-    ) : section === 'payments' ? (
-      eventId ? (
-        <EventPaymentSettings key={eventId} eventId={eventId} />
-      ) : (
-        <p>Wähle zuerst eine Veranstaltung.</p>
-      )
-    ) : section === 'print' ? (
-      eventId ? (
-        <PrintSettingsEditor eventId={eventId} />
-      ) : (
-        <p>Wähle zuerst eine Veranstaltung.</p>
-      )
-    ) : section === 'security' ? (
-      <>
-        <p>
-          Bestätigungsdauer: 5 Minuten. Sicherheitsrelevante Änderungen
-          erfordern eine frische Bestätigung. Diese Dauer ist systemseitig
-          festgelegt.
-        </p>
-        <SecuritySettings locale={detectAuthLocale()} />
-      </>
-    ) : section === 'documents' ? (
-      documents
+  const editor = !settingsSectionOffered(section, eventScoped) ? (
+    <AdminRouteError code="404" />
+  ) : section === 'club' ? (
+    <ClubSettings />
+  ) : section === 'appearance' ? (
+    <AppearanceSettings key={eventId} eventId={eventId} />
+  ) : section === 'memory' ? (
+    <ClubMemorySettings />
+  ) : section === 'legal' ? (
+    <LegalTextsSettings />
+  ) : section === 'team' ? (
+    <TeamView />
+  ) : section === 'notifications' ? (
+    <ParticipantNotificationSettings />
+  ) : section === 'domain' ? (
+    <DomainSettings />
+  ) : section === 'payments' ? (
+    eventId ? (
+      <EventPaymentSettings key={eventId} eventId={eventId} />
     ) : (
-      children
-    );
+      <p>Wähle zuerst eine Veranstaltung.</p>
+    )
+  ) : section === 'print' ? (
+    eventId ? (
+      <PrintSettingsEditor eventId={eventId} />
+    ) : (
+      <p>Wähle zuerst eine Veranstaltung.</p>
+    )
+  ) : section === 'security' ? (
+    <>
+      <p>
+        Bestätigungsdauer: 5 Minuten. Sicherheitsrelevante Änderungen erfordern
+        eine frische Bestätigung. Diese Dauer ist systemseitig festgelegt.
+      </p>
+      <SecuritySettings locale={detectAuthLocale()} />
+    </>
+  ) : section === 'documents' ? (
+    documents
+  ) : (
+    children
+  );
   const overview = section === 'overview';
   const body = (
     <div ref={content} className="nb-app-stack">

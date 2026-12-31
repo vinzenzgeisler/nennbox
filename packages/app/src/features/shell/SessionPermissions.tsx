@@ -1,7 +1,10 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { TeamRoleSchema, teamRoles } from '@nennbox/contracts';
 
 export const SessionPermissions = createContext<readonly string[]>([]);
+/** True when the member is limited to selected events; presentation only, the API enforces it. */
+export const SessionEventScope = createContext(false);
+export const useEventScoped = () => useContext(SessionEventScope);
 
 /** Confirmed server permissions take precedence, including an explicitly empty set.
  * Older servers expose only the role; use the shared contract during upgrades.
@@ -42,5 +45,24 @@ export function eventPermissions(
       !archived ||
       permission.startsWith('payment:') ||
       !permission.endsWith(':write'),
+  );
+}
+
+/** Provides what the session may do and whether it is limited to selected events. */
+export function SessionAccess({
+  permissions,
+  eventScoped,
+  children,
+}: {
+  permissions: readonly string[];
+  eventScoped: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <SessionPermissions.Provider value={permissions}>
+      <SessionEventScope.Provider value={eventScoped}>
+        {children}
+      </SessionEventScope.Provider>
+    </SessionPermissions.Provider>
   );
 }

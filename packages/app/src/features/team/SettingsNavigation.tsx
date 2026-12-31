@@ -1,6 +1,9 @@
 import { AppSettingsNav } from '@nennbox/ui';
-import { settingsSections } from './settingsIndex.js';
-import { useSessionPermission } from '../shell/SessionPermissions.js';
+import { settingsSectionOffered, settingsSections } from './settingsIndex.js';
+import {
+  useEventScoped,
+  useSessionPermission,
+} from '../shell/SessionPermissions.js';
 
 /** Sub-items that unfold below the active settings item, inside the same menu. */
 export type SettingsSubItems = {
@@ -24,6 +27,7 @@ export function SettingsNavigation({
   navRef?: React.Ref<HTMLElement>;
 }) {
   const canManageMemory = useSessionPermission('organization:update');
+  const eventScoped = useEventScoped();
   const subIds = sub?.items.map((item) => item.id) ?? [];
   return (
     <AppSettingsNav
@@ -31,6 +35,7 @@ export function SettingsNavigation({
       items={settingsSections
         .filter((item) => item.id !== 'modules' || canManageModules)
         .filter((item) => item.id !== 'memory' || canManageMemory)
+        .filter((item) => settingsSectionOffered(item.id, eventScoped))
         .map((item) => ({
           id: item.id,
           label: item.title,

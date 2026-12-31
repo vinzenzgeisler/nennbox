@@ -3,8 +3,8 @@
 Slice 1 introduced organization-wide invitation information without changing
 authority. Slice 2 adds the backend event-assignment boundary specified by
 [ADR 0007](../adr/0007-event-scoped-membership.md). Canonical roles and permissions
-remain unchanged; the persisted grant restricts their resource scope. The separate
-UI/copy slice will name the selected events in invitations and acceptance.
+remain unchanged; the persisted grant restricts their resource scope. Slice 3 (UI)
+names the assigned events in the invitation mail and on the acceptance page.
 
 ## Information and identity
 
@@ -23,8 +23,9 @@ Opening an active link neither redeems it nor creates a membership. The existing
 verified-email match and explicit-consent redemption flow remains authoritative.
 
 The information response allowlists only organization name, canonical role,
-inviter snapshot and decorative logo. No recipient address, IDs, event list,
-participant data, permissions, legal contact data or internal organization
+inviter snapshot, decorative logo and, for an event-scoped invitation, the display
+names of its assigned events (nothing else about them; empty for a whole-club
+invitation). No recipient address, IDs, participant data, permissions, legal contact data or internal organization
 configuration is returned. The role explanation is local translated copy, not
 an authorization decision.
 

@@ -190,6 +190,7 @@ describe.skipIf(!url)(
         role: 'office',
         invitedBy: 'Team test',
         logoObjectId: null,
+        eventNames: [],
       });
       await first.db
         .update(userIdentities)

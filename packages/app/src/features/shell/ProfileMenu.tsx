@@ -8,6 +8,7 @@ import { detectAuthLocale } from '../signin/signin-copy.js';
 import './profile-menu.css';
 import { listStaffSessions } from '../../passkeys.js';
 import { HelpLinks } from './HelpLinks.js';
+import { useEventScoped } from './SessionPermissions.js';
 
 type Identity = { name: string; role: string; organization?: string };
 export function ProfileMenu({
@@ -25,6 +26,7 @@ export function ProfileMenu({
 }) {
   const [sessionCount, setSessionCount] = useState<number>();
   const [open, setOpen] = useState(false);
+  const eventScoped = useEventScoped();
   const [anchor, setAnchor] = useState({ left: 0, bottom: 0 });
   const root = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -209,6 +211,7 @@ export function ProfileMenu({
               <span aria-hidden="true">›</span>
             </AppButton>
             {canAdmin &&
+              !eventScoped &&
               action(
                 english ? 'Team' : 'Team verwalten',
                 'account:team',

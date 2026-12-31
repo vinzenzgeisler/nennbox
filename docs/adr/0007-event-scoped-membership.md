@@ -63,7 +63,9 @@ organization actions return the identical 404 body, without an existence hint.
 New unclassified admin routes are not implicitly available to restricted grants.
 The session projection includes eventIds for presentation only; hiding navigation
 is not an authorization boundary. UI invitation selection, scope pills, localized
-invitation copy and hidden organization settings are delivered in a separate PR.
+invitation copy and hidden organization settings are delivered in a separate PR
+(#444 slice 3). It also hides the form editors that still read the club-wide form
+configuration, because a restricted grant cannot reach it.
 
 ## Consequences and non-goals
 

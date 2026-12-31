@@ -28,8 +28,20 @@ const english: Record<MembershipRole, { label: string; description: string }> =
         'Can view information but cannot make changes or access settings.',
     },
   };
-export function invitationRoleCopy(role: MembershipRole, locale: 'de' | 'en') {
-  return locale === 'en' ? english[role] : teamRoles[role];
+/** An administrator limited to events manages those events, not the club itself. */
+const scopedAdmin = {
+  de: 'Verwaltet die zugeordneten Veranstaltungen vollständig, ohne Verein, Team und Vereinseinstellungen.',
+  en: 'Fully manages the assigned events, without the club, the team and club settings.',
+};
+export function invitationRoleCopy(
+  role: MembershipRole,
+  locale: 'de' | 'en',
+  eventScoped = false,
+) {
+  const copy = locale === 'en' ? english[role] : teamRoles[role];
+  return eventScoped && role === 'admin'
+    ? { ...copy, description: scopedAdmin[locale] }
+    : copy;
 }
 export function invitationTeamLabel(name: string, locale: 'de' | 'en') {
   return locale === 'en' ? `The team at ${name}` : `Das Team von ${name}`;

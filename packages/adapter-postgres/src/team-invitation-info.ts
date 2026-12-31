@@ -7,6 +7,7 @@ import {
 } from '@nennbox/core';
 import type { Database } from './database.js';
 import { loadMailBranding } from './mail-branding.js';
+import { invitationEventNames } from './team-event-scope.js';
 import { teamInvitations } from './team-schema.js';
 
 /** Bearer token grants only this minimal presentation, never membership or internal records. */
@@ -42,5 +43,6 @@ export async function lookupTeamInvitation(
     role: row.role,
     invitedBy: row.invitedByLabel,
     logoObjectId: branding.logoObjectId ?? null,
+    eventNames: await invitationEventNames(db, ctx.organizationId, row.id),
   };
 }

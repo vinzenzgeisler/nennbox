@@ -119,6 +119,31 @@ describe('invitation information and explicit consent', () => {
     expect(vi.mocked(fetch).mock.calls.length).toBe(before);
     expect(client.redeemInvitation).not.toHaveBeenCalled();
   });
+  it('names only the assigned events of a restricted invitation in both languages', async () => {
+    vi.mocked(fetch).mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            organizationName: 'MSC Beispiel',
+            role: 'admin',
+            invitedBy: 'Eva Einladend',
+            logoUrl: null,
+            eventNames: ['Frühjahrslauf', 'Herbstlauf'],
+          }),
+          { status: 200 },
+        ),
+    );
+    window.history.replaceState(null, '', `/invitation#token=${token}`);
+    await mount();
+    expect(container.textContent).toContain(
+      'Zugang nur zu: Frühjahrslauf, Herbstlauf.',
+    );
+    expect(container.textContent).toContain('ohne Verein, Team');
+    await act(async () => button('English').click());
+    expect(container.textContent).toContain(
+      'Access limited to: Frühjahrslauf, Herbstlauf.',
+    );
+  });
   it('removes the fragment, does not bootstrap the app or redeem on opening, and requires consent', async () => {
     window.history.replaceState(null, '', `/invitation#token=${token}`);
     await mount();

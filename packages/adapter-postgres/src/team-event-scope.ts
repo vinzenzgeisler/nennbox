@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { RequestContext } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
 import { uuidPattern } from './database.js';
@@ -56,7 +56,8 @@ export async function listTeamScopes(
         eq(events.id, membershipEventScopes.eventId),
       ),
     )
-    .where(eq(membershipEventScopes.organizationId, ctx.organizationId));
+    .where(eq(membershipEventScopes.organizationId, ctx.organizationId))
+    .orderBy(asc(events.startsOn), asc(events.name), asc(events.id));
   const invitations = await tx
     .select({
       invitationId: teamInvitationEvents.invitationId,
@@ -71,6 +72,33 @@ export async function listTeamScopes(
         eq(events.id, teamInvitationEvents.eventId),
       ),
     )
-    .where(eq(teamInvitationEvents.organizationId, ctx.organizationId));
+    .where(eq(teamInvitationEvents.organizationId, ctx.organizationId))
+    .orderBy(asc(events.startsOn), asc(events.name), asc(events.id));
   return { members, invitations };
+}
+
+/** Display names of the events an invitation is limited to, in a stable order. */
+export async function invitationEventNames(
+  tx: Pick<TransactionDatabase, 'select'>,
+  organizationId: string,
+  invitationId: string,
+): Promise<string[]> {
+  const rows = await tx
+    .select({ name: events.name })
+    .from(teamInvitationEvents)
+    .innerJoin(
+      events,
+      and(
+        eq(events.organizationId, teamInvitationEvents.organizationId),
+        eq(events.id, teamInvitationEvents.eventId),
+      ),
+    )
+    .where(
+      and(
+        eq(teamInvitationEvents.organizationId, organizationId),
+        eq(teamInvitationEvents.invitationId, invitationId),
+      ),
+    )
+    .orderBy(asc(events.startsOn), asc(events.name));
+  return rows.map((row) => row.name);
 }

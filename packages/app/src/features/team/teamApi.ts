@@ -51,10 +51,18 @@ export const teamDate = (value: string | null) =>
 /** Request and confirmation text for the action a team dialog confirms. */
 export function dialogMutation(
   dialog: TeamDialog,
-  { email, role }: { email: string; role: TeamRole },
+  {
+    email,
+    role,
+    eventIds,
+  }: { email: string; role: TeamRole; eventIds?: string[] },
 ): [path: string, body: unknown, message: string, method?: string] {
   if (dialog.kind === 'invite')
-    return ['/invitations', { email, role }, 'Einladung wurde gesendet.'];
+    return [
+      '/invitations',
+      { email, role, ...(eventIds ? { eventIds } : {}) },
+      'Einladung wurde gesendet.',
+    ];
   if (dialog.kind === 'role')
     return [
       `/members/${dialog.id}`,

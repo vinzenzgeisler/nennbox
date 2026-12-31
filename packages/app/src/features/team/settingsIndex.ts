@@ -130,6 +130,25 @@ export const settingsSections = [
   },
 ] as const;
 export type SettingsSection = (typeof settingsSections)[number]['id'];
+/**
+ * Club-wide areas, and the form editors that still read the club-wide form configuration:
+ * members limited to selected events neither see nor reach them.
+ */
+const clubWideSections: readonly string[] = [
+  'registration',
+  'participant',
+  'team',
+  'club',
+  'domain',
+  'legal',
+  'payments',
+  'appearance',
+  'memory',
+  'notifications',
+  'modules',
+];
+export const settingsSectionOffered = (id: string, eventScoped: boolean) =>
+  !eventScoped || !clubWideSections.includes(id);
 export type SettingEntry = {
   id: string;
   section: SettingsSection;

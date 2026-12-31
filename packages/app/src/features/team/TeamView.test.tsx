@@ -119,12 +119,12 @@ it('describes all roles from the shared mapping and submits the invitation', asy
     'Bearbeitet technische Abnahme und Haftverzicht',
   );
   const radios = [
-    ...document.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+    ...document.querySelectorAll<HTMLInputElement>('input[name="team-role"]'),
   ];
   expect(radios).toHaveLength(Object.keys(teamRoles).length);
   expect(radios.find((radio) => radio.checked)?.value).toBe('viewer');
   const input = document.querySelector<HTMLInputElement>(
-    'input:not([type="radio"])',
+    'input[type="email"]',
   )!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(

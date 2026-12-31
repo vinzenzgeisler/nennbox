@@ -58,6 +58,15 @@ describe.skipIf(!url)('invitation event-scope PostgreSQL contract', () => {
     const f = await seed();
     const eventIds = f.events.map((event) => event.id);
     const invitation = await invite(f, eventIds);
+    // Before acceptance only the names of the assigned events are presented.
+    const info = await repo().lookup(f.ctx, invitation.token);
+    expect([...(info?.eventNames ?? [])].sort()).toEqual(
+      f.events.map((event) => event.name).sort(),
+    );
+    const listed = await repo().list(f.ctx);
+    expect(
+      listed.invitations.find((row) => row.scopeKind === 'event')?.events,
+    ).toHaveLength(eventIds.length);
     const user = await redeem(f, invitation);
     const memberships = createMembershipRepository(fixtures.connection.db);
     expect([

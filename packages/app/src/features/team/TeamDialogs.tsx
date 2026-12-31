@@ -8,6 +8,11 @@ import {
   AppOptionCards,
   AppTextInput,
 } from '@nennbox/ui';
+import {
+  InviteScopeField,
+  wholeClub,
+  type InviteScope,
+} from './InviteScopeField.js';
 export type TeamDialog =
   | { kind: 'invite' }
   | { kind: 'role'; id: string; name: string; role: TeamRole }
@@ -23,12 +28,21 @@ export function TeamDialogs({
   busy: boolean;
   error: string | null;
   onClose: () => void;
-  onSubmit: (values: { email: string; role: TeamRole }) => void;
+  onSubmit: (values: {
+    email: string;
+    role: TeamRole;
+    eventIds?: string[];
+  }) => void;
 }) {
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<TeamRole>(
     dialog.kind === 'role' ? dialog.role : 'viewer',
   );
+  const [scope, setScope] = useState<InviteScope>(wholeClub);
+  const missingEvents =
+    dialog.kind === 'invite' &&
+    scope.kind === 'events' &&
+    !scope.eventIds.length;
   const title =
     dialog.kind === 'invite'
       ? 'Person einladen'
@@ -62,7 +76,7 @@ export function TeamDialogs({
             tone="primary"
             type="submit"
             form="team-dialog-form"
-            disabled={busy}
+            disabled={busy || missingEvents}
           >
             {busy ? 'Wird gespeichert …' : submit}
           </AppButton>
@@ -74,7 +88,14 @@ export function TeamDialogs({
         className="nb-app-stack"
         onSubmit={(event) => {
           event.preventDefault();
-          onSubmit({ email, role });
+          if (missingEvents) return;
+          onSubmit({
+            email,
+            role,
+            ...(dialog.kind === 'invite' && scope.kind === 'events'
+              ? { eventIds: scope.eventIds }
+              : {}),
+          });
         }}
       >
         {dialog.kind === 'invite' && (
@@ -105,6 +126,13 @@ export function TeamDialogs({
                 />
               ))}
             </AppOptionCards>
+            {dialog.kind === 'invite' && (
+              <InviteScopeField
+                value={scope}
+                disabled={busy}
+                onChange={setScope}
+              />
+            )}
           </>
         )}
         {dialog.kind === 'disable' && (
