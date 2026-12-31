@@ -1,0 +1,89 @@
+name: Docs site
+
+on:
+  pull_request:
+    paths:
+      - 'docs-site/**'
+      - '.github/workflows/docs-site.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'docs-site/**'
+      - '.github/workflows/docs-site.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: docs-site-${{ github.event_name == 'push' && 'production-deploy' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build and linkcheck
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check:links
+
+  deploy:
+    name: deploy docs to Vercel production
+    # Nur aktiv, wenn die Repository-Variable DOCS_DEPLOY_ENABLED=true gesetzt ist.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DOCS_DEPLOY_ENABLED == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.DOCS_VERCEL_PROJECT_ID }}
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci
+      - name: Install Vercel CLI
+        run: npm install --global vercel@65.9.0
+      - name: Pull Vercel production configuration
+        run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
+      - name: Build Vercel production output
+        run: vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+      - name: Confirm this commit is still the main head before deployment
+        id: main_head
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          current_main_sha="$(curl --fail --silent --show-error \
+            -H 'Accept: application/vnd.github+json' \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/main" | jq -r '.sha')"
+          if [[ "${current_main_sha}" != "${GITHUB_SHA}" ]]; then
+            echo "::notice::Skipping deployment: this run is for ${GITHUB_SHA}, current main is ${current_main_sha}."
+            echo 'is_current=false' >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          echo 'is_current=true' >> "${GITHUB_OUTPUT}"
+      - name: Deploy current main directly to Vercel production
+        if: steps.main_head.outputs.is_current == 'true'
+        run: vercel deploy --prebuilt --prod --yes --no-color --token="${{ secrets.VERCEL_TOKEN }}"

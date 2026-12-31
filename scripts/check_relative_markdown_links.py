@@ -12,7 +12,8 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.MULTILINE)
-SKIPPED_DIRECTORIES = {".git", "node_modules", "dist"}
+# docs-site/ hat Site-Links (/pfad/) und prüft sie mit eigenem Linkcheck (npm run check:links).
+SKIPPED_DIRECTORIES = {".git", "node_modules", "dist", "docs-site"}
 
 
 def heading_anchors(text: str) -> set[str]:

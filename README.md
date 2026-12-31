@@ -64,6 +64,10 @@ Compose v2, Bash und die Betriebsdateien benötigt, kein Node.js oder npm.
 - [Fehlerbehebung](docs/self-hosting/troubleshooting.md)
 - [Lokaler Test mit Mailpit und Quellcode-Build](docs/self-hosting/local-stack.md)
 
+## Documentation site
+
+The user documentation (Astro Starlight) lives in `docs-site/` as a separate npm project; see [docs/development/docs-site.md](docs/development/docs-site.md).
+
 ## Was ist in Community 1.0
 
 Community 1.0 ist die erste produktive Version für einen Verein pro Installation

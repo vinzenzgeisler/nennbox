@@ -38,6 +38,7 @@ export default tseslint.config(
       '**/node_modules/**',
       'package-lock.json',
       '**/*.css',
+      'docs-site/**',
     ],
   },
   eslint.configs.recommended,
