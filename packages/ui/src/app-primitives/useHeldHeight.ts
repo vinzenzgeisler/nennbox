@@ -20,22 +20,24 @@ const releases = new WeakMap<HTMLElement, () => void>();
 
 function hold(element: HTMLElement, height: number) {
   releases.get(element)?.();
+  const view = element.ownerDocument.defaultView;
+  if (!view) return;
   element.style.minHeight = `${height}px`;
   let settle = 0;
   const release = () => {
     observer.disconnect();
-    window.clearTimeout(settle);
-    window.clearTimeout(cap);
+    view.clearTimeout(settle);
+    view.clearTimeout(cap);
     element.style.minHeight = '';
     releases.delete(element);
   };
   const arm = () => {
-    window.clearTimeout(settle);
-    settle = window.setTimeout(release, SETTLE_MS);
+    view.clearTimeout(settle);
+    settle = view.setTimeout(release, SETTLE_MS);
   };
   const observer = new MutationObserver(arm);
   observer.observe(element, { subtree: true, childList: true });
-  const cap = window.setTimeout(release, MAX_MS);
+  const cap = view.setTimeout(release, MAX_MS);
   releases.set(element, release);
   arm();
 }
@@ -59,6 +61,10 @@ export function useHeldHeight<T extends HTMLElement>(
     carried = null;
     if (element && height && performance.now() - height.at < FRESH_MS)
       hold(element, height.height);
+    // Timers and observer must not outlive the element (or its window, e.g. in tests).
+    return () => {
+      if (element) releases.get(element)?.();
+    };
   }, []);
   const onClickCapture = useCallback(
     (event: MouseEvent) => {
