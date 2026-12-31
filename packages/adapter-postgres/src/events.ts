@@ -1,4 +1,4 @@
-import { mapEvent } from './event-record.js';
+import { mapEvent, publicEventView } from './event-record.js';
 import { resolveAccessEvent } from './event-access.js';
 import { getMutationEvent } from './guards/event-write-guard.js';
 import {
@@ -87,7 +87,7 @@ export function createEventRepository(db: Database): EventRepository {
       const [classes] = await Promise.all([
         createEventClassRepository(db).listByEvent(ctx, event.id),
       ]);
-      return { ...event, classes };
+      return publicEventView(event, classes);
     },
     create: async (ctx, input: EventInput) => {
       const [row] = await db
@@ -145,6 +145,12 @@ export function createEventRepository(db: Database): EventRepository {
                   ? new Date(patch.registrationClosesAt)
                   : null,
               }
+            : {}),
+          ...(patch.languages !== undefined
+            ? { languages: patch.languages }
+            : {}),
+          ...(patch.translations !== undefined
+            ? { translations: patch.translations }
             : {}),
           updatedAt: new Date(),
         })
@@ -250,6 +256,7 @@ export function createEventSetupRepository(db: Database): EventSetupRepository {
               organizationId: ctx.organizationId,
               eventId: row.id,
               name: item.name,
+              translations: item.translations ?? {},
               code: item.code,
               vehicleType: item.vehicleType,
               sortOrder,

@@ -13,6 +13,11 @@ import {
   jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import type { AuthorTranslations } from '@nennbox/contracts';
+import {
+  eventLanguageColumns,
+  eventLanguagesCheck,
+} from './event-languages.js';
 
 export const organizations = pgTable(
   'organization',
@@ -124,6 +129,7 @@ export const events = pgTable(
     organizerAddress: text('organizer_address'),
     arrivalNotes: text('arrival_notes'),
     paddockNotes: text('paddock_notes'),
+    ...eventLanguageColumns,
     startsOn: date('starts_on').notNull(),
     endsOn: date('ends_on').notNull(),
     status: text('status').notNull().default('draft'),
@@ -136,19 +142,6 @@ export const events = pgTable(
     openedAt: timestamp('opened_at', { withTimezone: true }),
     closedAt: timestamp('closed_at', { withTimezone: true }),
     archivedAt: timestamp('archived_at', { withTimezone: true }),
-    consentTerms: jsonb('consent_terms')
-      .$type<
-        Array<{
-          key: string;
-          version: string;
-          language: 'de' | 'en';
-          text: string;
-          hash: string;
-          required?: boolean;
-        }>
-      >()
-      .notNull()
-      .default([]),
     waiverMode: text('waiver_mode').notNull().default('on_site'),
     registrationFormConfig: jsonb('registration_form_config').$type<Record<
       string,
@@ -168,6 +161,7 @@ export const events = pgTable(
       'event_status_check',
       sql`${t.status} in ('draft','open','closed','completed','archived')`,
     ),
+    eventLanguagesCheck(t.languages),
     check('event_dates_check', sql`${t.endsOn} >= ${t.startsOn}`),
     check(
       'event_waiver_mode_check',
@@ -182,6 +176,10 @@ export const eventClasses = pgTable(
     organizationId: uuid('organization_id').notNull(),
     eventId: uuid('event_id').notNull(),
     name: text('name').notNull(),
+    translations: jsonb('translations')
+      .$type<AuthorTranslations>()
+      .notNull()
+      .default({}),
     code: text('code').notNull(),
     vehicleType: text('vehicle_type').notNull(),
     sortOrder: integer('sort_order').notNull().default(0),

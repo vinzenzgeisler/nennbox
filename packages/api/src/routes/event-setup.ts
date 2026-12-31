@@ -4,6 +4,7 @@ import {
   CreateEventRequest,
   EventResponse,
   PassengerModeSchema,
+  AuthorTranslationsSchema,
 } from '@nennbox/contracts';
 import type { ApiRoutesContext } from './context.js';
 
@@ -20,6 +21,7 @@ export function registerEventSetupRoute(apiContext: ApiRoutesContext): void {
             z
               .object({
                 name: z.string(),
+                translations: AuthorTranslationsSchema.optional(),
                 code: z.string(),
                 vehicleType: z.enum(['car', 'motorcycle', 'kart', 'other']),
                 maxParticipants: z
@@ -69,6 +71,12 @@ export function registerEventSetupRoute(apiContext: ApiRoutesContext): void {
             organizerAddress: parsed.data.event.organizerAddress ?? null,
             arrivalNotes: parsed.data.event.arrivalNotes ?? null,
             paddockNotes: parsed.data.event.paddockNotes ?? null,
+            ...(parsed.data.event.languages !== undefined
+              ? { languages: parsed.data.event.languages }
+              : {}),
+            ...(parsed.data.event.translations !== undefined
+              ? { translations: parsed.data.event.translations }
+              : {}),
 
             name: parsed.data.event.name,
             startsOn: parsed.data.event.startsOn,
@@ -82,6 +90,9 @@ export function registerEventSetupRoute(apiContext: ApiRoutesContext): void {
           },
           classes: parsed.data.classes.map((item, index) => ({
             name: item.name,
+            ...(item.translations !== undefined
+              ? { translations: item.translations }
+              : {}),
             code: item.code,
             vehicleType: item.vehicleType,
             sortOrder: index,

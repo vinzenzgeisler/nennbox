@@ -1,4 +1,5 @@
 import { registrationLegalTerms } from './legal-texts.js';
+import { withoutAuthorTranslations } from './event-record.js';
 import type { RequestContext } from '@nennbox/core';
 import { organizations, events, eventClasses } from './schema/organization.js';
 import { eq, and } from 'drizzle-orm';
@@ -122,7 +123,7 @@ export function createRegistrationFormMethods(
         startsOn: event.startsOn,
         registrationClosesAt: event.registrationClosesAt?.toISOString() ?? null,
       },
-      classes: classRows,
+      classes: classRows.map(withoutAuthorTranslations),
       startNumberModes,
       currency: organization?.currency ?? 'EUR',
       onlinePaymentAvailable: false,
