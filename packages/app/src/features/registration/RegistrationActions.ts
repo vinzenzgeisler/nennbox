@@ -50,6 +50,10 @@ export function createRegistrationActions(
     );
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (model.preview) {
+      if (step < steps.length - 1) setStep(step + 1);
+      return;
+    }
     if (model.submitted || model.submitting) return;
     if (step < steps.length - 1) {
       if (

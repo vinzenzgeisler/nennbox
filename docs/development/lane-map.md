@@ -19,6 +19,7 @@ und [Architekturkarte](../architecture/repository-module-map.md).
 | `packages/artifacts/` | Gemeinsame Dokument-/PDF-Erzeugung. |
 | `packages/adapter-local-storage/`, `packages/adapter-s3/`, `packages/adapter-oidc/`, `packages/adapter-smtp/`, `packages/adapter-stripe/` | Provider-Anbindungen für Speicherung, Identität, Mail und Zahlung. |
 
+- Fahrzeugfotos: `ImageLightbox` aus `packages/ui` nutzt native modale Dialoge (Top-Layer, Fokusfalle, Escape, Fokus zurück). Klick auf den Hintergrund oder × schließt; Browser-Pinch-Zoom bleibt unverändert. Beschriftung ist der Fahrzeugname, Bedienlabels unterstützen DE/EN. Teilnehmerfotos stammen ausschließlich aus der bestehenden gruppengebundenen Portalprojektion.
 - UI-Katalog: `packages/app/src/ComponentGallery.tsx` und
   `packages/app/src/features/gallery/`; die App zeigt ihn unter `/components`.
 - Browser-Specs: `packages/app/e2e/`; Konfiguration:

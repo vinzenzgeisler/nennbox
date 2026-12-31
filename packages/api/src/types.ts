@@ -103,6 +103,8 @@ export interface CoreApiDeps {
   participantNotificationSettings: ParticipantNotificationSettingsRepository;
   registrationFormConfigs: RegistrationFormConfigService;
   publicRegistrationRateLimits: RegistrationRateLimitSettings;
+  /** Admin-only form read, independent of mail/payment availability. */
+  registrationPreview?: Pick<PublicRegistrationService, 'getPreviewForm'>;
 }
 
 /** Public registration needs mail and a canonical origin; both come as one unit. */

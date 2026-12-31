@@ -2,6 +2,7 @@ export * from './participant/Participant.js';
 export * from './participant/ParticipantMemory.js';
 export * from './participant/ParticipantDocument.js';
 export * from './tokens.js';
+export * from './dialog/ImageLightbox.js';
 export * from './page-header/Breadcrumbs.js';
 export * from './brand/Signet.js';
 export * from './brand/Wordmark.js';
@@ -17,6 +18,7 @@ export * from './app-primitives/AppConfirmAction.js';
 export * from './app-primitives/AppEditorRow.js';
 
 export * from './app-primitives/AppSettings.js';
+export * from './app-primitives/useHeldHeight.js';
 export * from './app-primitives/AppOptionCard.js';
 
 export * from './registration/RegistrationComponents.js';

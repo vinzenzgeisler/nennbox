@@ -60,6 +60,7 @@ export function createDriverPortalView(
           requestedStartNumber: entries.requestedStartNumber,
           vehicleMake: vehicles.make,
           vehicleModel: vehicles.model,
+          vehicleImageUrl: vehicles.imageUrl,
         })
         .from(entries)
         .innerJoin(
@@ -235,6 +236,7 @@ export function createDriverPortalView(
           requestedStartNumber: row.requestedStartNumber,
           ...projectStartNumber(row),
           vehicle: `${row.vehicleMake} ${row.vehicleModel}`,
+          vehicleImageUrl: row.vehicleImageUrl,
           documents: types.map((type) => {
             const doc = docs.find(
               (d) => d.entryId === row.id && d.typeKey === type.key,

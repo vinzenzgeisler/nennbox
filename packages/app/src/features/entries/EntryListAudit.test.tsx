@@ -80,11 +80,46 @@ it('orders allocated number, wish and vehicle before a single compact hint', () 
   );
   const metadata = document.querySelector('.nb-entry-list-meta')!;
   expect(metadata.textContent).toBe(
-    'Nr. 77 · Wunsch: 42 · Honda RS 250Doppelstarter (auch Nr. 69)',
+    'Nr. 77 · Honda RS 250Wunsch: 42Doppelstarter (auch Nr. 69)',
   );
   expect(metadata.querySelectorAll('.nb-hint')).toHaveLength(1);
   expect(metadata.textContent).not.toContain('Haftverzicht:');
   expect(document.querySelector('.nb-completion')?.textContent).toBe('3 von 4');
+});
+
+it('drops the double-starter hint from the row when the warning marker already carries it', () => {
+  document.body.innerHTML = renderToStaticMarkup(
+    <DataTable headers={['Nennung']}>
+      <AdminEntryRow
+        entry={entry}
+        warnings={[
+          {
+            ruleId: 'double-starter',
+            entryId: 'one',
+            classId: 'c',
+            reason: 'Dieselbe Person ist mehrfach genannt',
+            fields: [],
+            severity: 'warning',
+          } as never,
+        ]}
+        eventId="event"
+        selected={null}
+        selectedIds={new Set()}
+        setSelection={vi.fn()}
+        classes={[]}
+        workflow={null}
+        openEntry={vi.fn()}
+        onChangeStatus={vi.fn()}
+      />
+    </DataTable>,
+  );
+  const metadata = document.querySelector('.nb-entry-list-meta')!;
+  expect(metadata.textContent).toBe(
+    'Nr. 77 · Honda RS 250Wunsch: 42mit Beifahrer',
+  );
+  expect(document.querySelector('.nb-entry-list-flag')?.textContent).toContain(
+    '1 Warnung',
+  );
 });
 
 it('uses passenger only without a present double starter and omits other compact hints', () => {

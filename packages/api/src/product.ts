@@ -1,4 +1,5 @@
 import type { Hono } from 'hono';
+import { createRegistrationPreviewReader } from './registration-preview-reader.js';
 import { createSupportRequestSender } from '@nennbox/adapter-postgres';
 import {
   createPostgresTicketRepository,
@@ -167,7 +168,6 @@ function editionDeps(
 export function createProductApi(options: ProductApiOptions): Hono {
   const { db, edition, objectStorage, canonicalOrigin, mail } = options;
   setUpParticipantAccessKey(options);
-  const edit = editionDeps(edition);
   const timingRepository = createTimingRepository(db);
   const publicRegistration =
     mail && canonicalOrigin
@@ -186,7 +186,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
         }
       : undefined;
   return createApp({
-    ...edit,
+    ...editionDeps(edition),
     ...(edition.deploymentMode === 'cloud' &&
     options.supportEmail &&
     mail &&
@@ -213,7 +213,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
         }
       : {}),
     config: {
-      ...edit.config,
+      ...editionDeps(edition).config,
       ...options.rateLimits,
       ...options.previewMailbox,
     },
@@ -239,6 +239,7 @@ export function createProductApi(options: ProductApiOptions): Hono {
     startNumbers: createStartNumberService(db),
     workbasket: createWorkbasketRepository(db),
     registrationFormConfigs: createRegistrationFormConfigRepository(db),
+    registrationPreview: createRegistrationPreviewReader(db),
     entryWorkflows: createEntryWorkflowRepository(db),
     entryStatusDimensions: createEntryStatusDimensionRepository(db),
     eventConsents: createEventConsentRepository(db),

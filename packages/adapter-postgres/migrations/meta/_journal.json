@@ -666,6 +666,13 @@
       "when": 1798614000000,
       "tag": "0094_dismissed_duplicate_pairs",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798654328162,
+      "tag": "0095_invitation_sender",
+      "breakpoints": true
     }
   ]
 }

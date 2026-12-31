@@ -74,12 +74,15 @@ export function RegistrationHeader({
               <img
                 className="registration-logo"
                 src={
-                  '/public/organizations/' +
-                  encodeURIComponent(organizationId) +
-                  '/events/' +
-                  encodeURIComponent(eventSlug) +
-                  '/registration-assets/' +
-                  encodeURIComponent(logo)
+                  (model.preview
+                    ? '/admin/events/by-slug/' +
+                      encodeURIComponent(eventSlug) +
+                      '/registration-preview/assets/'
+                    : '/public/organizations/' +
+                      encodeURIComponent(organizationId) +
+                      '/events/' +
+                      encodeURIComponent(eventSlug) +
+                      '/registration-assets/') + encodeURIComponent(logo)
                 }
                 alt=""
               />
@@ -124,7 +127,7 @@ export function RegistrationHeader({
         {payload.registrationFormConfig.branding.headerImageObjectId && (
           <img
             className="registration-header-image"
-            src={`/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration-assets/${encodeURIComponent(payload.registrationFormConfig.branding.headerImageObjectId)}`}
+            src={`${model.preview ? `/admin/events/by-slug/${encodeURIComponent(eventSlug)}/registration-preview/assets` : `/public/organizations/${encodeURIComponent(organizationId)}/events/${encodeURIComponent(eventSlug)}/registration-assets`}/${encodeURIComponent(payload.registrationFormConfig.branding.headerImageObjectId)}`}
             alt=""
           />
         )}
@@ -134,7 +137,7 @@ export function RegistrationHeader({
           </p>
           <h1 id="registration-title">{payload.event.name}</h1>
         </div>
-        {!model.submitted && (
+        {!model.submitted && !model.preview && (
           <p className="registration-open-notice">
             <span aria-hidden="true">●</span> {model.t.registrationOpen}
             {model.registrationCloseDate && (

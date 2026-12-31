@@ -150,8 +150,8 @@ export function SettingsViews(props: Props) {
           eventId={eventId}
           participant={participantView}
           publicEvent={participantView ? undefined : props.publicEvent}
+          after={<RegistrationConsentSettings eventId={eventId} />}
         />
-        <RegistrationConsentSettings eventId={eventId} />
       </Fragment>
     </AccountSettings>
   );

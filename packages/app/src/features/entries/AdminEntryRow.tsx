@@ -87,16 +87,24 @@ export function AdminEntryRow({
       name={name}
       vehicle={vehicle}
       imageUrl={details?.vehicle.imageUrl ?? null}
-      imageAlt="Fahrzeugbild"
+      imageAlt={
+        details ? `${details.vehicle.make} ${details.vehicle.model}`.trim() : ''
+      }
       hints={
         <>
           {pendingChangeText(entry) && (
             <small>{pendingChangeText(entry)}</small>
           )}
-          <EntryDataHints entry={entry} compact />
-          <EntryWarnings warnings={warnings} compact />
+          <EntryDataHints
+            entry={entry}
+            compact
+            warned={
+              warnings?.some((item) => item.severity === 'warning') ?? false
+            }
+          />
         </>
       }
+      flag={<EntryWarnings warnings={warnings} compact />}
       className={
         details?.eventClass.name ??
         classes.find((item) => item.id === entry.classId)?.name ??

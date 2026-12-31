@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useHeldHeight } from './useHeldHeight.js';
 
 /** N5 settings: section navigation, a readable form column and optional help. */
 export function AppSettingsLayout({
@@ -10,10 +11,18 @@ export function AppSettingsLayout({
   children: ReactNode;
   aside?: ReactNode;
 }) {
+  const [heldRef, holdOnClick] = useHeldHeight<HTMLDivElement>(
+    '.nb-app-settings-nav a',
+  );
   return (
-    <div className={`nb-app-settings${aside ? ' has-aside' : ''}`}>
+    <div
+      className={`nb-app-settings${aside ? ' has-aside' : ''}`}
+      onClickCapture={holdOnClick}
+    >
       {navigation}
-      <div className="nb-app-stack">{children}</div>
+      <div className="nb-app-stack" ref={heldRef}>
+        {children}
+      </div>
       {aside && (
         <aside className="nb-app-stack" aria-label="Hilfe und Vorschau">
           {aside}

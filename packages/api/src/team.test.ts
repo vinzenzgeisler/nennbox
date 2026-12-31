@@ -18,6 +18,7 @@ const user: ExternalIdentity = {
 function fixture(identity: ExternalIdentity | null = user) {
   let permissions = permissionsForRole('admin');
   const team: TeamRepository = {
+    lookup: vi.fn(async () => null),
     list: vi.fn(async () => ({ members: [], invitations: [], history: [] })),
     invite: vi.fn(async () => org),
     revoke: vi.fn(async () => {}),

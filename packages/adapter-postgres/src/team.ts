@@ -1,4 +1,6 @@
 import { normalizeTeamEmail, ProviderError } from '@nennbox/core';
+import { lookupTeamInvitation } from './team-invitation-info.js';
+import { sendTeamInvitation } from './team-invitation-mail.js';
 import { deriveTeamInvitationToken } from './team-token.js';
 import {
   teamGuards,
@@ -6,23 +8,20 @@ import {
   teamHistoryRows,
 } from './team-support.js';
 import { randomBytes, createHash } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import {
   defaultInvitationLifetime,
   isMembershipRole,
-  resolveCanonicalOrigin,
   type TeamRepository,
-  type RequestContext,
   type InvitationLifetime,
   type CanonicalOrigin,
 } from '@nennbox/core';
-import type { Database, TransactionDatabase } from './database.js';
+import type { Database } from './database.js';
 import {
   organizationMemberships,
   userIdentities,
 } from './schema/organization.js';
 import { teamInvitations } from './team-schema.js';
-import { enqueueMailOutbox } from './mail-outbox.js';
 import { revokeBuiltinStaffSessionsForIdentity } from './staff-auth-locks.js';
 
 const digest = (token: string) =>
@@ -48,35 +47,8 @@ export function createTeamRepository(
   )
     throw new Error('Invalid invitation lifetime');
   const { audit, lock, admin, scope, pending } = teamGuards();
-  const send = async (
-    tx: TransactionDatabase,
-    ctx: RequestContext,
-    invitation: typeof teamInvitations.$inferSelect,
-    nonce: string,
-  ) => {
-    const token = deriveTeamInvitationToken(options.tokenKey, nonce);
-    const origin =
-      options.canonicalOrigin &&
-      (await resolveCanonicalOrigin(options.canonicalOrigin, ctx));
-    if (!origin) return fail('not_configured');
-    await enqueueMailOutbox(
-      db,
-      ctx.organizationId,
-      {
-        templateKey: 'team-invitation',
-        templateVersion: 1,
-        locale: 'de',
-        recipient: invitation.email,
-        idempotencyKey: `team:${invitation.id}:${digest(token)}`,
-        variables: {
-          invitationNonce: nonce,
-          role: invitation.role,
-        },
-      },
-      tx,
-    );
-  };
   return {
+    lookup: (ctx, token) => lookupTeamInvitation(db, ctx, token),
     list: (ctx) =>
       db.transaction(async (tx) => {
         await admin(tx, ctx);
@@ -95,9 +67,9 @@ export function createTeamRepository(
             userIdentities,
             eq(userIdentities.id, organizationMemberships.userIdentityId),
           )
-          .where(
-            eq(organizationMemberships.organizationId, ctx.organizationId),
-          );
+          .where(eq(organizationMemberships.organizationId, ctx.organizationId))
+          // SQL has no implicit order: a stable key keeps two reads of the same state identical.
+          .orderBy(asc(userIdentities.email), asc(userIdentities.id));
         const invitations = await tx
           .select({
             id: teamInvitations.id,
@@ -108,7 +80,8 @@ export function createTeamRepository(
             redeemedAt: teamInvitations.redeemedAt,
           })
           .from(teamInvitations)
-          .where(eq(teamInvitations.organizationId, ctx.organizationId));
+          .where(eq(teamInvitations.organizationId, ctx.organizationId))
+          .orderBy(asc(teamInvitations.email), asc(teamInvitations.id));
         const history = await teamHistoryRows(tx, ctx.organizationId);
         return { members, invitations, history };
       }),
@@ -126,17 +99,28 @@ export function createTeamRepository(
           return fail('invalid_input');
         const nonce = randomBytes(32).toString('base64url');
         const token = deriveTeamInvitationToken(options.tokenKey, nonce);
+        const [inviter] = await tx
+          .select()
+          .from(userIdentities)
+          .where(
+            and(
+              eq(userIdentities.issuer, ctx.subject!.issuer),
+              eq(userIdentities.subject, ctx.subject!.subject),
+            ),
+          );
         const [invitation] = await tx
           .insert(teamInvitations)
           .values({
             organizationId: ctx.organizationId,
+            invitedByLabel:
+              inviter?.displayName?.trim() || inviter?.email || null,
             email,
             role: input.role,
             tokenHash: digest(token),
             expiresAt: new Date(Date.now() + seconds * 1000),
           })
           .returning();
-        await send(tx, ctx, invitation!, nonce);
+        await sendTeamInvitation(db, tx, ctx, invitation!, nonce, options);
         await audit(tx, ctx, 'invited', invitation!.id, {
           email,
           role: input.role,
@@ -163,7 +147,7 @@ export function createTeamRepository(
           .update(teamInvitations)
           .set({ tokenHash: digest(token) })
           .where(scope(ctx, id));
-        await send(tx, ctx, invitation, nonce);
+        await sendTeamInvitation(db, tx, ctx, invitation, nonce, options);
         await audit(tx, ctx, 'invitation_resent', id);
       }),
     change: (ctx, id, change) =>

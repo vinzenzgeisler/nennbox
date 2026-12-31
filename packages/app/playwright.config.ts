@@ -44,4 +44,8 @@ export default defineConfig({
   ],
   reporter: [['list']],
   timeout: 30_000,
+  // The stack serves the app through the Vite dev server: the first visit of a route compiles it,
+  // so a view can need longer than Playwright's 5 s default to appear. Match the action timeout
+  // (CI failures were `expect` timeouts of exactly 5000 ms on different specs each run).
+  expect: { timeout: 15_000 },
 });

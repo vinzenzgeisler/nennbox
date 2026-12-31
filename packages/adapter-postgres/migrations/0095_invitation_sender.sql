@@ -1,0 +1,1 @@
+ALTER TABLE "team_invitation" ADD COLUMN "invited_by_label" text;

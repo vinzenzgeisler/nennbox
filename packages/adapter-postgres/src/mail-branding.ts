@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import type { Database } from './database.js';
+import type { Database, TransactionDatabase } from './database.js';
 import { uuidPattern } from './database.js';
 import { events, organizations } from './schema/organization.js';
 
@@ -15,7 +15,7 @@ function nonempty(value: unknown): string | undefined {
 }
 
 export async function loadMailBranding(
-  db: Database,
+  db: Database | TransactionDatabase,
   organizationId: string,
   eventId: string | null,
 ) {
