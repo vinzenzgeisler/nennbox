@@ -116,7 +116,12 @@ it('has no long press and no checkbox role when selection is not offered', () =>
 
 function gesture(type: string, x: number, y = 0, pointerType = 'touch') {
   const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, { pointerType, pointerId: 1, clientX: x, clientY: y });
+  Object.assign(event, {
+    pointerType,
+    pointerId: 1,
+    clientX: 120 + x,
+    clientY: y,
+  });
   act(() => host.querySelector('.nb-mrow-main')!.dispatchEvent(event));
 }
 function swipe(x: number, y = 0, pointerType = 'touch') {

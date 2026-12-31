@@ -66,12 +66,14 @@ export function MobileRow({
   });
   return (
     <li
-      data-swipe={gesture.revealed ?? undefined}
+      data-swipe={gesture.direction ?? undefined}
       className={`nb-mrow nb-mrow-plain${dimmed ? ' is-dim' : ''}${checked ? ' is-checked' : ''}${emphasis ? ' is-emphasis' : ''}`}
     >
       <button
         type="button"
         className="nb-mrow-main"
+        ref={gesture.ref}
+        data-row-swipe={gesture.enabled ? '' : undefined}
         disabled={disabled && selecting}
         {...(selecting
           ? {
@@ -118,7 +120,8 @@ export function MobileRow({
         <RowSwipeActions
           swipeRight={swipeRight}
           swipeLeft={swipeLeft}
-          revealed={gesture.revealed}
+          revealed={gesture.direction}
+          disabled={gesture.dragging}
           close={gesture.close}
           menu={swipeMenu && !menu}
         />

@@ -78,12 +78,14 @@ export function MobileEntryRow({
   const warnings = missing.filter((item) => item.kind === 'warning');
   return (
     <li
-      data-swipe={gesture.revealed ?? undefined}
+      data-swipe={gesture.direction ?? undefined}
       className={`nb-mrow${dimmed ? ' is-dim' : ''}${opened ? ' is-opened' : ''}${checked ? ' is-checked' : ''}`}
     >
       <button
         type="button"
         className="nb-mrow-main"
+        ref={gesture.ref}
+        data-row-swipe={gesture.enabled ? '' : undefined}
         data-entry-action={openActionId}
         {...(selecting
           ? {
@@ -154,7 +156,8 @@ export function MobileEntryRow({
         <RowSwipeActions
           swipeRight={swipeRight}
           swipeLeft={swipeLeft}
-          revealed={gesture.revealed}
+          revealed={gesture.direction}
+          disabled={gesture.dragging}
           close={gesture.close}
           menu={!menu}
         />
