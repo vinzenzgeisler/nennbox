@@ -18,7 +18,10 @@ export function useRowSwipeMotion() {
     const distance = (direction: Direction) =>
       direction ? width() * (direction === 'right' ? 1 : -1) : 0;
     const paint = (offset: number) =>
-      ref.current?.style.setProperty('--nb-row-offset', `${offset}px`);
+      ref.current?.parentElement?.style.setProperty(
+        '--nb-row-offset',
+        `${offset}px`,
+      );
     return {
       distance,
       stop,

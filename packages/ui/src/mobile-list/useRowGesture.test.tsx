@@ -91,10 +91,14 @@ it('tracks horizontal intent at 8px without animation and settles at the measure
   revealed()!.getBoundingClientRect = () => ({ width: 100 }) as DOMRect;
   pointer('pointermove', 70, 3);
   frame();
-  expect(main().style.getPropertyValue('--nb-row-offset')).toBe('70px');
+  expect(main().parentElement!.style.getPropertyValue('--nb-row-offset')).toBe(
+    '70px',
+  );
   expect(main().hasAttribute('data-row-dragging')).toBe(true);
   pointer('pointerup', 70, 3);
-  expect(main().style.getPropertyValue('--nb-row-offset')).toBe('100px');
+  expect(main().parentElement!.style.getPropertyValue('--nb-row-offset')).toBe(
+    '100px',
+  );
   expect(main().hasAttribute('data-row-dragging')).toBe(false);
   expect(revealed()?.disabled).toBe(false);
   expect(action).not.toHaveBeenCalled();
@@ -118,10 +122,14 @@ it.each([55, -55])('springs back below the 56px threshold (%i)', (dx) => {
   pointer('pointerdown');
   pointer('pointermove', dx);
   frame();
-  expect(main().style.getPropertyValue('--nb-row-offset')).not.toBe('0px');
+  expect(
+    main().parentElement!.style.getPropertyValue('--nb-row-offset'),
+  ).not.toBe('0px');
   pointer('pointerup', dx);
   expect(revealed()).toBeNull();
-  expect(main().style.getPropertyValue('--nb-row-offset')).toBe('0px');
+  expect(main().parentElement!.style.getPropertyValue('--nb-row-offset')).toBe(
+    '0px',
+  );
 });
 it.each([56, -56])('opens at the inclusive 56px threshold (%i)', (dx) => {
   swipe(dx);
@@ -137,7 +145,9 @@ it.each(['pointercancel', 'lostpointercapture'])(
     frame();
     pointer('pointerup', 90);
     expect(revealed()).toBeNull();
-    expect(main().style.getPropertyValue('--nb-row-offset')).toBe('0px');
+    expect(
+      main().parentElement!.style.getPropertyValue('--nb-row-offset'),
+    ).toBe('0px');
     expect(main().hasAttribute('data-row-dragging')).toBe(false);
   },
 );
@@ -152,7 +162,9 @@ it('closes a settled row by dragging back toward its origin', () => {
   pointer('pointermove', -50);
   pointer('pointerup', -50);
   expect(revealed()).toBeNull();
-  expect(main().style.getPropertyValue('--nb-row-offset')).toBe('0px');
+  expect(main().parentElement!.style.getPropertyValue('--nb-row-offset')).toBe(
+    '0px',
+  );
 });
 it.each([0, 23, 1001, 1024])(
   'reserves viewport edge x=%i for browser navigation',
@@ -203,7 +215,9 @@ it.each(['scroll', 'blur'])(
     frame();
     pointer('pointerup', 90);
     expect(revealed()).toBeNull();
-    expect(main().style.getPropertyValue('--nb-row-offset')).toBe('0px');
+    expect(
+      main().parentElement!.style.getPropertyValue('--nb-row-offset'),
+    ).toBe('0px');
   },
 );
 it('closes the previous row when opening another', () => {
@@ -220,7 +234,32 @@ it('clears drag state on selection and does not reopen stale actions afterwards'
   frame();
   render();
   expect(revealed()).toBeNull();
-  expect(main().style.getPropertyValue('--nb-row-offset')).toBe('0px');
+  expect(main().parentElement!.style.getPropertyValue('--nb-row-offset')).toBe(
+    '0px',
+  );
+});
+it('cancels long press as soon as horizontal intent locks, even below its movement tolerance', () => {
+  pointer('pointerdown');
+  pointer('pointermove', 8);
+  act(() => vi.advanceTimersByTime(600));
+  expect(longPress).not.toHaveBeenCalled();
+  expect(revealed()?.disabled).toBe(true);
+  pointer('pointerup', 8);
+  expect(revealed()).toBeNull();
+});
+it('closes a settled row on a non-bubbling nested scroll', () => {
+  swipe(90);
+  act(() => main().dispatchEvent(new Event('scroll')));
+  expect(revealed()).toBeNull();
+});
+it('keeps the existing menu usable and closes the swipe before showing it', () => {
+  swipe(90);
+  const menu =
+    main().parentElement!.querySelector<HTMLDetailsElement>('details')!;
+  act(() => menu.querySelector<HTMLElement>('summary')!.click());
+  expect(revealed()).toBeNull();
+  expect(menu.open).toBe(true);
+  expect(action).not.toHaveBeenCalled();
 });
 it('uses native pan-y and pinch zoom, immediate dragging and a reduced-motion override', () => {
   const css = readFileSync(
@@ -230,7 +269,7 @@ it('uses native pan-y and pinch zoom, immediate dragging and a reduced-motion ov
   expect(css).toContain('touch-action: pan-y pinch-zoom');
   expect(css).toContain('translate3d(var(--nb-row-offset, 0), 0, 0)');
   expect(css).toContain(
-    '.nb-mrow-main[data-row-dragging] {\n  transition: none;',
+    '.nb-mrow-main[data-row-dragging] ~ .nb-mrow-tools {\n  transition: none;',
   );
   expect(
     css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)')),

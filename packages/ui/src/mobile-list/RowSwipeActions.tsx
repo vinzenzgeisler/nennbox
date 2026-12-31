@@ -109,7 +109,7 @@ export function RowSwipeActions({
         </button>
       )}
       {menu && (swipeRight || swipeLeft) && (
-        <span className="nb-mrow-tools">
+        <span className="nb-mrow-tools" onClickCapture={close}>
           <Menu label="Weitere Aktionen">
             {[swipeRight, swipeLeft].map(
               (item, index) =>

@@ -116,7 +116,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
-- **Flüssige Wischgesten auf dem Handy:** Listenzeilen folgen dem Finger, decken Aktionen erst bei eindeutigem horizontalem Wischen auf und schließen beim Scrollen oder Außenkontakt. Normales Tippen, Zoom und Browser-Zurück am Bildschirmrand bleiben verfügbar (Fixes #465).
+- **Flüssige Wischgesten auf dem Handy:** Listenzeilen folgen dem Finger, decken Aktionen erst bei eindeutigem horizontalem Wischen auf und schließen beim Scrollen oder Außenkontakt. Normales Tippen, Zoom und Browser-Zurück am Bildschirmrand bleiben verfügbar (#471, Fixes #465).
 
 - **Einstellungen: ruhiger Seitenwechsel auch auf dem Handy:** Beim Wechsel zwischen Einstellungsseiten und zurück zur Übersicht springt nichts mehr nach unten (Formular, Druck, Übersicht) und bereits geladene Formular-Einstellungen erscheinen beim erneuten Öffnen sofort (Part of #456).
 

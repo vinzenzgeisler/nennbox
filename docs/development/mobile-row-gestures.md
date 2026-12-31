@@ -21,7 +21,8 @@ bei den aufrufenden Features; Wischen allein führt nie eine Aktion aus.
   Der normale implizite Capture-Verlust nach dem Loslassen schließt nicht.
 - Außenkontakt, Scrollen (auch in verschachtelten Bereichen), Fensterwechsel,
   Escape und Auswahlmodus schließen. Das Öffnen einer anderen Zeile schließt
-  die vorherige.
+  die vorherige. Das vorhandene Zeilenmenü folgt derselben Bewegung und
+  schließt die Wischaktion beim Öffnen, ohne eine leere Lücke zu hinterlassen.
 - Übergänge verwenden UI-Tokens und entfallen bei `prefers-reduced-motion`.
 
 Gezielte Regressionstests: `useRowGesture.test.tsx`, `MobileRow.test.tsx`,
