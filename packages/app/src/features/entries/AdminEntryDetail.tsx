@@ -19,10 +19,8 @@ import type { Outcome, WorkflowView } from './AdminEntriesModel.js';
 import type { Pending } from './detail/EntryDetailPending.js';
 import { duplicateCancelAction } from './detail/duplicateCancelAction.js';
 import { EntryActionRail } from './detail/EntryActionRail.js';
-import {
-  requestableUploads,
-  type UploadLine,
-} from './documents/documentLines.js';
+import { requestableUploads } from './documents/documentLines.js';
+import type { UploadLine } from './documents/documentLines.js';
 import {
   requestAllMessageSeed,
   requestMessageSeed,
@@ -41,7 +39,6 @@ import {
   useDimensionLabels,
   useEntryMessages,
 } from './detail/useEntryDetailReads.js';
-
 export function AdminEntryDetail({
   activeTab,
   onTab,
@@ -91,7 +88,7 @@ export function AdminEntryDetail({
   const [localTab, setLocalTab] = useState('overview');
   const tab = activeTab ?? localTab;
   const setTab = onTab ?? setLocalTab;
-  const [numberOpen, setNumberOpen] = useState(false);
+  const [numberRequest, setNumberRequest] = useState(0);
   const [notice, setNotice] = useState<{ message: string } | null>(null);
   const notify = (message: string) =>
     onNotice ? onNotice(message) : setNotice({ message });
@@ -142,7 +139,7 @@ export function AdminEntryDetail({
     workflow,
     onMessage,
     setTab,
-    setNumberOpen,
+    setNumberRequest,
     setPending,
     onHandled: onQuickActionHandled,
   });
@@ -203,7 +200,11 @@ export function AdminEntryDetail({
                 entry={selected}
                 onOpenRelated={onOpenRelated}
                 busy={api.busy}
-                onNumber={() => setNumberOpen((value) => !value)}
+                numberRequest={numberRequest}
+                onUpdated={onUpdated}
+                performAdminAction={api.performAdminAction}
+                onSaved={() => notify('Startnummer gespeichert')}
+                onPayments={() => setTab('documents')}
                 saveNote={(text) =>
                   api.performAdminAction({
                     kind: 'note',
@@ -258,7 +259,6 @@ export function AdminEntryDetail({
             entry={selected}
             warnings={fieldWarnings}
             tab={tab}
-            numberOpen={numberOpen}
             error={error}
             pending={pending}
             busy={busy}
@@ -269,7 +269,6 @@ export function AdminEntryDetail({
             requestDocument={requestDocument}
             writeMessage={writeMessage}
             onUpdated={onUpdated}
-            setNotice={(notice) => notify(notice.message)}
             setPending={setPending}
           />
         </EntryDetailPage>

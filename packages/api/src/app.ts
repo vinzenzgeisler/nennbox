@@ -1,3 +1,4 @@
+import { installAdminEventScope } from './admin-event-scope.js';
 import { registerPreviewMailboxRoutes } from './routes/preview-mailbox.js';
 import { registerSupportRoutes } from './routes/support.js';
 import { previewMailboxUrl } from './preview-mailbox.js';
@@ -132,7 +133,24 @@ export function createApp(deps: ApiDeps) {
   });
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
   app.get('/health', (c) => c.json({ status: 'ok' }));
-  const contexts = createContextResolvers(deps);
+  const unresolved = createContextResolvers(deps);
+  // One membership snapshot per request, shared by middleware, guards and modules.
+  const members = new WeakMap<
+    Request,
+    Promise<import('@nennbox/core').RequestContext | null>
+  >();
+  const contexts = {
+    ...unresolved,
+    member: (request: Request) => {
+      let pending = members.get(request);
+      if (!pending) {
+        pending = unresolved.member(request);
+        members.set(request, pending);
+      }
+      return pending;
+    },
+  };
+  installAdminEventScope(app, contexts.member, deps.events);
   const routes: ApiRoutesContext = {
     app,
     deps,

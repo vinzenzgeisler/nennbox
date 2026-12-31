@@ -11,6 +11,7 @@ import { EntryResponse } from '@nennbox/contracts';
 import type { EntryResponse as Entry } from '@nennbox/contracts';
 import type { WorkflowView, Gate, Outcome } from './AdminEntriesModel.js';
 import { begin, invalidate, isCurrent, request } from './AdminEntriesModel.js';
+import { confirmLargeSelection } from './confirmLargeSelection.js';
 
 export function useAdminEntryActions({
   eventId,
@@ -219,6 +220,7 @@ export function useAdminEntryActions({
   async function bulkAccept() {
     const eligible = eligibleSelectedItems;
     if (!eligible.length) return;
+    if (!confirmLargeSelection(eligible.length, 'Zulassen')) return;
     const requestedReason = window
       .prompt(
         `Zulassen für ${eligible.length} von ${selectedIds.size} Nennungen. Grund für den Audit-Verlauf:`,

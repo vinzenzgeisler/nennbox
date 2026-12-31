@@ -1,3 +1,9 @@
+import { redeemTeamInvitation } from './team-redeem.js';
+import {
+  validateInvitationEvents,
+  listTeamScopes,
+} from './team-event-scope.js';
+import { teamInvitationEvents } from './team-event-schema.js';
 import { normalizeTeamEmail, ProviderError } from '@nennbox/core';
 import { lookupTeamInvitation } from './team-invitation-info.js';
 import { sendTeamInvitation } from './team-invitation-mail.js';
@@ -46,7 +52,7 @@ export function createTeamRepository(
     lifetime.maximumSeconds < lifetime.defaultSeconds
   )
     throw new Error('Invalid invitation lifetime');
-  const { audit, lock, admin, scope, pending } = teamGuards();
+  const { audit, admin, scope, pending } = teamGuards();
   return {
     lookup: (ctx, token) => lookupTeamInvitation(db, ctx, token),
     list: (ctx) =>
@@ -58,6 +64,7 @@ export function createTeamRepository(
             email: userIdentities.email,
             displayName: userIdentities.displayName,
             role: organizationMemberships.role,
+            scopeKind: organizationMemberships.scopeKind,
             status: organizationMemberships.status,
             updatedAt: organizationMemberships.updatedAt,
             lastSignedInAt: organizationMemberships.lastSignedInAt,
@@ -75,6 +82,7 @@ export function createTeamRepository(
             id: teamInvitations.id,
             email: teamInvitations.email,
             role: teamInvitations.role,
+            scopeKind: teamInvitations.scopeKind,
             expiresAt: teamInvitations.expiresAt,
             revokedAt: teamInvitations.revokedAt,
             redeemedAt: teamInvitations.redeemedAt,
@@ -83,7 +91,22 @@ export function createTeamRepository(
           .where(eq(teamInvitations.organizationId, ctx.organizationId))
           .orderBy(asc(teamInvitations.email), asc(teamInvitations.id));
         const history = await teamHistoryRows(tx, ctx.organizationId);
-        return { members, invitations, history };
+        const scopes = await listTeamScopes(tx, ctx);
+        return {
+          members: members.map((member) => ({
+            ...member,
+            events: scopes.members
+              .filter((row) => row.identityId === member.id)
+              .map(({ id, name }) => ({ id, name })),
+          })),
+          invitations: invitations.map((invitation) => ({
+            ...invitation,
+            events: scopes.invitations
+              .filter((row) => row.invitationId === invitation.id)
+              .map(({ id, name }) => ({ id, name })),
+          })),
+          history,
+        };
       }),
     invite: (ctx, input) =>
       db.transaction(async (tx) => {
@@ -97,6 +120,11 @@ export function createTeamRepository(
           seconds > lifetime.maximumSeconds
         )
           return fail('invalid_input');
+        const eventIds = await validateInvitationEvents(
+          tx,
+          ctx,
+          input.eventIds,
+        );
         const nonce = randomBytes(32).toString('base64url');
         const token = deriveTeamInvitationToken(options.tokenKey, nonce);
         const [inviter] = await tx
@@ -116,10 +144,19 @@ export function createTeamRepository(
               inviter?.displayName?.trim() || inviter?.email || null,
             email,
             role: input.role,
+            scopeKind: input.eventIds === undefined ? 'organization' : 'event',
             tokenHash: digest(token),
             expiresAt: new Date(Date.now() + seconds * 1000),
           })
           .returning();
+        if (eventIds.length)
+          await tx.insert(teamInvitationEvents).values(
+            eventIds.map((eventId) => ({
+              organizationId: ctx.organizationId,
+              invitationId: invitation!.id,
+              eventId,
+            })),
+          );
         await sendTeamInvitation(db, tx, ctx, invitation!, nonce, options);
         await audit(tx, ctx, 'invited', invitation!.id, {
           email,
@@ -175,6 +212,7 @@ export function createTeamRepository(
           return fail('invalid_input');
         if (
           member.role === 'admin' &&
+          member.scopeKind === 'organization' &&
           member.status === 'active' &&
           (next.role !== 'admin' || next.status !== 'active')
         ) {
@@ -185,6 +223,7 @@ export function createTeamRepository(
               and(
                 eq(organizationMemberships.organizationId, ctx.organizationId),
                 eq(organizationMemberships.role, 'admin'),
+                eq(organizationMemberships.scopeKind, 'organization'),
                 eq(organizationMemberships.status, 'active'),
               ),
             );
@@ -207,78 +246,6 @@ export function createTeamRepository(
         });
       }),
     redeem: (ctx, identity, token) =>
-      db.transaction(async (tx) => {
-        await lock(tx, ctx);
-        if (
-          !ctx.subject ||
-          ctx.subject.issuer !== identity.issuer ||
-          ctx.subject.subject !== identity.subject ||
-          !identity.emailVerified ||
-          !identity.email ||
-          !/^[A-Za-z0-9_-]{43}$/.test(token)
-        )
-          return fail('forbidden');
-        const email = normalizeTeamEmail(identity.email);
-        const [invitation] = await tx
-          .select()
-          .from(teamInvitations)
-          .where(
-            and(
-              eq(teamInvitations.organizationId, ctx.organizationId),
-              eq(teamInvitations.tokenHash, digest(token)),
-            ),
-          );
-        if (
-          !invitation ||
-          invitation.email !== email ||
-          invitation.revokedAt ||
-          invitation.redeemedAt ||
-          invitation.expiresAt <= new Date()
-        )
-          return fail('forbidden');
-        const [user] = await tx
-          .insert(userIdentities)
-          .values({
-            issuer: identity.issuer,
-            subject: identity.subject,
-            email,
-            emailVerified: true,
-            displayName: identity.displayName,
-          })
-          .onConflictDoUpdate({
-            target: [userIdentities.issuer, userIdentities.subject],
-            set: {
-              email,
-              emailVerified: true,
-              updatedAt: new Date(),
-            },
-          })
-          .returning();
-        // An invite cannot silently reactivate or change an existing membership.
-        const [existing] = await tx
-          .select()
-          .from(organizationMemberships)
-          .where(
-            and(
-              eq(organizationMemberships.organizationId, ctx.organizationId),
-              eq(organizationMemberships.userIdentityId, user!.id),
-            ),
-          );
-        if (existing) return fail('conflict');
-        await tx.insert(organizationMemberships).values({
-          organizationId: ctx.organizationId,
-          userIdentityId: user!.id,
-          role: invitation.role,
-          status: 'active',
-        });
-        await tx
-          .update(teamInvitations)
-          .set({ redeemedAt: new Date() })
-          .where(scope(ctx, invitation.id));
-        await audit(tx, ctx, 'invitation_redeemed', invitation.id, {
-          identityId: user!.id,
-          role: invitation.role,
-        });
-      }),
+      redeemTeamInvitation(db, ctx, identity, token),
   };
 }

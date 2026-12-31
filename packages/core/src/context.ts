@@ -21,6 +21,8 @@ export interface RequestContext {
   readonly organizationId: OrganizationId;
   readonly subject?: { readonly issuer: string; readonly subject: string };
   readonly permissions: ReadonlySet<string>;
+  /** Absent = organization-wide. Empty = no event authority, never a fallback. */
+  readonly eventIds?: readonly string[];
   readonly capabilities: ReadonlySet<string>;
   readonly correlationId: string;
 }

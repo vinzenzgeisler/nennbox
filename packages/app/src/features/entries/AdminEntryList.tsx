@@ -2,6 +2,9 @@ import { EntryListEmptyRow } from './EntryListEmpty.js';
 import { EntryChangeApprovals } from './EntryChangeApprovals.js';
 import { PrintDocuments } from '../print-documents/PrintDocuments.js';
 import { EntryBulkBar } from './EntryBulkBar.js';
+import { entryListTabs } from './entryListTabs.js';
+import { EntrySelectAllToggle } from './EntrySelectAllToggle.js';
+import { useEntrySelectAll } from './useEntrySelectAll.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useState } from 'react';
 import { MobileEntryList } from './MobileEntryList.js';
@@ -116,6 +119,19 @@ export function AdminEntryList(props: AdminEntryListProps) {
               ? warnedIds.has(entry.id)
               : !warnedIds.has(entry.id)),
         );
+  const warningFilterProps = {
+    value: warningFilter,
+    onChange: setWarningFilter,
+    disabled: warningState.status !== 'ready',
+    count: items.filter((entry) => warnedIds.has(entry.id)).length,
+  };
+  const selectAll = useEntrySelectAll(
+    eventId,
+    visibleItems,
+    selectedIds,
+    setSelection,
+    !compact && apiState === 'ready',
+  );
   if (!eventId) return null;
   if (compact)
     return (
@@ -126,15 +142,9 @@ export function AdminEntryList(props: AdminEntryListProps) {
         warningsStatus={warningState.status}
         warningsRetry={warningState.retry}
         canWrite={canWrite}
-        warningFilter={{
-          value: warningFilter,
-          onChange: setWarningFilter,
-          disabled: warningState.status !== 'ready',
-          count: items.filter((entry) => warnedIds.has(entry.id)).length,
-        }}
+        warningFilter={warningFilterProps}
       />
     );
-  const countAll = Object.values(counts).reduce((sum, value) => sum + value, 0);
   const table = (
     <DataTable
       headerCellClassNames={[
@@ -144,6 +154,9 @@ export function AdminEntryList(props: AdminEntryListProps) {
         undefined,
         undefined,
         'nb-entry-column-label',
+      ]}
+      headerCells={[
+        <EntrySelectAllToggle key="select-all" select={selectAll} />,
       ]}
       headers={[
         'Auswahl',
@@ -223,19 +236,7 @@ export function AdminEntryList(props: AdminEntryListProps) {
       />
     </>
   );
-  const tabs = [
-    { id: 'all', label: 'Alle', count: countAll },
-    { id: 'changes:pending', label: 'Änderungswünsche' },
-    ...(workflow?.statuses ?? []).map((status) => ({
-      id: status.id ?? status.key,
-      label: status.labels.de,
-      count: counts[status.id ?? status.key] ?? 0,
-    })),
-  ];
-  const selectedTab =
-    draft.pendingChanges === 'true'
-      ? 'changes:pending'
-      : draft.acceptanceStatus || 'all';
+  const { tabs, selectedTab } = entryListTabs(draft, workflow, counts);
   return (
     <WorkspaceSplit
       previewLabel="Nennungsvorschau"
@@ -257,12 +258,7 @@ export function AdminEntryList(props: AdminEntryListProps) {
               />
             ) : null
           }
-          warningFilter={{
-            value: warningFilter,
-            onChange: setWarningFilter,
-            disabled: warningState.status !== 'ready',
-            count: items.filter((entry) => warnedIds.has(entry.id)).length,
-          }}
+          warningFilter={warningFilterProps}
           tabs={
             <TabList
               tabs={tabs}
@@ -291,6 +287,9 @@ export function AdminEntryList(props: AdminEntryListProps) {
         canWrite={canWrite}
         items={items}
         total={total}
+        selectableCount={visibleItems.length}
+        allSelected={selectAll.state === 'all'}
+        selectAll={selectAll.selectAll}
         selectedIds={selectedIds}
         clearSelection={clearSelection}
         eligibleCount={eligibleSelectedItems.length}

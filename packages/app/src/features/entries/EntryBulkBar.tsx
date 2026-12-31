@@ -7,6 +7,9 @@ export function EntryBulkBar({
   canWrite,
   items,
   total,
+  selectableCount,
+  allSelected,
+  selectAll,
   selectedIds,
   clearSelection,
   eligibleCount,
@@ -16,6 +19,10 @@ export function EntryBulkBar({
   canWrite: boolean;
   items: readonly Entry[];
   total: number;
+  /** Rows the list shows now: the scope of "select all". */
+  selectableCount: number;
+  allSelected: boolean;
+  selectAll: () => void;
   selectedIds: ReadonlySet<string>;
   clearSelection: () => void;
   eligibleCount: number;
@@ -37,8 +44,8 @@ export function EntryBulkBar({
       }
       actionDisabled={busy || eligibleCount === 0}
       onAction={() => void bulkAccept()}
-      extraActions={
-        waiver.available
+      extraActions={[
+        ...(waiver.available
           ? [
               {
                 label: waiver.label,
@@ -46,8 +53,20 @@ export function EntryBulkBar({
                 onClick: () => void waiver.run(),
               },
             ]
-          : []
-      }
+          : []),
+        // Only the loaded page can be selected: say so instead of promising all of `total`.
+        ...(allSelected
+          ? []
+          : [
+              {
+                label:
+                  selectableCount < total
+                    ? `Alle ${selectableCount} geladenen auswählen`
+                    : `Alle ${selectableCount} auswählen`,
+                onClick: selectAll,
+              },
+            ]),
+      ]}
     />
   );
 }

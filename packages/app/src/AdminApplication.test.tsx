@@ -530,10 +530,12 @@ describe('AdminApplication event switch and detail access', () => {
       (button) => button.textContent?.includes('Startnummer ändern') === true,
     );
     expect(container.querySelector('.nb-entry-page')).not.toBeNull();
-    expect(container.textContent).toContain(
-      'Bestätigte Startnummer vergeben oder entfernen.',
+    const input = container.querySelector(
+      '.nb-entry-properties input[maxlength="16"]',
     );
-    expect(container.querySelector('input[maxlength="16"]')).not.toBeNull();
+    expect(input).not.toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(container.textContent).toContain('Der Wunsch bleibt erhalten.');
   });
 
   it('keeps workflow inside event settings instead of permanent desktop or mobile navigation', async () => {

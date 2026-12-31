@@ -33,6 +33,7 @@ The following documents form the baseline:
   ([implementation status and remaining work](docs/architecture/builtin-authentication.md))
 - [Changelog](CHANGELOG.md) and [how to contribute](CONTRIBUTING.md)
 - [Konfigurationsreferenz: alle Umgebungsvariablen](docs/self-hosting/configuration.md)
+- [Startnummer und Startgeld direkt bearbeiten](docs/architecture/entry-inline-editing.md)
 - [Verwaltungslinks, Browsernavigation und Zugriffsschutz](docs/architecture/admin-routing.md)
 - [Erscheinungsbild: Daten, sichere Icon-Uploads und Vererbung](docs/architecture/appearance-branding.md)
 - [Doppelnennungen vergleichen und paarweise entscheiden – ohne Daten zusammenzuführen](docs/architecture/duplicate-entry-comparison.md)

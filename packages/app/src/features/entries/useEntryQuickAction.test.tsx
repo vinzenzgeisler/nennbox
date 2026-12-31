@@ -28,7 +28,7 @@ it('opens existing confirmation state rather than performing cancel or delete di
     workflow,
     setPending,
     setTab: vi.fn(),
-    setNumberOpen: vi.fn(),
+    setNumberRequest: vi.fn(),
     onHandled: vi.fn(),
   };
   function Harness({ request }: { request: EntryQuickActionRequest }) {
@@ -73,7 +73,7 @@ it('ignores a request addressed to another selected entry', () => {
       workflow,
       setPending,
       setTab: vi.fn(),
-      setNumberOpen: vi.fn(),
+      setNumberRequest: vi.fn(),
       request: { entryId: 'other', token: 1, action: { kind: 'delete' } },
     });
     return null;
@@ -83,4 +83,36 @@ it('ignores a request addressed to another selected entry', () => {
   root = createRoot(host);
   act(() => root.render(<Harness />));
   expect(setPending).not.toHaveBeenCalled();
+});
+
+it('activates the inline number editor with each fresh row request token', () => {
+  const setNumberRequest = vi.fn(),
+    setTab = vi.fn(),
+    onHandled = vi.fn();
+  const props = {
+    entry,
+    workflow,
+    setNumberRequest,
+    setTab,
+    setPending: vi.fn(),
+    onHandled,
+  };
+  function Harness({ token }: { token: number }) {
+    useEntryQuickAction({
+      ...props,
+      request: { entryId: entry.id, token, action: { kind: 'start_number' } },
+    });
+    return null;
+  }
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root.render(<Harness token={7} />));
+  expect(setTab).toHaveBeenLastCalledWith('overview');
+  expect(setNumberRequest).toHaveBeenLastCalledWith(7);
+  act(() => root.render(<Harness token={7} />));
+  expect(setNumberRequest).toHaveBeenCalledTimes(1);
+  act(() => root.render(<Harness token={8} />));
+  expect(setNumberRequest).toHaveBeenLastCalledWith(8);
+  expect(onHandled).toHaveBeenCalledTimes(2);
 });

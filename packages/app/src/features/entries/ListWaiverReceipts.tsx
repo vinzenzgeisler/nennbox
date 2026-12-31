@@ -9,6 +9,7 @@ import {
 import { AppButton, Icon } from '@nennbox/ui';
 import { EntryResponse, type EntryResponse as Entry } from '@nennbox/contracts';
 import { request } from './AdminEntriesModel.js';
+import { confirmLargeSelection } from './confirmLargeSelection.js';
 import { completionStates } from './completionStates.js';
 import { printPath } from '../print-documents/printApi.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
@@ -121,6 +122,13 @@ export function useWaiverSelection(
     disabled: busy || targets.length === 0,
     label: `Haftverzicht erhalten (${targets.length} von ${selectedIds.size})`,
     run: async () => {
+      if (
+        !confirmLargeSelection(
+          targets.length,
+          'Haftverzicht als erhalten markieren',
+        )
+      )
+        return;
       if (await mark(targets)) clear();
     },
   };

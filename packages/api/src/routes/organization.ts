@@ -54,7 +54,14 @@ export function registerOrganizationRoutes(context: ApiRoutesContext): void {
       : (membershipRoles.find((role) =>
           member.permissions.has(`role:${role}`),
         ) ?? (member.permissions.has('role:member') ? 'member' : null));
-    return role ? c.json({ role }) : c.json({ error: 'Forbidden' }, 403);
+    return role
+      ? c.json({
+          role,
+          ...(member.eventIds !== undefined
+            ? { eventIds: member.eventIds }
+            : {}),
+        })
+      : c.json({ error: 'Forbidden' }, 403);
   });
   app.get('/admin/organization', async (c) => {
     const guard = await requireMember(c.req.raw);

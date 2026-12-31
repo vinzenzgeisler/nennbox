@@ -1,7 +1,7 @@
 import { attachPendingChangeSummary } from './entry-pending-change-summary.js';
 import { waiverReceivedPredicate } from './waiver-receipt.js';
 import { people, vehicles, entries } from './schema/entries.js';
-import { eq, and, desc, asc, ilike, count } from 'drizzle-orm';
+import { eq, and, desc, asc, ilike, count, inArray } from 'drizzle-orm';
 import { anyOf, missingRequiredDocuments } from './sql-helpers.js';
 import { sql } from 'drizzle-orm';
 import { eventClasses } from './schema/organization.js';
@@ -23,6 +23,9 @@ export function createEntryReadMethods(
           and(
             eq(entries.organizationId, ctx.organizationId),
             eq(entries.id, id),
+            ...(ctx.eventIds !== undefined
+              ? [inArray(entries.eventId, [...ctx.eventIds])]
+              : []),
             sql`${entries.deletedAt} is null`,
           ),
         );
@@ -41,6 +44,8 @@ export function createEntryReadMethods(
         eq(entries.organizationId, ctx.organizationId),
         sql`${entries.deletedAt} is null`,
       ];
+      if (ctx.eventIds !== undefined)
+        predicates.push(inArray(entries.eventId, [...ctx.eventIds]));
       if (query.entryId) predicates.push(eq(entries.id, query.entryId));
       if (query.waiverReceived !== undefined)
         predicates.push(waiverReceivedPredicate(query.waiverReceived));

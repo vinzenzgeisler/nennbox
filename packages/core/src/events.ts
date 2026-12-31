@@ -14,7 +14,8 @@ import { OrganizationId } from './context.js';
 import { RequestContext } from './context.js';
 import type { PassengerMode } from './passengers.js';
 
-export interface EventRepository {
+import type { EventAccessResolver } from './event-access.js';
+export interface EventRepository extends EventAccessResolver {
   /** Tenant-scoped preflight for operational mutation entry points. */
   getMutationEvent?(
     ctx: RequestContext,

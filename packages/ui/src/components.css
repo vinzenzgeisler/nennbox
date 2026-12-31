@@ -112,3 +112,5 @@
 @import url('./brand/brand-preview.css');
 @import url('./detail/record-comparison.css');
 @import url('./dialog/image-lightbox.css');
+
+@import url('./app-primitives/app-inline-edit.css');

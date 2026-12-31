@@ -9,7 +9,6 @@ import type { useEntryDocumentActions } from '../documents/useEntryDocumentActio
 import type { useEntryMessages } from './useEntryDetailReads.js';
 import type { TimelineItem } from './entryDetailModel.js';
 import type { UploadLine } from '../documents/documentLines.js';
-import { EntryStartNumber } from './EntryStartNumber.js';
 import { EntryDriverSection } from './EntryDriverSection.js';
 import { EntryVehicleSection } from './EntryVehicleSection.js';
 import { EntryPassengerBlocks } from './EntryPassengerSection.js';
@@ -24,7 +23,6 @@ export function EntryDetailContent({
   entry,
   warnings = [],
   tab,
-  numberOpen,
   error,
   pending,
   busy,
@@ -35,13 +33,11 @@ export function EntryDetailContent({
   requestDocument,
   writeMessage,
   onUpdated,
-  setNotice,
   setPending,
 }: {
   entry: Entry;
   warnings?: EntryWarning[];
   tab: string;
-  numberOpen: boolean;
   error: string;
   pending: Pending | null;
   busy: boolean;
@@ -52,7 +48,6 @@ export function EntryDetailContent({
   requestDocument: ((line: UploadLine) => void) | undefined;
   writeMessage: (() => void) | undefined;
   onUpdated: (entry: Entry | null, refresh?: boolean) => void;
-  setNotice: (notice: { message: string }) => void;
   setPending: (pending: Pending) => void;
 }) {
   const canWrite = useSessionPermission('entry:write');
@@ -61,15 +56,6 @@ export function EntryDetailContent({
     <>
       {error && !pending && <AppNotice tone="error">{error}</AppNotice>}
       {documents.error && <AppNotice tone="error">{documents.error}</AppNotice>}
-      {numberOpen && entry.availableActions?.includes('start_number') && (
-        <EntryStartNumber
-          entry={entry}
-          onUpdated={(entry) => {
-            onUpdated(entry);
-            setNotice({ message: 'Startnummer gespeichert' });
-          }}
-        />
-      )}
       {entry.adminDetails?.challengeLock &&
         (tab === 'overview' || tab === 'history') && (
           <EntryChallengeLock
