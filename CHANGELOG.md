@@ -72,6 +72,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Formular-Vorschau:** Die reine Admin-Vorschau zeigt keine wirkungslose „Zwischenspeichern“-Aktion mehr. Auf dem Handy bleibt Weiter die einzige Hauptaktion; Zurück steht mit Abstand daneben (Part of #430).
+
 - **Nennungsdetail:** Offene Änderungsanfragen stehen auf Desktop und Handy direkt in „Was fehlt“ und lassen sich dort mit Bisher/Beantragt übernehmen oder begründet ablehnen. Zeilen, Anzahl und Verlauf aktualisieren sich nach der Entscheidung (#432, Fixes #418).
 
 - **Einstellungen:** Das vertraute Untermenü steht auch neben der Desktop-Übersicht. Formularregeln mit Aus/Freiwillig/Pflicht, Geltungsbereich, Live-Vorschau und getrennte Zahlungswege einschließlich Kasse vor Ort sowie alle übrigen Einstellungsseiten verwenden gemeinsame Library-Bausteine. Der Teilnehmerbereich beginnt mit den Änderungsrechten; sämtliche bisherigen Optionen, Berechtigungen und der Verwaltungsrahmen bleiben erhalten (#403, Refs #396).

@@ -93,14 +93,6 @@ test('draft form preview is admin-only and cannot submit, mail, upload or pay', 
     page.getByRole('link', { name: 'Formular öffnen', exact: true }),
   ).toHaveCount(0);
   const shots = process.env.F430_SCREENSHOTS;
-  if (shots) {
-    mkdirSync(shots, { recursive: true });
-    await page.screenshot({
-      path: shots + '/button-desktop.jpg',
-      type: 'jpeg',
-      quality: 78,
-    });
-  }
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(button).toBeVisible();
   const description = page.getByText(
@@ -111,12 +103,6 @@ test('draft form preview is admin-only and cannot submit, mail, upload or pay', 
     description.boundingBox(),
   ]);
   expect(actionBox!.y).toBeGreaterThanOrEqual(textBox!.y + textBox!.height);
-  if (shots)
-    await page.screenshot({
-      path: shots + '/button-mobile.jpg',
-      type: 'jpeg',
-      quality: 78,
-    });
   const [preview] = await Promise.all([
     page.waitForEvent('popup'),
     button.click(),
@@ -148,24 +134,41 @@ test('draft form preview is admin-only and cannot submit, mail, upload or pay', 
       exact: true,
     }),
   ).toBeVisible();
-  if (shots)
-    await preview.screenshot({
-      path: shots + '/preview-desktop.jpg',
-      type: 'jpeg',
-      quality: 78,
-    });
   await expect(
     preview.getByRole('button', { name: 'Zwischenspeichern', exact: true }),
-  ).toBeDisabled();
+  ).toHaveCount(0);
   await preview.setViewportSize({ width: 390, height: 844 });
-  if (shots)
+  if (shots) {
+    mkdirSync(shots, { recursive: true });
     await preview.screenshot({
       path: shots + '/preview-mobile.jpg',
       type: 'jpeg',
       quality: 78,
     });
+  }
   for (let i = 0; i < 10; i++) {
     const next = preview.locator('button[type="submit"]');
+    await expect(preview.locator('.registration-draft-action')).toHaveCount(0);
+    await expect(
+      preview.locator('.registration-actions button[type="submit"]'),
+    ).toHaveCount(1);
+    const buttons = await preview.locator('.registration-actions button').all();
+    const boxes = await Promise.all(
+      buttons.map((button) => button.boundingBox()),
+    );
+    for (const box of boxes) {
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+    }
+    if (boxes.length === 2)
+      expect(
+        boxes[1]!.x - (boxes[0]!.x + boxes[0]!.width),
+      ).toBeGreaterThanOrEqual(8);
+    expect(
+      await preview.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
     if (await next.isDisabled()) break;
     await next.click();
     if (
