@@ -1,6 +1,7 @@
 /**
- * Scope always lives inside an organization. Event/class are reserved, not
- * implemented grants: resolvers must fail closed until resource checks exist.
+ * Scope always lives inside an organization. Event grants require the explicit
+ * event-assignment resolver; the legacy permission resolver never widens them.
+ * Class grants remain reserved and fail closed.
  */
 export type MembershipScope =
   | { readonly kind: 'organization' }

@@ -1,0 +1,54 @@
+.nb-app-inline-edit {
+  min-width: 0;
+}
+.nb-app-inline-edit-value {
+  padding-inline: 0;
+  min-height: var(--nb-control-h);
+  height: auto;
+  text-align: start;
+}
+.nb-app-inline-edit-value svg {
+  opacity: 0;
+  color: var(--nb-fg-muted);
+}
+.nb-app-inline-edit-value:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+.nb-app-inline-edit form {
+  display: grid;
+  gap: var(--nb-space-2);
+}
+.nb-app-inline-edit-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--nb-space-1);
+  min-width: 0;
+}
+.nb-app-inline-edit-controls > label {
+  flex: 1;
+  min-width: 0;
+}
+.nb-app-inline-edit-controls > label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.nb-app-inline-edit-controls input {
+  width: 100%;
+  min-width: 0;
+}
+.nb-app-inline-edit small {
+  color: var(--nb-fg-muted);
+  font-size: var(--nb-text-sm);
+  overflow-wrap: anywhere;
+}
+.nb-app-inline-edit .nb-app-inline-edit-error {
+  color: var(--nb-danger);
+}
+@media (hover: none) {
+  .nb-app-inline-edit-value svg {
+    opacity: 1;
+  }
+}

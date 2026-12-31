@@ -4,9 +4,12 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defaultRegistrationFormConfig } from '@nennbox/contracts';
 import { RegistrationFormSettings } from './RegistrationFormSettings.js';
+import { invalidateRegistrationConfig } from './useRegistrationConfig.js';
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  // Every test mounts with its own server answers, never with the previous test's.
+  invalidateRegistrationConfig();
   vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('de-DE');
 });
 let container: HTMLDivElement;

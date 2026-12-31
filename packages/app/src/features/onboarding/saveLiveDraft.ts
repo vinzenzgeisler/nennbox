@@ -8,6 +8,7 @@ import {
   type SetupEvent,
 } from '../event-setup/eventSetupApi.js';
 import { saveRecipient } from '../event-setup/eventRecipientApi.js';
+import { invalidateRegistrationConfig } from '../registration/useRegistrationConfig.js';
 import type { LivePayments } from './liveDraft.js';
 
 /** The caller retains the created ID before subsequent requests, including on failure. */
@@ -49,5 +50,6 @@ export async function saveLiveDraft(
       body: JSON.stringify({ payments }),
     },
   );
+  invalidateRegistrationConfig();
   return event;
 }

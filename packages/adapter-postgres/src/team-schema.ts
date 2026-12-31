@@ -6,6 +6,7 @@ import {
   jsonb,
   check,
   index,
+  unique,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { organizations } from './schema/organization.js';
@@ -20,6 +21,10 @@ export const teamInvitations = pgTable(
     email: text('email').notNull(),
     invitedByLabel: text('invited_by_label'),
     role: text('role').notNull(),
+    scopeKind: text('scope_kind')
+      .$type<'organization' | 'event'>()
+      .notNull()
+      .default('organization'),
     tokenHash: text('token_hash').notNull().unique(),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
@@ -29,6 +34,11 @@ export const teamInvitations = pgTable(
       .defaultNow(),
   },
   (t) => [
+    unique('team_invitation_org_id_unique').on(t.organizationId, t.id),
+    check(
+      'team_invitation_scope_kind_check',
+      sql`${t.scopeKind} in ('organization','event')`,
+    ),
     check(
       'team_invitation_role_check',
       sql`${t.role} in ('admin','office','cashier','scrutineer','viewer')`,

@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Startnummer und Startgeld direkt bearbeiten:** Beide Werte lassen sich im Eigenschaften-Block am Ort ändern, auch auf dem Handy und über das Zeilenmenü. Konflikte stehen direkt am Feld; Betragsänderungen verlangen einen Grund und verändern keine Zahlungsbuchungen (Fixes #447).
+
 - **Echte Formular-Vorschau:** Veranstalter können das Nennformular auch im Entwurf oder nach Nennschluss mit gespeicherten Klassen, Texten, Sprachen und Erscheinungsbild prüfen. Nur für angemeldete Admins; ohne Speichern, Versand, Upload oder Zahlung. Die Hauptaktion steht auf dem Handy unter dem Beschreibungstext (Fixes #430).
 
 - **Teameinladungen verständlich:** Mail und Annahmeseite zeigen den Verein mit hinterlegtem Logo, die Rolle mit ihren Aufgaben und den Einladenden; abgelaufene, widerrufene oder bereits angenommene Links führen auf eine ruhige Hinweisseite. Deutsch und Englisch, ohne vorab interne Vereinsdaten offenzulegen (Part of #444).
@@ -111,6 +113,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 - Nennbüro sieht fehlgeschlagene Sicherheitsabfragen (Postleitzahl bzw. Geburtsdatum) im Verlauf der Nennung: ein zusammengefasster Eintrag je Sitzung und Zeitfenster, zum Beispiel „Sicherheitsabfrage: 3 falsche Antworten (12.12., 14:02–14:05)“. Ist die Abfrage nach 15 Fehlversuchen gesperrt, zeigt die Nennung das deutlich an, mit dem Hinweis, dass der Teilnehmer die Sperre über den Mail-Code selbst aufhebt. Die eingegebene Antwort, IP-Adresse und Gerät werden nie gespeichert oder angezeigt; sichtbar nur mit Lesezugriff auf die Nennung (#321).
 
 ### Fixed
+
+- **Einstellungen: ruhiger Seitenwechsel auch auf dem Handy:** Beim Wechsel zwischen Einstellungsseiten und zurück zur Übersicht springt nichts mehr nach unten (Formular, Druck, Übersicht) und bereits geladene Formular-Einstellungen erscheinen beim erneuten Öffnen sofort (Part of #456).
 
 - Fahrzeugfotos lassen sich in Verwaltung und eigenem Teilnehmerbereich per Klick oder Tipp groß öffnen; Schließen per Escape, Schaltfläche oder Hintergrund. Der Upload-Hinweis entfällt (Fixes #445).
 

@@ -114,7 +114,8 @@ it('hides an empty note preview and preserves saved notes without write permissi
       entry={{ ...entry, availableActions: [] }}
       busy={false}
       saveNote={vi.fn()}
-      onNumber={vi.fn()}
+      onUpdated={vi.fn()}
+      performAdminAction={vi.fn()}
     />,
   );
   expect(host.querySelector('.nb-entry-recent-note')?.textContent).toContain(

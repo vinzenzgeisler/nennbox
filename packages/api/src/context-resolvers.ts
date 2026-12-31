@@ -54,7 +54,15 @@ export function createContextResolvers(deps: ApiDeps): ResolvedContexts {
           context.subject,
           context.organizationId,
         );
-        return createRequestContext({ ...context, permissions });
+        const grant = await deps.memberships.resolveEventGrant?.(
+          context.subject,
+          context.organizationId,
+        );
+        return createRequestContext({
+          ...context,
+          permissions,
+          ...(grant ?? {}),
+        });
       }),
     };
   if (!communityOrganizationId)
@@ -89,6 +97,10 @@ export function createContextResolvers(deps: ApiDeps): ResolvedContexts {
             identity.issuer === 'nennbox' ? undefined : deps.bootstrap,
           )
           .catch(() => new Set<string>())) ?? new Set<string>();
+      const grant = await deps.memberships?.resolveEventGrant?.(
+        identity,
+        organization,
+      );
       const capabilities = new Set(deps.runtimeBootstrap?.capabilities ?? []);
       capabilities.delete('payment.bank_transfer');
       try {
@@ -113,6 +125,7 @@ export function createContextResolvers(deps: ApiDeps): ResolvedContexts {
         organizationId: organization,
         subject: { issuer: identity.issuer, subject: identity.subject },
         permissions,
+        ...(grant ?? {}),
         capabilities,
         correlationId: crypto.randomUUID(),
       });

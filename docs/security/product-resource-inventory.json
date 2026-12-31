@@ -1396,6 +1396,50 @@
           "name": "is optional but fails closed for partial configuration"
         }
       ]
+    },
+    {
+      "id": "membership_event_scope",
+      "kind": "table",
+      "tenantKey": "organization_id + membership/invitation + event_id",
+      "isolation": "Composite tenant-bound foreign keys and app.organization_id RLS; explicit scope markers never fall back after assignment deletion",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/invite-event-scope.integration.test.ts",
+          "name": "rejects foreign organization events in invitations and composite foreign keys"
+        },
+        {
+          "file": "packages/adapter-postgres/src/invite-event-scope.integration.test.ts",
+          "name": "enforces tenant RLS for both scope tables under a non-owner role"
+        }
+      ]
+    },
+    {
+      "id": "team_invitation_event",
+      "kind": "table",
+      "tenantKey": "organization_id + membership/invitation + event_id",
+      "isolation": "Composite tenant-bound foreign keys and app.organization_id RLS; explicit scope markers never fall back after assignment deletion",
+      "negativeTests": [
+        {
+          "file": "packages/adapter-postgres/src/invite-event-scope.integration.test.ts",
+          "name": "rejects foreign organization events in invitations and composite foreign keys"
+        },
+        {
+          "file": "packages/adapter-postgres/src/invite-event-scope.integration.test.ts",
+          "name": "enforces tenant RLS for both scope tables under a non-owner role"
+        }
+      ]
+    },
+    {
+      "id": "admin-event-scope-boundary",
+      "kind": "route",
+      "tenantKey": "server membership eventIds plus organization_id",
+      "isolation": "Central middleware for all admin, module and extension routes; unknown references and foreign/missing IDs return identical 404",
+      "negativeTests": [
+        {
+          "file": "packages/api/src/admin-invite-scope.test.ts",
+          "name": "checks every registered admin route for scoped %s"
+        }
+      ]
     }
   ]
 }

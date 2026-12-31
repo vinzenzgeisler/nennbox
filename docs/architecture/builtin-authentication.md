@@ -10,9 +10,12 @@ external OIDC stays an optional legacy path until slice d.
 
 Migrations 0059 and 0060 are generated after main's migrations 0056–0058; their
 journal and snapshots are committed. The source schema reserves organization,
-event and class scope. Only organization grants are resolved; reserved scopes
-must never widen to organization permissions. Multiple simultaneous scoped grants
-are not implemented (the existing organization/identity uniqueness remains).
+event and class scope. [ADR 0007](../adr/0007-event-scoped-membership.md) adds explicit event assignments
+for Community 1.0; class scopes remain reserved and cannot widen to organization
+permissions. The legacy resolvePermissions method stays organization-only;
+resolveEventGrant supplies the explicit event set and role permissions to the
+central admin scope boundary. Multiple simultaneous role grants are not
+implemented (the existing organization/identity uniqueness remains).
 
 `createProductApi` owns the staff repositories, crypto and Core service, not
 the Community entrypoint (ADR 0005). Its optional `staffEmailCode` configuration

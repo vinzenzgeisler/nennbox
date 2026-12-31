@@ -270,7 +270,7 @@ it('keeps the current detail on a failed page request and allows retry', async (
 it('shows a saved start number in the list while its refresh is still pending', async () => {
   await mount({ holdRefresh: true });
   await click(`[data-entry-action="${rows[0]!.id}"]`);
-  await clickText('42 · bestätigt');
+  await click('[aria-label="Startnummer ändern"]');
   const input = host.querySelector<HTMLInputElement>('input[maxlength="16"]')!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(
@@ -279,7 +279,7 @@ it('shows a saved start number in the list while its refresh is still pending', 
     )!.set!.call(input, '77');
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await clickText('Nummer speichern');
+  await click('.nb-entry-properties [aria-label="Speichern"]');
   await clickText('‹ Nennungen');
   expect(host.querySelector('tbody tr')?.textContent).toContain('Nr. 77');
   expect(host.querySelector('tbody tr')?.textContent).not.toContain('Nr. 42');
