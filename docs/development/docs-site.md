@@ -24,7 +24,7 @@ npm run check:links  # prüft interne Links und Anker in dist/
   `autogenerate` je Ordner; die Reihenfolge steuert `sidebar.order` im Frontmatter.
 - `src/styles/nennbox.css` – Marken-Tokens (Quelle: `packages/ui/src/app-tokens.css`).
   Keine Webfonts oder Assets von Dritten.
-- `src/assets/signet.svg` – Logo aus `packages/ui/src/brand/signet.svg`.
+- `src/assets/signet-*.svg` – Logo (hell/dunkel) aus `packages/ui/src/brand/signet.svg`.
 
 ## Schreibregeln
 

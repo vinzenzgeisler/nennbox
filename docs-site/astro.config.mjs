@@ -11,7 +11,11 @@ export default defineConfig({
       title: 'NENNBOX Doku',
       description:
         'Dokumentation der NENNBOX Community: installieren, einrichten, betreiben.',
-      logo: { src: './src/assets/signet.svg', alt: 'NENNBOX' },
+      logo: {
+        light: './src/assets/signet-light.svg',
+        dark: './src/assets/signet-dark.svg',
+        alt: 'NENNBOX',
+      },
       favicon: '/favicon.svg',
       defaultLocale: 'root',
       locales: {

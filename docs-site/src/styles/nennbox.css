@@ -46,3 +46,15 @@
 .platzhalter {
   border-inline-start: 4px solid #e07a1f;
 }
+
+/* Hinweis-Kästen in Markenfarben statt Standard-Blau */
+:root[data-theme='light'] {
+  --sl-color-blue-low: var(--nb-brand-subtle);
+  --sl-color-blue: #2a6350;
+  --sl-color-blue-high: var(--nb-brand);
+}
+:root[data-theme='dark'] {
+  --sl-color-blue-low: #12302a;
+  --sl-color-blue: #3fb97a;
+  --sl-color-blue-high: var(--nb-brand-accent);
+}
