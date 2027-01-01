@@ -19,7 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Veranstaltungsbezogene Einstellungen · Backend-Grundlage:** Die Veranstaltungs-Konfiguration liefert ihre geerbten Vereinsvorgaben und die wirksamen Formular-, Änderungsrechte- und Designwerte direkt mit. Schreibzugriff bleibt auf eigene Veranstaltungen beschränkt; UI-Freigabe, automatische E-Mail-Vorlagen und Bildverwaltung folgen separat (Part of #469).
+- **Veranstaltungsbezogene Einstellungen · Backend-Grundlage:** Die Veranstaltungs-Konfiguration liefert ihre geerbten Vereinsvorgaben und die wirksamen Formular-, Änderungsrechte- und Designwerte direkt mit. Schreibzugriff bleibt auf eigene Veranstaltungen beschränkt; UI-Freigabe, automatische E-Mail-Vorlagen und Bildverwaltung folgen separat (#482, Part of #469).
 
 - **Teilnehmersprachen · Nennungsprüfung:** Neue Nennungen, gespeicherte Entwürfe und deren Wiederaufnahme akzeptieren serverseitig nur angebotene Veranstaltungssprachen. Nicht angebotene Sprachen liefern einen klaren Fehler; ein abgelehnter Wiederaufnahmelink wird nicht verbraucht. Formularauswahl, Beifahrer-/Teilnehmerbereich, Rechtstextprüfung und Mail-/PDF-Ports bleiben separate Folgeschnitte (#480, Part of #109).
 
