@@ -5,6 +5,8 @@
 
 .nb-mrow[data-swipe] {
   overflow: clip;
+  /* Surface behind the row: a long pull never shows the page background. */
+  background: var(--nb-brand-subtle);
 }
 
 .nb-mrow-main {

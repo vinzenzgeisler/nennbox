@@ -1,4 +1,6 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { lockBodyScroll } from './scrollLock.js';
+import { useSheetSwipe } from './useSheetSwipe.js';
 
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -146,6 +148,8 @@ function Sheet({
   const close = useRef(onClose);
   close.current = onClose;
   useSheetHistory(() => close.current());
+  const swipe = useSheetSwipe(ref, () => close.current());
+  useEffect(() => lockBodyScroll(), []);
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -211,8 +215,10 @@ function Sheet({
       }}
     >
       <div className="nb-bottom-sheet-panel">
-        <span className="nb-bottom-sheet-grip" aria-hidden="true" />
-        <header>
+        <div className="nb-bottom-sheet-handle" {...swipe}>
+          <span className="nb-bottom-sheet-grip" aria-hidden="true" />
+        </div>
+        <header {...swipe}>
           <h2 id={titleId}>{title}</h2>
           <button
             type="button"
