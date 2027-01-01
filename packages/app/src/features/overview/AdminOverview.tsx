@@ -2,8 +2,14 @@ import { OverviewGreeting } from './OverviewGreeting.js';
 import { CompactOverviewAnalysis } from './CompactOverviewAnalysis.js';
 import { OverviewFollowups } from './OverviewFollowups.js';
 import { WorkbasketOverview } from '../workbasket/WorkbasketOverview.js';
-import { useCallback, useEffect } from 'react';
-import { AppEmptyState, AppView, useCompactTouch } from '@nennbox/ui';
+import { useCallback, useContext, useEffect } from 'react';
+import { MobileShellContext } from '../shell/MobileShellContext.js';
+import {
+  AppButton,
+  AppEmptyState,
+  AppView,
+  useCompactTouch,
+} from '@nennbox/ui';
 import {
   LoadingNotice,
   NoEventSelected,
@@ -43,9 +49,22 @@ export function AdminOverview({
   onOpenPayments,
   onOpenTickets,
 }: Props) {
+  const compact = useCompactTouch();
+  const { event } = useContext(MobileShellContext);
   return (
     <>
-      <OverviewGreeting name={name} />
+      {compact ? (
+        <AppView>
+          <div className="nb-app-inline">
+            <OverviewGreeting name={name} line />
+            <AppButton tone="ghost" onClick={event?.open}>
+              {event?.name ?? 'Veranstaltung wählen'}
+            </AppButton>
+          </div>
+        </AppView>
+      ) : (
+        <OverviewGreeting name={name} />
+      )}
       {eventId ? (
         <OverviewForEvent
           key={eventId}

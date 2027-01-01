@@ -1,10 +1,5 @@
-import { useContext, useState } from 'react';
-import {
-  AccountButton,
-  MobilePageHeader,
-  MobileSegment,
-  PageKicker,
-} from '@nennbox/ui';
+import { useContext, useEffect, useState } from 'react';
+import { AccountButton, MobilePageHeader, MobileSegment } from '@nennbox/ui';
 import { MobileShellContext } from './MobileShellContext.js';
 import { MobileAccountSheet } from './MobileAccountSheet.js';
 import type { EventOption } from './ShellEventPicker.js';
@@ -14,8 +9,7 @@ import { VIEW_TITLES, type View } from './navigationRegistry.js';
 /**
  * Header of the phone shell: large title, account button on the four main
  * pages, back button on the pages reached from the account sheet. The event is
- * shown only as a line under the title on the overview and in the account
- * sheet. A detail page brings its own header.
+ * switched only in the account sheet. A detail page brings its own header.
  */
 export function MobileShellHeader({
   view,
@@ -49,10 +43,16 @@ export function MobileShellHeader({
   onNavigate: (id: string) => void;
   slotRef: (element: HTMLElement | null) => void;
 }) {
-  const { page } = useContext(MobileShellContext);
+  const { page, setEvent } = useContext(MobileShellContext);
   const [sheet, setSheet] = useState<'account' | 'events' | 'security' | null>(
     null,
   );
+  const eventName =
+    events.find((event) => event.id === activeEvent)?.name ?? null;
+  useEffect(() => {
+    setEvent?.({ name: eventName, open: () => setSheet('events') });
+    return () => setEvent?.(null);
+  }, [eventName, setEvent]);
   // Settings and documents own their header so subpages have a local way back.
   if (hidden || settingsView || view === 'exports') return null;
   const main = !page && MAIN_VIEWS.includes(view);
@@ -62,7 +62,6 @@ export function MobileShellHeader({
     .slice(0, 2)
     .join('')
     .toUpperCase();
-  const eventName = events.find((event) => event.id === activeEvent)?.name;
   return (
     <>
       <MobilePageHeader
@@ -91,15 +90,6 @@ export function MobileShellHeader({
               />
             )}
           </>
-        }
-        lead={
-          view === 'overview' && !page ? (
-            <PageKicker
-              label={eventName ?? 'Veranstaltung wählen'}
-              actionLabel="Veranstaltung wechseln"
-              onClick={() => setSheet('events')}
-            />
-          ) : undefined
         }
         below={
           (view === 'messages' || view === 'tickets') &&
