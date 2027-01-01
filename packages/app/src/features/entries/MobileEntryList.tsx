@@ -49,8 +49,7 @@ export function MobileEntryList(
     canWrite: boolean;
   },
 ) {
-  const { draft, setDraft, selectedIds, setSelection, eventId, apiState } =
-    props;
+  const { draft, setDraft, selectedIds, eventId, apiState } = props;
   const approvals = draft.pendingChanges === 'true';
   const [numeric, setNumeric] = useState(false);
   const { searching, finish: finishSearch } = useMobileEntrySearch(() =>
@@ -60,7 +59,7 @@ export function MobileEntryList(
   const [sheet, setSheet] = useState<'status' | 'filter' | null>(null);
   const countAll = Object.values(props.counts).reduce((a, b) => a + b, 0);
   const select = (ids: string[], on: boolean) =>
-    setSelection((current) => {
+    props.setSelection((current) => {
       const next = new Set(current.eventId === eventId ? current.ids : []);
       for (const id of ids) {
         if (on) next.add(id);
@@ -176,6 +175,7 @@ export function MobileEntryList(
             onNumericChange={setNumeric}
             labels={searchLabels}
             autoFocus
+            onKeyboardClose={finishSearch}
             actions={
               <AppButton
                 tone="ghost"

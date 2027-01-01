@@ -76,31 +76,46 @@ describe('passkey sign-in ceremony guard', () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
-  it('verifies the ceremony response when still active', async () => {
-    webauthn.startAuthentication.mockResolvedValue({ id: 'cred' });
-    const request = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            options: { challenge: 'abc', rpId: 'localhost' },
-            challengeToken: 'token',
-          }),
-          { status: 200 },
+  it.each([true, false])(
+    'verifies the ceremony with current device choice %s',
+    async (rememberMe) => {
+      webauthn.startAuthentication.mockResolvedValue({ id: 'cred' });
+      const request = vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              options: { challenge: 'abc', rpId: 'localhost' },
+              challengeToken: 'token',
+            }),
+            { status: 200 },
+          ),
+        )
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      vi.stubGlobal('fetch', request);
+      let currentChoice = true;
+      webauthn.startAuthentication.mockImplementationOnce(async () => {
+        currentChoice = rememberMe;
+        return { id: 'cred' };
+      });
+      await expect(
+        requestPasskeySignIn(
+          true,
+          () => true,
+          () => currentChoice,
         ),
-      )
-      .mockResolvedValueOnce(new Response(null, { status: 204 }));
-    vi.stubGlobal('fetch', request);
-    await expect(requestPasskeySignIn(true, () => true)).resolves.toBe(true);
-    expect(webauthn.startAuthentication).toHaveBeenCalledWith({
-      optionsJSON: { challenge: 'abc', rpId: 'localhost' },
-      useBrowserAutofill: true,
-      verifyBrowserAutofillInput: false,
-    });
-    const verifyInit = request.mock.calls[1]?.[1] as RequestInit;
-    expect(JSON.parse(verifyInit.body as string)).toEqual({
-      challengeToken: 'token',
-      response: { id: 'cred' },
-    });
-  });
+      ).resolves.toBe(true);
+      expect(webauthn.startAuthentication).toHaveBeenCalledWith({
+        optionsJSON: { challenge: 'abc', rpId: 'localhost' },
+        useBrowserAutofill: true,
+        verifyBrowserAutofillInput: false,
+      });
+      const verifyInit = request.mock.calls[1]?.[1] as RequestInit;
+      expect(JSON.parse(verifyInit.body as string)).toEqual({
+        challengeToken: 'token',
+        response: { id: 'cred' },
+        rememberMe,
+      });
+    },
+  );
 });

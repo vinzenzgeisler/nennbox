@@ -107,10 +107,16 @@ export const sessionAuthClient: AuthClient = {
       email: string,
       code: string,
       setupToken?: string,
+      rememberMe = true,
     ): Promise<EmailCodeResult> {
       const response = setupToken
-        ? await post('/auth/setup', { token: setupToken, email, code })
-        : await post('/auth/email-code/redeem', { email, code });
+        ? await post('/auth/setup', {
+            token: setupToken,
+            email,
+            code,
+            rememberMe,
+          })
+        : await post('/auth/email-code/redeem', { email, code, rememberMe });
       if (response.status === 204) {
         markSignIn();
         return 'authenticated';

@@ -57,6 +57,49 @@ const passkeyButton = () =>
   )!;
 
 describe('EmailCodeSignIn passkey entry', () => {
+  it('keeps the device choice when switching to passwords and back', async () => {
+    passkeys.passkeysAutofillSupported.mockResolvedValue(false);
+    await render();
+    const choice = () =>
+      container.querySelector<HTMLInputElement>('input[name=rememberMe]')!;
+    expect(choice().checked).toBe(true);
+    await act(async () => choice().click());
+    await act(async () =>
+      [...container.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Mit Passwort anmelden')!
+        .click(),
+    );
+    expect(choice().checked).toBe(false);
+    await act(async () => choice().click());
+    await act(async () =>
+      [...container.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Mit E-Mail-Code anmelden')!
+        .click(),
+    );
+    expect(choice().checked).toBe(true);
+  });
+  it('uses the changed choice for explicit and already pending autofill sign-in', async () => {
+    passkeys.passkeysAutofillSupported.mockResolvedValue(true);
+    passkeys.requestPasskeySignIn.mockImplementation((autofill: boolean) =>
+      autofill ? new Promise<boolean>(() => undefined) : true,
+    );
+    await render();
+    const pendingChoice = passkeys.requestPasskeySignIn.mock
+      .calls[0]![2] as () => boolean;
+    expect(pendingChoice()).toBe(true);
+    await act(async () =>
+      container
+        .querySelector<HTMLInputElement>('input[name=rememberMe]')!
+        .click(),
+    );
+    expect(pendingChoice()).toBe(false);
+    await act(async () => passkeyButton().click());
+    expect(passkeys.requestPasskeySignIn).toHaveBeenLastCalledWith(
+      false,
+      undefined,
+      false,
+    );
+  });
   it('keeps the email code primary and cancels autofill when switching to passwords', async () => {
     passkeys.passkeysAutofillSupported.mockResolvedValue(false);
     await render();
@@ -113,7 +156,11 @@ describe('EmailCodeSignIn passkey entry', () => {
     await render(onPasskey);
     await act(async () => passkeyButton().click());
     expect(passkeys.cancelPasskeyCeremony).toHaveBeenCalled();
-    expect(passkeys.requestPasskeySignIn).toHaveBeenLastCalledWith(false);
+    expect(passkeys.requestPasskeySignIn).toHaveBeenLastCalledWith(
+      false,
+      undefined,
+      true,
+    );
     expect(onPasskey).toHaveBeenCalledTimes(1);
   });
 
@@ -135,7 +182,11 @@ describe('EmailCodeSignIn passkey entry', () => {
     const onPasskey = vi.fn();
     await render(onPasskey);
     await act(async () => passkeyButton().click());
-    expect(passkeys.requestPasskeySignIn).toHaveBeenCalledWith(false);
+    expect(passkeys.requestPasskeySignIn).toHaveBeenCalledWith(
+      false,
+      undefined,
+      true,
+    );
     await act(async () => resolveSupport(true));
     expect(passkeys.requestPasskeySignIn).toHaveBeenCalledTimes(1);
     await act(async () => finishExplicit(true));

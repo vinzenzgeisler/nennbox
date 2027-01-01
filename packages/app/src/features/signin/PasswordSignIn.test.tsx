@@ -119,17 +119,30 @@ describe('password sign-in', () => {
     expect(host.textContent).toContain('That did not work.');
     expect(host.textContent).not.toContain('private server detail');
   });
-  it('signs in once and preserves the exact password', async () => {
-    await render();
-    await fill('email', ' anna@example.test ');
-    await fill('password', '  a long phrase  ');
-    await submit();
-    expect(signInWithPassword).toHaveBeenCalledWith(
-      'anna@example.test',
-      '  a long phrase  ',
-    );
-    expect(done).toHaveBeenCalledExactlyOnceWith('anna@example.test');
-  });
+  it.each([true, false])(
+    'signs in once with device choice %s and preserves the exact password',
+    async (rememberMe) => {
+      await render();
+      expect(
+        host.querySelector<HTMLInputElement>('input[name=rememberMe]')!.checked,
+      ).toBe(true);
+      if (!rememberMe)
+        await act(async () =>
+          host
+            .querySelector<HTMLInputElement>('input[name=rememberMe]')!
+            .click(),
+        );
+      await fill('email', ' anna@example.test ');
+      await fill('password', '  a long phrase  ');
+      await submit();
+      expect(signInWithPassword).toHaveBeenCalledWith(
+        'anna@example.test',
+        '  a long phrase  ',
+        rememberMe,
+      );
+      expect(done).toHaveBeenCalledExactlyOnceWith('anna@example.test');
+    },
+  );
   it('blocks duplicate submissions while the request is pending', async () => {
     let finish!: () => void;
     vi.mocked(signInWithPassword).mockReturnValue(

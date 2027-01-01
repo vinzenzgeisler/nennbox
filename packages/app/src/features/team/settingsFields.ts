@@ -176,6 +176,8 @@ export const settingFields: Partial<Record<SettingsSection, string[]>> = {
     'Domain ändern',
   ],
   security: [
+    'Angemeldet bleiben',
+    'Absolute Obergrenze in Tagen',
     'Passkeys',
     'Passwort',
     'Angemeldete Geräte',

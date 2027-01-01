@@ -53,8 +53,9 @@ export async function passwordConfigured(): Promise<boolean> {
 export async function signInWithPassword(
   email: string,
   password: string,
+  rememberMe = true,
 ): Promise<void> {
-  await request('/auth/password/sign-in', { email, password });
+  await request('/auth/password/sign-in', { email, password, rememberMe });
 }
 
 export async function setPassword(password: string): Promise<void> {
