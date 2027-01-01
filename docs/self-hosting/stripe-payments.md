@@ -37,6 +37,8 @@ die jeweilige HTTPS-(Sub-)Domain unter **Einstellungen → Zahlungsmethoden →
 Domains**, getrennt für Sandbox und Live. Browser, eingerichtetes Wallet und
 Gerät müssen passen. Eine leere Wallet-Zeile bleibt verborgen. Domainregistrierung
 oder Dashboard-/Webhookänderungen führt NENNBOX nicht automatisch durch.
+Link bleibt in NENNBOX ausgeschaltet, weil Stripe dabei Teilnehmerdaten für
+schnellere Bezahlvorgänge speichern würde.
 
 Beim Upgrade werden alte offene Embedded-Sessions vor einer neuen Elements-Session
 sicher beendet. Bereits abgeschlossene oder unklar verarbeitete Zahlungen dürfen

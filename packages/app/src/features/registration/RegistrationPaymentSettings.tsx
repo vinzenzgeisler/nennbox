@@ -150,6 +150,15 @@ export function RegistrationPaymentSettings({
             ))}
           </AppSelectionList>
         )}
+        {onlineEnabled && restricted && (
+          <p>
+            Apple Pay und Google Pay sind Wallets der Zahlungsart Karte. Sie
+            erscheinen nur, wenn sie im Stripe-Dashboard aktiviert sind und das
+            Gerät sie unterstützt. Für Apple Pay im eingebetteten Checkout muss
+            die Zahlungsdomain in Stripe registriert sein. BLIK gibt es nur in
+            PLN und wird bei Zahlungen in Euro nicht angeboten.
+          </p>
+        )}
         {onlineEnabled && (
           <CheckoutLifetimeField
             value={config.payments.checkoutLifetimeMinutes}
