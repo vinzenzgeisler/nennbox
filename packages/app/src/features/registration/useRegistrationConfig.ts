@@ -8,6 +8,7 @@ import {
   type RegistrationFormConfigPatch,
 } from '@nennbox/contracts';
 import { adminFetch } from '../../auth.js';
+import { useEventScoped } from '../shell/SessionPermissions.js';
 
 /** Only edited areas become overrides. Existing full copies remain explicit until reset. */
 export function changedOverrides(
@@ -58,7 +59,9 @@ export function invalidateRegistrationConfig() {
   loadedConfigs.clear();
 }
 
-export function useRegistrationConfig(eventId: string, enabled = true) {
+export function useRegistrationConfig(eventId: string, requested = true) {
+  const eventScoped = useEventScoped();
+  const enabled = requested && (!eventScoped || !!eventId);
   // The first paint of a page revisited within the session comes from the cache.
   const [seed] = useState(() =>
     enabled ? loadedConfigs.get(eventId) : undefined,
@@ -183,6 +186,11 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
     },
     config: mergeRegistrationFormConfig(organizationConfig, overrides),
     loaded: loadedId === eventId,
-    error: failure?.id === eventId ? failure.text : '',
+    error:
+      requested && eventScoped && !eventId
+        ? 'Wähle zuerst eine Veranstaltung.'
+        : failure?.id === eventId
+          ? failure.text
+          : '',
   };
 }

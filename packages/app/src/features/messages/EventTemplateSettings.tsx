@@ -91,7 +91,7 @@ export function EventTemplateSettings({ eventId }: { eventId: string }) {
   return (
     <AppSection
       title="E-Mail-Vorlagen der Veranstaltung"
-      description="Vorlagen für Nachrichten aus dieser Veranstaltung. Automatische Status-E-Mails bleiben vereinsweit gesperrt."
+      description="Vorlagen für Nachrichten aus dieser Veranstaltung. Automatische Status-E-Mails werden getrennt auf Vereinsebene verwaltet."
     >
       {error && <AppNotice tone="error">{error}</AppNotice>}
       {!loaded && !error && <p role="status">Vorlagen werden geladen …</p>}

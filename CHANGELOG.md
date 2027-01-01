@@ -80,6 +80,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Changed
 
+- **Event-Mitglieder:** Formular, Teilnehmerbereich, E-Mail-Nachrichtenvorlagen und Farben/Texte der eigenen Veranstaltung sind über die Einstellungen erreichbar, soweit die bestehende Rolle dies erlaubt. Geerbte Werte und die rein veranstaltungsbezogene Wirkung werden angezeigt; automatische Vereinsmails und Bild-Uploads bleiben gesperrt (#483, Part of #469).
+
 - **Formular-Vorschau:** Die reine Admin-Vorschau zeigt keine wirkungslose „Zwischenspeichern“-Aktion mehr. Auf dem Handy bleibt Weiter die einzige Hauptaktion; Zurück steht mit Abstand daneben (Part of #430).
 
 - **Nennungsdetail:** Offene Änderungsanfragen stehen auf Desktop und Handy direkt in „Was fehlt“ und lassen sich dort mit Bisher/Beantragt übernehmen oder begründet ablehnen. Zeilen, Anzahl und Verlauf aktualisieren sich nach der Entscheidung (#432, Fixes #418).

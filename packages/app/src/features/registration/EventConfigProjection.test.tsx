@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act } from 'react';
+import { SessionAccess } from '../shell/SessionPermissions.js';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defaultRegistrationFormConfig as defaults } from '@nennbox/contracts';
@@ -68,4 +69,16 @@ it('still uses the club endpoint for an explicit organization-only editor', asyn
   expect(fetch.mock.calls[0]?.[0]).toBe(
     '/admin/organization/registration-form-config',
   );
+});
+
+it('never reads club defaults for an event member while event selection is empty', async () => {
+  await act(async () =>
+    root.render(
+      <SessionAccess permissions={['event:read']} eventScoped={true}>
+        <Probe eventId="" />
+      </SessionAccess>,
+    ),
+  );
+  expect(host.textContent).toBe('Wähle zuerst eine Veranstaltung.');
+  expect(fetch).not.toHaveBeenCalled();
 });
