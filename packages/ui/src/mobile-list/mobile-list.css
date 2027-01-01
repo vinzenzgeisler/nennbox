@@ -142,7 +142,7 @@
 /* Replaces the fixed top bar in place (same height, safe area included): no overlap, no layout shift. */
 .nb-select-bar {
   position: fixed;
-  z-index: var(--layer-bottom-nav);
+  z-index: calc(var(--layer-bottom-nav) - 1);
   top: 0;
   right: 0;
   left: 0;
