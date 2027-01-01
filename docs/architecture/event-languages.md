@@ -75,8 +75,9 @@ failures keep their existing neutral, non-enumerating answers.
 Completed submission replays still return the stored response even after the
 language configuration changes: this is not a new registration write. Legacy
 DE/EN defaults and existing consent matching remain unchanged. CS/PL are not
-enabled in the public request schemas or UI by this slice. No migration, public
-export, CSS, preview or service changes are needed for these guards.
+enabled in the public request schemas or UI by this slice. The shared policy is
+exported from Core as `assertRegistrationLanguage`; its public-export snapshot is
+updated intentionally. No migration, CSS, preview or service changes are needed.
 
 **This is only the registration/draft server boundary, not completed b1.** The
 form selector still offers DE/EN unconditionally, so single-language event setup
