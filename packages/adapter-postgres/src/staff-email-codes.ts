@@ -1,3 +1,4 @@
+import { staffSessionPolicy, type StaffSessionPolicy } from '@nennbox/core';
 import { createHash } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import {
@@ -42,6 +43,7 @@ const lockId = (key: string) =>
 export function createStaffEmailCodeStore(
   db: Pick<Database, 'transaction'>,
   proof?: { accountId: string; sessionTokenHash: string; now(): Date },
+  policy: () => Promise<StaffSessionPolicy> = async () => staffSessionPolicy,
 ): StaffEmailCodeStore {
   return {
     async transact(input, run) {
@@ -178,6 +180,7 @@ export function createStaffEmailCodeStore(
                     account.id,
                     proof.sessionTokenHash,
                     proof.now(),
+                    await policy(),
                   ))
                 )
                   return null;

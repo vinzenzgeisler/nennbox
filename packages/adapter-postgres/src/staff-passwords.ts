@@ -1,3 +1,4 @@
+import { staffSessionPolicy, type StaffSessionPolicy } from '@nennbox/core';
 import { and, eq } from 'drizzle-orm';
 import { normalizeTeamEmail, type StaffPasswordStore } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
@@ -49,6 +50,7 @@ async function save(
 /** Account -> session locks, shared with revocation, disable, passkeys and role changes. */
 export function createStaffPasswordRepository(
   db: Pick<Database, 'select' | 'transaction'>,
+  policy: () => Promise<StaffSessionPolicy> = async () => staffSessionPolicy,
 ): StaffPasswordStore {
   return {
     async configured(accountId) {
@@ -81,6 +83,7 @@ export function createStaffPasswordRepository(
             account.id,
             input.sessionTokenHash,
             now,
+            await policy(),
           );
           if (!proof) return 'reauthentication_required';
           await save(tx, account.id, input.passwordHash, now);

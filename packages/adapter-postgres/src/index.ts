@@ -140,6 +140,8 @@ export {
 } from './participant-notification-settings.js';
 export * from './staff-auth-schema.js';
 export { createStaffAccountRepository } from './staff-accounts.js';
+export { staffSessionPolicies } from './staff-session-policy-schema.js';
+export { createStaffSessionPolicyRepository } from './staff-session-policy.js';
 export { createStaffSessionRepository } from './staff-sessions.js';
 export * from './staff-passkey-schema.js';
 export { createStaffPasskeyRepository } from './staff-passkeys.js';

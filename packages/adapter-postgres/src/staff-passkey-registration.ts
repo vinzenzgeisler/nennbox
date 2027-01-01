@@ -1,3 +1,4 @@
+import { staffSessionPolicy, type StaffSessionPolicy } from '@nennbox/core';
 import { and, eq, gt, isNull } from 'drizzle-orm';
 import { staffPasskeyPolicy, type StaffPasskeyStore } from '@nennbox/core';
 import type { Database } from './database.js';
@@ -21,6 +22,7 @@ import { auditStaffAuth } from './staff-session-audit.js';
 
 export function registrationMethods(
   db: Pick<Database, 'select' | 'transaction'>,
+  policy: () => Promise<StaffSessionPolicy> = async () => staffSessionPolicy,
 ): Pick<
   StaffPasskeyStore,
   'createRegistrationChallenge' | 'completeRegistration'
@@ -38,6 +40,7 @@ export function registrationMethods(
               input.accountId,
               input.sessionTokenHash,
               input.now,
+              await policy(),
             ))
           )
             return 'reauthentication_required' as const;
@@ -88,6 +91,7 @@ export function registrationMethods(
               input.accountId,
               input.sessionTokenHash,
               now,
+              await policy(),
             ))
           )
             return { status: 'reauthentication_required' };
@@ -121,6 +125,7 @@ export function registrationMethods(
               input.accountId,
               input.sessionTokenHash,
               input.now(),
+              await policy(),
             ))
           )
             return { status: 'reauthentication_required' };
