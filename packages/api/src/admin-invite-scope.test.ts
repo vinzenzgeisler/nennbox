@@ -151,6 +151,7 @@ describe('central invitation event-scope authorization', () => {
     ]);
     expect(await (await app.request('/admin/session')).json()).toEqual({
       role: 'admin',
+      permissions: [...permissionsForRole('admin')],
       eventIds: [own],
     });
   });

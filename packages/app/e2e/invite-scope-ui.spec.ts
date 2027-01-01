@@ -59,6 +59,7 @@ test('an admin invites a member to one event; the member sees and reaches only t
     chosen: 'scope-ui-a-' + suffix,
     other: 'scope-ui-b-' + suffix,
   };
+  const ids: Partial<Record<'chosen' | 'other', string>> = {};
   try {
     const headers = await adminApiHeaders(admin);
     for (const key of ['chosen', 'other'] as const) {
@@ -72,6 +73,7 @@ test('an admin invites a member to one event; the member sees and reaches only t
         },
       });
       expect(created.status()).toBe(201);
+      ids[key] = (await created.json()).id;
     }
     const page = await admin.newPage();
     await page.goto('/app');
@@ -129,14 +131,59 @@ test('an admin invites a member to one event; the member sees and reaches only t
     await openProfileEntry(member, 'Einstellungen');
     await expect(
       member.getByRole('link', {
-        name: /Team & Rollen|Vereinsdaten|Domain|Rechtstexte|Zahlungsarten|Erscheinungsbild/,
+        name: /Team & Rollen|Vereinsdaten|Domain|Rechtstexte|Zahlungsarten|Teilnehmer-Gedächtnis|Module|Sicherheitsregeln/,
       }),
     ).toHaveCount(0);
     await expect(
       member.getByText(
-        /Team & Rollen|Vereinsdaten|Rechtstexte|Erscheinungsbild/,
+        /Team & Rollen|Vereinsdaten|Rechtstexte|Teilnehmer-Gedächtnis/,
       ),
     ).toHaveCount(0);
+    for (const name of [
+      'Formular',
+      'Teilnehmerbereich',
+      'E-Mail-Vorlagen',
+      'Erscheinungsbild',
+    ])
+      await expect(
+        member.getByRole('link', { name, exact: true }),
+      ).toBeVisible();
+    const clubPath = origin + '/admin/organization/registration-form-config';
+    const otherPath =
+      origin + '/admin/events/' + ids.other + '/registration-form-config';
+    const clubBefore = await (await admin.request.get(clubPath)).json();
+    const otherBefore = await (await admin.request.get(otherPath)).json();
+    await openSettingsCard(member, 'Formular');
+    const scope = member.getByLabel('Geltungsbereich', { exact: true });
+    await expect(scope).toHaveValue('event');
+    await expect(scope.locator('option')).toHaveCount(1);
+    await expect(scope.locator('option[value="organization"]')).toHaveCount(0);
+    await member
+      .getByRole('radiogroup', { name: 'Telefon', exact: true })
+      .getByLabel('Pflicht', { exact: true })
+      .check();
+    const saved = member.waitForResponse(
+      (response) =>
+        response.request().method() === 'PUT' &&
+        new URL(response.url()).pathname ===
+          '/admin/events/' + ids.chosen + '/registration-form-config',
+    );
+    await member
+      .getByRole('button', { name: 'Änderungen speichern', exact: true })
+      .click();
+    expect((await saved).status()).toBe(200);
+    const ownConfig = await (
+      await invitee.request.get(
+        origin + '/admin/events/' + ids.chosen + '/registration-form-config',
+      )
+    ).json();
+    expect(ownConfig.config.fields.phone.state).toBe('required');
+    expect(await (await admin.request.get(clubPath)).json()).toEqual(
+      clubBefore,
+    );
+    expect(await (await admin.request.get(otherPath)).json()).toEqual(
+      otherBefore,
+    );
     await member.goto('/app/events/' + slugs.chosen + '/settings/team');
     await expect(
       member.getByRole('heading', { name: 'Seite nicht gefunden' }),

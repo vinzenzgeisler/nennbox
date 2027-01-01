@@ -46,6 +46,12 @@ den Hinweis, dass Änderungen nur diese Veranstaltung betreffen.
 
 - Gezielte Vitest-Specs: Hook, Session, Formular, Teilnehmerbereich,
   Erscheinungsbild, Event-Vorlagen, Menüs/Suche, API-Session und Asset-Sperre.
+- CI-Folgetests: ältere Session-Assertions prüfen nun zusätzlich die vollständigen
+  Backend-Berechtigungen; Zahlungs-Fixtures liefern die additive Event-Projektion.
+  Fachliche Zahlungs- und Rollenmatrix-Erwartungen bleiben unverändert. Die
+  bestehenden Einladungs-Smokes prüfen die vier sichtbaren Event-Bereiche sowie
+  Event-Speichern bei unverändertem Verein und Nachbar-Event; Vereins- und
+  Fremdveranstaltungs-Sperren bleiben geprüft. Lokal kein Browserlauf.
 - Persistenter Test: packages/api/src/event-config-persistence.integration.test.ts;
   echte Einladung, Annahme und Mitgliedszuordnung, HTTP-Event-Projektion,
   Schreibziel, unveränderte Nachbar-/Vereinswerte, Audit, Reset und Vorlagen-IDs.

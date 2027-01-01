@@ -650,7 +650,10 @@ describe('writing admin route role matrix (#240)', () => {
       const { app } = await build(role);
       const response = await app.request('/admin/session');
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ role });
+      expect(await response.json()).toEqual({
+        role,
+        permissions: [...permissionsForRole(role)],
+      });
       expect(
         [...permissionsForRole(role)].filter((permission) =>
           permission.startsWith('role:'),

@@ -2,7 +2,11 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultRegistrationFormConfig } from '@nennbox/contracts';
+import {
+  defaultRegistrationFormConfig,
+  mergeRegistrationFormConfig,
+  type RegistrationFormConfigPatch,
+} from '@nennbox/contracts';
 import { adminFetch } from '../../auth.js';
 import { EventPaymentSettings } from './EventPaymentSettings.js';
 
@@ -18,6 +22,15 @@ const json = (data: unknown, status = 200) =>
       headers: { 'content-type': 'application/json' },
     }),
   );
+const eventConfig = (config: RegistrationFormConfigPatch = {}) =>
+  json({
+    config,
+    inheritedConfig: defaultRegistrationFormConfig,
+    effectiveConfig: mergeRegistrationFormConfig(
+      defaultRegistrationFormConfig,
+      config,
+    ),
+  });
 const puts = () =>
   vi.mocked(adminFetch).mock.calls.filter(([, init]) => init?.method === 'PUT');
 const button = (label: string) =>
@@ -42,7 +55,7 @@ beforeEach(async () => {
     if (init?.method === 'PUT') return json({});
     if (url === '/admin/payments/provider') return json(provider);
     return url.includes('/events/')
-      ? json({ config: {} })
+      ? eventConfig()
       : json({ config: defaultRegistrationFormConfig });
   });
   container = document.createElement('div');
@@ -112,7 +125,7 @@ describe('payment settings in the event setup', () => {
     vi.mocked(adminFetch).mockImplementation(async (_input, init) =>
       init?.method === 'PUT'
         ? json({})
-        : json({ config: { fields: { phone: { state: 'required' } } } }),
+        : eventConfig({ fields: { phone: { state: 'required' } } }),
     );
     await act(async () => button('Zahlungseinstellungen speichern').click());
     expect(JSON.parse(String(puts()[0]![1]?.body))).toEqual({
@@ -253,7 +266,7 @@ describe('payment settings in the event setup', () => {
       init?.method === 'PUT'
         ? json({}, 500)
         : String(input).includes('/events/')
-          ? json({ config: {} })
+          ? eventConfig()
           : json({ config: defaultRegistrationFormConfig }),
     );
     await act(async () => button('Zahlungseinstellungen speichern').click());
@@ -293,7 +306,7 @@ it('does not overwrite field settings when the latest config cannot be loaded', 
 
 it('previews open cash sessions and confirms removal explicitly', async () => {
   vi.mocked(adminFetch).mockImplementation(async (input, init) => {
-    if (init?.method !== 'PUT') return json({ config: {} });
+    if (init?.method !== 'PUT') return eventConfig();
     return String(input).includes('confirm=payment-change')
       ? json({})
       : json(
@@ -325,7 +338,7 @@ it('previews open cash sessions and confirms removal explicitly', async () => {
 it('names statement lines that are still to be assigned when bank transfer is removed', async () => {
   vi.mocked(adminFetch).mockImplementation(async (_input, init) =>
     init?.method !== 'PUT'
-      ? json({ config: {} })
+      ? eventConfig()
       : json(
           {
             error: 'payment-change-confirmation-required',
