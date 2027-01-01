@@ -212,8 +212,22 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await expect(print).toBeVisible();
   await page.keyboard.press('Escape');
   await page.locator('summary[aria-label="Aktionen für die Liste"]').click();
+  const heightBefore = await page.evaluate(
+    () => document.documentElement.scrollHeight,
+  );
+  const chipsBefore = await page.locator('.nb-filter-chips').boundingBox();
   await page.getByRole('menuitem', { name: 'Auswählen' }).click();
   const bar = page.getByRole('region', { name: 'Massenaktionen' });
+  // #488: the bar replaces the top bar in place; nothing overlaps or jumps.
+  const barBox = (await bar.boundingBox())!;
+  const chipsAfter = await page.locator('.nb-filter-chips').boundingBox();
+  expect(barBox.y).toBe(0);
+  expect(barBox.height).toBeGreaterThanOrEqual(48);
+  expect(chipsAfter!.y).toBe(chipsBefore!.y);
+  expect(chipsAfter!.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(
+    heightBefore,
+  );
   await expect(bar).toContainText('0 von');
   const boxes = page.getByRole('checkbox');
   await boxes.nth(0).click();

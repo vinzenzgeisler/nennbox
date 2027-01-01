@@ -3,7 +3,6 @@
 }
 
 .nb-mobile-entries .nb-number-search,
-.nb-mobile-entries .nb-select-bar,
 .nb-mobile-entries .nb-filter-chips {
   padding-inline: var(--nb-space-4);
 }
