@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
-import { isStaffSessionActive, staffPasskeyPolicy } from '@nennbox/core';
+import {
+  isStaffSessionActive,
+  staffPasskeyPolicy,
+  staffSessionPolicy,
+  type StaffSessionPolicy,
+} from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
 import { staffSessions } from './staff-auth-schema.js';
 import { validStaffHash, validStaffTime } from './staff-auth-locks.js';
@@ -25,8 +30,15 @@ export async function freshRegistrationSession(
   accountId: string,
   sessionTokenHash: string,
   now: Date,
+  policy: StaffSessionPolicy = staffSessionPolicy,
 ) {
-  return !!(await freshRegistrationProof(tx, accountId, sessionTokenHash, now));
+  return !!(await freshRegistrationProof(
+    tx,
+    accountId,
+    sessionTokenHash,
+    now,
+    policy,
+  ));
 }
 
 /** Returns the original proof, so credential-change rotation cannot renew it. */
@@ -35,12 +47,14 @@ export async function freshRegistrationProof(
   accountId: string,
   sessionTokenHash: string,
   now: Date,
+  policy: StaffSessionPolicy = staffSessionPolicy,
 ) {
   const session = await activeRegistrationSession(
     tx,
     accountId,
     sessionTokenHash,
     now,
+    policy,
   );
   // Legacy/rotated sessions without an explicit proof fail closed. createdAt
   // describes cookie issuance and is never evidence of authentication.
@@ -58,12 +72,14 @@ export async function proveRegistrationSession(
   accountId: string,
   sessionTokenHash: string,
   now: Date,
+  policy: StaffSessionPolicy = staffSessionPolicy,
 ) {
   const session = await activeRegistrationSession(
     tx,
     accountId,
     sessionTokenHash,
     now,
+    policy,
   );
   if (!session) return null;
   await tx
@@ -84,6 +100,7 @@ async function activeRegistrationSession(
   accountId: string,
   sessionTokenHash: string,
   now: Date,
+  policy: StaffSessionPolicy = staffSessionPolicy,
 ) {
   if (!validStaffHash(sessionTokenHash) || !validStaffTime(now)) return false;
   const [session] = await tx
@@ -96,5 +113,5 @@ async function activeRegistrationSession(
       ),
     )
     .for('update');
-  return session && isStaffSessionActive(session, now) ? session : null;
+  return session && isStaffSessionActive(session, now, policy) ? session : null;
 }

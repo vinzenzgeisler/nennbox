@@ -2,6 +2,8 @@ import { eq } from 'drizzle-orm';
 import {
   boundedStaffUserAgent,
   isStaffSessionActive,
+  isValidStaffSessionPolicy,
+  type StaffSessionPolicy,
   ProviderError,
   staffSessionPolicy,
   type StaffSessionStore,
@@ -26,12 +28,14 @@ export async function insertSession(
   now: Date,
   userAgent?: string | null,
   authenticatedAt: Date | null = now,
+  rememberMe = true,
 ) {
   const [session] = await tx
     .insert(staffSessions)
     .values({
       accountId,
       tokenHash,
+      ...(rememberMe ? {} : { rememberMe: false }),
       ...(userAgent === undefined
         ? {}
         : { userAgent: boundedStaffUserAgent(userAgent) }),
@@ -51,15 +55,27 @@ export async function insertSession(
 
 export function createStaffSessionRepository(
   db: Pick<Database, 'select' | 'transaction'>,
+  policy: () => Promise<StaffSessionPolicy> = async () => staffSessionPolicy,
 ): StaffSessionStore {
   return {
+    async restrictToShortSession(tokenHash) {
+      if (!validStaffHash(tokenHash)) throw new Error('Invalid session hash');
+      await db.transaction(async (tx) => {
+        const [owner] = await tx
+          .select({ accountId: staffSessions.accountId })
+          .from(staffSessions)
+          .where(eq(staffSessions.tokenHash, tokenHash));
+        if (!owner || !(await lockStaffAccount(tx, owner.accountId)))
+          throw new Error('Session unavailable');
+        await tx
+          .update(staffSessions)
+          .set({ rememberMe: false })
+          .where(eq(staffSessions.tokenHash, tokenHash));
+      });
+    },
     async authenticate(input) {
-      // The public port accepts timeouts, but persistence must never weaken policy.
-      if (
-        !validStaffHash(input.tokenHash) ||
-        input.idleTimeoutMs !== staffSessionPolicy.idleTimeoutMs ||
-        input.absoluteTimeoutMs !== staffSessionPolicy.absoluteTimeoutMs
-      )
+      // Only supported, bounded server-supplied policies are accepted.
+      if (!validStaffHash(input.tokenHash) || !isValidStaffSessionPolicy(input))
         return null;
       return db.transaction(
         async (tx) => {
@@ -79,7 +95,7 @@ export function createStaffSessionRepository(
           if (
             !session ||
             session.tokenHash !== input.tokenHash ||
-            !isStaffSessionActive(session, now)
+            !isStaffSessionActive(session, now, input)
           )
             return null;
           await tx
@@ -124,7 +140,7 @@ export function createStaffSessionRepository(
           if (
             !session ||
             session.tokenHash === input.tokenHash ||
-            !isStaffSessionActive(session, input.now)
+            !isStaffSessionActive(session, input.now, await policy())
           )
             return null;
           await revokeStaffSessions(tx, account.id, input.now, session.id);
@@ -137,6 +153,7 @@ export function createStaffSessionRepository(
             input.now,
             undefined,
             session.provenAt ?? session.authenticatedAt ?? null,
+            session.rememberMe,
           );
         },
         { isolationLevel: 'read committed' },
@@ -181,7 +198,7 @@ export function createStaffSessionRepository(
       );
     },
     listActive(accountId, now) {
-      return listActiveStaffSessions(db, accountId, now);
+      return listActiveStaffSessions(db, accountId, now, policy);
     },
     async revokeOthers(accountId, currentSessionId, now) {
       if (!validStaffTime(now))

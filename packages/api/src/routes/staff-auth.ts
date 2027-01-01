@@ -1,10 +1,7 @@
+import { setStaffSessionCookie } from '../staff-session-cookie.js';
 import { bodyLimit } from 'hono/body-limit';
-import { deleteCookie, setCookie } from 'hono/cookie';
-import {
-  isStaffRequestSameOrigin,
-  staffSessionCookie,
-  staffSessionPolicy,
-} from '@nennbox/core';
+import { deleteCookie } from 'hono/cookie';
+import { isStaffRequestSameOrigin, staffSessionCookie } from '@nennbox/core';
 import {
   compileTrustedProxyList,
   resolveClientIdentity,
@@ -148,10 +145,7 @@ export function registerStaffAuthRoutes(context: ApiRoutesContext): void {
             digestStaffToken(previous),
             staff.now(),
           );
-        setCookie(c, staffSessionCookie.name, token, {
-          ...staffSessionCookie,
-          maxAge: staffSessionPolicy.absoluteTimeoutMs / 1000,
-        });
+        await setStaffSessionCookie(c, staff, token, data.rememberMe ?? true);
         return c.body(null, 204);
       } catch {
         // Do not log addresses, codes, cookies or provider error payloads.

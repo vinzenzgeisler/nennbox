@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import {
   createStaffSessionIdentityProvider,
+  type StaffSessionPolicy,
   staffSessionCookie,
   type StaffSessionStore,
   type StaffAccountRepository,
@@ -16,6 +17,13 @@ import type { Authenticator } from './types.js';
 
 export interface StaffEmailCodeHttp {
   canonicalOrigin: string;
+  sessionSettings?: {
+    get(): Promise<StaffSessionPolicy>;
+    update(
+      policy: StaffSessionPolicy,
+      actor: string,
+    ): Promise<StaffSessionPolicy>;
+  };
   service: ReturnType<typeof createStaffEmailCodeService>;
   sessions: StaffSessionStore;
   profile?: Pick<StaffAccountRepository, 'getProfile' | 'updateProfile'>;
@@ -67,6 +75,9 @@ export function createStaffCookieAuthenticator(
     sessions: staff.sessions,
     digestToken: async (token) => digestStaffToken(token),
     now: staff.now,
+    ...(staff.sessionSettings
+      ? { sessionPolicy: staff.sessionSettings.get }
+      : {}),
   });
   return {
     async authenticate(request) {

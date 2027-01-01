@@ -22,6 +22,8 @@ export interface StaffAccountRepository {
 }
 
 export interface StaffSessionStore extends StaffSessionRepository {
+  /** Tighten a newly issued credential before exposing its token; never lengthen it. */
+  restrictToShortSession?(tokenHash: string): Promise<void>;
   /** After sign-in only; hash is SHA-256 hex, never the cookie token. */
   create(input: {
     readonly accountId: string;

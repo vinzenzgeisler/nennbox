@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   pgTable,
@@ -52,6 +53,7 @@ export const staffSessions = pgTable(
     provenAt: timestamp('proven_at', { withTimezone: true }),
     // Authentication time, not cookie issuance. Rotations inherit the old proof.
     authenticatedAt: timestamp('authenticated_at', { withTimezone: true }),
+    rememberMe: boolean('remember_me').notNull().default(true),
   },
   (t) => [
     index('staff_session_account_idx').on(t.accountId),

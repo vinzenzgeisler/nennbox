@@ -2,6 +2,7 @@ import {
   createStaffEmailCodeCrypto,
   createStaffEmailCodeStore,
   createStaffSessionRepository,
+  createStaffSessionPolicyRepository,
   createStaffAccountRepository,
   createPostgresRegistrationRateLimiter,
   createStaffPasswordCrypto,
@@ -20,6 +21,12 @@ export function productStaffAuth(
   const { db } = options;
   const crypto = createStaffEmailCodeCrypto(options.staffEmailCode.key);
   const now = () => new Date();
+  if (options.edition.deploymentMode !== 'community')
+    throw new Error('Staff sessions require Community');
+  const sessionSettings = createStaffSessionPolicyRepository(
+    db,
+    options.edition.organizationId,
+  );
   const { setupToken, onSetupComplete } = options.staffEmailCode;
   return {
     canonicalOrigin: options.staffEmailCode.canonicalOrigin,
@@ -28,20 +35,25 @@ export function productStaffAuth(
       crypto,
       now,
     }),
-    sessions: createStaffSessionRepository(db),
+    sessionSettings,
+    sessions: createStaffSessionRepository(db, sessionSettings.get),
     profile: createStaffAccountRepository(db),
     passwords: {
       crypto: createStaffPasswordCrypto(),
-      store: createStaffPasswordRepository(db),
+      store: createStaffPasswordRepository(db, sessionSettings.get),
       recover: createStaffPasswordRecovery(db, crypto, now),
     },
     stepUpEmail: (accountId: string, sessionTokenHash: string) =>
       createStaffEmailCodeService({
-        store: createStaffEmailCodeStore(db, {
-          accountId,
-          sessionTokenHash,
-          now,
-        }),
+        store: createStaffEmailCodeStore(
+          db,
+          {
+            accountId,
+            sessionTokenHash,
+            now,
+          },
+          sessionSettings.get,
+        ),
         crypto,
         now,
       }),
@@ -49,6 +61,7 @@ export function productStaffAuth(
       db,
       options.staffEmailCode.canonicalOrigin,
       now,
+      sessionSettings.get,
     ),
     admission: createPostgresRegistrationRateLimiter(db),
     ...(setupToken ? { setupToken } : {}),

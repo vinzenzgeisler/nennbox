@@ -7,6 +7,7 @@ import { ticketFailure } from './routes/ticket-failure.js';
 import { registerTicketRoutes } from './routes/tickets.js';
 import { registerTicketMailboxRoutes } from './routes/ticket-mailbox.js';
 import { guardEventMutations } from './routes/event-mutation-guard.js';
+import { registerStaffSessionSettingsRoutes } from './routes/staff-session-settings.js';
 import { registerStaffAuthRoutes } from './routes/staff-auth.js';
 import { isStaffSetupOpen } from './routes/staff-setup.js';
 import { createStaffCookieAuthenticator } from './staff-auth.js';
@@ -177,6 +178,7 @@ export function createApp(deps: ApiDeps) {
   registerPreviewMailboxRoutes(routes);
   registerTicketRoutes(routes, registration);
   registerStaffAuthRoutes(routes);
+  registerStaffSessionSettingsRoutes(routes);
   registerRuntimeBootstrapRoute(routes);
   app.get('/auth/config', async (c) =>
     c.json({

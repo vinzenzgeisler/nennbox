@@ -1,3 +1,4 @@
+import { staffSessionPolicy, type StaffSessionPolicy } from '@nennbox/core';
 import { registrationMethods } from './staff-passkey-registration.js';
 import {
   asPasskey,
@@ -25,9 +26,10 @@ import {
 /** Account row lock precedes challenge, passkey and session locks in every path. */
 export function createStaffPasskeyRepository(
   db: Pick<Database, 'select' | 'transaction'>,
+  policy: () => Promise<StaffSessionPolicy> = async () => staffSessionPolicy,
 ): StaffPasskeyStore {
   return {
-    ...registrationMethods(db),
+    ...registrationMethods(db, policy),
     async list(accountId) {
       const rows = await db
         .select()
@@ -138,6 +140,7 @@ export function createStaffPasskeyRepository(
               owner.accountId,
               input.sessionTokenHash,
               input.now(),
+              await policy(),
             );
             if (!session) return { status: 'invalid' };
           } else

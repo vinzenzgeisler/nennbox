@@ -13,6 +13,7 @@ import {
 } from '@simplewebauthn/server';
 import {
   createStaffPasskeyService,
+  type StaffSessionPolicy,
   type StaffPasskeyCrypto,
   type StaffCreationOptions,
   type StaffRequestOptions,
@@ -25,8 +26,9 @@ export function createStaffPasskeys(
   db: Database,
   canonicalOrigin: string,
   now: () => Date,
+  policy?: () => Promise<StaffSessionPolicy>,
 ) {
-  const store = createStaffPasskeyRepository(db);
+  const store = createStaffPasskeyRepository(db, policy);
   return {
     store,
     service: createStaffPasskeyService({
