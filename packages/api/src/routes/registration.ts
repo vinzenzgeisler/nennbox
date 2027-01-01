@@ -14,6 +14,7 @@ import {
   RegistrationFormConfigSchema,
   RegistrationFormConfigPatchSchema,
   defaultRegistrationFormConfig,
+  mergeRegistrationFormConfig,
   ResumeRegistrationRequestSchema,
 } from '@nennbox/contracts';
 
@@ -74,9 +75,20 @@ export function registerRegistrationRoutes(context: ApiRoutesContext): void {
       context,
       eventId,
     );
-    return config === null
-      ? c.json({ error: 'Not found' }, 404)
-      : c.json({ config: RegistrationFormConfigPatchSchema.parse(config) });
+    if (config === null) return c.json({ error: 'Not found' }, 404);
+    // Resolve inheritance only after the event lookup; this read grants no
+    // access to the organization endpoint or authority to update its defaults.
+    const organization =
+      await deps.registrationFormConfigs.getOrganization(context);
+    const inheritedConfig = organization
+      ? RegistrationFormConfigSchema.parse(organization)
+      : defaultRegistrationFormConfig;
+    const patch = RegistrationFormConfigPatchSchema.parse(config);
+    return c.json({
+      config: patch,
+      inheritedConfig,
+      effectiveConfig: mergeRegistrationFormConfig(inheritedConfig, patch),
+    });
   });
   app.put('/admin/events/:eventId/registration-form-config', async (c) => {
     const guard = await requireMember(c.req.raw, 'event:write');
