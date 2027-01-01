@@ -1,5 +1,7 @@
 {
-  "packages/adapter-local-storage/src/index.ts": ["createLocalObjectStorage"],
+  "packages/adapter-local-storage/src/index.ts": [
+    "createLocalObjectStorage"
+  ],
   "packages/adapter-oidc/src/index.ts": [
     "OIDCConfig",
     "createOIDCIdentityProvider"
@@ -995,6 +997,7 @@
     "assertEventWritable",
     "assertParticipantMemoryRetention",
     "assertParticipantRetentionMonths",
+    "assertRegistrationLanguage",
     "assertTicketStatus",
     "assertWorkflowTransition",
     "availablePassengerActions",

@@ -1,5 +1,5 @@
 import { registrationLegalTerms } from './legal-texts.js';
-import { assertRegistrationLanguage } from './registration-language.js';
+import { assertRegistrationLanguage } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
 import { randomBytes } from 'node:crypto';
 import { normalizeEmail } from '@nennbox/core';

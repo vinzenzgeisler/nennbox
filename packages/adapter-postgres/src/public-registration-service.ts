@@ -1,5 +1,5 @@
 import type { Database } from './database.js';
-import { assertRegistrationLanguage } from './registration-language.js';
+import { assertRegistrationLanguage } from '@nennbox/core';
 import { createHash } from 'node:crypto';
 import { createRegistrationVerificationToken } from './registration-verification-token.js';
 import { createRegistrationUploadMethods } from './registration-upload.js';

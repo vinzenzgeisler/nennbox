@@ -1,5 +1,5 @@
 import type { RequestContext } from '@nennbox/core';
-import { assertRegistrationLanguage } from './registration-language.js';
+import { assertRegistrationLanguage } from '@nennbox/core';
 import {
   registrationFormDrafts,
   registrationFormUploads,

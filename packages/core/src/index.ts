@@ -42,6 +42,7 @@ export * from './artifact-model.js';
 export * from './entry-admin-actions.js';
 
 export { RegistrationUnavailable } from './registration-errors.js';
+export { assertRegistrationLanguage } from './registration-language.js';
 export type { RegistrationUnavailableReason } from './registration-errors.js';
 export * from './payments/payment-provider.js';
 export * from './payments/refund-policy.js';
