@@ -139,16 +139,35 @@
   height: 44px;
   place-items: center;
 }
+/* Replaces the fixed top bar in place (same height, safe area included): no overlap, no layout shift. */
 .nb-select-bar {
-  position: sticky;
-  z-index: var(--layer-sheet);
+  position: fixed;
+  z-index: calc(var(--layer-bottom-nav) - 1);
   top: 0;
-  padding: var(--nb-space-2) 16px;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--m-bar-h, 48px);
+  padding: env(safe-area-inset-top, 0px) 12px 0;
   background: var(--nb-bg);
-  border-bottom: 1px solid var(--nb-border);
+  border-bottom: 0.5px solid var(--nb-border);
+  animation: nb-select-bar-in var(--nb-duration-menu) var(--nb-ease-out);
+}
+@keyframes nb-select-bar-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nb-select-bar {
+    animation: none;
+  }
 }
 .nb-select-bar-head {
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: space-between;
   gap: var(--nb-space-2);
@@ -260,9 +279,6 @@
 .nb-filter-chip:focus-visible {
   outline: none;
   box-shadow: var(--nb-focus-ring);
-}
-.nb-admin-workspace[data-compact] .nb-select-bar {
-  top: var(--m-bar-h);
 }
 .nb-select-bar .nb-select-actions > * {
   padding-inline: 10px;
