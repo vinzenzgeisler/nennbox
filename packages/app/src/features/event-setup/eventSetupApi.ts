@@ -87,6 +87,11 @@ export type SetupDraft = {
   recipientAddress: string;
   iban: string;
   bic: string;
+  /** Account values as loaded; an unchanged account is not saved again. */
+  recipientOriginal?: Pick<
+    SetupDraft,
+    'accountName' | 'recipientAddress' | 'iban' | 'bic'
+  >;
   consentTerms?: SetupConsent[];
   recipientRemoval?: boolean;
 };
