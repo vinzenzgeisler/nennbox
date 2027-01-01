@@ -225,9 +225,9 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   expect(barBox.height).toBeGreaterThanOrEqual(48);
   expect(chipsAfter!.y).toBe(chipsBefore!.y);
   expect(chipsAfter!.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
-  expect(
-    await page.evaluate(() => document.documentElement.scrollHeight),
-  ).toBe(heightBefore);
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(
+    heightBefore,
+  );
   await expect(bar).toContainText('0 von');
   const boxes = page.getByRole('checkbox');
   await boxes.nth(0).click();
