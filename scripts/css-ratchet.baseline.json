@@ -1,7 +1,7 @@
 {
   "version": 1,
   "totals": {
-    "lines": 3481,
+    "lines": 3480,
     "hex": 10,
     "colorFunctions": 2,
     "px": 121,
@@ -42,7 +42,7 @@
       "stylelintExceptions": 0
     },
     "packages/app/src/features/entries/mobile.css": {
-      "lines": 28,
+      "lines": 27,
       "hex": 0,
       "colorFunctions": 0,
       "px": 2,
