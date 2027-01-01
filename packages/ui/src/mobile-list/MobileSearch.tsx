@@ -32,6 +32,9 @@ export function MobileSearch({
             type="search"
             enterKeyHint="search"
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
             maxLength={120}
             placeholder={placeholder}
             value={value}

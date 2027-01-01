@@ -146,3 +146,42 @@ it('clears the field with the clear button', () => {
   act(() => button('Leeren').click());
   expect(host.querySelector('input')!.value).toBe('');
 });
+
+it('search inputs opt out of iOS autofill and keep the results above the keyboard', () => {
+  const listeners: Record<string, () => void> = {};
+  const viewport = {
+    height: 400,
+    offsetTop: 0,
+    addEventListener: (type: string, fn: () => void) => (listeners[type] = fn),
+    removeEventListener: vi.fn(),
+  };
+  vi.stubGlobal('visualViewport', viewport);
+  Object.defineProperty(window, 'visualViewport', {
+    value: viewport,
+    configurable: true,
+  });
+  Object.defineProperty(window, 'innerHeight', {
+    value: 700,
+    configurable: true,
+  });
+  mount(
+    <NumberPadSearch
+      value=""
+      onChange={() => undefined}
+      numeric={false}
+      onNumericChange={() => undefined}
+      labels={labels}
+      autoFocus
+    />,
+  );
+  const input = host.querySelector('input')!;
+  expect(input.getAttribute('autocomplete')).toBe('off');
+  expect(input.getAttribute('autocorrect')).toBe('off');
+  expect(input.getAttribute('autocapitalize')).toBe('off');
+  expect(input.getAttribute('spellcheck')).toBe('false');
+  expect(input.getAttribute('enterkeyhint')).toBe('search');
+  expect(host.firstElementChild!.parentElement!.style.paddingBottom).toBe(
+    '300px',
+  );
+  vi.unstubAllGlobals();
+});
