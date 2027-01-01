@@ -7,6 +7,7 @@ import { registerWorkflowRoutes } from './workflow.js';
 import { guardMethodChange } from './payment-method-guard.js';
 
 import { z } from 'zod';
+import { RegistrationUnavailable } from '@nennbox/core';
 
 import {
   RegistrationSettingsSchema,
@@ -172,7 +173,12 @@ export function registerRegistrationResumeRoutes(
       return result
         ? c.json(result)
         : c.json({ error: 'Resume link unavailable' }, 404);
-    } catch {
+    } catch (error) {
+      if (
+        error instanceof RegistrationUnavailable &&
+        error.reason === 'language-not-offered'
+      )
+        return c.json({ error: 'language_not_offered' }, 400);
       return c.json({ error: 'Resume link unavailable' }, 404);
     }
   });

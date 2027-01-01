@@ -1,4 +1,5 @@
 import { registrationLegalTerms } from './legal-texts.js';
+import { assertRegistrationLanguage } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
 import { randomBytes } from 'node:crypto';
 import { normalizeEmail } from '@nennbox/core';
@@ -51,6 +52,7 @@ export function createRegistrationSaveDraftMethods(
           (event.registrationClosesAt && event.registrationClosesAt <= now)
         )
           throw new RegistrationUnavailable('registration-closed');
+        assertRegistrationLanguage(event, language);
         // Draft JSON is long-lived and must never retain an upload bearer token.
         // Validate each file reference against the tenant/event/field-scoped
         // upload row, then persist only its opaque object id. resumeDraft

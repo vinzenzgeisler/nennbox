@@ -1,6 +1,7 @@
 export type RegistrationUnavailableReason =
   | 'event-unavailable'
   | 'registration-closed'
+  | 'language-not-offered'
   | 'submission-in-progress'
   | 'custom-field-unknown'
   | 'multiple-entries-disabled'

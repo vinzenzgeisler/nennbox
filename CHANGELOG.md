@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teilnehmersprachen · Nennungsprüfung:** Neue Nennungen, gespeicherte Entwürfe und deren Wiederaufnahme akzeptieren serverseitig nur angebotene Veranstaltungssprachen. Nicht angebotene Sprachen liefern einen klaren Fehler; ein abgelehnter Wiederaufnahmelink wird nicht verbraucht. Formularauswahl, Beifahrer-/Teilnehmerbereich, Rechtstextprüfung und Mail-/PDF-Ports bleiben separate Folgeschnitte (#480, Part of #109).
+
 - **Angebotene Sprachen im Event-Setup:** Deutsch und/oder Englisch vorbereitend auswählen, speichern und aus einer Veranstaltungsvorlage übernehmen; mindestens eine Sprache bleibt gewählt. Tschechisch und Polnisch sind sichtbar „in Vorbereitung“. Die Durchsetzung in Teilnehmerwegen, sprachbezogene Rechtstextprüfung sowie Mail-/PDF-Anbindung folgen separat (#479, Part of #109).
 
 - **Teilnehmersprachen · Event-Grundlage:** Veranstaltungen können angebotene Sprachen zentral speichern (DE/EN als unveränderter Standard, CS/PL vorbereitend). Übersetzungen von Veranstaltungsnamen, Hinweisen und Klassen behalten einen expliziten Bearbeitungsstatus; vorhandene Originaltexte bleiben erhalten. Die Freischaltung im Formular, Sprachwahl im Event-Setup und Mail-/PDF-Anbindung folgen separat (#478, Part of #109).

@@ -995,6 +995,7 @@
     "assertEventWritable",
     "assertParticipantMemoryRetention",
     "assertParticipantRetentionMonths",
+    "assertRegistrationLanguage",
     "assertTicketStatus",
     "assertWorkflowTransition",
     "availablePassengerActions",

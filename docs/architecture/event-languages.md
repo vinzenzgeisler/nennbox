@@ -62,11 +62,34 @@ This slice deliberately does not enable CS/PL in the registration UI or change
 existing DE/EN event behavior. The vocabulary and stored configuration are not
 proof of participant-flow readiness; the draft is not full end-to-end b1.
 
-The next slice must:
+## Public registration enforcement slice
+
+New submissions and saved drafts reject a language not present in the event's
+stored offered list, inside the event-locked transaction and before participant,
+submission, draft or outbox writes. Draft resumption checks the current offered
+list before consuming the one-time token or rotating upload tokens; a removed
+language is not relabeled, and the token remains usable if that language is
+restored. HTTP answers use `language_not_offered` (400). Other draft/resume
+failures keep their existing neutral, non-enumerating answers.
+
+Completed submission replays still return the stored response even after the
+language configuration changes: this is not a new registration write. Legacy
+DE/EN defaults and existing consent matching remain unchanged. CS/PL are not
+enabled in the public request schemas or UI by this slice. The shared policy is
+exported from Core as `assertRegistrationLanguage`; its public-export snapshot is
+updated intentionally. No migration, CSS, preview or service changes are needed.
+
+**This is only the registration/draft server boundary, not completed b1.** The
+form selector still offers DE/EN unconditionally, so single-language event setup
+is not release-ready. Passenger and portal paths, ParticipantLocale propagation,
+legal-language/readiness repair and mail/PDF ports remain unimplemented here.
+The known organization-legal-text defect described below also remains open.
+
+The next slices must:
 
 - widen registration request/draft/response, group and passenger locale paths,
-  including the passenger DB check, and enforce the offered list at public
-  writes (including drafts/resume/passenger) and in available form choices;
+  including the passenger DB check, and complete offered-list enforcement at
+  remaining passenger/portal writes and in available form choices;
 - persist legal authors' actual language and translation status, never relabel
   one language as another, require exact-language required consents and define
   language-aware readiness without changing existing DE/EN event behavior;
@@ -80,6 +103,12 @@ adding event/class translation metadata; the legal-language slice must remove
 that projection, with migration and dedicated consent regression tests.
 
 ## Verification
+
+The registration/draft enforcement slice adds a four-locale guard matrix and
+HTTP error/neutral-response tests. Targeted PostgreSQL specs verify side-effect-free
+rejection, DE-only/EN-only submissions, unchanged mixed outcomes and stored replay,
+plus draft-language rejection, unconsumed resume tokens and successful DE/EN resumes.
+No UI changes are included, so this slice adds no browser or visual acceptance claim.
 
 Setup UI specs cover DE+EN defaults, DE-only/EN-only selection, the last selectable
 language guard, prepared locales, independent reset defaults, template copies,

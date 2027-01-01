@@ -1,4 +1,5 @@
 import type { Database } from './database.js';
+import { assertRegistrationLanguage } from '@nennbox/core';
 import { createHash } from 'node:crypto';
 import { createRegistrationVerificationToken } from './registration-verification-token.js';
 import { createRegistrationUploadMethods } from './registration-upload.js';
@@ -110,6 +111,7 @@ export function createPublicRegistrationService(
             event.registrationClosesAt <= receivedAt)
         )
           throw new RegistrationUnavailable('registration-closed');
+        assertRegistrationLanguage(event, payload.language);
         const formConfig = (event.registrationFormConfig ?? {}) as Record<
           string,
           unknown

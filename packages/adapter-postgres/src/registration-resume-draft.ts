@@ -1,4 +1,5 @@
 import type { RequestContext } from '@nennbox/core';
+import { assertRegistrationLanguage } from '@nennbox/core';
 import {
   registrationFormDrafts,
   registrationFormUploads,
@@ -19,6 +20,33 @@ export function createRegistrationResumeDraftMethods(
       db.transaction(async (tx) => {
         const now = new Date();
         const digest = hashToken(token);
+        // Discover the event without taking a draft lock: event precedes draft
+        // locks, matching the registration/retention lock order.
+        const [event] = await tx
+          .select({
+            id: events.id,
+            slug: events.slug,
+            languages: events.languages,
+          })
+          .from(events)
+          .innerJoin(
+            registrationFormDrafts,
+            and(
+              eq(registrationFormDrafts.organizationId, events.organizationId),
+              eq(registrationFormDrafts.eventId, events.id),
+            ),
+          )
+          .where(
+            and(
+              eq(events.organizationId, ctx.organizationId),
+              eq(registrationFormDrafts.resumeTokenHash, digest),
+              sql`${registrationFormDrafts.expiresAt} > ${now}`,
+              sql`${registrationFormDrafts.consumedAt} is null`,
+            ),
+          )
+          .for('share', { of: events })
+          .limit(1);
+        if (!event) return null;
         const [draft] = await tx
           .select()
           .from(registrationFormDrafts)
@@ -33,6 +61,7 @@ export function createRegistrationResumeDraftMethods(
           .for('update')
           .limit(1);
         if (!draft) return null;
+        assertRegistrationLanguage(event, draft.language);
         const [consumed] = await tx
           .update(registrationFormDrafts)
           .set({ consumedAt: now })
@@ -88,19 +117,7 @@ export function createRegistrationResumeDraftMethods(
           }
         }
         return {
-          eventSlug:
-            (
-              await tx
-                .select({ slug: events.slug })
-                .from(events)
-                .where(
-                  and(
-                    eq(events.organizationId, ctx.organizationId),
-                    eq(events.id, draft.eventId),
-                  ),
-                )
-                .limit(1)
-            )[0]?.slug ?? null,
+          eventSlug: event.slug,
           language: draft.language,
           draft: resumedDraft,
         };
