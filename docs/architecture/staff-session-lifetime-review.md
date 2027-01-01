@@ -45,9 +45,11 @@ keinen Adapter; die Auth-Komposition reicht die aktuelle Policy hinein.
 
 ## Verifikation und Folgeschnitt
 
-Gezielte neue Policy-, Cookie- und Settings-Tests sowie die betroffenen DB-Specs
-werden lokal geprüft. Der unveränderte Pre-push-Hook prüft alle vorgeschriebenen
-Gates; CI bleibt der vollständige Integrationsnachweis.
+Lokal grün: 37 gezielte Unit-/HTTP-Tests und 23 betroffene DB-Tests über den
+vorhandenen Host-Helfer mit lokal gefilterter Spec-Discovery. Der unveränderte
+Pre-push-Hook ist einschließlich Format, Lint, Typecheck, Paketgrenzen und
+Vitest grün. i18n und Public-Exports sind konsistent, der CSS-Ratchet bleibt
+unverändert (Delta 0). CI bleibt der vollständige Integrationsnachweis.
 
 Der nächste Schnitt ergänzt die UI in Sicherheit (Auswahl 12 h/1/7/30 Tage,
 absolute Obergrenze mit Standard 30 und Maximum 90 Tage), den Feldhinweis und
