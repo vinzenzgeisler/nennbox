@@ -4,7 +4,7 @@ import { paymentsApi } from '../payments/paymentsApi.js';
 import { loadTickets } from '../tickets/ticketsApi.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
-import { RemoteError, LoadingNotice } from '../remote/RemoteNotice.js';
+import { RemoteError } from '../remote/RemoteNotice.js';
 import { formatMoney } from '../../format.js';
 
 export function OverviewFollowups({
@@ -29,8 +29,8 @@ export function OverviewFollowups({
     [eventId, payments, tickets],
   );
   const { state, reload } = useRemoteResource(load);
-  if (state.status === 'loading')
-    return <LoadingNotice subject="Die Aufgaben" />;
+  // Mostly empty once loaded: a tall skeleton here pushed the whole overview up when it vanished.
+  if (state.status === 'loading') return null;
   if (state.status === 'error')
     return (
       <RemoteError

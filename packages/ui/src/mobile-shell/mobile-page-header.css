@@ -123,6 +123,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.nb-mheader-kicker-spacer {
+  display: block;
+  height: 44px;
+}
 .nb-mheader-kicker:focus-visible {
   outline: none;
   box-shadow: var(--nb-focus-ring);

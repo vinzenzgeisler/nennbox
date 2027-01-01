@@ -87,6 +87,9 @@ export function MobileShellHeader({
               actionLabel="Veranstaltung wechseln"
               onClick={() => setSheet('events')}
             />
+          ) : main ? (
+            // Same height as the kicker: the title keeps its place when the tab changes.
+            <span className="nb-mheader-kicker-spacer" aria-hidden="true" />
           ) : undefined
         }
         trailing={
