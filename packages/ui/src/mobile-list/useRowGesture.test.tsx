@@ -151,6 +151,22 @@ it.each(['pointercancel', 'lostpointercapture'])(
     expect(main().hasAttribute('data-row-dragging')).toBe(false);
   },
 );
+it('caps an over-long pull so the page background never shows behind the row', () => {
+  pointer('pointerdown');
+  pointer('pointermove', 8, 2);
+  revealed()!.getBoundingClientRect = () => ({ width: 100 }) as DOMRect;
+  pointer('pointermove', 900, 3);
+  frame();
+  expect(main().parentElement!.style.getPropertyValue('--nb-row-offset')).toBe(
+    '116px',
+  );
+  expect(
+    readFileSync('packages/ui/src/mobile-list/mobile-gesture.css', 'utf8'),
+  ).toMatch(
+    /\.nb-mrow\[data-swipe\] \{[^}]*background: var\(--nb-brand-subtle\)/,
+  );
+});
+
 it('keeps the settled row open on normal implicit capture release', () => {
   swipe(90);
   pointer('lostpointercapture', 90);

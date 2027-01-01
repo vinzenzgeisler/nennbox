@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 
+/** Furthest pull (px) beyond the action width. */
+const OVERPULL = 16;
+
 type Direction = 'left' | 'right' | null;
 
 /** Pointer moves paint once per frame, without rerendering list content. */
@@ -32,11 +35,11 @@ export function useRowSwipeMotion() {
           frame.current = null;
           const limit = width();
           const amount = Math.abs(offset);
-          // Direct tracking to the action width; light resistance beyond it.
-          paint(
-            Math.sign(offset) *
-              (Math.min(amount, limit) + Math.max(0, amount - limit) * 0.15),
-          );
+          // Direct tracking to the action width; beyond it light resistance
+          // with a hard cap, so the row never uncovers more than the action
+          // surface behind it.
+          const extra = Math.min(Math.max(0, amount - limit) * 0.15, OVERPULL);
+          paint(Math.sign(offset) * (Math.min(amount, limit) + extra));
         });
       },
       settle(direction: Direction) {

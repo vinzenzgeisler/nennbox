@@ -11,6 +11,7 @@
   color: var(--nb-fg);
   box-shadow: var(--nb-shadow-dialog);
   overflow: hidden;
+  overscroll-behavior: contain;
   animation: nb-sheet-up var(--nb-duration-panel) var(--nb-ease-out) both;
 }
 .nb-bottom-sheet::backdrop {
@@ -22,11 +23,18 @@
   max-height: inherit;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+.nb-bottom-sheet-handle,
+.nb-bottom-sheet header {
+  touch-action: none;
+}
+.nb-bottom-sheet-handle {
+  display: grid;
+  justify-items: center;
+  padding-top: var(--nb-space-2);
+}
 .nb-bottom-sheet-grip {
-  align-self: center;
   width: 36px;
   height: 4px;
-  margin-top: var(--nb-space-2);
   border-radius: var(--nb-radius-full);
   background: var(--nb-border-strong);
 }
