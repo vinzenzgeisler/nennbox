@@ -31,6 +31,26 @@ export const settingsGroups = [
     description: 'Module, App-Adresse und gemeinsame Sicherheit verwalten.',
   },
 ];
+const eventGroupDescriptions: Partial<Record<number, string>> = {
+  2: 'Gedruckte Dokumente dieser Veranstaltung einrichten.',
+  3: 'Nachrichtenvorlagen dieser Veranstaltung bearbeiten.',
+  4: 'Farben und Begrüßung dieser Veranstaltung anpassen.',
+};
+/** Do not advertise unavailable club settings in the event-only group copy. */
+export function settingsGroupsForScope(
+  eventScoped: boolean,
+  canManageModules: boolean,
+) {
+  return settingsGroups.map((group, index) => ({
+    ...group,
+    title: eventScoped && index === 4 ? 'Veranstaltungsauftritt' : group.title,
+    description: eventScoped
+      ? (eventGroupDescriptions[index] ?? group.description)
+      : index === 5 && !canManageModules
+        ? 'App-Adresse und gemeinsame Sicherheit verwalten.'
+        : group.description,
+  }));
+}
 export const settingsSections = [
   {
     id: 'setup',

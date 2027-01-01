@@ -19,7 +19,7 @@ import {
 } from '../shell/SessionPermissions.js';
 import { useRegistrationConfig } from '../registration/useRegistrationConfig.js';
 import {
-  settingsGroups,
+  settingsGroupsForScope,
   settingsIndex,
   settingsSectionOffered,
   settingEntryOffered,
@@ -227,68 +227,65 @@ export function SettingsOverview({
             </AppNotice>
           )}
           <div className="nb-settings-groups">
-            {settingsGroups.map((group, index) =>
-              available.some((section) => section.group === index) ? (
-                <AppSection
-                  key={group.title}
-                  title={group.title}
-                  description={
-                    index === 5 && !canManageModules
-                      ? 'App-Adresse und gemeinsame Sicherheit verwalten.'
-                      : group.description
-                  }
-                >
-                  {compact ? (
-                    <ul className="nb-mrows nb-mgroup">
-                      {available
-                        .filter((section) => section.group === index)
-                        .map((section) => (
-                          <MobileRow
-                            key={section.id}
-                            title={section.title}
-                            openLabel={section.title}
-                            detail={
-                              <>
-                                {status(section.id).label} ·{' '}
-                                {section.description}
-                              </>
-                            }
-                            value={
-                              <MobileGlyph
-                                name="chevron"
-                                className="nb-mrow-chevron"
-                              />
-                            }
-                            onOpen={() => onOpen(section.id)}
-                          />
-                        ))}
-                    </ul>
-                  ) : (
-                    <AppSettingsList>
-                      {available
-                        .filter((section) => section.group === index)
-                        .map((section) => {
-                          const state = status(section.id);
-                          return (
-                            <AppSettingsCard
+            {settingsGroupsForScope(eventScoped, canManageModules).map(
+              (group, index) =>
+                available.some((section) => section.group === index) ? (
+                  <AppSection
+                    key={group.title}
+                    title={group.title}
+                    description={group.description}
+                  >
+                    {compact ? (
+                      <ul className="nb-mrows nb-mgroup">
+                        {available
+                          .filter((section) => section.group === index)
+                          .map((section) => (
+                            <MobileRow
                               key={section.id}
                               title={section.title}
-                              description={section.description}
-                              onClick={() => onOpen(section.id)}
-                              status={
-                                <AppStatusPill
-                                  status={state.warning ? 'vor' : 'offen'}
-                                >
-                                  {state.label}
-                                </AppStatusPill>
+                              openLabel={section.title}
+                              detail={
+                                <>
+                                  {status(section.id).label} ·{' '}
+                                  {section.description}
+                                </>
                               }
+                              value={
+                                <MobileGlyph
+                                  name="chevron"
+                                  className="nb-mrow-chevron"
+                                />
+                              }
+                              onOpen={() => onOpen(section.id)}
                             />
-                          );
-                        })}
-                    </AppSettingsList>
-                  )}
-                </AppSection>
-              ) : null,
+                          ))}
+                      </ul>
+                    ) : (
+                      <AppSettingsList>
+                        {available
+                          .filter((section) => section.group === index)
+                          .map((section) => {
+                            const state = status(section.id);
+                            return (
+                              <AppSettingsCard
+                                key={section.id}
+                                title={section.title}
+                                description={section.description}
+                                onClick={() => onOpen(section.id)}
+                                status={
+                                  <AppStatusPill
+                                    status={state.warning ? 'vor' : 'offen'}
+                                  >
+                                    {state.label}
+                                  </AppStatusPill>
+                                }
+                              />
+                            );
+                          })}
+                      </AppSettingsList>
+                    )}
+                  </AppSection>
+                ) : null,
             )}
           </div>
         </>

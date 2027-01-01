@@ -173,6 +173,10 @@ it.each([true, false])(
       'Module',
       'Team & Rollen',
       'Zahlungsarten',
+      'Rechtstexte',
+      'Verein & Team',
+      'Versandregeln',
+      'Zahlungswege',
     ])
       expect(host.textContent).not.toContain(label);
   },
