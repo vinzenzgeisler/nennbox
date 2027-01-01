@@ -92,17 +92,19 @@ export function MobileShellHeader({
             )}
           </>
         }
-        below={
+        lead={
           view === 'overview' && !page ? (
-            // Under the title, so the title sits at the same place on every tab.
             <PageKicker
               label={eventName ?? 'Veranstaltung wählen'}
               actionLabel="Veranstaltung wechseln"
               onClick={() => setSheet('events')}
             />
-          ) : (view === 'messages' || view === 'tickets') &&
-            canMessages &&
-            canTickets ? (
+          ) : undefined
+        }
+        below={
+          (view === 'messages' || view === 'tickets') &&
+          canMessages &&
+          canTickets ? (
             <MobileSegment
               label="Nachrichten und Tickets"
               current={view}

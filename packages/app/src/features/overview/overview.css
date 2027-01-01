@@ -47,8 +47,7 @@
   font-weight: var(--weight-semibold);
 }
 
+/* On the phone the event switch owns the left of the top bar; the title carries the page. */
 .nb-admin-workspace[data-compact] .nb-overview-greeting {
-  top: var(--nb-space-6);
-  left: var(--nb-space-4);
-  right: auto;
+  display: none;
 }

@@ -191,3 +191,11 @@
   > span {
   justify-content: flex-start;
 }
+/* Event switch in the bar: no extra height; hidden once the bar shows the title. */
+.nb-mheader-lead .nb-mheader-kicker {
+  min-height: 44px;
+  padding-left: 8px;
+}
+.nb-mheader.is-condensed .nb-mheader-lead .nb-mheader-kicker {
+  visibility: hidden;
+}
