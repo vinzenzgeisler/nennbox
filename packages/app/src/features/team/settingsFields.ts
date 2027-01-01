@@ -126,6 +126,7 @@ export const settingFields: Partial<Record<SettingsSection, string[]>> = {
     ...Object.values(FIELDS),
   ],
   notifications: [
+    'Name der Vorlage',
     'Zulassung',
     'Ablehnung',
     'Zahlung',

@@ -86,9 +86,35 @@ test('event invitation grants only the selected event after real explicit accept
         (await invitee.request.get(origin + '/admin/session')).status(),
       )
       .toBe(200);
-    expect(
-      await (await invitee.request.get(origin + '/admin/session')).json(),
-    ).toEqual({ role: 'admin', eventIds: [eventIds[0]] });
+    const session = await (
+      await invitee.request.get(origin + '/admin/session')
+    ).json();
+    expect(session).toEqual({
+      role: 'admin',
+      eventIds: [eventIds[0]],
+      permissions: expect.any(Array),
+    });
+    expect([...session.permissions].sort()).toEqual(
+      [
+        'event:read',
+        'entry:read',
+        'payment:read',
+        'timing:read',
+        'role:admin',
+        'ticket:read',
+        'ticket:write',
+        'event:write',
+        'class:write',
+        'entry:write',
+        'entry:inspect',
+        'entry:print',
+        'payment:write',
+        'payment:refund',
+        'timing:record',
+        'timing:correct',
+        'timing:publish',
+      ].sort(),
+    );
     const visible = await (
       await invitee.request.get(origin + '/admin/events')
     ).json();

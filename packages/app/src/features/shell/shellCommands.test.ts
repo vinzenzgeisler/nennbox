@@ -152,3 +152,30 @@ it('indexes actual custom fields only for accounts allowed to open settings', ()
     ),
   ).toBe(false);
 });
+
+it('offers event settings but no automatic club mail or asset search controls', () => {
+  const commands = shellCommands({
+    navigation,
+    events,
+    activeEvent: 'a',
+    navigate: vi.fn(),
+    changeEvent: vi.fn(),
+    eventScoped: true,
+  });
+  const labels = commands.map((command) => command.label);
+  for (const label of [
+    'Formular',
+    'Teilnehmerbereich',
+    'E-Mail-Vorlagen',
+    'Erscheinungsbild',
+    'Name der Vorlage',
+  ])
+    expect(labels).toContain(label);
+  for (const label of [
+    'Automatisch senden',
+    'Logo auf hellem Grund',
+    'Vereinsdaten',
+    'Sicherheitsregeln',
+  ])
+    expect(labels).not.toContain(label);
+});

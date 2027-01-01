@@ -1,3 +1,4 @@
+import { RegistrationValueHint } from './RegistrationValueHint.js';
 import { LegalEnablingHint } from '../legal/LegalEnablingHint.js';
 import {
   Disclosure,
@@ -114,6 +115,7 @@ export function RegistrationFormOptions({
                       {key === 'vehicleImage' && (
                         <LegalEnablingHint kind="media" />
                       )}
+                      <RegistrationValueHint area="fields" field={key} />
                       <AppValueRow
                         label={label}
                         hint={

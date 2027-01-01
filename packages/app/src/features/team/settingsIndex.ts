@@ -31,6 +31,26 @@ export const settingsGroups = [
     description: 'Module, App-Adresse und gemeinsame Sicherheit verwalten.',
   },
 ];
+const eventGroupDescriptions: Partial<Record<number, string>> = {
+  2: 'Gedruckte Dokumente dieser Veranstaltung einrichten.',
+  3: 'Nachrichtenvorlagen dieser Veranstaltung bearbeiten.',
+  4: 'Farben und Begrüßung dieser Veranstaltung anpassen.',
+};
+/** Do not advertise unavailable club settings in the event-only group copy. */
+export function settingsGroupsForScope(
+  eventScoped: boolean,
+  canManageModules: boolean,
+) {
+  return settingsGroups.map((group, index) => ({
+    ...group,
+    title: eventScoped && index === 4 ? 'Veranstaltungsauftritt' : group.title,
+    description: eventScoped
+      ? (eventGroupDescriptions[index] ?? group.description)
+      : index === 5 && !canManageModules
+        ? 'App-Adresse und gemeinsame Sicherheit verwalten.'
+        : group.description,
+  }));
+}
 export const settingsSections = [
   {
     id: 'setup',
@@ -130,25 +150,21 @@ export const settingsSections = [
   },
 ] as const;
 export type SettingsSection = (typeof settingsSections)[number]['id'];
-/**
- * Club-wide areas, and the form editors that still read the club-wide form configuration:
- * members limited to selected events neither see nor reach them.
- */
+/** Presentation of the backend event grant: club-wide editors stay closed. */
 const clubWideSections: readonly string[] = [
-  'registration',
-  'participant',
   'team',
   'club',
   'domain',
   'legal',
   'payments',
-  'appearance',
   'memory',
-  'notifications',
   'modules',
+  'security',
 ];
 export const settingsSectionOffered = (id: string, eventScoped: boolean) =>
-  !eventScoped || !clubWideSections.includes(id);
+  !eventScoped ||
+  (settingsSections.some((section) => section.id === id) &&
+    !clubWideSections.includes(id));
 export type SettingEntry = {
   id: string;
   section: SettingsSection;
@@ -179,6 +195,18 @@ export const settingsIndex: SettingEntry[] = settingsSections.flatMap(
     })),
   ],
 );
+/** Search targets must point to controls offered by the event editor. */
+export function settingEntryOffered(entry: SettingEntry, eventScoped: boolean) {
+  if (!settingsSectionOffered(entry.section, eventScoped)) return false;
+  if (!eventScoped || entry.id === entry.section) return true;
+  if (entry.section === 'notifications')
+    return ['Name der Vorlage', 'Betreff', 'Nachricht'].includes(entry.label);
+  if (entry.section === 'appearance')
+    return ['Primärfarbe', 'Akzentfarbe', 'Ecken', 'Begrüßungstext'].includes(
+      entry.label,
+    );
+  return true;
+}
 export function settingTarget(entry: Pick<SettingEntry, 'section' | 'label'>) {
   return 'account:' + entry.section + ':' + encodeURIComponent(entry.label);
 }

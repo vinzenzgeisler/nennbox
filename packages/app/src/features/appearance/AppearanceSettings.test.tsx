@@ -4,15 +4,22 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { defaultRegistrationFormConfig as defaults } from '@nennbox/contracts';
 import { adminFetch } from '../../auth.js';
-import { SessionPermissions } from '../shell/SessionPermissions.js';
+import {
+  SessionAccess,
+  SessionPermissions,
+} from '../shell/SessionPermissions.js';
+import { invalidateRegistrationConfig } from '../registration/useRegistrationConfig.js';
 import { AppearanceSettings } from './AppearanceSettings.js';
 vi.mock('../../auth.js', () => ({ adminFetch: vi.fn() }));
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  invalidateRegistrationConfig();
   vi.mocked(adminFetch).mockImplementation(async (path) =>
     Response.json({
+      inheritedConfig: defaults,
+      effectiveConfig: defaults,
       config: String(path).includes('/events/')
         ? {
             branding: { ...defaults.branding, primaryColor: '#FFFFFF' },
@@ -73,6 +80,8 @@ it('warns about contrast without blocking save and updates both previews', async
 it('switches scope and resets only appearance overrides, preserving other settings', async () => {
   vi.mocked(adminFetch).mockImplementation(async (path) =>
     Response.json({
+      inheritedConfig: defaults,
+      effectiveConfig: defaults,
       config: String(path).includes('/events/')
         ? {
             branding: { ...defaults.branding, primaryColor: '#FFFFFF' },
@@ -148,4 +157,77 @@ it('uses English copy and exposes the server upload validation error', async () 
     .mock.calls.find(([, init]) => init?.method === 'POST')!;
   expect(call[0]).toBe('/admin/events/event/registration-assets');
   expect((call[1]?.body as FormData).get('kind')).toBe('icon');
+});
+
+it('hides club scope and all asset controls, saving only the changed event colour', async () => {
+  const inherited = {
+    ...defaults,
+    branding: {
+      ...defaults.branding,
+      logoLightObjectId: '00000000-0000-4000-8000-000000000001',
+    },
+  };
+  vi.mocked(adminFetch).mockResolvedValue(
+    Response.json({
+      config: {},
+      inheritedConfig: inherited,
+      effectiveConfig: inherited,
+    }),
+  );
+  await act(async () =>
+    root.render(
+      <SessionAccess permissions={['event:write']} eventScoped={true}>
+        <AppearanceSettings eventId="event" locale="de" />
+      </SessionAccess>,
+    ),
+  );
+  expect(
+    [...host.querySelector('select')!.options].map((option) => option.value),
+  ).toEqual(['event']);
+  expect(host.querySelector('input[type="file"]')).toBeNull();
+  expect(host.textContent).toContain('bleiben vereinsweit gesperrt');
+  const color = host.querySelector<HTMLInputElement>('input[type="color"]')!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )!.set!.call(color, '#663399');
+    color.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await press('Änderungen speichern');
+  const put = vi
+    .mocked(adminFetch)
+    .mock.calls.find(([, init]) => init?.method === 'PUT')!;
+  expect(put[0]).toBe('/admin/events/event/registration-form-config');
+  expect(JSON.parse(String(put[1]?.body))).toEqual({
+    branding: { primaryColor: '#663399' },
+  });
+  expect(
+    vi
+      .mocked(adminFetch)
+      .mock.calls.some(([path]) =>
+        String(path).includes('/admin/organization'),
+      ),
+  ).toBe(false);
+});
+
+it('keeps legacy event asset references closed rather than offering a nonfunctional save', async () => {
+  vi.mocked(adminFetch).mockResolvedValue(
+    Response.json({
+      config: {
+        branding: { logoLightObjectId: '00000000-0000-4000-8000-000000000001' },
+      },
+      inheritedConfig: defaults,
+      effectiveConfig: defaults,
+    }),
+  );
+  await act(async () =>
+    root.render(
+      <SessionAccess permissions={['event:write']} eventScoped={true}>
+        <AppearanceSettings eventId="event" locale="de" />
+      </SessionAccess>,
+    ),
+  );
+  expect(host.textContent).toContain('eigene Bildverweise');
+  expect(host.querySelector('input,textarea,button')).toBeNull();
 });

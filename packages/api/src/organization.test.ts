@@ -94,7 +94,10 @@ describe('admin organization routes', () => {
       );
       const response = await app.request('/admin/session');
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ role });
+      expect(await response.json()).toEqual({
+        role,
+        permissions: [`role:${role}`],
+      });
     }
     const forbidden = await createApp(deps()).request('/admin/session');
     expect(forbidden.status).toBe(403);

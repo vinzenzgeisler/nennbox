@@ -1,3 +1,4 @@
+import { RegistrationValueHint } from './RegistrationValueHint.js';
 import { AppSection, Disclosure } from '@nennbox/ui';
 import {
   changeRightKeys,
@@ -22,24 +23,26 @@ export function RegistrationChangeRightsSettings({
         description="Die E-Mail-Adresse ist nicht über das Fahrer-Portal änderbar. Blutgruppe und Notfallkontakt können Teilnehmende unabhängig davon jederzeit löschen."
       >
         {changeRightKeys.map((key) => (
-          <RegistrationChangeRight
-            key={key}
-            label={
-              registrationFieldLabels[key] ??
-              (key === 'firstName'
-                ? 'Vorname'
-                : key === 'lastName'
-                  ? 'Nachname'
-                  : key)
-            }
-            value={config.changeRights[key]}
-            onChange={(value) =>
-              updateConfig((current) => ({
-                ...current,
-                changeRights: { ...current.changeRights, [key]: value },
-              }))
-            }
-          />
+          <div key={key}>
+            <RegistrationValueHint area="changeRights" field={key} />
+            <RegistrationChangeRight
+              label={
+                registrationFieldLabels[key] ??
+                (key === 'firstName'
+                  ? 'Vorname'
+                  : key === 'lastName'
+                    ? 'Nachname'
+                    : key)
+              }
+              value={config.changeRights[key]}
+              onChange={(value) =>
+                updateConfig((current) => ({
+                  ...current,
+                  changeRights: { ...current.changeRights, [key]: value },
+                }))
+              }
+            />
+          </div>
         ))}
       </AppSection>
     </Disclosure>

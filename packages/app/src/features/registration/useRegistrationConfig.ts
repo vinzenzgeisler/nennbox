@@ -8,6 +8,7 @@ import {
   type RegistrationFormConfigPatch,
 } from '@nennbox/contracts';
 import { adminFetch } from '../../auth.js';
+import { useEventScoped } from '../shell/SessionPermissions.js';
 
 /** Only edited areas become overrides. Existing full copies remain explicit until reset. */
 export function changedOverrides(
@@ -25,6 +26,13 @@ export function changedOverrides(
       ) as (keyof typeof after.fields)[])
         if (before.fields[field].state !== after.fields[field].state)
           next.fields[field] = after.fields[field];
+    } else if (key === 'branding') {
+      next.branding = { ...patch.branding };
+      for (const field of Object.keys(
+        after.branding,
+      ) as (keyof typeof after.branding)[])
+        if (before.branding[field] !== after.branding[field])
+          Object.assign(next.branding, { [field]: after.branding[field] });
     } else if (key === 'changeRights') {
       next.changeRights = { ...patch.changeRights };
       for (const field of Object.keys(
@@ -51,7 +59,9 @@ export function invalidateRegistrationConfig() {
   loadedConfigs.clear();
 }
 
-export function useRegistrationConfig(eventId: string, enabled = true) {
+export function useRegistrationConfig(eventId: string, requested = true) {
+  const eventScoped = useEventScoped();
+  const enabled = requested && (!eventScoped || !!eventId);
   // The first paint of a page revisited within the session comes from the cache.
   const [seed] = useState(() =>
     enabled ? loadedConfigs.get(eventId) : undefined,
@@ -92,36 +102,37 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
     const cached =
       painted.current?.id === eventId ? painted.current.data : undefined;
     const load = async () => {
-      const org = await adminFetch(
-        '/admin/organization/registration-form-config',
-        {
-          credentials: 'same-origin',
-          cache: 'no-store',
-        },
-      );
-      if (!org.ok)
-        throw new Error(
-          'Organisations-Einstellungen konnten nicht geladen werden.',
-        );
-      const organization = RegistrationFormConfigSchema.parse(
-        (await org.json()).config,
-      );
+      let organization: RegistrationFormConfig;
       let patch: RegistrationFormConfigPatch = {};
-      if (eventId) {
+      if (!eventId) {
+        const org = await adminFetch(
+          '/admin/organization/registration-form-config',
+          {
+            credentials: 'same-origin',
+            cache: 'no-store',
+          },
+        );
+        if (!org.ok)
+          throw new Error(
+            'Organisations-Einstellungen konnten nicht geladen werden.',
+          );
+        organization = RegistrationFormConfigSchema.parse(
+          (await org.json()).config,
+        );
+      } else {
         const event = await adminFetch(
           `/admin/events/${encodeURIComponent(eventId)}/registration-form-config`,
           { credentials: 'same-origin', cache: 'no-store' },
         );
-        if (event.status !== 404) {
-          if (!event.ok)
-            throw new Error(
-              'Veranstaltungs-Einstellungen konnten nicht geladen werden.',
-            );
-          // Never infer inheritance from equality: legacy full copies may contain intentional choices.
-          patch = RegistrationFormConfigPatchSchema.parse(
-            (await event.json()).config,
+        if (!event.ok)
+          throw new Error(
+            'Veranstaltungs-Einstellungen konnten nicht geladen werden.',
           );
-        }
+        // Never infer inheritance from equality: legacy full copies may contain intentional choices.
+        const data = await event.json();
+        organization = RegistrationFormConfigSchema.parse(data.inheritedConfig);
+        RegistrationFormConfigSchema.parse(data.effectiveConfig);
+        patch = RegistrationFormConfigPatchSchema.parse(data.config);
       }
       if (!active) return;
       loadedConfigs.set(eventId, { organization, patch });
@@ -175,6 +186,11 @@ export function useRegistrationConfig(eventId: string, enabled = true) {
     },
     config: mergeRegistrationFormConfig(organizationConfig, overrides),
     loaded: loadedId === eventId,
-    error: failure?.id === eventId ? failure.text : '',
+    error:
+      requested && eventScoped && !eventId
+        ? 'Wähle zuerst eine Veranstaltung.'
+        : failure?.id === eventId
+          ? failure.text
+          : '',
   };
 }

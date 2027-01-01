@@ -1,4 +1,5 @@
 import { AppSelect } from '@nennbox/ui';
+import { useEventScoped } from '../shell/SessionPermissions.js';
 
 export function RegistrationFormScope({
   scope,
@@ -11,6 +12,7 @@ export function RegistrationFormScope({
   eventId: string;
   inheritedFields: boolean;
 }) {
+  const eventScoped = useEventScoped();
   return (
     <>
       <AppSelect
@@ -18,7 +20,7 @@ export function RegistrationFormScope({
         value={scope}
         onChange={(event) => onChange(event.target.value as typeof scope)}
       >
-        <option value="organization">Organisation</option>
+        {!eventScoped && <option value="organization">Organisation</option>}
         <option value="event" disabled={!eventId}>
           Diese Veranstaltung
         </option>
@@ -30,6 +32,9 @@ export function RegistrationFormScope({
             ? 'Formularfelder von der Organisation übernommen.'
             : 'Eigene Feldwerte · überschreibt Organisation.'}
       </small>
+      {scope === 'event' && (
+        <small>Änderungen gelten nur für diese Veranstaltung.</small>
+      )}
     </>
   );
 }

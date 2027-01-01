@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { defaultRegistrationFormConfig } from '@nennbox/contracts';
 import { AccountSettings } from './AccountSettings.js';
+import { SessionAccess } from '../shell/SessionPermissions.js';
 import { MobileShellContext } from '../shell/MobileShellContext.js';
 
 vi.mock('../../auth.js', () => ({
@@ -44,7 +45,11 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 /** The overview waits for its status checks (#456): let them settle before looking. */
-async function mount(compact = true, canManageModules = true) {
+async function mount(
+  compact = true,
+  canManageModules = true,
+  eventScoped = false,
+) {
   vi.stubGlobal('matchMedia', () => ({
     matches: compact,
     addEventListener: vi.fn(),
@@ -56,17 +61,22 @@ async function mount(compact = true, canManageModules = true) {
   root = createRoot(host);
   await act(async () =>
     root.render(
-      <MobileShellContext.Provider
-        value={{ navigate, headerSlot: null, setSearch: vi.fn() }}
+      <SessionAccess
+        permissions={['role:admin', 'event:write']}
+        eventScoped={eventScoped}
       >
-        <AccountSettings
-          eventId="event"
-          onNavigate={navigate}
-          canManageModules={canManageModules}
+        <MobileShellContext.Provider
+          value={{ navigate, headerSlot: null, setSearch: vi.fn() }}
         >
-          <p>Registration editor</p>
-        </AccountSettings>
-      </MobileShellContext.Provider>,
+          <AccountSettings
+            eventId="event"
+            onNavigate={navigate}
+            canManageModules={canManageModules}
+          >
+            <p>Registration editor</p>
+          </AccountSettings>
+        </MobileShellContext.Provider>
+      </SessionAccess>,
     ),
   );
   return navigate;
@@ -144,4 +154,42 @@ it('keeps routed settings in the same desktop submenu and preserves module permi
   );
   act(() => setup!.click());
   expect(navigate).toHaveBeenLastCalledWith('account:setup:');
+});
+
+it.each([true, false])(
+  'offers event settings in the member menu (compact=%s) without club editors',
+  async (compact) => {
+    await mount(compact, false, true);
+    for (const label of [
+      'Formular',
+      'Teilnehmerbereich',
+      'E-Mail-Vorlagen',
+      'Erscheinungsbild',
+    ])
+      expect(host.textContent).toContain(label);
+    for (const label of [
+      'Vereinsdaten',
+      'Teilnehmer-Gedächtnis',
+      'Module',
+      'Team & Rollen',
+      'Zahlungsarten',
+      'Rechtstexte',
+      'Verein & Team',
+      'Versandregeln',
+      'Zahlungswege',
+    ])
+      expect(host.textContent).not.toContain(label);
+  },
+);
+it('keeps a direct club settings link closed for an event member', async () => {
+  window.location.hash = '#settings/club';
+  await mount(false, false, true);
+  expect(host.textContent).not.toContain('Club editor');
+  expect(host.textContent).toContain('404');
+});
+it('opens event templates without mounting automatic club mail settings', async () => {
+  window.location.hash = '#settings/notifications';
+  await mount(true, false, true);
+  expect(host.textContent).toContain('E-Mail-Vorlagen der Veranstaltung');
+  expect(host.textContent).not.toContain('Mail editor');
 });

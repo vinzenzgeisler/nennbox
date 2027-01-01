@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SessionAccess } from '../shell/SessionPermissions.js';
 import { defaultRegistrationFormConfig } from '@nennbox/contracts';
 import { RegistrationFormSettings } from './RegistrationFormSettings.js';
 import { invalidateRegistrationConfig } from './useRegistrationConfig.js';
@@ -26,6 +27,7 @@ async function mount(
   eventConfig: object = {},
   participant = false,
   publicEvent?: { slug: string; status: string },
+  eventScoped = false,
 ) {
   const fetch = vi.fn(async (_url: string, init?: RequestInit) => ({
     ok: !(saveFails && init?.method === 'PUT'),
@@ -36,6 +38,23 @@ async function mount(
         : init?.method === 'POST'
           ? { objectId: 'uploaded-logo' }
           : {
+              inheritedConfig: {
+                ...defaultRegistrationFormConfig,
+                payments: {
+                  onlineEnabled: true,
+                  onlineMethods: ['paypal'],
+                  bankTransfer: true,
+                },
+                customFields: [
+                  {
+                    key: 'existing',
+                    type: 'text',
+                    label: { de: 'Eigenes Testfeld', en: 'Test field' },
+                    required: false,
+                  },
+                ],
+              },
+              effectiveConfig: defaultRegistrationFormConfig,
               config: _url.includes('/events/')
                 ? eventConfig
                 : {
@@ -62,12 +81,17 @@ async function mount(
   root = createRoot(container);
   await act(async () =>
     root.render(
-      <RegistrationFormSettings
-        eventId="event-one"
-        embedded={embedded}
-        participant={participant}
-        publicEvent={publicEvent}
-      />,
+      <SessionAccess
+        permissions={['role:admin', 'event:write']}
+        eventScoped={eventScoped}
+      >
+        <RegistrationFormSettings
+          eventId="event-one"
+          embedded={embedded}
+          participant={participant}
+          publicEvent={publicEvent}
+        />
+      </SessionAccess>,
     ),
   );
   return fetch;
@@ -486,4 +510,47 @@ it('offers the public form in a new tab only for a published event', async () =>
   expect(preview.getAttribute('href')).toBe(
     '/app/events/sommer-2027/settings/form/preview',
   );
+});
+
+it('offers only event scope to event members and saves a sparse field override', async () => {
+  const fetch = await mount(true, false, {}, false, undefined, true);
+  const scope = control('Geltungsbereich') as HTMLSelectElement;
+  expect([...scope.options].map((option) => option.value)).toEqual(['event']);
+  expect(container.textContent).toContain('Vom Verein geerbt.');
+  expect(container.textContent).toContain(
+    'Änderungen gelten nur für diese Veranstaltung.',
+  );
+  const group = container.querySelector(
+    '[role="radiogroup"][aria-label="Telefon"]',
+  )!;
+  await act(async () =>
+    (
+      group.querySelector('input[value="required"]') as HTMLInputElement
+    ).click(),
+  );
+  await act(async () => button('Änderungen speichern').click());
+  const writes = fetch.mock.calls.filter(([, init]) => init?.method === 'PUT');
+  expect(writes).toHaveLength(1);
+  expect(writes[0]![0]).toBe(
+    '/admin/events/event-one/registration-form-config',
+  );
+  expect(JSON.parse(String(writes[0]![1]?.body))).toEqual({
+    fields: { phone: { state: 'required' } },
+  });
+  expect(
+    fetch.mock.calls.some(([url]) => url.includes('/admin/organization/')),
+  ).toBe(false);
+});
+
+it('keeps legacy event asset overrides closed without exposing a broken save', async () => {
+  await mount(
+    true,
+    false,
+    { branding: { logoLightObjectId: '00000000-0000-4000-8000-000000000001' } },
+    false,
+    undefined,
+    true,
+  );
+  expect(container.textContent).toContain('eigene Bildverweise');
+  expect(container.querySelector('button,input,textarea')).toBeNull();
 });

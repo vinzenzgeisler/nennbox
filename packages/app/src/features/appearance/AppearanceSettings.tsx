@@ -1,3 +1,4 @@
+import { hasEventAssetOverrides } from '../registration/registrationAssetScope.js';
 import { useState } from 'react';
 import {
   deriveAccessibleBrandColors,
@@ -13,7 +14,11 @@ import {
   AppView,
 } from '@nennbox/ui';
 import { adminFetch } from '../../auth.js';
-import { useSessionPermission } from '../shell/SessionPermissions.js';
+import { RegistrationOverrideContext } from '../registration/RegistrationValueHint.js';
+import {
+  useEventScoped,
+  useSessionPermission,
+} from '../shell/SessionPermissions.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
 import {
   useRegistrationConfig,
@@ -35,6 +40,7 @@ export function AppearanceSettings({
   locale?: 'de' | 'en';
 }) {
   const t = appearanceCopy[locale].messages;
+  const eventScoped = useEventScoped();
   const previews = useUploadedPreviews();
   const state = useRegistrationConfig(eventId);
   const [scope, setScope] = useState<'organization' | 'event'>(
@@ -47,7 +53,10 @@ export function AppearanceSettings({
   } | null>(null);
   const orgWrite = useSessionPermission('organization:update');
   const eventWrite = useSessionPermission('event:write');
-  const canEdit = scope === 'organization' ? orgWrite : eventWrite;
+  const canEdit =
+    scope === 'organization'
+      ? orgWrite && !eventScoped
+      : eventWrite && !!eventId;
   const config =
     scope === 'organization' ? state.organizationConfig : state.config;
   const path =
@@ -65,7 +74,7 @@ export function AppearanceSettings({
       );
   };
   const upload = async (kind: AssetKind, file: File) => {
-    if (!canEdit || busy) return;
+    if (!canEdit || busy || eventScoped) return;
     setBusy(true);
     setNotice(null);
     try {
@@ -128,6 +137,14 @@ export function AppearanceSettings({
   };
   if (state.error) return <AppNotice tone="error">{t.loadError}</AppNotice>;
   if (!state.loaded) return <p role="status">{t.loading}</p>;
+  if (eventScoped && hasEventAssetOverrides(state.overrides))
+    return (
+      <AppNotice>
+        Diese Veranstaltung hat eigene Bildverweise. Bis zur eventgebundenen
+        Asset-Zuordnung bleibt die Bearbeitung dem Vereinsadministrator
+        vorbehalten.
+      </AppNotice>
+    );
   const derived = deriveAccessibleBrandColors(
     config.branding.primaryColor,
     config.branding.accentColor,
@@ -136,82 +153,96 @@ export function AppearanceSettings({
     state.overrides.branding === undefined &&
     state.overrides.welcomeText === undefined;
   return (
-    <AppView>
-      <AppSection title={t.title} description={t.description}>
-        <AppSelect
-          label={t.scope}
-          value={scope}
-          disabled={busy}
-          onChange={(e) => {
-            setScope(e.target.value as typeof scope);
-            setNotice(null);
-          }}
-        >
-          <option value="organization">{t.organization}</option>
-          {eventId && <option value="event">{t.event}</option>}
-        </AppSelect>
-        {scope === 'event' && (
-          <small>{inherited ? t.inherited : t.overridden}</small>
-        )}
-        {!canEdit && <AppNotice tone="info">{t.readOnly}</AppNotice>}
-        {notice && <AppNotice tone={notice.tone}>{notice.text}</AppNotice>}
-        <AppSettingsEditor
-          preview={
-            <AppearancePreview
-              config={config}
-              t={t}
-              uploaded={previews.uploaded}
-            />
-          }
-        >
-          {derived.contrastNotice && (
-            <AppNotice tone="warning">{t.contrast}</AppNotice>
+    <RegistrationOverrideContext.Provider
+      value={scope === 'event' ? state.overrides : null}
+    >
+      <AppView>
+        <AppSection title={t.title} description={t.description}>
+          <AppSelect
+            label={t.scope}
+            value={scope}
+            disabled={busy}
+            onChange={(e) => {
+              setScope(e.target.value as typeof scope);
+              setNotice(null);
+            }}
+          >
+            {!eventScoped && (
+              <option value="organization">{t.organization}</option>
+            )}
+            {eventId && <option value="event">{t.event}</option>}
+          </AppSelect>
+          {scope === 'event' && (
+            <small>{inherited ? t.inherited : t.overridden}</small>
           )}
-          <AppearanceFields
-            config={config}
-            change={change}
-            upload={(kind, file) => void upload(kind, file)}
-            disabled={!canEdit || busy}
-            t={t}
-          />
-        </AppSettingsEditor>
-        {canEdit && (
-          <AppActions>
-            <AppButton
-              tone="primary"
-              disabled={busy || !state.isDirty(scope)}
-              onClick={() => void save()}
-            >
-              {busy ? t.saving : t.save}
-            </AppButton>
-            <AppButton
-              disabled={busy || !state.isDirty(scope)}
-              onClick={() => {
-                state.discard(scope);
-                setNotice(null);
-              }}
-            >
-              {t.discard}
-            </AppButton>
-            {scope === 'event' && (
+          {eventScoped && (
+            <AppNotice>
+              Logos, Icons und Kopfbilder bleiben vereinsweit gesperrt.
+              Änderungen an Farben und Texten gelten nur für diese
+              Veranstaltung.
+            </AppNotice>
+          )}
+          {!canEdit && <AppNotice tone="info">{t.readOnly}</AppNotice>}
+          {notice && <AppNotice tone={notice.tone}>{notice.text}</AppNotice>}
+          <AppSettingsEditor
+            preview={
+              <AppearancePreview
+                config={config}
+                t={t}
+                uploaded={previews.uploaded}
+              />
+            }
+          >
+            {derived.contrastNotice && (
+              <AppNotice tone="warning">{t.contrast}</AppNotice>
+            )}
+            <AppearanceFields
+              config={config}
+              change={change}
+              upload={(kind, file) => void upload(kind, file)}
+              disabled={!canEdit || busy}
+              assetsAllowed={!eventScoped}
+              t={t}
+            />
+          </AppSettingsEditor>
+          {canEdit && (
+            <AppActions>
               <AppButton
-                disabled={busy || inherited}
+                tone="primary"
+                disabled={busy || !state.isDirty(scope)}
+                onClick={() => void save()}
+              >
+                {busy ? t.saving : t.save}
+              </AppButton>
+              <AppButton
+                disabled={busy || !state.isDirty(scope)}
                 onClick={() => {
-                  state.setOverrides((current) => {
-                    const next = { ...current };
-                    delete next.branding;
-                    delete next.welcomeText;
-                    return next;
-                  });
+                  state.discard(scope);
                   setNotice(null);
                 }}
               >
-                {t.reset}
+                {t.discard}
               </AppButton>
-            )}
-          </AppActions>
-        )}
-      </AppSection>
-    </AppView>
+              {scope === 'event' && (
+                <AppButton
+                  disabled={busy || inherited}
+                  onClick={() => {
+                    state.setOverrides((current) => {
+                      const next = { ...current };
+                      delete next.branding;
+                      delete next.welcomeText;
+                      return next;
+                    });
+                    setNotice(null);
+                  }}
+                >
+                  {t.reset}
+                </AppButton>
+              )}
+            </AppActions>
+          )}
+        </AppSection>
+      </AppView>
+    </RegistrationOverrideContext.Provider>
   );
 }
