@@ -154,7 +154,10 @@ test('an admin invites a member to one event; the member sees and reaches only t
     const clubBefore = await (await admin.request.get(clubPath)).json();
     const otherBefore = await (await admin.request.get(otherPath)).json();
     await openSettingsCard(member, 'Formular');
-    const scope = member.getByLabel('Geltungsbereich', { exact: true });
+    const scope = member.getByRole('combobox', {
+      name: 'Geltungsbereich',
+      exact: true,
+    });
     await expect(scope).toHaveValue('event');
     await expect(scope.locator('option')).toHaveCount(1);
     await expect(scope.locator('option[value="organization"]')).toHaveCount(0);
