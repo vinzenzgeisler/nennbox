@@ -26,6 +26,7 @@ export function NumberPadSearch({
   labels,
   actions,
   autoFocus = false,
+  onKeyboardClose,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -36,11 +37,13 @@ export function NumberPadSearch({
   actions?: React.ReactNode;
   /** Phone search mode: opened by the round search button, focuses the field at once. */
   autoFocus?: boolean;
+  /** The system keyboard went away (not the number pad): end the search. */
+  onKeyboardClose?: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const padId = useId();
   const root = useRef<HTMLDivElement>(null);
-  useKeyboardInset(root, autoFocus && !numeric);
+  useKeyboardInset(root, autoFocus && !numeric, onKeyboardClose);
   useEffect(() => {
     if (autoFocus) input.current?.focus();
   }, [autoFocus]);
