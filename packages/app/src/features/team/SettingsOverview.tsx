@@ -22,6 +22,7 @@ import {
   settingsGroups,
   settingsIndex,
   settingsSectionOffered,
+  settingEntryOffered,
   settingsSections,
   matchesSetting,
   type SettingsSection,
@@ -163,6 +164,7 @@ export function SettingsOverview({
   const results = [...settingsIndex, ...custom].filter(
     (entry) =>
       available.some((section) => section.id === entry.section) &&
+      settingEntryOffered(entry, eventScoped) &&
       matchesSetting(entry, query),
   );
   const attention = available.filter((section) => status(section.id).warning);

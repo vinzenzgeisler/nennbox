@@ -23,12 +23,21 @@ describe('event-scoped settings', () => {
       'domain',
       'legal',
       'payments',
-      'appearance',
-      'registration',
+      'memory',
+      'modules',
+      'security',
     ])
       expect(ids).not.toContain(hidden);
     expect(ids).toEqual(
-      expect.arrayContaining(['setup', 'workflow', 'documents']),
+      expect.arrayContaining([
+        'setup',
+        'workflow',
+        'documents',
+        'registration',
+        'participant',
+        'appearance',
+        'notifications',
+      ]),
     );
     expect(
       settingsSections.every((section) =>

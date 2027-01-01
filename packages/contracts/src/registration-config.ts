@@ -198,6 +198,14 @@ export type RegistrationFormConfig = z.infer<
 export const RegistrationFormConfigPatchSchema = registrationFormConfigObject
   .partial()
   .extend({
+    // Scalar event branding overrides must not copy inherited object references.
+    branding: RegistrationBrandingSchema.partial()
+      .extend({
+        iconObjectId: RegistrationBrandingSchema.shape.iconObjectId
+          .removeDefault()
+          .optional(),
+      })
+      .optional(),
     // An event overrides single fields; keys it does not name fall back to the organization.
     fields: z
       .partialRecord(

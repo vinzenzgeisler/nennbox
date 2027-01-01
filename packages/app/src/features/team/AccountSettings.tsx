@@ -9,6 +9,7 @@ import { AdminRouteError } from '../shell/AdminRouteStatus.js';
 import { useEventScoped } from '../shell/SessionPermissions.js';
 import { MobileShellContext } from '../shell/MobileShellContext.js';
 import { LegalTextsSettings } from '../legal/LegalTextsSettings.js';
+import { EventTemplateSettings } from '../messages/EventTemplateSettings.js';
 import { ParticipantNotificationSettings } from '../participant-notifications/ParticipantNotificationSettings.js';
 import { TeamView } from './TeamView.js';
 import { EventPaymentSettings } from '../event-setup/EventPaymentSettings.js';
@@ -93,7 +94,10 @@ export function AccountSettings({
   ) : section === 'team' ? (
     <TeamView />
   ) : section === 'notifications' ? (
-    <ParticipantNotificationSettings />
+    <>
+      <EventTemplateSettings key={eventId} eventId={eventId} />
+      {!eventScoped && <ParticipantNotificationSettings />}
+    </>
   ) : section === 'domain' ? (
     <DomainSettings />
   ) : section === 'payments' ? (
