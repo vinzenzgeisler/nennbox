@@ -42,7 +42,7 @@ export function useAdminIdentity(): ShellIdentity | null {
             }>)
           : null,
       )
-      .then((session) => {
+      .then(async (session) => {
         if (active && session)
           setIdentity((current) => ({
             ...(current ?? { name: 'Angemeldet' }),
@@ -54,13 +54,14 @@ export function useAdminIdentity(): ShellIdentity | null {
             eventScoped: session.eventIds !== undefined,
             clubAdmin: session.role === 'admin' && !session.eventIds,
           }));
-      })
-      .catch(() => undefined);
-    void adminFetch('/admin/organization', { cache: 'no-store' })
-      .then((response) =>
-        response.ok ? (response.json() as Promise<{ name?: unknown }>) : null,
-      )
-      .then((organization) => {
+        // A selected-event grant never authorizes the club profile endpoint.
+        if (!active || !session || session.eventIds !== undefined) return;
+        const response = await adminFetch('/admin/organization', {
+          cache: 'no-store',
+        });
+        const organization = response.ok
+          ? ((await response.json()) as { name?: unknown })
+          : null;
         const name = organization?.name;
         if (active && typeof name === 'string' && name.trim())
           setIdentity((current) =>

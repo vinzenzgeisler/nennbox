@@ -57,6 +57,7 @@ export function registerOrganizationRoutes(context: ApiRoutesContext): void {
     return role
       ? c.json({
           role,
+          permissions: [...member.permissions],
           ...(member.eventIds !== undefined
             ? { eventIds: member.eventIds }
             : {}),

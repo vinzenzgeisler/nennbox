@@ -22,6 +22,9 @@ export function registerRegistrationAssetRoutes(
       );
       if (!guard.ok) return c.json({ error: guard.error }, guard.status);
       const context = guard.context;
+      // Storage has tenant ownership only; event provenance is not established.
+      if (context.eventIds !== undefined)
+        return c.json({ error: 'Not found' }, 404);
       if (scope === 'event') {
         const eventId = c.req.param('eventId');
         if (

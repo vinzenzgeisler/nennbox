@@ -15,6 +15,14 @@ modes:
 - **Community:** self-hosted, single tenant, exactly one organization per installation.
 - **Cloud:** managed by NENNBOX, multi-tenant, with strictly isolated organizations.
 
+Mitglieder mit Veranstaltungsbezug können im Rahmen ihrer zentralen
+Backend-Berechtigungen Formular, Teilnehmerbereich, Nachrichtenvorlagen und
+Farben/Texte ihrer Veranstaltung bearbeiten. Vereinswerte werden geerbt; eigene
+Änderungen gelten nur für diese Veranstaltung. Automatische Status-Mails,
+Asset-Uploads und Konfigurationen mit eigenen Event-Bildverweisen bleiben für
+Event-Mitglieder gesperrt. Details und offene Bildabnahme:
+[Review eventgebundener Einstellungen](docs/architecture/event-scoped-settings-review.md).
+
 Administratoren steuern das freiwillige Teilnehmer-Gedächtnis unter
 **Einstellungen → Nennung & Teilnehmer → Teilnehmer-Gedächtnis**. Standard ist
 **Aus**. Die Oberfläche zeigt 12–36 Monate (Standard 24), die API verwendet

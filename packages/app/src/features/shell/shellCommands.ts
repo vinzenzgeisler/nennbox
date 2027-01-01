@@ -1,7 +1,7 @@
 import type { CommandItem, IconName } from '@nennbox/ui';
 import {
   settingsIndex,
-  settingsSectionOffered,
+  settingEntryOffered,
   settingTarget,
   type SettingEntry,
 } from '../team/settingsIndex.js';
@@ -103,7 +103,7 @@ export function shellCommands({
       .filter(
         (entry) =>
           available.has(entry.section === 'modules' ? 'modules' : 'account') &&
-          settingsSectionOffered(entry.section, eventScoped),
+          settingEntryOffered(entry, eventScoped),
       )
       .map((entry): CommandItem => ({
         id: 'setting-' + entry.id,

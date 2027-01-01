@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   defaultRegistrationFormConfig,
+  mergeRegistrationFormConfig,
   type RegistrationFormConfigPatch,
 } from '@nennbox/contracts';
 import { adminFetch } from '../../auth.js';
@@ -53,7 +54,14 @@ beforeEach(async () => {
         patch = JSON.parse(String(init.body)) as RegistrationFormConfigPatch;
         return json({ config: patch });
       }
-      return json({ config: patch });
+      return json({
+        config: patch,
+        inheritedConfig: defaultRegistrationFormConfig,
+        effectiveConfig: mergeRegistrationFormConfig(
+          defaultRegistrationFormConfig,
+          patch,
+        ),
+      });
     }
     if (url.endsWith('/classes') || url.endsWith('/pricing')) return json([]);
     if (url.endsWith('/consents')) return json({ terms: [] });

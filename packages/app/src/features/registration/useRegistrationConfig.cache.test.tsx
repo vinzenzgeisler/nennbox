@@ -2,7 +2,10 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { defaultRegistrationFormConfig } from '@nennbox/contracts';
+import {
+  defaultRegistrationFormConfig,
+  mergeRegistrationFormConfig,
+} from '@nennbox/contracts';
 import {
   invalidateRegistrationConfig,
   useRegistrationConfig,
@@ -13,6 +16,11 @@ const adminFetch = vi.fn(async (path: string) => ({
   ok: true,
   status: 200,
   json: async () => ({
+    inheritedConfig: answers.organization,
+    effectiveConfig: mergeRegistrationFormConfig(
+      answers.organization,
+      answers.event,
+    ),
     config: path.includes('/events/') ? answers.event : answers.organization,
   }),
 }));

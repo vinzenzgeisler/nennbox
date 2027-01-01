@@ -18,6 +18,7 @@ const objectId = '30000000-0000-4000-8000-000000000001';
 function fixture(
   permissions = ['organization:update', 'event:write'],
   eventExists = true,
+  eventScoped = false,
 ) {
   const app = new Hono();
   const context = createRequestContext({
@@ -26,6 +27,7 @@ function fixture(
     permissions: new Set(permissions),
     capabilities: new Set(),
     correlationId: 'appearance',
+    ...(eventScoped ? { eventIds: [eventId] } : {}),
   });
   const writes: unknown[] = [];
   const reads: unknown[] = [];
@@ -180,4 +182,19 @@ describe('appearance asset routes', () => {
     );
     expect(reads).toEqual([[tenant, objectId]]);
   });
+});
+
+it('keeps tenant-only asset storage closed for assigned event administrators', async () => {
+  const { upload, writes } = fixture(
+    ['organization:update', 'event:write'],
+    true,
+    true,
+  );
+  for (const path of [
+    '/admin/organization/registration-assets',
+    '/admin/events/' + eventId + '/registration-assets',
+  ]) {
+    expect((await upload(path)).status).toBe(404);
+    expect(writes).toEqual([]);
+  }
 });
