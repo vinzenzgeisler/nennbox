@@ -4,7 +4,8 @@ import { chooseEventOnPhone, openTab } from './support/phone.js';
 
 // #485: tab changes on the phone (390 px, touch) must not shift the layout or remount the shell.
 // CLS is measured per change with the layout-shift observer (a tap starts the change, so
-// `hadRecentInput` must not hide it); before the fix the overview shifted 0.41; the bound guards against regressions. The shell node must stay.
+// `hadRecentInput` must not hide it); before the fix the overview shifted 0.41; the bound guards against regressions.
+// The shell node must stay.
 const limit = Number(process.env.NENNBOX_CLS_LIMIT ?? 0.2);
 
 test('phone tab changes keep the shell mounted and the layout still', async ({
@@ -36,6 +37,7 @@ test('phone tab changes keep the shell mounted and the layout still', async ({
     ).__shell = true;
   });
   const results: Record<string, number> = {};
+  const titleY: Record<string, number> = {};
   const order = [
     'Übersicht',
     'Nennungen',
@@ -53,6 +55,10 @@ test('phone tab changes keep the shell mounted and the layout still', async ({
       () => (window as unknown as { __cls: number }).__cls,
     );
     results[`${index}:${name}`] = Math.round(cls * 10000) / 10000;
+    // The title stands in the same place on every main tab (no kicker above it).
+    titleY[`${index}:${name}`] = Math.round(
+      (await page.locator('#admin-page-title').boundingBox())?.y ?? -1,
+    );
     expect(
       await page.evaluate(
         () =>
@@ -65,7 +71,10 @@ test('phone tab changes keep the shell mounted and the layout still', async ({
       `shell remounted on ${name}`,
     ).toBe(true);
   }
-  console.log(`CLS ${JSON.stringify(results)}`);
+  console.log(
+    `CLS ${JSON.stringify(results)} titleY ${JSON.stringify(titleY)}`,
+  );
+  expect(new Set(Object.values(titleY)).size, 'title Y per tab').toBe(1);
   for (const [name, value] of Object.entries(results))
     expect(value, `CLS ${name}`).toBeLessThanOrEqual(limit);
   await context.close();

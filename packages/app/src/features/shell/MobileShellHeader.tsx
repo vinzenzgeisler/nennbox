@@ -14,8 +14,8 @@ import { VIEW_TITLES, type View } from './navigationRegistry.js';
 /**
  * Header of the phone shell: large title, account button on the four main
  * pages, back button on the pages reached from the account sheet. The event is
- * shown only as a kicker on the overview and in the account sheet. A detail
- * page brings its own header.
+ * shown only as a line under the title on the overview and in the account
+ * sheet. A detail page brings its own header.
  */
 export function MobileShellHeader({
   view,
@@ -80,18 +80,6 @@ export function MobileShellHeader({
                   ? 'Zurück zum Zahlungsüberblick'
                   : 'Zurück zur Übersicht',
             })}
-        kicker={
-          view === 'overview' && !page ? (
-            <PageKicker
-              label={eventName ?? 'Veranstaltung wählen'}
-              actionLabel="Veranstaltung wechseln"
-              onClick={() => setSheet('events')}
-            />
-          ) : main ? (
-            // Same height as the kicker: the title keeps its place when the tab changes.
-            <span className="nb-mheader-kicker-spacer" aria-hidden="true" />
-          ) : undefined
-        }
         trailing={
           <>
             <span className="nb-mheader-slot" ref={slotRef} />
@@ -105,9 +93,16 @@ export function MobileShellHeader({
           </>
         }
         below={
-          (view === 'messages' || view === 'tickets') &&
-          canMessages &&
-          canTickets ? (
+          view === 'overview' && !page ? (
+            // Under the title, so the title sits at the same place on every tab.
+            <PageKicker
+              label={eventName ?? 'Veranstaltung wählen'}
+              actionLabel="Veranstaltung wechseln"
+              onClick={() => setSheet('events')}
+            />
+          ) : (view === 'messages' || view === 'tickets') &&
+            canMessages &&
+            canTickets ? (
             <MobileSegment
               label="Nachrichten und Tickets"
               current={view}

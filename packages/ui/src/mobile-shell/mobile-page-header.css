@@ -109,8 +109,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  position: relative;
   max-width: 100%;
-  min-height: 44px;
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -118,14 +119,16 @@
   font: 600 14px/18px var(--nb-font);
   cursor: pointer;
 }
+/* Slim line under the title; the touch target still measures 44 px. */
+.nb-mheader-kicker::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
 .nb-mheader-kicker > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.nb-mheader-kicker-spacer {
-  display: block;
-  height: 44px;
 }
 .nb-mheader-kicker:focus-visible {
   outline: none;
