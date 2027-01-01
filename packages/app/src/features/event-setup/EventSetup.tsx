@@ -13,6 +13,7 @@ import {
 } from '@nennbox/ui';
 import type { SetupEvent } from './eventSetupApi.js';
 import { EventSetupPreview } from './EventSetupPreview.js';
+import { withLoadedRecipient } from './recipientChange.js';
 import { loadRecipient } from './eventRecipientApi.js';
 import { setupError } from './eventSetupState.js';
 import { useEventSetup } from './useEventSetup.js';
@@ -101,13 +102,7 @@ export function EventSetup({
         setDraft((current) =>
           current.accountName || current.iban
             ? current
-            : {
-                ...current,
-                accountName: recipient.accountName,
-                recipientAddress: recipient.address ?? '',
-                iban: recipient.iban,
-                bic: recipient.bic ?? '',
-              },
+            : withLoadedRecipient(current, recipient),
         );
       })
       .catch(() => undefined);

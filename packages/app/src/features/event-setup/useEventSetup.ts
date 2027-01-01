@@ -23,6 +23,7 @@ import {
 } from './eventSetupApi.js';
 import { deleteRecipient, saveRecipient } from './eventRecipientApi.js';
 import { loadSetupDraft } from './loadSetupDraft.js';
+import { recipientChanged } from './recipientChange.js';
 import { useRecipientClear } from './useRecipientClear.js';
 
 export function useEventSetup(onCreated: (event: SetupEvent) => void) {
@@ -171,7 +172,8 @@ export function useEventSetup(onCreated: (event: SetupEvent) => void) {
             iban: '',
             bic: '',
           }));
-        } else if (recipientTouched) await saveRecipient(draft);
+        } else if (recipientTouched && recipientChanged(draft))
+          await saveRecipient(draft);
         if (!draft.id) {
           setCurrentStep(4);
           let finalEvent = stored;

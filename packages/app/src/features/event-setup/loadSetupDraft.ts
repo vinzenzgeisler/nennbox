@@ -8,6 +8,7 @@ import {
   type SetupDraft,
 } from './eventSetupApi.js';
 import { formatAmountInput } from '../../format.js';
+import { recipientFields } from './recipientChange.js';
 import { loadRecipient } from './eventRecipientApi.js';
 
 export async function loadSetupDraft(
@@ -75,5 +76,6 @@ export async function loadSetupDraft(
     iban: payment.recipient?.iban ?? '',
     bic: payment.recipient?.bic ?? '',
   };
+  if (payment.recipient) draft.recipientOriginal = recipientFields(draft);
   return { draft, step };
 }
