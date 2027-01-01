@@ -20,6 +20,15 @@ const mockResponse = (status: number, body?: unknown) => {
 };
 
 describe('password transport', () => {
+  it('passes a short-device choice without changing the password', async () => {
+    const fetcher = mockResponse(204);
+    await signInWithPassword('short486@example.test', ' unchanged ', false);
+    expect(JSON.parse(fetcher.mock.calls[0]![1].body)).toEqual({
+      email: 'short486@example.test',
+      password: ' unchanged ',
+      rememberMe: false,
+    });
+  });
   it('reads configured status without caching or cross-origin credentials', async () => {
     const fetcher = mockResponse(200, { configured: true });
     expect(await passwordConfigured()).toBe(true);
@@ -33,7 +42,7 @@ describe('password transport', () => {
     [
       '/auth/password/sign-in',
       () => signInWithPassword('a@example.test', ' unchanged '),
-      { email: 'a@example.test', password: ' unchanged ' },
+      { email: 'a@example.test', password: ' unchanged ', rememberMe: true },
     ],
     [
       '/auth/password',

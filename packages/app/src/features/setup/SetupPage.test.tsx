@@ -71,7 +71,12 @@ describe('first-start setup page', () => {
         .find((b) => b.textContent === 'Anmelden')!
         .click(),
     );
-    expect(verify).toHaveBeenCalledWith('a@example.test', '123456', token);
+    expect(verify).toHaveBeenCalledWith(
+      'a@example.test',
+      '123456',
+      token,
+      true,
+    );
   });
 
   it.each([32, 200])(

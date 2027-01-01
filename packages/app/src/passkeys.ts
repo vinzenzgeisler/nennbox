@@ -79,6 +79,7 @@ async function ceremony(path: string, body: unknown): Promise<Response> {
 export async function requestPasskeySignIn(
   useBrowserAutofill = false,
   canStart?: () => boolean,
+  rememberMe: boolean | (() => boolean) = true,
 ): Promise<boolean> {
   const { options, challengeToken } = await json<{
     options: PublicKeyCredentialRequestOptionsJSON;
@@ -94,6 +95,7 @@ export async function requestPasskeySignIn(
   const verified = await ceremony('/auth/passkeys/authenticate/verify', {
     challengeToken,
     response,
+    rememberMe: typeof rememberMe === 'function' ? rememberMe() : rememberMe,
   });
   if (verified.status === 204) return true;
   if (verified.status === 401) return false;

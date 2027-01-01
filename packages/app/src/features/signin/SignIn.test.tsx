@@ -72,43 +72,63 @@ describe('email-code sign-in screen', () => {
       ).toBe(matches);
     },
   );
-  it('asks for the address in German, then for the code, and signs in', async () => {
-    const done = vi.fn();
-    auth.verifyEmailCode.mockResolvedValue('authenticated');
-    await render('de', done);
-    expect(container.textContent).toContain('Anmelden');
-    expect(container.textContent).toContain('E-Mail-Adresse');
-    expect(container.querySelector('a')?.getAttribute('href')).toBe(
-      '/registration/resume',
-    );
-    await act(async () =>
-      setValue(
-        container.querySelector('input[name=email]')!,
+  it.each([true, false])(
+    'signs in with an email code and device choice %s',
+    async (rememberMe) => {
+      const done = vi.fn();
+      auth.verifyEmailCode.mockResolvedValue('authenticated');
+      await render('de', done);
+      expect(
+        container.querySelector<HTMLInputElement>('input[name=rememberMe]')!
+          .checked,
+      ).toBe(true);
+      if (!rememberMe)
+        await act(async () =>
+          container
+            .querySelector<HTMLInputElement>('input[name=rememberMe]')!
+            .click(),
+        );
+      expect(container.textContent).toContain('Anmelden');
+      expect(container.textContent).toContain('E-Mail-Adresse');
+      expect(container.querySelector('a')?.getAttribute('href')).toBe(
+        '/registration/resume',
+      );
+      await act(async () =>
+        setValue(
+          container.querySelector('input[name=email]')!,
+          'anna@example.test',
+        ),
+      );
+      await act(async () => buttonByText('Weiter').click());
+      expect(auth.requestEmailCode).toHaveBeenCalledWith(
         'anna@example.test',
-      ),
-    );
-    await act(async () => buttonByText('Weiter').click());
-    expect(auth.requestEmailCode).toHaveBeenCalledWith(
-      'anna@example.test',
-      'de',
-    );
-    expect(container.textContent).toContain('Code eingeben');
-    const code = container.querySelector<HTMLInputElement>('input[name=code]')!;
-    expect(code.inputMode).toBe('numeric');
-    expect(code.autocomplete).toBe('one-time-code');
-    await act(async () =>
-      setValue(container.querySelector('input[name=code]')!, '12ab34 56'),
-    );
-    expect(
-      (container.querySelector('input[name=code]') as HTMLInputElement).value,
-    ).toBe('123456');
-    await act(async () => buttonByText('Anmelden').click());
-    expect(auth.verifyEmailCode).toHaveBeenCalledWith(
-      'anna@example.test',
-      '123456',
-    );
-    expect(done).toHaveBeenCalled();
-  });
+        'de',
+      );
+      expect(container.textContent).toContain('Code eingeben');
+      expect(
+        container.querySelector<HTMLInputElement>('input[name=rememberMe]')!
+          .checked,
+      ).toBe(rememberMe);
+      const code =
+        container.querySelector<HTMLInputElement>('input[name=code]')!;
+      expect(code.inputMode).toBe('numeric');
+      expect(code.autocomplete).toBe('one-time-code');
+      await act(async () =>
+        setValue(container.querySelector('input[name=code]')!, '12ab34 56'),
+      );
+      expect(
+        (container.querySelector('input[name=code]') as HTMLInputElement).value,
+      ).toBe('123456');
+      await act(async () => buttonByText('Anmelden').click());
+      expect(auth.verifyEmailCode).toHaveBeenCalledWith(
+        'anna@example.test',
+        '123456',
+        undefined,
+        rememberMe,
+      );
+      expect(done).toHaveBeenCalled();
+    },
+  );
 
   it('shows one wrong-code message and offers resend and another address', async () => {
     auth.verifyEmailCode.mockResolvedValue('invalid');
