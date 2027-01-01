@@ -10,6 +10,47 @@ afterEach(() => {
 });
 
 describe('built-in session auth client', () => {
+  it.each([true, false])(
+    'passes the device choice %s to code redemption and setup',
+    async (rememberMe) => {
+      const fetchMock = vi
+        .fn()
+        .mockImplementation(() => new Response(null, { status: 204 }));
+      vi.stubGlobal('fetch', fetchMock);
+      await sessionAuthClient.emailCode!.verifyEmailCode(
+        'device486@example.test',
+        '123456',
+        undefined,
+        rememberMe,
+      );
+      await sessionAuthClient.emailCode!.verifyEmailCode(
+        'setup486@example.test',
+        '654321',
+        'setup-token',
+        rememberMe,
+      );
+      expect(
+        fetchMock.mock.calls.map(([path, init]) => [
+          path,
+          JSON.parse(init.body),
+        ]),
+      ).toEqual([
+        [
+          '/auth/email-code/redeem',
+          { email: 'device486@example.test', code: '123456', rememberMe },
+        ],
+        [
+          '/auth/setup',
+          {
+            token: 'setup-token',
+            email: 'setup486@example.test',
+            code: '654321',
+            rememberMe,
+          },
+        ],
+      ]);
+    },
+  );
   it('reports signed-out on 401 and never contacts the organization', async () => {
     const fetchMock = vi.fn().mockResolvedValue(json({}, 401));
     vi.stubGlobal('fetch', fetchMock);

@@ -4,23 +4,29 @@ import type { AuthLocale, EmailCodeAuth } from '../../auth.js';
 import { PasswordRequestError, signInWithPassword } from '../../passwords.js';
 import { passwordCopy } from '../security/password-copy.js';
 import { PasswordReset } from './PasswordReset.js';
+import { RememberDevice } from './RememberDevice.js';
 
 export function PasswordSignIn({
   auth,
   locale,
   initialEmail,
+  rememberMe: initialRememberMe = true,
+  onRememberMeChange,
   onBack,
   onAuthenticated,
 }: {
   auth: EmailCodeAuth;
   locale: AuthLocale;
   initialEmail: string;
+  rememberMe?: boolean;
+  onRememberMeChange?: (value: boolean) => void;
   onBack: () => void;
   onAuthenticated: (email: string) => void;
 }) {
   const copy = passwordCopy[locale];
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(initialRememberMe);
   const [reset, setReset] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -44,7 +50,7 @@ export function PasswordSignIn({
     setBusy(true);
     setError(undefined);
     try {
-      await signInWithPassword(email.trim(), password);
+      await signInWithPassword(email.trim(), password, rememberMe);
       setPassword('');
       onAuthenticated(email.trim());
     } catch (cause) {
@@ -110,6 +116,15 @@ export function PasswordSignIn({
         value={password}
         disabled={busy}
         onChange={(event) => setPassword(event.target.value)}
+      />
+      <RememberDevice
+        locale={locale}
+        checked={rememberMe}
+        disabled={busy}
+        onChange={(value) => {
+          setRememberMe(value);
+          onRememberMeChange?.(value);
+        }}
       />
       <Button
         type="submit"

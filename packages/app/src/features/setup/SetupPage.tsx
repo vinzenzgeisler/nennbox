@@ -104,8 +104,8 @@ export function SetupPage() {
       base
         ? {
             requestEmailCode: base.requestEmailCode,
-            verifyEmailCode: (email, code) =>
-              base.verifyEmailCode(email, code, token),
+            verifyEmailCode: (email, code, _setupToken, rememberMe) =>
+              base.verifyEmailCode(email, code, token, rememberMe),
           }
         : null,
     [base, token],

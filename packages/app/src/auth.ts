@@ -16,6 +16,7 @@ export interface EmailCodeAuth {
     email: string,
     code: string,
     setupToken?: string,
+    rememberMe?: boolean,
   ): Promise<EmailCodeResult>;
 }
 

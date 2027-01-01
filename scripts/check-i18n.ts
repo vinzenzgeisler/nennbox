@@ -7,6 +7,7 @@ import { registrationValidationCatalogs } from '../packages/contracts/src/i18n/r
 import { distinctParticipantCatalogs } from '../packages/contracts/src/i18n/distinct-participants.js';
 import { memoryCopy } from '../packages/app/src/features/participant-memory/memory-copy.js';
 import { clubMemoryCopy } from '../packages/app/src/features/participant-memory/club-memory-copy.js';
+import { sessionLifetimeCopy } from '../packages/app/src/features/security/session-lifetime-copy.js';
 
 // Register every migrated catalog here; legacy dictionaries are migrated view by view.
 const catalogs = {
@@ -18,6 +19,9 @@ const errors = Object.entries(catalogs).flatMap(([name, catalog]) =>
   checkCatalogs(name, catalog),
 );
 errors.push(...checkCatalogs('club-memory', clubMemoryCopy, ['de', 'en']));
+errors.push(
+  ...checkCatalogs('session-lifetime', sessionLifetimeCopy, ['de', 'en']),
+);
 errors.push(...checkCatalogs('appearance', appearanceCopy, ['de', 'en']));
 errors.push(...checkCatalogs('entry-passenger', passengerCopy, ['de', 'en']));
 errors.push(...checkCatalogs('entry-inline', entryInlineCopy, ['de', 'en']));

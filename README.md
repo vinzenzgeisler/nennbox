@@ -165,7 +165,11 @@ ohne Speichern, Versand, Upload oder Zahlung. [Details](docs/features/registrati
 Community-Sitzungen verwenden serverseitig standardmäßig 7 Tage gleitende
 Inaktivitätsdauer und 30 Tage absolute Dauer. Der Backend-Schnitt unterstützt
 Vereinsregeln bis maximal 90 Tage und eine kurze Geräte-Sitzung von höchstens
-12 Stunden; Sicherheits-Einstellungen und Login-Auswahl folgen als UI-Schnitt.
+12 Stunden. Vereinsadmins wählen unter **Einstellungen › Sicherheit › Angemeldet
+bleiben** 12 Stunden, 1, 7 oder 30 Tage Inaktivität und eine absolute Obergrenze
+von 1 bis 90 Tagen (Standard 30). Auf geteilten Geräten ist eine kürzere Dauer
+sicherer. Die Login-Option **Auf diesem Gerät angemeldet bleiben** ist zunächst
+an; ausgeschaltet gilt die kurze Geräte-Sitzung, auch bei Browser-Wiederherstellung.
 Details und defensive Prüftabelle:
 [Sitzungsdauer pro Verein](docs/architecture/staff-session-lifetime-review.md).
 

@@ -19,6 +19,7 @@ import { AppearanceSettings } from '../appearance/AppearanceSettings.js';
 import { ClubMemorySettings } from '../participant-memory/ClubMemorySettings.js';
 import { PrintSettingsEditor } from '../print-documents/PrintSettingsEditor.js';
 import { SecuritySettings } from '../security/SecuritySettings.js';
+import { SessionLifetimeSettings } from '../security/SessionLifetimeSettings.js';
 import { detectAuthLocale } from '../signin/signin-copy.js';
 import { SettingsOverview } from './SettingsOverview.js';
 import { SettingsNavigation } from './SettingsNavigation.js';
@@ -114,6 +115,7 @@ export function AccountSettings({
     )
   ) : section === 'security' ? (
     <>
+      <SessionLifetimeSettings locale={detectAuthLocale()} />
       <p>
         Bestätigungsdauer: 5 Minuten. Sicherheitsrelevante Änderungen erfordern
         eine frische Bestätigung. Diese Dauer ist systemseitig festgelegt.

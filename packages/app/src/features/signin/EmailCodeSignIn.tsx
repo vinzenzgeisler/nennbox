@@ -1,17 +1,18 @@
 import { usePasskeyCapability } from '../../usePasskeyCapability.js';
 import { PreviewBadge, PreviewMailHint } from './PreviewMail.js';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Button, Disclosure, TextInput } from '@nennbox/ui';
 import type { AuthLocale, EmailCodeAuth } from '../../auth.js';
 import {
   cancelPasskeyCeremony,
-  passkeysAutofillSupported,
   passkeysSupported,
   requestPasskeySignIn,
 } from '../../passkeys.js';
 import type { SignInCopy } from './signin-copy.js';
 import { PasswordSignIn } from './PasswordSignIn.js';
 import { passwordCopy } from '../security/password-copy.js';
+import { RememberDevice } from './RememberDevice.js';
+import { usePasskeyAutofill } from './usePasskeyAutofill.js';
 
 type Step = 'email' | 'code' | 'password';
 
@@ -49,30 +50,26 @@ export function EmailCodeSignIn({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const submitting = useRef(false);
-  const authenticated = useRef(() => {});
-  useEffect(() => {
-    authenticated.current =
-      onPasskeyAuthenticated ?? (() => onAuthenticated(''));
-  }, [onAuthenticated, onPasskeyAuthenticated]);
-
-  useEffect(() => {
-    if (!supported || step !== 'email') return;
-    let active = true;
-    void passkeysAutofillSupported()
-      .then(async (available) => {
-        if (!available || !active || submitting.current) return;
-        if (
-          await requestPasskeySignIn(true, () => active && !submitting.current)
-        ) {
-          if (active && !submitting.current) authenticated.current();
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-      cancelPasskeyCeremony();
-    };
-  }, [supported, step]);
+  const [rememberMe, setRememberMe] = useState(true);
+  const remember = useRef(true);
+  const changeRemember = (value: boolean) => {
+    remember.current = value;
+    setRememberMe(value);
+  };
+  usePasskeyAutofill(
+    supported && step === 'email',
+    submitting,
+    remember,
+    onPasskeyAuthenticated ?? (() => onAuthenticated('')),
+  );
+  const deviceChoice = (
+    <RememberDevice
+      locale={locale}
+      checked={rememberMe}
+      disabled={busy}
+      onChange={changeRemember}
+    />
+  );
 
   async function signInWithPasskey() {
     if (submitting.current) return;
@@ -81,7 +78,7 @@ export function EmailCodeSignIn({
     setBusy(true);
     setError(null);
     try {
-      if (await requestPasskeySignIn(false)) {
+      if (await requestPasskeySignIn(false, undefined, rememberMe)) {
         (onPasskeyAuthenticated ?? (() => onAuthenticated('')))();
       } else {
         setError(copy.passkeyFailed);
@@ -132,7 +129,12 @@ export function EmailCodeSignIn({
   };
   const redeemCode = (value: string) =>
     guarded(async () => {
-      const result = await auth.verifyEmailCode(email.trim(), value);
+      const result = await auth.verifyEmailCode(
+        email.trim(),
+        value,
+        undefined,
+        rememberMe,
+      );
       if (result === 'authenticated') return onAuthenticated(email.trim());
       setError(copy.codeInvalid);
     });
@@ -143,6 +145,8 @@ export function EmailCodeSignIn({
         auth={auth}
         locale={locale}
         initialEmail={email}
+        rememberMe={rememberMe}
+        onRememberMeChange={changeRemember}
         onBack={() => setStep('email')}
         onAuthenticated={onAuthenticated}
       />
@@ -154,6 +158,7 @@ export function EmailCodeSignIn({
         <PreviewBadge />
         <h1>{title ?? copy.title}</h1>
         <p className="nb-signin-lead">{subtitle ?? copy.subtitle}</p>
+        {deviceChoice}
         {supported && (
           <>
             <Button
@@ -248,6 +253,7 @@ export function EmailCodeSignIn({
         }}
       />
       {notice && <p role="status">{notice}</p>}
+      {deviceChoice}
       <Button type="submit" size={48} disabled={busy || code.length !== 6}>
         {busy ? copy.verifying : copy.verify}
       </Button>

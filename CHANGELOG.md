@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Angemeldet bleiben:** Vereinsadmins wählen in Einstellungen › Sicherheit eine gleitende Sitzungsdauer von 12 Stunden, 1, 7 oder 30 Tagen sowie eine begrenzte absolute Obergrenze. E-Mail-Code-, Passwort- und Passkey-Anmeldung bieten eine vorausgewählte Geräte-Checkbox; ausgeschaltet gilt eine kurze Sitzung von höchstens 12 Stunden. Deutsch und Englisch, ohne neue Seiten-Styles (#495, Fixes #486).
+
 - **Angemeldet bleiben · Backend-Grundlage:** Community-Sitzungen gelten standardmäßig 7 Tage gleitend und höchstens 30 Tage absolut. Vereinsadmins können die begrenzte Laufzeit per API ändern; die Änderung gilt auch bei der nächsten Prüfung vorhandener Sitzungen. Die Login-API unterstützt kurze Geräte-Sitzungen. Sicherheitseinstellungen und Geräte-Checkbox folgen als eigener UI-Schnitt (#492, Refs #486).
 
 - **Veranstaltungsbezogene Einstellungen · Backend-Grundlage:** Die Veranstaltungs-Konfiguration liefert ihre geerbten Vereinsvorgaben und die wirksamen Formular-, Änderungsrechte- und Designwerte direkt mit. Schreibzugriff bleibt auf eigene Veranstaltungen beschränkt; UI-Freigabe, automatische E-Mail-Vorlagen und Bildverwaltung folgen separat (#482, Part of #469).
