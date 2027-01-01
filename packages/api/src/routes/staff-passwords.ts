@@ -1,13 +1,11 @@
+import { setStaffSessionCookie } from '../staff-session-cookie.js';
 import { randomBytes } from 'node:crypto';
 import { bodyLimit } from 'hono/body-limit';
-import { setCookie } from 'hono/cookie';
 import type { Context } from 'hono';
 import {
   isAcceptableStaffPassword,
   normalizeTeamEmail,
   staffPasswordPolicy,
-  staffSessionCookie,
-  staffSessionPolicy,
 } from '@nennbox/core';
 import { resolveClientIdentity } from '../rate-limit.js';
 import {
@@ -92,11 +90,6 @@ export function registerStaffPasswordRoutes(
       clientKey: staff.clientKey(address),
     };
   };
-  const cookie = (c: Context, token: string) =>
-    setCookie(c, staffSessionCookie.name, token, {
-      ...staffSessionCookie,
-      maxAge: staffSessionPolicy.absoluteTimeoutMs / 1000,
-    });
 
   app.use(
     '/auth/password/*',
@@ -156,7 +149,7 @@ export function registerStaffPasswordRoutes(
           digestStaffToken(previous),
           staff.now(),
         );
-      cookie(c, token);
+      await setStaffSessionCookie(c, staff, token, data.rememberMe ?? true);
       return c.body(null, 204);
     } catch {
       return unavailable(c);
@@ -191,7 +184,12 @@ export function registerStaffPasswordRoutes(
       if (result === 'reauthentication_required')
         return c.json({ status: result }, 403);
       if (result !== 'updated') return c.json({ error: 'Unauthorized' }, 401);
-      cookie(c, replacement);
+      await setStaffSessionCookie(
+        c,
+        staff,
+        replacement,
+        data.rememberMe ?? true,
+      );
       return c.body(null, 204);
     } catch {
       return unavailable(c);
@@ -221,7 +219,7 @@ export function registerStaffPasswordRoutes(
         }))
       )
         return resetInvalid(c);
-      cookie(c, token);
+      await setStaffSessionCookie(c, staff, token, data.rememberMe ?? true);
       return c.body(null, 204);
     } catch {
       return unavailable(c);

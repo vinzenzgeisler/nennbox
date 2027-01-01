@@ -14,6 +14,7 @@ import { createStaffAccountRepository } from './staff-accounts.js';
 import { createStaffSessionRepository } from './staff-sessions.js';
 import { createMembershipRepository } from './memberships.js';
 import { createTeamRepository } from './team.js';
+import { createStaffSessionPolicyRepository } from './staff-session-policy.js';
 import {
   organizations,
   organizationMemberships,
@@ -144,6 +145,13 @@ describe.skipIf(!url)(
       'revokes every device on role change from %s to %s before new authority is used',
       async (before, after) => {
         const f = await seed(before);
+        await createStaffSessionPolicyRepository(db(), f.org).update(
+          {
+            idleTimeoutMs: 30 * 86_400_000,
+            absoluteTimeoutMs: 90 * 86_400_000,
+          },
+          'policy-test',
+        );
         const unaffected = await seed();
         await team().change(f.ctx, f.userId, { kind: 'role', role: after });
         for (const tokenHash of f.tokens)

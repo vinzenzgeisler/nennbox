@@ -1,4 +1,16 @@
 import { ProviderError } from './providers.js';
+import {
+  effectiveStaffSessionPolicy,
+  isValidStaffSessionPolicy,
+  staffSessionPolicy,
+  type StaffSessionPolicy,
+} from './auth-session-policy.js';
+export {
+  effectiveStaffSessionPolicy,
+  isValidStaffSessionPolicy,
+  staffSessionPolicy,
+  type StaffSessionPolicy,
+} from './auth-session-policy.js';
 import type { ExternalIdentity, IdentityProvider } from './providers.js';
 
 /** Deployment-wide staff identity; memberships remain organization-owned. */
@@ -11,11 +23,6 @@ export interface StaffAccount {
   readonly status: 'active' | 'disabled';
 }
 
-export const staffSessionPolicy = Object.freeze({
-  idleTimeoutMs: 12 * 60 * 60 * 1000,
-  absoluteTimeoutMs: 30 * 24 * 60 * 60 * 1000,
-});
-
 export interface StaffSession {
   readonly id: string;
   readonly accountId: string;
@@ -24,12 +31,14 @@ export interface StaffSession {
   readonly createdAt: Date;
   readonly lastSeenAt: Date;
   readonly revokedAt: Date | null;
+  readonly rememberMe?: boolean;
 }
 
 export interface StaffSessionRepository {
   /**
    * Atomically validate session + active account and touch lastSeenAt.
-   * Reject revoked sessions, idle >= 12h, age >= 30d and future timestamps.
+   * Reject revoked/expired sessions using the supplied bounded club policy.
+   * Device opt-out caps both timeouts at 12h; reject future timestamps.
    * Read the supplied clock only after acquiring account and session locks.
    * Serialize with revocation/account disable so a touch cannot resurrect them.
    * Persist only token hashes; account disable must revoke every session.
@@ -46,7 +55,10 @@ export interface StaffSessionRepository {
 export function isStaffSessionActive(
   session: StaffSession,
   now: Date,
+  policy: StaffSessionPolicy = staffSessionPolicy,
 ): boolean {
+  if (!isValidStaffSessionPolicy(policy)) return false;
+  const effective = effectiveStaffSessionPolicy(policy, session.rememberMe);
   const created = session.createdAt.getTime();
   const lastSeen = session.lastSeenAt.getTime();
   const time = now.getTime();
@@ -55,8 +67,8 @@ export function isStaffSessionActive(
     [created, lastSeen, time].every(Number.isFinite) &&
     created <= lastSeen &&
     lastSeen <= time &&
-    time - lastSeen < staffSessionPolicy.idleTimeoutMs &&
-    time - created < staffSessionPolicy.absoluteTimeoutMs
+    time - lastSeen < effective.idleTimeoutMs &&
+    time - created < effective.absoluteTimeoutMs
   );
 }
 
@@ -68,6 +80,7 @@ export function createStaffSessionIdentityProvider(input: {
   readonly sessions: StaffSessionRepository;
   readonly digestToken: (token: string) => Promise<string>;
   readonly now: () => Date;
+  readonly sessionPolicy?: () => Promise<StaffSessionPolicy>;
 }): IdentityProvider {
   return {
     async verify(credential): Promise<ExternalIdentity> {
@@ -77,7 +90,7 @@ export function createStaffSessionIdentityProvider(input: {
       const account = await input.sessions.authenticate({
         tokenHash,
         now: input.now,
-        ...staffSessionPolicy,
+        ...((await input.sessionPolicy?.()) ?? staffSessionPolicy),
       });
       if (!account || account.status !== 'active') throw unauthorized();
       return {

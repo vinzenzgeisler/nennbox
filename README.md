@@ -162,6 +162,13 @@ ohne Speichern, Versand, Upload oder Zahlung. [Details](docs/features/registrati
 
 ## Development
 
+Community-Sitzungen verwenden serverseitig standardmäßig 7 Tage gleitende
+Inaktivitätsdauer und 30 Tage absolute Dauer. Der Backend-Schnitt unterstützt
+Vereinsregeln bis maximal 90 Tage und eine kurze Geräte-Sitzung von höchstens
+12 Stunden; Sicherheits-Einstellungen und Login-Auswahl folgen als UI-Schnitt.
+Details und defensive Prüftabelle:
+[Sitzungsdauer pro Verein](docs/architecture/staff-session-lifetime-review.md).
+
 - [Repo-Karte für Entwicklungs-Lanes](docs/development/lane-map.md): Pakete, Einstiegspunkte, Tests und Arbeitsregeln.
 
 Prerequisites: Node.js 24 and npm. Verify the checkout before local agent work with

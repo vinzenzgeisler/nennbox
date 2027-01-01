@@ -1,13 +1,11 @@
+import { setStaffSessionCookie } from '../staff-session-cookie.js';
 import { createPasskeyRejectionAudit } from '../staff-passkey-rejections.js';
 import { staffPasskeyHostSupported } from '../staff-passkey-capability.js';
 import { randomBytes } from 'node:crypto';
 import { bodyLimit } from 'hono/body-limit';
-import { setCookie } from 'hono/cookie';
 import {
   isStaffRequestSameOrigin,
   normalizePasskeyName,
-  staffSessionCookie,
-  staffSessionPolicy,
   type ExternalIdentity,
 } from '@nennbox/core';
 import type { Context } from 'hono';
@@ -174,10 +172,7 @@ export function registerStaffPasskeyRoutes(
           digestStaffToken(previous),
           staff.now(),
         );
-      setCookie(c, staffSessionCookie.name, token, {
-        ...staffSessionCookie,
-        maxAge: staffSessionPolicy.absoluteTimeoutMs / 1000,
-      });
+      await setStaffSessionCookie(c, staff, token, body.rememberMe ?? true);
       return c.body(null, 204);
     } catch (error) {
       const cause = error instanceof Error ? error.cause : undefined;

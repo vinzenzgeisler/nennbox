@@ -1,11 +1,7 @@
+import { setStaffSessionCookie } from '../staff-session-cookie.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { bodyLimit } from 'hono/body-limit';
-import { setCookie } from 'hono/cookie';
-import {
-  organizationId,
-  staffSessionCookie,
-  staffSessionPolicy,
-} from '@nennbox/core';
+import { organizationId } from '@nennbox/core';
 import { resolveClientIdentity } from '../rate-limit.js';
 import type { compileTrustedProxyList } from '../rate-limit.js';
 import { issueStaffSession, type StaffEmailCodeHttp } from '../staff-auth.js';
@@ -112,10 +108,7 @@ export function registerStaffSetupRoute(
       await staff.onSetupComplete?.().catch(() => {
         console.warn('NENNBOX: setup token cleanup failed; restart to retry.');
       });
-      setCookie(c, staffSessionCookie.name, session, {
-        ...staffSessionCookie,
-        maxAge: staffSessionPolicy.absoluteTimeoutMs / 1000,
-      });
+      await setStaffSessionCookie(c, staff, session, data.rememberMe ?? true);
       return c.body(null, 204);
     } catch {
       return c.json({ error: 'Authentication unavailable' }, 503);
