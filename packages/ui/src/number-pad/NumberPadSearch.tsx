@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { Icon } from '../icon/Icon.js';
 import { NumberPad } from './NumberPad.js';
+import { useKeyboardInset } from './useKeyboardInset.js';
 
 export type NumberPadSearchLabels = {
   search: string;
@@ -38,11 +39,14 @@ export function NumberPadSearch({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const padId = useId();
+  const root = useRef<HTMLDivElement>(null);
+  useKeyboardInset(root, autoFocus && !numeric);
   useEffect(() => {
     if (autoFocus) input.current?.focus();
   }, [autoFocus]);
   return (
     <div
+      ref={root}
       className={`nb-number-search${numeric ? ' is-numeric' : ''}${autoFocus ? ' is-searching' : ''}`}
     >
       <div className="nb-number-search-bar" role="search">
@@ -54,6 +58,10 @@ export function NumberPadSearch({
             type="search"
             enterKeyHint="search"
             autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            name="nb-entry-search"
             maxLength={120}
             placeholder={labels.placeholder}
             value={value}
