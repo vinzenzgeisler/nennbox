@@ -118,6 +118,8 @@ export function registerPublicRegistrationRoutes(
         if (error instanceof ProviderError && error.code === 'conflict')
           return c.json({ error: 'Submission ID conflict' }, 409);
         if (error instanceof RegistrationUnavailable) {
+          if (error.reason === 'language-not-offered')
+            return c.json({ error: 'language_not_offered' }, 400);
           deps.logger.warn('Public registration unavailable', {
             reason: error.reason,
           });
@@ -207,7 +209,12 @@ export function registerPublicRegistrationRoutes(
           parsed.data.language,
           parsed.data.draft,
         );
-      } catch {
+      } catch (error) {
+        if (
+          error instanceof RegistrationUnavailable &&
+          error.reason === 'language-not-offered'
+        )
+          return c.json({ error: 'language_not_offered' }, 400);
         /* intentionally avoid event/email enumeration */
       }
       return c.json({ sent: true }, 202);

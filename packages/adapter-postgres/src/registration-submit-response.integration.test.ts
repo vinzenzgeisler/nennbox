@@ -25,6 +25,7 @@ import {
 
 const url = process.env.NENNBOX_TEST_DATABASE_URL;
 const termHash = createHash('sha256').update('Terms').digest('hex');
+const enHash = createHash('sha256').update('English terms').digest('hex');
 
 describe.skipIf(!url)('public registration submission outcomes', () => {
   it('returns request-ordered mixed outcomes, class-local positions, invoice details and the original replay', async () => {
@@ -57,6 +58,14 @@ describe.skipIf(!url)('public registration submission outcomes', () => {
               language: 'de',
               text: 'Terms',
               hash: termHash,
+              required: true,
+            },
+            {
+              key: 'terms',
+              version: '1',
+              language: 'en',
+              text: 'English terms',
+              hash: enHash,
               required: true,
             },
           ],
@@ -130,12 +139,48 @@ describe.skipIf(!url)('public registration submission outcomes', () => {
           },
         ],
       });
+      // Offered languages are enforced before any submission/group/outbox write.
+      await db
+        .update(events)
+        .set({ languages: ['de'] })
+        .where(eq(events.id, event!.id));
+      const disallowed = {
+        ...request('rejected-language', [a!.id]),
+        language: 'en' as const,
+      };
+      await expect(
+        service.submit(ctx, event!.slug, disallowed),
+      ).rejects.toMatchObject({ reason: 'language-not-offered' });
+      expect(
+        await db
+          .select()
+          .from(publicEntrySubmissions)
+          .where(
+            eq(publicEntrySubmissions.submissionId, disallowed.submissionId),
+          ),
+      ).toHaveLength(0);
+      expect(
+        await db
+          .select()
+          .from(entries)
+          .where(eq(entries.organizationId, org!.id)),
+      ).toHaveLength(0);
       await service.submit(ctx, event!.slug, request('seed-a', [a!.id, a!.id]));
-      await service.submit(
-        ctx,
-        event!.slug,
-        request('seed-b', [b!.id, b!.id, b!.id]),
-      );
+      await db
+        .update(events)
+        .set({ languages: ['en'] })
+        .where(eq(events.id, event!.id));
+      await service.submit(ctx, event!.slug, {
+        ...request('seed-b', [b!.id, b!.id, b!.id]),
+        language: 'en',
+        consents: [
+          { key: 'terms', version: '1', hash: enHash, accepted: true },
+        ],
+      });
+      await db
+        .update(events)
+        .set({ languages: ['de', 'en'] })
+        .where(eq(events.id, event!.id));
       const payload = request('mixed', [a!.id, c!.id, b!.id, a!.id, b!.id]);
       const response = await service.submit(ctx, event!.slug, payload);
       expect(PublicRegistrationResponseSchema.parse(response)).toEqual(
@@ -226,7 +271,7 @@ describe.skipIf(!url)('public registration submission outcomes', () => {
         .where(inArray(entries.id, ids));
       await db
         .update(events)
-        .set({ status: 'closed' })
+        .set({ status: 'closed', languages: ['en'] })
         .where(eq(events.id, event!.id));
       await db
         .update(organizationPaymentRecipients)

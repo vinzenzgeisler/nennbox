@@ -25,9 +25,11 @@ Details: [Datenschutz des Teilnehmer-Gedächtnisses](docs/security/participant-m
 Unter **Einstellungen → Eckdaten & Klassen** und beim Anlegen einer Veranstaltung
 lässt sich „Angebotene Sprachen“ vorbereitend speichern: Deutsch und/oder Englisch,
 mindestens eine Sprache, Standard DE+EN. Tschechisch und Polnisch bleiben „in
-Vorbereitung“. Die vollständige Durchsetzung in Teilnehmerwegen und die
-sprachbezogene Rechtstextprüfung folgen separat; dieser Konfigurationsschritt
-schaltet keine zusätzlichen Formularsprachen frei.
+Vorbereitung“. Neue Nennungen, gespeicherte Entwürfe und deren Wiederaufnahme
+prüfen serverseitig die angebotene Sprache. Formularauswahl, Beifahrer- und
+Teilnehmerbereich sowie die sprachbezogene Rechtstextprüfung folgen separat;
+Einsprachigkeit ist damit noch nicht vollständig nutzbar. Es werden keine
+zusätzlichen Formularsprachen freigeschaltet.
 Details: [Event-Sprachen und verbleibende Release-Grenze](docs/architecture/event-languages.md).
 
 Mobile Listen unterstützen horizontales Wischen innerhalb der Zeile: Die Aktion
