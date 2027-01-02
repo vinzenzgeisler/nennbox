@@ -1,3 +1,4 @@
+import { ParticipantLocaleSchema } from '@nennbox/contracts';
 import { requestDriverPortalAccess } from './driver-portal-request.js';
 import { noStore } from './no-store.js';
 import { participantAccessTokenPattern } from '@nennbox/contracts';
@@ -26,7 +27,7 @@ const requestSchema = z
   .object({
     eventSlug: z.string().min(1).max(120),
     email: z.email().max(254),
-    locale: z.enum(['de', 'en']).default('de'),
+    locale: ParticipantLocaleSchema.default('de'),
   })
   .strict();
 /** Accountless access, always resolved against the verified request tenant. */

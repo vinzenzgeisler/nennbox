@@ -1,3 +1,4 @@
+import { ParticipantLocaleSchema } from '@nennbox/contracts';
 import { z } from 'zod';
 import { noStore } from './no-store.js';
 import type { DriverPortalRepository } from '@nennbox/adapter-postgres';
@@ -31,7 +32,7 @@ export function registerDriverPortalEmailChangeRoutes(
     const parsed = z
       .object({
         email: z.string().trim().email().max(254),
-        locale: z.enum(['de', 'en']).default('de'),
+        locale: ParticipantLocaleSchema.default('de'),
       })
       .strict()
       .safeParse(await c.req.json().catch(() => null));

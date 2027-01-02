@@ -98,6 +98,7 @@ export async function registerAndMailLink(
       slug,
       name: 'Persönliche-Link-Rallye',
       startsOn: '2027-06-01',
+      languages: ['de'],
       endsOn: '2027-06-02',
     },
     201,

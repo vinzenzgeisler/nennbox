@@ -1,6 +1,10 @@
 import { sql } from 'drizzle-orm';
-import type { EventOverview } from '@nennbox/contracts';
-import { isWaiverMode } from '@nennbox/core';
+import type { EventOverview, ParticipantLocale } from '@nennbox/contracts';
+import {
+  isWaiverMode,
+  evaluateEventOpenReadiness,
+  type EventConsentTerm,
+} from '@nennbox/core';
 import { entryHoldsPlace } from './entry-occupancy.js';
 import { entryStatusCategory } from './entry-status-category.js';
 import { entries } from './schema/entries.js';
@@ -103,9 +107,13 @@ export async function loadSetupChecklist(
   organizationId: string,
   eventId: string,
 ): Promise<NonNullable<EventOverview['setup']>> {
-  const [basics] = rowsOf<{ done: boolean }>(
+  const [basics] = rowsOf<{
+    done: boolean;
+    languages: ParticipantLocale[];
+    consent_terms: EventConsentTerm[];
+  }>(
     await db.execute(sql`select (nullif(btrim(coalesce(organizer_name, '')), '') is not null
-        and registration_closes_at is not null) as done
+        and registration_closes_at is not null) as done, languages, consent_terms
       from event where organization_id = ${organizationId} and id = ${eventId}`),
   );
   const [classes] = rowsOf<{ done: boolean }>(
@@ -129,6 +137,17 @@ export async function loadSetupChecklist(
         (settings.bankTransfer || settings.onlineEnabled || settings.onSite),
       ),
     },
-    { key: 'legal', done: kinds.has('privacy') && kinds.has('terms') },
+    {
+      key: 'legal',
+      done:
+        kinds.has('privacy') &&
+        kinds.has('terms') &&
+        !evaluateEventOpenReadiness({
+          classes: [],
+          prices: [],
+          terms: basics?.consent_terms ?? [],
+          languages: basics?.languages,
+        }).issues.includes('participation-terms-required'),
+    },
   ];
 }

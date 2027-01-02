@@ -1,5 +1,5 @@
 import type { Database } from './database.js';
-import type { RequestContext } from '@nennbox/core';
+import type { RequestContext, EventConsentTerm } from '@nennbox/core';
 import { eq, and } from 'drizzle-orm';
 import { events } from './schema/organization.js';
 import { eventConsentTermsAudit } from './schema/forms.js';
@@ -22,13 +22,7 @@ export function createEventConsentRepository(db: Database) {
     update: async (
       ctx: RequestContext,
       eventId: string,
-      terms: Array<{
-        key: string;
-        version: string;
-        language: 'de' | 'en';
-        text: string;
-        hash: string;
-      }>,
+      terms: EventConsentTerm[],
       actor: string,
     ) =>
       db.transaction(async (tx) => {

@@ -188,13 +188,7 @@ export interface EventConsentService {
   update(
     context: RequestContext,
     eventId: string,
-    terms: Array<{
-      key: string;
-      version: string;
-      language: 'de' | 'en';
-      text: string;
-      hash: string;
-    }>,
+    terms: EventConsentTerm[],
     actor: string,
   ): Promise<EventConsentTerm[] | null>;
 }

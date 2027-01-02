@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { appearanceAdmin as setupLanguageAdmin } from './support/appearance-admin.js';
-import { openEventSetup } from './support/admin-session.js';
+import { adminApiHeaders, openEventSetup } from './support/admin-session.js';
 
 test('setup retains offered languages across creation, editing and copying', async ({
   browser,
@@ -63,6 +63,16 @@ test('setup retains offered languages across creation, editing and copying', asy
       languages: string[];
     };
     expect(event.languages).toEqual(['en']);
+    // The creation wizard may copy the seed event's German source text.
+    // Make this isolated event explicitly incomplete for the readiness scenario.
+    const cleared = await page.request.put(
+      '/admin/events/' + event.id + '/consents',
+      {
+        headers: await adminApiHeaders(context),
+        data: { terms: [] },
+      },
+    );
+    expect(cleared.status()).toBe(200);
     await expect(page).toHaveURL(
       new RegExp('/app/events/' + event.slug + '/settings/setup$'),
     );
@@ -89,20 +99,41 @@ test('setup retains offered languages across creation, editing and copying', asy
     await expect(
       group.getByLabel('Englisch', { exact: true }),
     ).not.toBeChecked();
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect(
+      page.getByText('Für Deutsch fehlen noch', { exact: false }),
+    ).toBeVisible();
+    expect(
+      await group
+        .locator('..')
+        .evaluate((element) => element.scrollWidth <= element.clientWidth),
+    ).toBe(true);
     if (process.env.DESIGN_VERIFICATION_DIR) {
       await mkdir(process.env.DESIGN_VERIFICATION_DIR, { recursive: true });
-      for (const width of [1440, 390]) {
-        await page.setViewportSize({ width, height: 900 });
-        await group.scrollIntoViewIfNeeded();
-        await group.locator('..').screenshot({
-          path:
-            process.env.DESIGN_VERIFICATION_DIR +
-            '/setup-languages-' +
-            width +
-            '.png',
-        });
-      }
+      await group.scrollIntoViewIfNeeded();
+      await group.locator('..').screenshot({
+        path: process.env.DESIGN_VERIFICATION_DIR + '/setup-readiness-390.png',
+      });
     }
+    await expect(
+      page.getByText('Für Deutsch fehlen noch', { exact: false }),
+    ).toBeVisible();
+    const setupUrl = page.url();
+    await page
+      .getByRole('button', {
+        name: 'Rechtstexte bearbeiten',
+        exact: true,
+      })
+      .click();
+    await expect(
+      page.getByRole('heading', {
+        name: 'Teilnahmebedingungen und Einwilligungen',
+        exact: true,
+      }),
+    ).toBeFocused();
+    await expect(page).toHaveURL(new RegExp('#settings/registration/'));
+    await page.goto(setupUrl);
+    await expect(group.getByLabel('Deutsch', { exact: true })).toBeChecked();
     // Live onboarding intentionally requires desktop, independent of the settings view.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page

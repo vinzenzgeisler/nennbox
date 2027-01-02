@@ -289,6 +289,7 @@ describe.skipIf(!databaseUrl)(
           event: {
             slug,
             name: 'Rallye A',
+            languages: ['de'],
             startsOn: '2031-06-01',
             endsOn: '2031-06-02',
           },
@@ -1051,6 +1052,7 @@ describe.skipIf(!databaseUrl)(
           event: {
             slug,
             name: 'Rallye B',
+            languages: ['de'],
             startsOn: '2031-07-01',
             endsOn: '2031-07-02',
           },

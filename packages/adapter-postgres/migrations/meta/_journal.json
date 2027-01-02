@@ -708,6 +708,13 @@
       "when": 1798909200000,
       "tag": "0100_registration_locales",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798919700000,
+      "tag": "0101_existing_event_legal_languages",
+      "breakpoints": true
     }
   ]
 }

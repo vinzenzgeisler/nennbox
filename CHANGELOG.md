@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teilnehmersprachen · Rechtstext-Prüfung und Portal-Unterbau:** Vor dem Öffnen braucht jede angebotene Sprache eigene Teilnahmebedingungen und erforderliche Veranstaltungs-Rechtstexte; auch die Übersichts-Checkliste prüft sie. Direkt bei der Sprachauswahl stehen fehlende Sprachfassungen samt Weg zum Editor. Persönliche Portal-Links, Bestätigungscodes und Adressänderungen reichen die vorbereitete Teilnehmersprache unverändert weiter. Vollständige DE/EN-Veranstaltungen bleiben nutzbar; CS/PL gesperrt. Migration 0101 begrenzt bestehende Sprachlisten auf vollständige Event-Rechtstexte (Fallback DE), ohne Anmeldungen/Entwürfe zu ändern; neue Events behalten DE+EN. Die Autorensprache übernommener Vereins-Rechtstexte bleibt ein eigener offener Schnitt (#514, Part of #109).
+
 - **Teilnehmersprachen · Nennungs-Datenpfad:** Nennungen, Entwürfe und neue Antworten reichen die vorbereitete Teilnehmersprache unverändert weiter (additive Migration 0100); gespeicherte Zustimmungen behalten die Sprache des akzeptierten Texts. Alte Antworten bleiben unverändert wiederholbar. CS/PL bleiben im Formular gesperrt; Rechtstext-Bereitschaft, Teilnehmerbereich und vollständige Mail-/PDF-Ports folgen separat (#512, Part of #109).
 
 - **Teilnehmersprachen · Beifahrer-Unterbau:** Beifahrer-Verträge und Datenbank bereiten DE/EN/CS/PL vor; nachgetragene Beifahrer übernehmen die gespeicherte Fahrersprache. Persönliche Links verbrauchen bei nicht mehr angebotener Sprache keine Zustimmung und keinen Token. Vorbereitete CS/PL-Ansichten bleiben gesperrt; vollständige Rechtstext-Bereitschaft sowie Mail-/PDF-Sprachpfade folgen separat (#503, Part of #109).

@@ -41,6 +41,7 @@ test('settings › form: one line, one heading, notes at the field, form button 
       slug,
       name: 'Formular Layout Rallye',
       startsOn: '2027-06-01',
+      languages: ['de'],
       endsOn: '2027-06-02',
     },
     201,

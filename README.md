@@ -34,10 +34,16 @@ Unter **Einstellungen → Eckdaten & Klassen** und beim Anlegen einer Veranstalt
 lässt sich „Angebotene Sprachen“ vorbereitend speichern: Deutsch und/oder Englisch,
 mindestens eine Sprache, Standard DE+EN. Tschechisch und Polnisch bleiben „in
 Vorbereitung“. Neue Nennungen, gespeicherte Entwürfe und deren Wiederaufnahme
-prüfen serverseitig die angebotene Sprache. Formularauswahl, Beifahrer- und
-Teilnehmerbereich sowie die sprachbezogene Rechtstextprüfung folgen separat;
-Einsprachigkeit ist damit noch nicht vollständig nutzbar. Es werden keine
-zusätzlichen Formularsprachen freigeschaltet.
+prüfen serverseitig die angebotene Sprache; Formularauswahl und Beifahrerwege
+berücksichtigen sie ebenfalls. Vor dem Öffnen braucht jede angebotene Sprache
+eigene Teilnahmebedingungen und erforderliche Veranstaltungs-Rechtstexte; der
+Hinweis bei der Sprachauswahl führt direkt zum Editor. Portal-Aufrufe reichen
+die vorbereitete Teilnehmersprache unverändert weiter. Die Autorensprache
+übernommener Vereins-Rechtstexte bleibt ein eigener offener Schnitt; vollständige
+Mail-/PDF-Sprachpfade folgen nach #509. Es werden keine zusätzlichen
+Formularsprachen freigeschaltet. Migration 0101 begrenzt bestehende Sprachlisten
+auf die vorhandenen vollständigen Event-Rechtstexte (Fallback DE), ohne Nennungen,
+Entwürfe oder Zustimmungen zu ändern. Neue Events behalten den Standard DE+EN.
 Details: [Event-Sprachen und verbleibende Release-Grenze](docs/architecture/event-languages.md).
 
 Mobile Listen unterstützen horizontales Wischen innerhalb der Zeile: Die Aktion

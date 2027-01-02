@@ -117,6 +117,7 @@ test('A co-driver completes data and consents through the personal link; the off
       slug,
       name: 'Beifahrer E2E',
       startsOn: '2027-06-01',
+      languages: ['de'],
       endsOn: '2027-06-02',
     },
     201,

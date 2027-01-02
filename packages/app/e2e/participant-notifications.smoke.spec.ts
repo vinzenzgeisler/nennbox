@@ -123,7 +123,13 @@ test('status mail links to the real portal; driver notes and class waitlist posi
   const event = await call(
     '/admin/events',
     'POST',
-    { slug, name: eventName, startsOn: '2027-06-01', endsOn: '2027-06-02' },
+    {
+      languages: ['de'],
+      slug,
+      name: eventName,
+      startsOn: '2027-06-01',
+      endsOn: '2027-06-02',
+    },
     201,
   );
   const klass = await call(

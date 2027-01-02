@@ -45,7 +45,7 @@ export type SetupPriceRule = {
 export type SetupConsent = {
   key: string;
   version: string;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   text: string;
   hash: string;
   required: boolean;

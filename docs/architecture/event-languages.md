@@ -163,7 +163,7 @@ The full remainder exceeds the prescribed bounded-slice budget. This slice is
 **not b1 completion or legal-readiness repair**. In particular it does not fix
 the organization-legal-text defect below or add a setup readiness hint.
 
-The next slices must:
+At #512, the remaining work was (current status and boundary below):
 
 - complete offered-list enforcement and ParticipantLocale propagation at remaining
   portal writes (form choices and passenger completion are already constrained);
@@ -179,7 +179,78 @@ labels a single adopted text as DE and EN. That known defect is not repaired by
 adding event/class translation metadata; the legal-language slice must remove
 that projection, with migration and dedicated consent regression tests.
 
+## Language-aware readiness and setup hint (b1 follow-up)
+
+Opening an event now checks the stored offered list (new-event default DE/EN).
+Each offered language needs nonempty participation terms and every event consent
+key required in any language. Optional consent keys do not create a translation
+requirement. A different language never satisfies a missing text. Complete DE/EN
+and single-language DE/EN events remain usable. Migration 0101 narrows existing
+offered lists to languages with participation and all required event legal texts;
+if none qualify, it keeps DE as fallback (without inventing a text). Complete
+bilingual lists and list order remain unchanged; only the DE fallback can add a language.
+Only event.languages changes: texts, lifecycle state, participant registrations,
+drafts and consent evidence remain byte-for-byte unchanged. New events still
+default to DE/EN and cannot open until both authored sets exist. The backfill runs
+once, not on subsequent starts or new-event creation.
+
+The setup language field names the languages still missing an event legal text,
+with a direct settings-field link to participation terms and consents. New drafts
+identify the initial text as German and explain that further versions are edited
+after saving. This is a snapshot hint; the server rechecks current persisted texts
+when opening and never overwrites texts edited elsewhere.
+
+**Separate remaining legal-author-language slice, not a b1 blocker:** adopted organization legal texts
+still have neither author locale nor translation status in storage; their existing
+DE/EN double projection is not evidence of two authored versions. Repair is not a
+small projection cleanup: it needs a nullable/unknown legacy author locale (never
+guessed from organization UI language), locale/version-specific adoption and editor
+contracts, a separate migration, and coordinated public legal, memory, consent and
+print consumers. This follow-up does not alter that projection or count it as
+event-authored readiness. A full organization-wide legal-language readiness claim
+is therefore explicitly withheld. No author text is automatically translated.
+
+b1 now provides offered-list enforcement, prepared four-locale submission/draft/
+passenger data paths, and exact-language event legal readiness with a setup hint.
+The overview setup checklist uses the same event legal check. Its existing
+organization-adoption presence check remains, but cannot certify author languages.
+The admin consent route, editor and setup loader retain ParticipantLocale too;
+organizers can explicitly author prepared CS/PL legal versions without enabling
+CS/PL form controls. Saving a DE/EN edit never drops another locale's legal text.
+Portal link requests, resends, step-up requests and email-address changes accept
+and pass ParticipantLocale unchanged to the existing outbox. The address-change
+confirmation strictly parses the stored request locale; it no longer relabels
+CS/PL (or unknown data) as German. DE/EN request defaults and all authorization,
+rate-limit, token and revocation behavior stay unchanged. These are data-port
+preparations, not a claim that the current DE/EN portal UI or mail renderers support
+CS/PL. No migration is needed for these existing unconstrained locale fields.
+
+b2 starts with actual CS/PL form/system texts and their UI regression matrix;
+it must not silently enable CS/PL before the separate legal-language and release
+gates are resolved. Participant mails and PDFs remain after #509 (d1/d2), not this
+slice. Administrative communication remains DE/EN.
+
 ## Verification
+
+The readiness follow-up adds four-locale Core, HTTP and PostgreSQL regressions
+for exact participation and required-key matching, no cross-language fallback,
+unchanged full DE/EN terms, stored offered lists, blocked transitions without
+lifecycle writes and agreement with the overview checklist. Portal HTTP/DB tests
+cover all four locales through request, resend, step-up and both address-change
+mails; unknown stored request locales roll back without German fallback. The
+setup hint tests cover missing languages, optional keys, legacy/single-language
+DE/EN and the direct editor target. One focused setup browser spec checks that
+target on the real stack and prepares only a 390 px image for lead acceptance.
+No new CSS, exports or services are introduced. Data-only migration 0101 preserves
+the unchanged DE/EN schema default; the journal records this one-time backfill.
+
+Local verification for Draft #514: 60 focused unit/UI/HTTP tests, 10 PostgreSQL
+tests through the integration helper (only the changed specs selected), build and
+the regular pre-push gates pass. The one targeted Playwright spec passes on the
+isolated stack, including the 390 px field-overflow check and real editor focus.
+Its fixture explicitly removes inherited template terms rather than assuming they
+are absent. A shorter action label avoids mobile overflow without new CSS. Final
+390 px image acceptance remains with the lead; no full browser-suite run is claimed.
 
 The prepared passenger slice adds a four-locale contract/consent/projection matrix,
 focused app regressions proving DE/EN remain usable and CS/PL stay unavailable,

@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { entryStatusCategory } from './entry-status-category.js';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { type CanonicalOrigin, type RequestContext } from '@nennbox/core';
@@ -183,7 +184,7 @@ export function createDriverPortalAccess(
       ctx: RequestContext,
       eventSlug: string,
       email: string,
-      locale: 'de' | 'en',
+      locale: ParticipantLocale,
     ) =>
       requestDriverPortalLink(
         db,

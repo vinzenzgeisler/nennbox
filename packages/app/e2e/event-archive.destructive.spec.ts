@@ -34,6 +34,7 @@ for (const width of [1440, 1024, 390]) {
             event: {
               name,
               slug: `archive-${suffix}`,
+              languages: ['de'],
               startsOn: day(7),
               endsOn: day(6),
             },

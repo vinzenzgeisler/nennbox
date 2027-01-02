@@ -139,7 +139,7 @@ export function registerEventsRoutes(context: ApiRoutesContext): void {
           'price-required':
             'Zum Öffnen wird für mindestens eine offene Klasse ein Startgeld benötigt.',
           'participation-terms-required':
-            'Zum Öffnen müssen veröffentlichte Teilnahmebedingungen hinterlegt sein.',
+            'Zum Öffnen müssen Teilnahmebedingungen und alle erforderlichen Rechtstexte in jeder angebotenen Sprache vorliegen. Prüfe die angebotenen Sprachen in den Veranstaltungseinstellungen.',
           'payment-method-required':
             'Zum Öffnen muss mindestens eine Zahlungsart eingerichtet sein (Überweisung mit Empfänger und IBAN, Online-Zahlung oder Zahlung vor Ort).',
         };

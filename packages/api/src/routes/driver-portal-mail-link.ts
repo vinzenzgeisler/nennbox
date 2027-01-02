@@ -1,3 +1,4 @@
+import { ParticipantLocaleSchema } from '@nennbox/contracts';
 import { noStore } from './no-store.js';
 import { participantAccessTokenPattern } from '@nennbox/contracts';
 import { z } from 'zod';
@@ -59,7 +60,7 @@ export function registerDriverPortalMailLinkRoutes(
     const parsed = z
       .object({
         token: tokenSchema,
-        locale: z.enum(['de', 'en']).default('de'),
+        locale: ParticipantLocaleSchema.default('de'),
       })
       .strict()
       .safeParse(await c.req.json().catch(() => null));
@@ -82,7 +83,7 @@ export function registerDriverPortalMailLinkRoutes(
     const context = await resolvePublicContext(c.req.raw);
     const token = cookieToken(c.req.raw);
     const parsed = z
-      .object({ locale: z.enum(['de', 'en']).default('de') })
+      .object({ locale: ParticipantLocaleSchema.default('de') })
       .strict()
       .safeParse(await c.req.json().catch(() => null));
     if (!context || !token || !parsed.success) return c.json({ sent: true });
