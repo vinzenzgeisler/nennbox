@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { assertRegistrationLanguage } from './registration-language.js';
+import {
+  assertRegistrationLanguage,
+  parseParticipantLocale,
+} from './registration-language.js';
 
 describe('offered registration language guard', () => {
   it.each(['de', 'en'])('retains the legacy %s default', (language) => {
@@ -27,4 +30,16 @@ describe('offered registration language guard', () => {
       ).toThrow(expect.objectContaining({ reason: 'language-not-offered' }));
     },
   );
+});
+
+describe('stored participant locale parsing', () => {
+  it.each(['de', 'en', 'cs', 'pl'])(
+    'preserves %s without fallback',
+    (language) => {
+      expect(parseParticipantLocale(language)).toBe(language);
+    },
+  );
+  it('rejects unknown evidence rather than relabeling it German', () => {
+    expect(() => parseParticipantLocale('fr')).toThrow();
+  });
 });

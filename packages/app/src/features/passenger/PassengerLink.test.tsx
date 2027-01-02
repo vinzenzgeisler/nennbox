@@ -53,6 +53,25 @@ const render = async (locale = 'de') => {
   await act(async () => root.render(<PassengerLink locale={locale} />));
 };
 describe('PassengerLink resolution', () => {
+  it.each(['cs', 'pl'])(
+    'keeps prepared %s unavailable without a German legal-text fallback',
+    async (language) => {
+      fetchMock.mockResolvedValue(response({ ...view, language }));
+      await render();
+      expect(container.textContent).toContain('ungültig');
+      expect(container.textContent).not.toContain('Test Fahrer');
+      expect(container.querySelector('form')).toBeNull();
+    },
+  );
+  it.each(['de', 'en'])(
+    'retains the usable %s passenger form',
+    async (language) => {
+      fetchMock.mockResolvedValue(response({ ...view, language }));
+      await render();
+      expect(container.textContent).toContain('Test Fahrer');
+      expect(container.querySelector('form')).not.toBeNull();
+    },
+  );
   it.each([400, 401, 403, 404, 410, 422, 429])(
     'classifies resolve %s as invalid/expired/used',
     async (status) => {

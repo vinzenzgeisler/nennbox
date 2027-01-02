@@ -73,7 +73,7 @@ function PassengerForm({
   onDone,
 }: {
   token: string;
-  view: PassengerLinkView;
+  view: PassengerLinkView & { language: 'de' | 'en' };
   onDone: () => void;
 }) {
   const language = view.language;

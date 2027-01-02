@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { PASSENGER_LINK_TTL_MS } from '@nennbox/core';
 import type { TransactionDatabase } from './database.js';
@@ -25,7 +26,7 @@ export interface PassengerLinkTarget {
   firstName: string;
   lastName: string;
   email: string | null;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   driverName: string;
   eventName: string;
 }

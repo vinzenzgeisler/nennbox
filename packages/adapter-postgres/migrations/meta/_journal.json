@@ -694,6 +694,13 @@
       "when": 1798790000000,
       "tag": "0098_staff_session_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798876800000,
+      "tag": "0099_passenger_locales",
+      "breakpoints": true
     }
   ]
 }

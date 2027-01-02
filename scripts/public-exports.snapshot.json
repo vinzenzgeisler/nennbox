@@ -1122,6 +1122,7 @@
     "optionalText",
     "organizationId",
     "parseDeploymentMode",
+    "parseParticipantLocale",
     "participantAccessTokenPattern",
     "participantMemoryConsentTerms",
     "participantMemoryDriverFields",

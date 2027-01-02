@@ -102,11 +102,42 @@ of legal readiness, complete b1 or CS/PL release readiness is made. No migration
 mail/PDF contract, authored legal content or CSS changes are included. Visual
 acceptance of the 390 px selector remains with the lead.
 
+## Prepared passenger locale slice
+
+Passenger completion/link contracts and recorded driver/passenger consent responses
+now use the central ParticipantLocale vocabulary. Migration `0099_passenger_locales`
+widens the passenger, nullable registration-group and mail-outbox locale checks,
+preserving legacy rows, NULL groups and the passenger DE default.
+The schema snapshot follows the previous available snapshot (0097; the manual 0098
+migration has no snapshot). The journal retains 0098 unchanged. Office-created
+passengers inherit the registration group's stored language, not the administrative
+organization language; the existing DE/EN organization default remains only for
+legacy groups without a language. Unknown recorded evidence is rejected, never
+relabeled German. Exact consent matching and evidence retain the text's actual
+language.
+
+Passenger link resolution is unavailable when its stored language is no longer
+offered. Completion rechecks the requested language under the existing event lock,
+before evidence, passenger updates or token consumption; restoring an offered
+language keeps the original unconsumed link usable. Prepared CS/PL passenger views
+remain unavailable in the app rather than rendering German terms or controls.
+This does not enable CS/PL registration or repair missing legal-language readiness.
+The mail enqueue input accepts ParticipantLocale so issuing a prepared passenger
+link does not narrow its stored locale; worker/renderer/other mail and PDF paths
+remain a separate incomplete slice. Core exports the strict `parseParticipantLocale`
+parser (intentional public-export snapshot update); adapters do not bypass the
+Core-only runtime dependency boundary. No CSS change.
+
+This branch started on #502 (`feat/109-b1-form-readiness`), because that Draft was
+not yet on origin/main. The passenger slice is deliberately bounded by the assigned
+window budget: it is not the complete b1 remainder. In particular, registration
+request/draft schemas still accept DE/EN only. No UI readiness hint is claimed.
+
 The next slices must:
 
-- widen registration request/draft/response, group and passenger locale paths,
-  including the passenger DB check, and complete offered-list enforcement at
-  remaining passenger/portal writes (form choices are now constrained);
+- widen registration request/draft/response and group locale paths end-to-end,
+  and complete offered-list enforcement at remaining portal writes (form choices
+  and passenger completion are now constrained);
 - persist legal authors' actual language and translation status, never relabel
   one language as another, require exact-language required consents and define
   language-aware readiness without changing existing DE/EN event behavior;
@@ -120,6 +151,13 @@ adding event/class translation metadata; the legal-language slice must remove
 that projection, with migration and dedicated consent regression tests.
 
 ## Verification
+
+The prepared passenger slice adds a four-locale contract/consent/projection matrix,
+focused app regressions proving DE/EN remain usable and CS/PL stay unavailable,
+and PostgreSQL coverage for the actual additive legacy migration, inherited
+driver language, removed/restored languages, unused tokens after rejection, exact
+consent language and unknown direct DB writes. It adds no readiness UI and makes
+no browser/visual-acceptance claim.
 
 The form-choice slice adds targeted UI regression tests for DE-only, EN-only,
 legacy DE/EN, retained input, prepared CS/PL, unavailable CS/PL-only events,

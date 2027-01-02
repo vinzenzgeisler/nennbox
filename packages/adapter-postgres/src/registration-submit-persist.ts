@@ -47,7 +47,7 @@ export async function persistRegistrationSubmission(args: {
   uniqueClassIds: string[];
   waitlistEntryIndexes: number[];
   automaticStartNumbers: Array<string | null>;
-  selectedTerms: NonNullable<RegistrationSubmissionEvent['consentTerms']>;
+  selectedTerms: import('./consent-terms.js').ConsentTerm[];
   /** What the event's form offers beyond the standard entry. */
   features: { passenger: boolean; spareVehicle: boolean };
 }): Promise<RegistrationSubmissionResponse> {

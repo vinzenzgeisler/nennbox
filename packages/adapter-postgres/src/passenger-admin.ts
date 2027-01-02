@@ -1,3 +1,4 @@
+import { parseParticipantLocale } from '@nennbox/core';
 import { lockChangeSource } from './entry-change-context.js';
 import { lockWritableEvent } from './guards/event-write-guard.js';
 import { and, eq, sql } from 'drizzle-orm';
@@ -13,7 +14,7 @@ import {
   type RequestContext,
 } from '@nennbox/core';
 import type { Database, TransactionDatabase } from './database.js';
-import { entries, people } from './schema/entries.js';
+import { entries, people, registrationGroups } from './schema/entries.js';
 import { eventClasses, events, organizations } from './schema/organization.js';
 import { entryPassengers } from './schema/passengers.js';
 import { issuePassengerLink } from './passenger-link.js';
@@ -39,7 +40,7 @@ export async function loadPassengerEntry(
       eventName: events.name,
       eventConfig: events.registrationFormConfig,
       organizationConfig: organizations.registrationFormConfig,
-      locale: organizations.locale,
+      locale: sql<string>`coalesce(${registrationGroups.language}, case when lower(${organizations.locale}) like 'en%' then 'en' else 'de' end)`,
     })
     .from(entries)
     .innerJoin(
@@ -62,6 +63,13 @@ export async function loadPassengerEntry(
       and(
         eq(events.organizationId, entries.organizationId),
         eq(events.id, entries.eventId),
+      ),
+    )
+    .innerJoin(
+      registrationGroups,
+      and(
+        eq(registrationGroups.organizationId, entries.organizationId),
+        eq(registrationGroups.id, entries.registrationGroupId),
       ),
     )
     .innerJoin(organizations, eq(organizations.id, entries.organizationId))
@@ -114,7 +122,7 @@ export function createPassengerAdminRepository(
         email: input.email?.trim() || null,
         emailNormalized: input.email ? normalizeEmail(input.email) : null,
         dateOfBirth: input.dateOfBirth ?? null,
-        language: entry.locale.toLowerCase().startsWith('en') ? 'en' : 'de',
+        language: parseParticipantLocale(entry.locale),
         source: 'admin',
         createdBy: actor,
       })

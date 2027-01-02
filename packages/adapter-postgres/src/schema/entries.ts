@@ -13,6 +13,7 @@ import {
   jsonb,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { organizations, events, eventClasses } from './organization.js';
 
 export const people = pgTable(
@@ -90,7 +91,7 @@ export const registrationGroups = pgTable(
     eventId: uuid('event_id').notNull(),
     personId: uuid('person_id').notNull(),
     contactEmail: text('contact_email'),
-    language: text('language'),
+    language: text('language').$type<ParticipantLocale>(),
     guardianName: text('guardian_name'),
     guardianEmail: text('guardian_email'),
     phone: text('phone'),
@@ -112,6 +113,10 @@ export const registrationGroups = pgTable(
       .defaultNow(),
   },
   (t) => [
+    check(
+      'registration_group_language_check',
+      sql`${t.language} is null or ${t.language} in ('de','en','cs','pl')`,
+    ),
     unique('registration_group_org_id_unique').on(t.organizationId, t.id),
     unique('registration_group_org_event_id_unique').on(
       t.organizationId,

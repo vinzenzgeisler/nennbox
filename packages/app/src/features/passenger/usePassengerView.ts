@@ -8,7 +8,10 @@ export type PassengerLinkState =
   | { kind: 'loading' }
   | { kind: 'unavailable' }
   | { kind: 'error' }
-  | { kind: 'ready'; view: PassengerLinkView }
+  | {
+      kind: 'ready';
+      view: Omit<PassengerLinkView, 'language'> & { language: 'de' | 'en' };
+    }
   | { kind: 'done'; language: 'de' | 'en' };
 
 /** Resolves the personal link; a 4xx means the link is gone, anything else can be retried. */
@@ -34,8 +37,16 @@ export function usePassengerView(token: string | null) {
         }
         if (!response.ok) throw new Error('Request failed');
         const view = PassengerLinkViewSchema.safeParse(await response.json());
+        if (!view.success) {
+          setState({ kind: 'error' });
+          return;
+        }
+        const language = view.data.language;
+        // Prepared locales remain closed until the complete participant UI is available.
         setState(
-          view.success ? { kind: 'ready', view: view.data } : { kind: 'error' },
+          language === 'de' || language === 'en'
+            ? { kind: 'ready', view: { ...view.data, language } }
+            : { kind: 'unavailable' },
         );
       })
       .catch(() => {

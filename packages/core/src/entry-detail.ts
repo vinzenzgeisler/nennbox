@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { RequestContext } from './context.js';
 import type {
   AdminEntryPassenger,
@@ -9,7 +10,7 @@ import type {
 export interface AdminEntryConsent {
   key: string;
   version: string;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   acceptedAt: string;
   text: string | null;
   required: boolean | null;

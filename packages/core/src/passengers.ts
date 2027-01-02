@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { RequestContext } from './context.js';
 import type { AdminEntryConsent } from './entry-detail.js';
 
@@ -149,7 +150,7 @@ export interface PassengerLinkView {
   eventName: string;
   className: string;
   driverName: string;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   passenger: Omit<
     AdminEntryPassenger,
     'source' | 'status' | 'completedAt' | 'linkExpiresAt' | 'consents'
@@ -157,7 +158,7 @@ export interface PassengerLinkView {
   terms: Array<{
     key: string;
     version: string;
-    language: 'de' | 'en';
+    language: ParticipantLocale;
     text: string;
     hash: string;
     required: boolean;
@@ -183,7 +184,7 @@ export interface PassengerPublicRepository {
   complete(
     ctx: RequestContext,
     token: string,
-    language: 'de' | 'en',
+    language: ParticipantLocale,
     passenger: PassengerDetailsInput,
     consents: readonly PassengerConsentInput[],
   ): Promise<PassengerCompletionResult>;
