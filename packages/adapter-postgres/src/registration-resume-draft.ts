@@ -1,5 +1,8 @@
 import type { RequestContext } from '@nennbox/core';
-import { assertRegistrationLanguage } from '@nennbox/core';
+import {
+  assertRegistrationLanguage,
+  parseParticipantLocale,
+} from '@nennbox/core';
 import {
   registrationFormDrafts,
   registrationFormUploads,
@@ -61,7 +64,8 @@ export function createRegistrationResumeDraftMethods(
           .for('update')
           .limit(1);
         if (!draft) return null;
-        assertRegistrationLanguage(event, draft.language);
+        const language = parseParticipantLocale(draft.language);
+        assertRegistrationLanguage(event, language);
         const [consumed] = await tx
           .update(registrationFormDrafts)
           .set({ consumedAt: now })
@@ -118,7 +122,7 @@ export function createRegistrationResumeDraftMethods(
         }
         return {
           eventSlug: event.slug,
-          language: draft.language,
+          language,
           draft: resumedDraft,
         };
       }),

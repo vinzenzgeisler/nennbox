@@ -1,4 +1,5 @@
 import { registrationLegalTerms } from './legal-texts.js';
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { assertRegistrationLanguage } from '@nennbox/core';
 import type { RequestContext } from '@nennbox/core';
 import { randomBytes } from 'node:crypto';
@@ -24,7 +25,7 @@ export function createRegistrationSaveDraftMethods(
       ctx: RequestContext,
       eventSlug: string,
       email: string,
-      language: 'de' | 'en',
+      language: ParticipantLocale,
       draftData: Record<string, unknown>,
     ) => {
       const origin = await resolveCanonicalOrigin(canonicalOrigin, ctx);
