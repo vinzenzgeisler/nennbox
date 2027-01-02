@@ -34,8 +34,11 @@ export function WorkbasketOverview({
   onOpenClass,
   onOpenList,
   followups,
+  followupsPending = false,
 }: {
   followups?: ReactNode;
+  /** Keeps the loading notice until the follow-ups are there too, so nothing is inserted above. */
+  followupsPending?: boolean;
   eventId: string;
   onOpenEntry: (id: string) => void | Promise<void>;
   onOpenClass: (classId: string) => void;
@@ -85,7 +88,8 @@ export function WorkbasketOverview({
       setOpening(false);
     }
   }
-  const data = state.status === 'ready' ? state.data : null;
+  const data =
+    state.status === 'ready' && !followupsPending ? state.data : null;
   const groups = groupTasks(data?.tasks ?? []);
   const review = compactTasks(
     groups.find((group) => group.kind.key === 'review')?.tasks ?? [],
@@ -117,7 +121,8 @@ export function WorkbasketOverview({
         </DetailActionBar>
       )}
       {openError && <AppNotice tone="error">{openError}</AppNotice>}
-      {state.status === 'loading' ? (
+      {state.status === 'loading' ||
+      (state.status === 'ready' && followupsPending) ? (
         <LoadingNotice subject="Der Arbeitskorb" />
       ) : state.status === 'error' ? (
         <RemoteError

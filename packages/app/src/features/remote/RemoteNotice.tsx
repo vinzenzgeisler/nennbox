@@ -6,6 +6,8 @@ import {
   AppEmptyState,
   Skeleton,
 } from '@nennbox/ui';
+import { useContext } from 'react';
+import { MobileShellContext } from '../shell/MobileShellContext.js';
 import type { RemoteErrorKind } from './apiRequest.js';
 
 const EXPLANATION: Record<RemoteErrorKind, string> = {
@@ -55,11 +57,19 @@ export function NoEventSelected({
 }: {
   appDesign?: boolean;
 }) {
+  const open = useContext(MobileShellContext).event?.open;
   if (appDesign)
     return (
       <AppEmptyState
         title="Keine Veranstaltung gewählt"
-        description="Wähle oben links eine Veranstaltung."
+        description={
+          open
+            ? 'Wähle eine Veranstaltung.'
+            : 'Wähle oben links eine Veranstaltung.'
+        }
+        action={
+          open && <AppButton onClick={open}>Veranstaltung wählen</AppButton>
+        }
       />
     );
   return (

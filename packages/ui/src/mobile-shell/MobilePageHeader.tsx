@@ -12,6 +12,7 @@ export function MobilePageHeader({
   titleId,
   description,
   kicker,
+  lead,
   trailing,
   below,
   onBack,
@@ -22,6 +23,8 @@ export function MobilePageHeader({
   description?: React.ReactNode;
   /** Small line above the title, e.g. the event switch on the overview. */
   kicker?: React.ReactNode;
+  /** Left side of the top bar when there is no back button, e.g. the event switch on the overview. */
+  lead?: React.ReactNode;
   trailing?: React.ReactNode;
   /** Under the title, e.g. the Nachrichten | Tickets segment. */
   below?: React.ReactNode;
@@ -60,6 +63,7 @@ export function MobilePageHeader({
               <MobileGlyph name="back" />
             </button>
           )}
+          {!onBack && lead}
         </div>
         <span className="nb-mheader-bar-title" aria-hidden="true">
           {title}
@@ -101,7 +105,7 @@ export function AccountButton({
   );
 }
 
-/** Small switch above the title (event name plus switch symbol); opens its chooser. */
+/** Small switch (top bar lead or above the title) (event name plus switch symbol); opens its chooser. */
 export function PageKicker({
   label,
   actionLabel,
