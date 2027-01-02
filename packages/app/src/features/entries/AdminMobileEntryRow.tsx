@@ -77,6 +77,7 @@ export function AdminMobileEntryRow({
     <MobileEntryRow
       number={assignedNumber(entry)}
       numberLabel={numberWish(entry)}
+      imageUrl={details?.vehicle.imageUrl ?? null}
       name={name}
       detail={
         details?.eventClass.name ??

@@ -47,6 +47,23 @@ for (const width of [1440, 390]) {
       .locator(width === 390 ? '.nb-mrow' : '.nb-entry-list-row')
       .first();
     await expect(row).toBeVisible();
+    if (width === 390) {
+      // #505: the photo leads the row in a fixed slot, the number sits in the meta line.
+      await expect(row.locator('.nb-mrow-photo img')).toHaveAttribute(
+        'loading',
+        'lazy',
+      );
+      await expect(
+        row.locator('.nb-mrow-detail .nb-mrow-number'),
+      ).toContainText(/^(Nr\.|Wunsch) /);
+      const slot = await row.locator('.nb-mrow-photo').boundingBox();
+      expect([slot?.width, slot?.height]).toEqual([48, 48]);
+      const list = process.env.F505_SHOTS;
+      if (list) {
+        mkdirSync(list, { recursive: true });
+        await page.screenshot({ path: list + '/list-390.png' });
+      }
+    }
     if (width !== 390) {
       await row.locator('[data-entry-action]').click();
       const preview = page.locator('.nb-preview-panel');
@@ -76,9 +93,27 @@ for (const width of [1440, 390]) {
     await headerPhoto.click();
     const modal = page.locator('.nb-image-lightbox');
     const close = modal.getByRole('button', { name: 'Schließen', exact: true });
-    await expect(close).toBeFocused();
+    // #505: opening (touch or mouse) focuses the dialog, not the close button,
+    // so no ring shows; the keyboard reaches the button with Tab.
+    await expect(modal).toBeFocused();
+    await expect(close).toHaveCSS('outline-style', 'none');
     await page.keyboard.press('Tab');
     await expect(close).toBeFocused();
+    await expect(close).toHaveCSS('outline-style', 'solid');
+    const closeBox = (await close.boundingBox())!;
+    expect(closeBox.width).toBe(44);
+    expect(closeBox.height).toBe(44);
+    const iconBox = (await close.locator('svg').boundingBox())!;
+    expect(
+      Math.abs(
+        iconBox.x + iconBox.width / 2 - (closeBox.x + closeBox.width / 2),
+      ),
+    ).toBeLessThan(0.5);
+    expect(
+      Math.abs(
+        iconBox.y + iconBox.height / 2 - (closeBox.y + closeBox.height / 2),
+      ),
+    ).toBeLessThan(0.5);
     await page.keyboard.press('Shift+Tab');
     await expect(close).toBeFocused();
     await expect(modal.locator('img')).toHaveCSS('object-fit', 'contain');
@@ -89,6 +124,16 @@ for (const width of [1440, 390]) {
       expect(box?.width).toBe(width);
       expect(box?.height).toBe(900);
       const dir = process.env.F445_SHOTS;
+      const mine = process.env.F505_SHOTS;
+      if (mine) {
+        await modal.focus();
+        await page.screenshot({ path: mine + '/lightbox-390.png' });
+        await page.keyboard.press('Tab');
+        await page.screenshot({
+          path: mine + '/lightbox-close-390.png',
+          clip: { x: 390 - 96, y: 0, width: 96, height: 96 },
+        });
+      }
       if (dir) {
         mkdirSync(dir, { recursive: true });
         await page.screenshot({
@@ -97,6 +142,22 @@ for (const width of [1440, 390]) {
           quality: 80,
         });
       }
+    }
+    if (width === 390) {
+      // Swiping down closes (same gesture as the bottom sheet, #489).
+      const session = await page.context().newCDPSession(page);
+      for (const [type, y] of [
+        ['touchStart', 300],
+        ['touchMove', 420],
+        ['touchMove', 600],
+        ['touchEnd', 600],
+      ] as const)
+        await session.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }],
+        });
+      await expect(modal).toHaveCount(0);
+      await headerPhoto.click();
     }
     await close.click();
     await expect(headerPhoto).toBeFocused();

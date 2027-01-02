@@ -57,7 +57,7 @@ function pointer(target: Element, type: string, init: PointerEventInit = {}) {
   return event;
 }
 
-it('shows number, name, status pill, class and "Fehlt: …" as text, without an image, counter or per-row menu', () => {
+it('shows number, name, status pill, class and "Fehlt: …" as text, without counter or per-row menu, photo only in the hidden leading slot', () => {
   mount(row());
   const text = host.textContent!;
   expect(text).toContain('47');
@@ -74,7 +74,13 @@ it('shows number, name, status pill, class and "Fehlt: …" as text, without an 
     'Zahlung fehlt, Unterlagen fehlen',
   );
   expect(text).not.toMatch(/\d von \d/);
-  expect(host.querySelector('img, [role="img"], .nb-menu')).toBeNull();
+  expect(host.querySelector('.nb-menu')).toBeNull();
+  // Since #505 the photo slot leads the row; it is decorative (aria-hidden).
+  expect(
+    [...host.querySelectorAll('img, [role="img"]')].every((node) =>
+      node.closest('.nb-mrow-photo[aria-hidden="true"]'),
+    ),
+  ).toBe(true);
   expect(host.querySelector('.nb-mrow-chevron')).not.toBeNull();
 });
 
@@ -100,8 +106,24 @@ it('marks an unassigned number as a wish for assistive technology', () => {
   expect(
     host.querySelector('.nb-mrow-number')!.getAttribute('aria-label'),
   ).toBe('Wunschnummer 12');
+  expect(host.querySelector('.nb-mrow-number')!.textContent).toBe('Wunsch 12');
   mount(row({ number: null, numberLabel: null }));
-  expect(host.querySelector('.nb-mrow-number')!.textContent).toBe('–');
+  // The number now lives in the meta line; without one there is nothing to show.
+  expect(host.querySelector('.nb-mrow-number')).toBeNull();
+});
+
+it('shows the start number in the meta line and the photo in front', () => {
+  mount(row({ number: '169', detail: 'M4 · 250', imageUrl: '/car.jpg' }));
+  expect(host.querySelector('.nb-mrow-detail')!.textContent).toBe(
+    'Nr. 169 · M4 · 250',
+  );
+  const img = host.querySelector<HTMLImageElement>('.nb-mrow-photo img')!;
+  expect(img.getAttribute('src')).toBe('/car.jpg');
+  expect(img.getAttribute('loading')).toBe('lazy');
+  expect([img.width, img.height]).toEqual([48, 48]);
+  mount(row({ imageUrl: null }));
+  expect(host.querySelector('.nb-mrow-photo img')).toBeNull();
+  expect(host.querySelector('.nb-mrow-photo svg')).not.toBeNull();
 });
 
 it('opens on tap and has no checkbox outside selection mode', () => {

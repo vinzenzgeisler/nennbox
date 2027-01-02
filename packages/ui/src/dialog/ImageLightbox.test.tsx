@@ -52,7 +52,11 @@ it('opens only on activation and closes via button, Escape and backdrop, restori
       expect(show).toHaveBeenCalled();
       expect(modal.getAttribute('aria-label')).toBe('Honda RS 250');
       expect(modal.querySelector('img')?.alt).toBe('Honda RS 250');
-      expect(modal.querySelector('button')).toBe(document.activeElement);
+      // Not the close button: a touch opening must show no focus ring.
+      expect(document.activeElement).toBe(modal);
+      expect(
+        modal.querySelector('button')!.querySelector('svg'),
+      ).not.toBeNull();
       for (const shiftKey of [false, true]) {
         const tab = new KeyboardEvent('keydown', {
           key: 'Tab',
@@ -65,6 +69,14 @@ it('opens only on activation and closes via button, Escape and backdrop, restori
         expect(document.activeElement).toBe(modal.querySelector('button'));
       }
       act(() => modal.querySelector('img')!.click());
+      expect(document.querySelector('dialog')).toBe(modal);
+      // A press on the image whose click is retargeted to the dialog (pointer capture) stays open.
+      act(() => {
+        modal
+          .querySelector('img')!
+          .dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        modal.click();
+      });
       expect(document.querySelector('dialog')).toBe(modal);
       act(() => {
         if (method === 'button') modal.querySelector('button')!.click();
