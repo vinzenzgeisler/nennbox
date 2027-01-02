@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ParticipantLocaleSchema } from './event-languages.js';
 import { RegistrationCustomFieldAnswersSchema } from './registration-config.js';
 import {
   BLOOD_GROUPS,
@@ -89,7 +90,7 @@ export const PublicRegistrationRequestSchema = z
   .object({
     submissionId: z.string().uuid(),
     formVersion: z.literal('1.0'),
-    language: z.enum(['de', 'en']),
+    language: ParticipantLocaleSchema,
     eventSlug: z.string().trim().min(1).max(100),
     person: RegistrationContactFieldsSchema.extend({
       firstName: z.string().trim().min(1).max(100),
@@ -207,7 +208,7 @@ export type RegistrationDraft = z.infer<typeof RegistrationDraftSchema>;
 export const SaveRegistrationDraftRequestSchema = z
   .object({
     eventSlug: z.string().trim().min(1).max(100),
-    language: z.enum(['de', 'en']),
+    language: ParticipantLocaleSchema,
     draft: RegistrationDraftSchema,
   })
   .strict();

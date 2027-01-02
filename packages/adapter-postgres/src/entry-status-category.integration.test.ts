@@ -95,6 +95,7 @@ describe.skipIf(!url)('pinned status resolver and number invariants', () => {
           organizationId: a.org.id,
           invoice: null,
           entryIds: [a.entry.id],
+          language: 'de',
         }),
       );
       expect(response.entries).toEqual([

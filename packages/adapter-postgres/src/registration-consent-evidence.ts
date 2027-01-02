@@ -8,7 +8,6 @@ export async function persistConsentEvidence(
     organizationId: string;
     eventId: string;
     groupId: string;
-    language: 'de' | 'en';
     receivedAt: Date;
   },
   terms: readonly ConsentTerm[],
@@ -20,7 +19,7 @@ export async function persistConsentEvidence(
       registrationGroupId: context.groupId,
       textKey: term.key,
       textVersion: term.version,
-      language: context.language,
+      language: term.language,
       textHash: term.hash,
       textSnapshot: term.text,
       requiredSnapshot: term.required !== false,

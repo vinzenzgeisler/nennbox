@@ -245,7 +245,6 @@ export async function persistRegistrationSubmission(args: {
       organizationId: ctx.organizationId,
       eventId: event.id,
       groupId,
-      language: payload.language,
       receivedAt,
     },
     selectedTerms,
@@ -287,6 +286,7 @@ export async function persistRegistrationSubmission(args: {
     organizationId: ctx.organizationId,
     invoice,
     entryIds,
+    language: payload.language,
   });
   await tx
     .update(publicEntrySubmissions)

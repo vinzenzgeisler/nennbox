@@ -1,4 +1,5 @@
 import { entryStatusCategory } from './entry-status-category.js';
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { TransactionDatabase } from './database.js';
 import { organizationPaymentRecipients } from './schema/billing.js';
 import { and, eq, inArray } from 'drizzle-orm';
@@ -6,6 +7,7 @@ import { entries } from './schema/entries.js';
 
 export interface RegistrationSubmissionResponse {
   accepted: true;
+  language?: ParticipantLocale;
   entryCount: number;
   entries: Array<{
     entryId: string;
@@ -35,11 +37,13 @@ export async function createRegistrationSubmissionResponse({
   organizationId,
   invoice,
   entryIds,
+  language,
 }: {
   tx: TransactionDatabase;
   organizationId: string;
   invoice: Invoice | null;
   entryIds: string[];
+  language: ParticipantLocale;
 }): Promise<RegistrationSubmissionResponse> {
   const [recipient] = invoice
     ? await tx
@@ -79,6 +83,7 @@ export async function createRegistrationSubmissionResponse({
   );
   return {
     accepted: true as const,
+    language,
     entryCount: entryIds.length,
     entries: submittedEntries,
     ...(invoice

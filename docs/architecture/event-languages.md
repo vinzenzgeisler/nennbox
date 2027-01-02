@@ -131,13 +131,42 @@ Core-only runtime dependency boundary. No CSS change.
 This branch started on #502 (`feat/109-b1-form-readiness`), because that Draft was
 not yet on origin/main. The passenger slice is deliberately bounded by the assigned
 window budget: it is not the complete b1 remainder. In particular, registration
-request/draft schemas still accept DE/EN only. No UI readiness hint is claimed.
+request/draft schemas still accepted DE/EN only at that point (widened by the
+propagation slice below). No UI readiness hint is claimed.
+
+## Prepared registration locale propagation slice (Draft #512)
+
+Registration request and saved-draft contracts now use ParticipantLocale, as do
+adapter submission/draft inputs and typed resume responses. New submission
+responses carry the submitted language; the response contract keeps that field
+optional solely for unchanged replay of previously stored responses. Groups and
+registration-created passengers retain that same language. Draft resumption
+strictly parses the stored language before consuming its token. Consent evidence
+uses the matched text's actual language, not a separately supplied context locale.
+Draft and verification enqueue paths retain ParticipantLocale in the existing
+outbox; this is not complete mail-renderer or PDF-port propagation.
+
+CS/PL remain unavailable in the form. A prepared CS/PL draft is never relabeled
+English to resume in the current DE/EN interface. Four-locale contract, HTTP and
+PostgreSQL regressions cover request parsing, offered-list rejection, draft
+removal/restoration, exact-language consent matching/evidence, group/passenger
+persistence, outbox locales and stored response replay. Existing DE/EN form
+regressions remain unchanged; no visible UI, CSS or public export is added.
+Migration `0100_registration_locales` widens the historical draft and consent-
+evidence language checks to DE/EN/CS/PL without changing existing rows. The ORM
+and new snapshot now describe those checks too; journal 0099 stays unchanged.
+A dedicated migration test applies the actual SQL to legacy DE/EN tables and
+checks untouched original values, CS/PL acceptance and rejection of unknown/NULL
+languages. Migration 0099 already widened group/passenger/outbox constraints.
+
+The full remainder exceeds the prescribed bounded-slice budget. This slice is
+**not b1 completion or legal-readiness repair**. In particular it does not fix
+the organization-legal-text defect below or add a setup readiness hint.
 
 The next slices must:
 
-- widen registration request/draft/response and group locale paths end-to-end,
-  and complete offered-list enforcement at remaining portal writes (form choices
-  and passenger completion are now constrained);
+- complete offered-list enforcement and ParticipantLocale propagation at remaining
+  portal writes (form choices and passenger completion are already constrained);
 - persist legal authors' actual language and translation status, never relabel
   one language as another, require exact-language required consents and define
   language-aware readiness without changing existing DE/EN event behavior;

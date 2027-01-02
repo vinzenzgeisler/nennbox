@@ -173,6 +173,20 @@ it.each([['cs'], ['pl'], ['cs', 'pl']] as ParticipantLocale[][])(
   },
 );
 
+it.each(['cs', 'pl'])(
+  'does not relabel a prepared %s draft as an English form',
+  async (language) => {
+    await mount(['de', 'en', 'cs', 'pl'], language, {
+      firstName: 'Prepared',
+      vehicles: [],
+      accepted: {},
+    } as unknown as RegistrationDraft);
+    expect(host.querySelector('form')).toBeNull();
+    expect(choices()).toEqual([]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  },
+);
+
 it('does not relabel a resumed draft when its language was removed after resume', async () => {
   await mount(['en'], 'de', {
     firstName: 'Saved',

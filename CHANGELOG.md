@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teilnehmersprachen · Nennungs-Datenpfad:** Nennungen, Entwürfe und neue Antworten reichen die vorbereitete Teilnehmersprache unverändert weiter (additive Migration 0100); gespeicherte Zustimmungen behalten die Sprache des akzeptierten Texts. Alte Antworten bleiben unverändert wiederholbar. CS/PL bleiben im Formular gesperrt; Rechtstext-Bereitschaft, Teilnehmerbereich und vollständige Mail-/PDF-Ports folgen separat (#512, Part of #109).
+
 - **Teilnehmersprachen · Beifahrer-Unterbau:** Beifahrer-Verträge und Datenbank bereiten DE/EN/CS/PL vor; nachgetragene Beifahrer übernehmen die gespeicherte Fahrersprache. Persönliche Links verbrauchen bei nicht mehr angebotener Sprache keine Zustimmung und keinen Token. Vorbereitete CS/PL-Ansichten bleiben gesperrt; vollständige Rechtstext-Bereitschaft sowie Mail-/PDF-Sprachpfade folgen separat (#503, Part of #109).
 
 - **Teilnehmersprachen · Formularauswahl:** Das Nennformular und seine geschützte Vorschau zeigen nur angebotene, bereits nutzbare Veranstaltungssprachen. Einsprachige DE-/EN-Veranstaltungen starten in ihrer angebotenen Sprache; bestehende DE/EN-Formulare bleiben umschaltbar, vorbereitete CS/PL-Sprachen gesperrt. Beifahrer, sprachbezogene Rechtstext-Bereitschaft und Mail-/PDF-Ports bleiben eigene Folgeschnitte (#502, Part of #109).

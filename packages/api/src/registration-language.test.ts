@@ -70,6 +70,25 @@ const post = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 describe('offered registration language errors', () => {
+  it.each(['de', 'en', 'cs', 'pl'])(
+    'passes %s through both public request schemas to the offered-list guard',
+    async (language) => {
+      for (const [path, body] of [
+        [base + '/submissions', { ...submission, language }],
+        [base + '/drafts', { eventSlug: 'languages', language, draft }],
+      ] as const) {
+        const response = await appFor('language-not-offered').request(
+          path,
+          post(body),
+          incoming,
+        );
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({
+          error: 'language_not_offered',
+        });
+      }
+    },
+  );
   it.each([
     [base + '/submissions', submission],
     [base + '/drafts', { eventSlug: 'languages', language: 'en', draft }],
