@@ -177,7 +177,7 @@ const type = (input: HTMLInputElement, text: string) =>
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
-it('shows grouped rows with pill and "Fehlt: …" text, without checkboxes, thumbnails, counters or a menu per row', () => {
+it('shows grouped rows with pill and "Fehlt: …" text, a leading photo slot, without checkboxes, counters or a menu per row', () => {
   mount();
   const rows = host.querySelectorAll('.nb-mrow');
   expect(rows).toHaveLength(2);
@@ -185,7 +185,8 @@ it('shows grouped rows with pill and "Fehlt: …" text, without checkboxes, thum
   expect(
     host.querySelector('input[type="checkbox"], [role="checkbox"]'),
   ).toBeNull();
-  expect(host.querySelector('img, .nb-app-thumb')).toBeNull();
+  // #505: every row leads with a fixed photo slot (placeholder without photo).
+  expect(host.querySelectorAll('.nb-mrow-photo')).toHaveLength(2);
   expect(host.textContent).not.toMatch(/\d von 4/);
   const first = rows[0]!;
   expect(first.textContent).toContain('47');

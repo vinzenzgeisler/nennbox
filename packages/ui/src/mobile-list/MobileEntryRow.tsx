@@ -2,6 +2,7 @@ import React from 'react';
 import { MobileGlyph } from '../mobile-shell/MobileGlyph.js';
 import { useRowGesture, type RowSwipeProps } from './useRowGesture.js';
 import { RowSwipeActions } from './RowSwipeActions.js';
+import { AppThumb } from '../app-primitives/AppPrimitives.js';
 
 export type MobileEntryTone = 'offen' | 'vor' | 'zu' | 'neg' | 'ab';
 export type MobileEntryMissing = {
@@ -18,14 +19,15 @@ export type MobileEntryMissing = {
 const SHOWN_MISSING = 2;
 
 /**
- * One uniform phone row inside an inset group (#316): start number, name with a
- * status pill, class and "Fehlt: …" as text, chevron. No thumbnail, no "…" per
- * row. The row is a single button (tap opens, long press starts selecting); in
+ * One uniform phone row inside an inset group (#316, #505): vehicle photo (fixed
+ * size, calm placeholder without one), name with a status pill, start number and
+ * class in the meta line, "Fehlt: …" as text, chevron. No "…" per row. The row is a single button (tap opens, long press starts selecting); in
  * selection mode it becomes a checkbox.
  */
 export function MobileEntryRow({
   number,
   numberLabel,
+  imageUrl,
   name,
   detail,
   requested,
@@ -49,6 +51,8 @@ export function MobileEntryRow({
   number: string | null;
   /** Shown instead of the number when none is assigned, e.g. the wish. */
   numberLabel?: string | null;
+  /** Vehicle photo of the entry; a placeholder shows without one. */
+  imageUrl?: string | null;
   name: string;
   detail: string;
   requested?: string | null;
@@ -106,16 +110,19 @@ export function MobileEntryRow({
             )}
           </span>
         )}
-        <span
-          className={`nb-mrow-number${number ? '' : ' is-wish'}`}
-          {...(number || !numberLabel
-            ? {}
-            : {
-                title: 'Wunschnummer',
-                'aria-label': `Wunschnummer ${numberLabel}`,
-              })}
-        >
-          {number ?? numberLabel ?? '–'}
+        <span className="nb-mrow-photo" aria-hidden="true">
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt=""
+              width={48}
+              height={48}
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <AppThumb />
+          )}
         </span>
         <span className="nb-mrow-text">
           <span className="nb-mrow-l1">
@@ -124,7 +131,25 @@ export function MobileEntryRow({
               {status}
             </span>
           </span>
-          <span className="nb-mrow-detail">{detail}</span>
+          <span className="nb-mrow-detail">
+            {(number || numberLabel) && (
+              <>
+                <span
+                  className={`nb-mrow-number${number ? '' : ' is-wish'}`}
+                  {...(number
+                    ? {}
+                    : {
+                        title: 'Wunschnummer',
+                        'aria-label': `Wunschnummer ${numberLabel}`,
+                      })}
+                >
+                  {number ? `Nr. ${number}` : `Wunsch ${numberLabel}`}
+                </span>
+                {' · '}
+              </>
+            )}
+            {detail}
+          </span>
           {requested && <span className="nb-mrow-requested">{requested}</span>}
           {gaps.length > 0 && (
             <span className="nb-mrow-missing" aria-hidden="true">

@@ -64,9 +64,14 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await expect(
     page.getByRole('tablist', { name: 'Nennungsstatus' }),
   ).toHaveCount(0);
+  // Owner 02.01.: Foto statt Startnummer. Every row leads with exactly one photo or placeholder.
+  const rowCount = await rows.count();
+  await expect(page.locator('.nb-mrow .nb-mrow-photo')).toHaveCount(rowCount);
   await expect(
-    page.locator('.nb-mrow img, .nb-mrow .nb-app-thumb'),
-  ).toHaveCount(0);
+    page.locator(
+      '.nb-mrow .nb-mrow-photo > img, .nb-mrow .nb-mrow-photo > .nb-app-thumb',
+    ),
+  ).toHaveCount(rowCount);
   await expect(page.locator('.nb-mrows')).not.toContainText(/\d von 4/);
   // Rows are no longer equally high: "Fehlt: …" adds a line (#316, design A).
   const heights = await rows.evaluateAll((items) =>
@@ -123,9 +128,9 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
 
   // Owner decision 02.01. (#487): no "123" switch / number pad; system keyboard,
   // start number typed as text narrows the list.
-  const wanted = (
-    await rows.first().locator('.nb-mrow-number').innerText()
-  ).trim();
+  const wanted = (await rows.first().locator('.nb-mrow-number').innerText())
+    .replace(/^Nr\.\s*/, '')
+    .trim();
   const field = page.getByRole('searchbox', { name: 'Suche' });
   expect(await field.getAttribute('inputmode')).not.toBe('none');
   await expect(
@@ -138,7 +143,9 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await shot(page, 'search-keyboard');
   await field.fill(wanted);
   await expect(field).toHaveValue(wanted);
-  await expect(rows.first().locator('.nb-mrow-number')).toHaveText(wanted);
+  await expect(rows.first().locator('.nb-mrow-number')).toHaveText(
+    `Nr. ${wanted}`,
+  );
   await page.getByRole('button', { name: 'Leeren' }).click();
   await expect(field).toHaveValue('');
   await page.locator('.nb-search-done').click();
