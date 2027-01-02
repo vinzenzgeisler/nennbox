@@ -1,7 +1,7 @@
 # Pre-release npm-pack artifact contract
 
-Status: implementation foundation; not a public registry release, license decision,
-or production deployment.
+Status: implementation foundation; not a public registry release or production deployment.
+The source license is AGPL-3.0-only (ADR 0008).
 
 ## Version set
 
@@ -54,4 +54,4 @@ Private Cloud incubation modules are a managed-service detail for Cloud subscrib
 under the service agreement. There is no self-hosted deployment, support, or
 individual-development offer for these private modules. A later public promotion is
 an owner decision and must use a reviewed clean release, not private repository
-history. Public registry publication and license selection remain separate owner gates.
+history. Public registry publication remains a separate owner gate.

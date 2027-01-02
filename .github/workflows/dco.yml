@@ -1,0 +1,23 @@
+name: DCO
+
+# Requires a Signed-off-by trailer on every commit of a pull request (see CONTRIBUTING.md
+# and ADR 0008). The action only looks at the commits of the PR, so existing history on
+# main is not re-checked. Well-known bots such as Dependabot are exempt.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  dco:
+    name: dco
+    runs-on: ubuntu-latest
+    steps:
+      - uses: KineticCafe/actions-dco@e4595310c8e9871bea33cdf1c9ef9b2cdb9cb3d6 # v4.0.1
+        with:
+          config: |
+            [bots]
+            policy = "well-known"

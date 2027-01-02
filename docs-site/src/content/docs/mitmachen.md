@@ -15,13 +15,18 @@ oder personenbezogene Daten.
 - Arbeite auf einem Branch (`feat/…`, `fix/…`, `docs/…`) und öffne einen Pull Request gegen `main`.
 - Jeder Pull Request ergänzt „Unreleased“ im Changelog in Nutzersprache.
 - Der Pre-push-Hook prüft Format, Lint, Typen, Paketgrenzen und Tests.
+- Jeder Commit braucht ein `Signed-off-by` (DCO): einfach mit `git commit -s` committen.
+  Ein CLA gibt es nicht; die Urheberrechte bleiben bei dir.
 
 Siehe [CONTRIBUTING.md](https://github.com/vinzenzgeisler/nennbox/blob/main/CONTRIBUTING.md).
 
-:::caution[Lizenz offen]
-Die Lizenz- und Beitragsregeln für externe Mitwirkende sind noch nicht festgelegt
-([#68](https://github.com/vinzenzgeisler/nennbox/issues/68)).
-:::
+## Lizenz
+
+NENNBOX steht unter der [GNU Affero General Public License v3.0](https://github.com/vinzenzgeisler/nennbox/blob/main/LICENSE)
+(`AGPL-3.0-only`). Mit deinem Beitrag stimmst du zu, dass er unter dieser Lizenz
+steht. Die Marke NENNBOX ist getrennt geregelt, siehe
+[TRADEMARKS.md](https://github.com/vinzenzgeisler/nennbox/blob/main/TRADEMARKS.md).
+Das ist keine Rechtsberatung.
 
 ## Diese Dokumentation verbessern
 

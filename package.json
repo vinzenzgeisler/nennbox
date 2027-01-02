@@ -1,6 +1,7 @@
 {
   "name": "nennbox",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -16,6 +17,7 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "build": "tsc -b && npm run build --workspace @nennbox/app && node scripts/check-self-hosted-fonts.mjs",
+    "check:licenses": "node scripts/check-licenses.mjs",
     "check:boundaries": "depcruise --config .dependency-cruiser.cjs packages && node scripts/check-boundaries.mjs",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:seed": "tsx scripts/db-seed.ts",
