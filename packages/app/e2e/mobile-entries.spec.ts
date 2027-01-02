@@ -122,9 +122,9 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
   await page.evaluate(() => window.scrollTo(0, 0));
 
   // Number pad: digits narrow the list to the start number, no on-screen keyboard.
-  const wanted = (
-    await rows.first().locator('.nb-mrow-number').innerText()
-  ).trim();
+  const wanted = (await rows.first().locator('.nb-mrow-number').innerText())
+    .replace(/^Nr\.\s*/, '')
+    .trim();
   const digits = /^\d+$/.test(wanted) ? wanted : null;
   await page
     .getByRole('button', { name: 'Ziffernblock für Startnummern' })
@@ -144,7 +144,9 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
     for (const digit of digits)
       await pad.getByRole('button', { name: digit, exact: true }).click();
     await expect(field).toHaveValue(digits);
-    await expect(rows.first().locator('.nb-mrow-number')).toHaveText(digits);
+    await expect(rows.first().locator('.nb-mrow-number')).toHaveText(
+      `Nr. ${digits}`,
+    );
   }
   await pad.getByRole('button', { name: 'Leeren' }).click();
   await expect(field).toHaveValue('');

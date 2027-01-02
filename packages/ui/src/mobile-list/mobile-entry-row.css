@@ -17,7 +17,7 @@
   position: absolute;
   top: 0;
   right: 0;
-  left: 72px;
+  left: 76px;
   border-top: 0.5px solid var(--m-hair, var(--nb-border-row));
   pointer-events: none;
 }
@@ -25,20 +25,6 @@
   min-height: 72px;
   padding: 12px 14px 12px 16px;
   gap: 12px;
-}
-.nb-mgroup .nb-mrow-number {
-  min-width: 44px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--m-fill, var(--nb-bg-subtle));
-  font: 600 13px/1 var(--nb-font);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-.nb-mgroup .nb-mrow-number.is-wish {
-  box-shadow: none;
-  color: var(--nb-fg-secondary);
-  font-weight: 500;
 }
 .nb-mrow-l1 {
   display: flex;
