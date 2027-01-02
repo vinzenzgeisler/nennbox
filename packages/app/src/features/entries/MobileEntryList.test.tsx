@@ -168,6 +168,14 @@ const byName = (name: string | RegExp, scope: ParentNode = document) =>
     return typeof name === 'string' ? label.trim() === name : name.test(label);
   })!;
 const click = (item: HTMLElement) => act(() => item.click());
+const type = (input: HTMLInputElement, text: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      'value',
+    )!.set!.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 
 it('shows grouped rows with pill and "Fehlt: …" text, without checkboxes, thumbnails, counters or a menu per row', () => {
   mount();
@@ -352,7 +360,9 @@ function openSearch() {
   act(() => claimed());
 }
 
-it('opens the search from the round button of the bar, with a "123" pad, and keeps the term as a chip', () => {
+// Owner decision 02.01. (#487): no "123" switch / number pad in the entry list;
+// the search uses the system keyboard and start numbers are typed as text.
+it('opens the search from the round button of the bar with the system keyboard (no number pad) and keeps the term as a chip', () => {
   const onQuery = vi.fn();
   mount({ onQuery });
   expect(host.querySelector('input[type="search"]')).toBeNull();
@@ -360,9 +370,13 @@ it('opens the search from the round button of the bar, with a "123" pad, and kee
   expect(document.activeElement).toBe(
     host.querySelector('input[type="search"]'),
   );
-  click(byName('Ziffernblock für Startnummern'));
-  click(byName('4'));
-  click(byName('7'));
+  const field = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+  expect(field.getAttribute('inputmode')).not.toBe('none');
+  expect(field.readOnly).toBe(false);
+  expect(host.querySelector('.nb-number-search-mode')).toBeNull();
+  expect(host.querySelector('.nb-number-search-pad')).toBeNull();
+  expect(host.textContent).not.toContain('123');
+  type(field, '47');
   expect(onQuery).toHaveBeenLastCalledWith(
     expect.objectContaining({ search: '47' }),
   );

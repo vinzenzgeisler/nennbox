@@ -185,3 +185,18 @@ it('search inputs opt out of iOS autofill and keep the results above the keyboar
   );
   vi.unstubAllGlobals();
 });
+
+it('without onNumericChange it is a plain system-keyboard search (no 123 switch, no pad; owner decision #487)', () => {
+  mount(
+    <NumberPadSearch
+      value="47"
+      onChange={() => undefined}
+      labels={{ search: 'Suche', placeholder: 'Name', clear: 'Leeren' }}
+    />,
+  );
+  const field = host.querySelector<HTMLInputElement>('input[type="search"]')!;
+  expect(field.getAttribute('inputmode')).toBe('search');
+  expect(field.readOnly).toBe(false);
+  expect(host.querySelector('.nb-number-search-mode')).toBeNull();
+  expect(host.querySelector('.nb-number-search-pad')).toBeNull();
+});

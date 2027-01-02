@@ -121,35 +121,27 @@ test('phone entry list and detail: compact rows, sheets, selection, thumb-zone a
     .toBeLessThanOrEqual(56);
   await page.evaluate(() => window.scrollTo(0, 0));
 
-  // Number pad: digits narrow the list to the start number, no on-screen keyboard.
+  // Owner decision 02.01. (#487): no "123" switch / number pad; system keyboard,
+  // start number typed as text narrows the list.
   const wanted = (
     await rows.first().locator('.nb-mrow-number').innerText()
   ).trim();
-  const digits = /^\d+$/.test(wanted) ? wanted : null;
-  await page
-    .getByRole('button', { name: 'Ziffernblock für Startnummern' })
-    .click();
   const field = page.getByRole('searchbox', { name: 'Suche' });
-  await expect(field).toHaveAttribute('inputmode', 'none');
-  const pad = page.getByRole('group', { name: 'Ziffernblock' });
-  const padBox = (await pad.boundingBox())!;
-  for (const key of await pad.getByRole('button').all()) {
-    const box = (await key.boundingBox())!;
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.width).toBeGreaterThanOrEqual(44);
-  }
-  expect(padBox.y + padBox.height).toBeLessThanOrEqual(844);
-  await shot(page, 'numpad');
-  if (digits) {
-    for (const digit of digits)
-      await pad.getByRole('button', { name: digit, exact: true }).click();
-    await expect(field).toHaveValue(digits);
-    await expect(rows.first().locator('.nb-mrow-number')).toHaveText(digits);
-  }
-  await pad.getByRole('button', { name: 'Leeren' }).click();
+  expect(await field.getAttribute('inputmode')).not.toBe('none');
+  await expect(
+    page.getByRole('button', { name: 'Ziffernblock für Startnummern' }),
+  ).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Ziffernblock' })).toHaveCount(
+    0,
+  );
+  await expect(page.locator('.nb-number-search-mode')).toHaveCount(0);
+  await shot(page, 'search-keyboard');
+  await field.fill(wanted);
+  await expect(field).toHaveValue(wanted);
+  await expect(rows.first().locator('.nb-mrow-number')).toHaveText(wanted);
+  await page.getByRole('button', { name: 'Leeren' }).click();
   await expect(field).toHaveValue('');
   await page.locator('.nb-search-done').click();
-  await expect(pad).toHaveCount(0);
   await expect(search).toHaveCount(0);
 
   // Status sheet replaces the tab strip: Escape closes it and focus returns to the chip.
