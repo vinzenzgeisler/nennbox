@@ -29,14 +29,10 @@ import type { EntryResponse as Entry } from '@nennbox/contracts';
 const searchLabels = {
   search: 'Suche',
   placeholder: 'Name oder Startnummer',
-  numberMode: 'Ziffernblock für Startnummern',
-  textMode: 'Tastatur statt Ziffernblock',
   clear: 'Leeren',
-  backspace: 'Letzte Ziffer löschen',
-  done: 'Fertig',
 };
 /**
- * Phone list (#316): bar search has a number pad; chips open filter sheets.
+ * Phone list (#316): bar search uses the system keyboard (no number pad, #487); chips open filter sheets.
  * menu holds select, message, print; no permanent main or per-row action.
  */
 export function MobileEntryList(
@@ -51,10 +47,7 @@ export function MobileEntryList(
 ) {
   const { draft, setDraft, selectedIds, eventId, apiState } = props;
   const approvals = draft.pendingChanges === 'true';
-  const [numeric, setNumeric] = useState(false);
-  const { searching, finish: finishSearch } = useMobileEntrySearch(() =>
-    setNumeric(false),
-  );
+  const { searching, finish: finishSearch } = useMobileEntrySearch();
   const [selecting, setSelecting] = useState(false);
   const [sheet, setSheet] = useState<'status' | 'filter' | null>(null);
   const countAll = Object.values(props.counts).reduce((a, b) => a + b, 0);
@@ -171,8 +164,6 @@ export function MobileEntryList(
           <NumberPadSearch
             value={draft.search}
             onChange={(search) => setDraft((value) => ({ ...value, search }))}
-            numeric={numeric}
-            onNumericChange={setNumeric}
             labels={searchLabels}
             autoFocus
             onKeyboardClose={finishSearch}

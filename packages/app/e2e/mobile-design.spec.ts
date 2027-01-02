@@ -189,10 +189,6 @@ test('phone entry list: menu, selection bar, search, sheets', async ({
   await page.keyboard.press('Escape');
   await page.locator('.nb-float-search').click();
   await shot(page, 'nennungen-suche');
-  await page
-    .getByRole('button', { name: 'Ziffernblock für Startnummern' })
-    .click();
-  await shot(page, 'nennungen-ziffernblock');
   await page.locator('.nb-search-done').click();
   expect(errors).toEqual([]);
   await context.close();

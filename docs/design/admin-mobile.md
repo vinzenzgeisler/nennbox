@@ -17,7 +17,7 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
 | Baustein | Aufgabe |
 | --- | --- |
 | `BottomSheet`, `SheetOptions` | Modales Sheet (natives `<dialog>`): Fokusfalle (Tab bleibt im Sheet), Escape und Zurück-Geste (`cancel`-Ereignis) schließen, Tipp auf den Hintergrund schließt, der Fokus geht an den Auslöser zurück. Wischen nach unten an Griff/Kopfbereich folgt dem Finger und schließt ab 96 px oder bei schnellem Wischen, sonst Rückfederung (bei reduzierter Bewegung ohne Animation). Solange ein Sheet offen ist, ist der Body-Scroll gesperrt (iOS-sicher) und das Sheet scrollt mit `overscroll-behavior: contain`. `SheetOptions` sind große Auswahlzeilen (Radio oder Aktionsliste). |
-| `NumberPadSearch`, `NumberPad` | Suche mit „123“-Schalter: statt der Bildschirmtastatur erscheint ein angedockter Ziffernblock (3 × 4 Tasten, „Leeren“, „←“) nach Design X3 „Finden“. Seit Variante A öffnet der runde Such-Knopf der schwebenden Leiste den Suchmodus (Pille mit „123“ und „Fertig“). Gemeinsam nutzbar für andere Nummernsuchen (#288, Veranstaltungsmodus). |
+| `NumberPadSearch`, `NumberPad` | Suche mit optionalem „123“-Schalter: statt der Bildschirmtastatur erscheint ein angedockter Ziffernblock (3 × 4 Tasten, „Leeren“, „←“) nach Design X3 „Finden“. Nur die Kasse vor Ort nutzt ihn noch. Die Nennungsliste nutzt ihn nicht mehr (Owner-Entscheid 02.01., #487): der runde Such-Knopf öffnet den Suchmodus mit Systemtastatur (Pille mit „Fertig“), Startnummern werden als Text getippt. |
 | `MobileEntryRow`, `useLongPress` | Zeile in einer Inset-Gruppe: Nr., Name mit Status-Pille, Klasse, „Fehlt: …“ als Text (höchstens zwei Begriffe, dann „+ n“), Chevron. Kein „…“ je Zeile. Antippen öffnet, langes Drücken (nur Touch, 500 ms, Bewegung bricht ab) startet die Auswahl; in der Auswahl ist die Zeile ein Kontrollkästchen. |
 | `SelectModeBar` | Kopf „Fertig · x ausgewählt · Alle“ oben, Sammelaktionen als Leiste unten (ersetzt die schwebende Leiste). |
 | `FilterChips` | Chips mit Rahmen und ⌄ (Status, Sortierung); aktive Filter und die Suche stehen gefüllt mit × daneben. |
@@ -45,8 +45,7 @@ Layouts teilen Daten, Filter, Auswahl und Statusänderungen.
 - **Drucken:** „Drucken“ und „Druckeinstellungen“ liegen im Menü „…“
   (`PrintDocuments presentation="menu"`).
 - **Suche:** der runde Knopf der Leiste öffnet den Suchmodus (auf anderen Ansichten
-  „Suchen und springen“); danach bleibt der Begriff als Chip „Suche: …“ stehen. Im Ziffernblock-Modus wird die Zahl als Suchtext an dieselbe Suche gegeben
-  wie am Desktop (Teiltreffer in Start- und Wunschnummer).
+  „Suchen und springen“); danach bleibt der Begriff als Chip „Suche: …“ stehen. Auch eine getippte Startnummer geht als Suchtext an dieselbe Suche wie am Desktop (Teiltreffer in Start- und Wunschnummer).
 - **Detail:** Die Seitenleiste „Aktionen“ entfällt. Unten stehen eine kontextabhängige
   Hauptaktion und „Aktionen“; das Sheet enthält alle übrigen Aktionen wie die Seitenleiste am
   Desktop, Ablehnen und Löschen bleiben bestätigungspflichtig. Die Hauptaktion ist

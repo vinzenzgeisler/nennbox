@@ -6,22 +6,24 @@ import { useKeyboardInset } from './useKeyboardInset.js';
 export type NumberPadSearchLabels = {
   search: string;
   placeholder: string;
-  numberMode: string;
-  textMode: string;
   clear: string;
-  backspace: string;
-  done: string;
+  /** Only needed with the number pad ("123" switch). */
+  numberMode?: string;
+  textMode?: string;
+  backspace?: string;
+  done?: string;
 };
 
 /**
  * Search bar that stays pinned at the top of a list. The "123" switch hides the
- * on-screen keyboard and docks the number pad instead, so start numbers can be
- * typed with one thumb while the list below filters live (design X3 "Finden").
+ * on-screen keyboard and docks the number pad instead (cash desk). Without
+ * `onNumericChange` there is no switch and no pad: a plain system-keyboard
+ * search (entry list, owner decision #487).
  */
 export function NumberPadSearch({
   value,
   onChange,
-  numeric,
+  numeric = false,
   onNumericChange,
   labels,
   actions,
@@ -30,8 +32,8 @@ export function NumberPadSearch({
 }: {
   value: string;
   onChange: (value: string) => void;
-  numeric: boolean;
-  onNumericChange: (numeric: boolean) => void;
+  numeric?: boolean;
+  onNumericChange?: (numeric: boolean) => void;
   labels: NumberPadSearchLabels;
   /** Trailing controls of the bar, e.g. filter button and menu. */
   actions?: React.ReactNode;
@@ -88,37 +90,42 @@ export function NumberPadSearch({
             </button>
           )}
         </label>
-        <button
-          type="button"
-          className="nb-number-search-mode"
-          aria-pressed={numeric}
-          aria-controls={padId}
-          aria-label={numeric ? labels.textMode : labels.numberMode}
-          onClick={() => {
-            const next = !numeric;
-            // The pad types digits only; leftover text would be un-editable there.
-            if (next && /\D/.test(value)) onChange('');
-            onNumericChange(next);
-            if (!next) window.setTimeout(() => input.current?.focus(), 0);
-          }}
-        >
-          123
-        </button>
+        {onNumericChange && (
+          <button
+            type="button"
+            className="nb-number-search-mode"
+            aria-pressed={numeric}
+            aria-controls={padId}
+            aria-label={numeric ? labels.textMode : labels.numberMode}
+            onClick={() => {
+              const next = !numeric;
+              // The pad types digits only; leftover text would be un-editable there.
+              if (next && /\D/.test(value)) onChange('');
+              onNumericChange(next);
+              if (!next) window.setTimeout(() => input.current?.focus(), 0);
+            }}
+          >
+            123
+          </button>
+        )}
         {actions}
       </div>
-      {numeric && (
+      {numeric && onNumericChange && (
         <div id={padId} className="nb-number-search-pad">
           <NumberPad
             value={value}
             onChange={onChange}
-            labels={{ clear: labels.clear, backspace: labels.backspace }}
+            labels={{
+              clear: labels.clear,
+              backspace: labels.backspace ?? labels.clear,
+            }}
           />
           <button
             type="button"
             className="nb-number-search-done"
             onClick={() => onNumericChange(false)}
           >
-            {labels.done}
+            {labels.done ?? 'Fertig'}
           </button>
         </div>
       )}

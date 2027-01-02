@@ -8,7 +8,7 @@ import {
 } from './entrySearchHistory.js';
 
 /** Inline search never consumes the outside control's original first-tap action. */
-export function useMobileEntrySearch(onFinish: () => void) {
+export function useMobileEntrySearch(onFinish?: () => void) {
   const [searching, setSearching] = useState(false);
   const finishRef = useRef(onFinish);
   const href = useRef(location.href);
@@ -24,7 +24,7 @@ export function useMobileEntrySearch(onFinish: () => void) {
     )
       document.activeElement.blur();
     setSearching(false);
-    finishRef.current();
+    finishRef.current?.();
   }, []);
   useMobileSearch(
     useCallback(() => {
