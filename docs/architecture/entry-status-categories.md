@@ -48,8 +48,8 @@ accepted and withdrawn categories remain required. Every configured status,
 including optional categories when present, must still be reachable.
 
 Whether a waiting status is needed depends on class capacity, which a workflow
-cannot know, and existing workflows without one are valid. So the workflow
-validator is unchanged; the refusal happens where the waitlist is needed:
+cannot know. Workflows without one remain valid; an operation refuses only when
+it would need a waitlist:
 
 - public registration into a full class: `RegistrationUnavailable` with reason
   `waitlist-unavailable`; the whole submission rolls back (nothing is created);
