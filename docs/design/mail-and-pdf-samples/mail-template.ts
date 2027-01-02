@@ -45,6 +45,7 @@ body{margin:0;background:#f7f7f5;color:#18201c;font:16px/1.5 Inter,'Helvetica Ne
 h1{margin:0 0 12px;font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.015em}
 p{margin:0 0 12px}
 .code{margin:24px 0 0;font:600 32px/1.2 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.18em;color:inherit}
+.facts{border-collapse:collapse}
 .facts td{padding:10px 0;border-top:1px solid #eaebe8;font-size:15px;vertical-align:top}
 .facts tr:last-child td{border-bottom:1px solid #eaebe8}
 .k{color:#6e7570;width:40%}.val{font-weight:600;text-align:right}
@@ -59,9 +60,11 @@ a.lnk{color:${p.link}}
 @media (prefers-color-scheme:dark){
 body{background:#0c100e;color:#eef0ed}
 .card{background:#111714;border-color:#232a26}
+.facts{border-collapse:collapse}
 .facts td{border-color:#232a26}.k,.note,.foot,.foot a{color:#9aa39d}
 ol{color:#c9cfca}
 .btn2{color:${p.linkDark}!important}
+.btn:not(.btn2){background:${p.linkDark}!important;color:#111714!important;border-color:${p.linkDark}!important}
 }
 </style></head><body>
 <div class="pre">${esc(s.preheader)}&#8199;&zwnj;&#8199;&zwnj;&#8199;&zwnj;&#8199;&zwnj;</div>

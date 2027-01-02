@@ -20,7 +20,7 @@ export async function entryConfirmation(d: Doc) {
   page(d, 'Nennbestätigung');
   title(d, 'Nennbestätigung', `${demo.event} · ${day(demo.start)}`);
   text(d, 'Startnummer', { color: muted });
-  text(d, String(demo.startNumber), { size: 48, bold: true, gap: mm(6) });
+  text(d, String(demo.startNumber), { size: T, bold: true, gap: mm(6) });
   facts(d, [
     ['Fahrer', demo.driver],
     ['Klasse', demo.className],
