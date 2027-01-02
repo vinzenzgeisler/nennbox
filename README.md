@@ -194,7 +194,7 @@ The initial product artifact set is versioned together at `0.1.0` and can be bui
 local npm tarballs with `npm run release:pack`. The command builds each workspace,
 restricts its pack contents to declared runtime outputs, and writes a manifest with
 the exact public Git commit and SHA-256 for every tarball. It does not publish to an
-npm registry or make a license/publication decision. The private Cloud consumer must
+npm registry. The private Cloud consumer must
 pin and verify the full source commit before rebuilding this pack set. See the
 [artifact contract](docs/release/artifact-contract.md).
 
@@ -204,6 +204,18 @@ review; see [Community demo data](docs/development/community-demo.md).
 For gated preview installations only: [inline Mailpit codes and links](docs/development/preview-mailbox.md).
 
 Local development PostgreSQL is available through `docker compose -f compose.dev.yaml up -d` (Docker is optional; tests can use any PostgreSQL 16 instance). Run `npm run db:migrate` and `npm run db:seed`. Integration tests use `NENNBOX_TEST_DATABASE_URL`.
+
+## License
+
+NENNBOX is licensed under the [GNU Affero General Public License v3.0](LICENSE)
+(`AGPL-3.0-only`). In practice: you may use, host and modify it free of charge,
+including for your own events. If you run a modified version as a network service,
+you must offer its users the corresponding source code under the same license.
+Contributions are accepted under the same license with a DCO sign-off
+([CONTRIBUTING.md](CONTRIBUTING.md#lizenz-und-herkunftsnachweis-dco)). The NENNBOX
+brand is not covered by the software license, see [TRADEMARKS.md](TRADEMARKS.md).
+This is a project statement, not legal advice; see
+[ADR 0008](docs/adr/0008-license-and-contribution-model.md).
 
 ## Konfiguration
 

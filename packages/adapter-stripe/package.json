@@ -12,5 +12,6 @@
     "@nennbox/core": "*",
     "stripe": "^22.6.2"
   },
-  "private": true
+  "private": true,
+  "license": "AGPL-3.0-only"
 }
