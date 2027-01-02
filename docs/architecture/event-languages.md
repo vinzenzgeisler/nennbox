@@ -179,6 +179,39 @@ labels a single adopted text as DE and EN. That known defect is not repaired by
 adding event/class translation metadata; the legal-language slice must remove
 that projection, with migration and dedicated consent regression tests.
 
+## Language-aware readiness and setup hint (b1 follow-up)
+
+Opening an event now checks the stored offered list (legacy default DE/EN).
+Each offered language needs nonempty participation terms and every event consent
+key required in any language. Optional consent keys do not create a translation
+requirement. A different language never satisfies a missing text. Complete DE/EN
+and single-language DE/EN events remain usable; an incomplete bilingual event is
+now correctly blocked instead of being opened on one language's terms alone.
+Already open events and stored consent evidence are not rewritten.
+
+The setup language field names the languages still missing an event legal text,
+with a direct settings-field link to participation terms and consents. New drafts
+identify the initial text as German and explain that further versions are edited
+after saving. This is a snapshot hint; the server rechecks current persisted texts
+when opening and never overwrites texts edited elsewhere.
+
+**Explicit remaining b1 blocker, not b2 work:** adopted organization legal texts
+still have neither author locale nor translation status in storage; their existing
+DE/EN double projection is not evidence of two authored versions. Repair is not a
+small projection cleanup: it needs a nullable/unknown legacy author locale (never
+guessed from organization UI language), locale/version-specific adoption and editor
+contracts, migration after 0100, and coordinated public legal, memory, consent and
+print consumers. This follow-up does not alter that projection or count it as
+event-authored readiness. A full organization-wide legal-language readiness claim
+is therefore explicitly withheld. No author text is automatically translated.
+
+b1 now provides offered-list enforcement, prepared four-locale submission/draft/
+passenger data paths, and exact-language event legal readiness with a setup hint.
+b2 starts with actual CS/PL form/system texts and their UI regression matrix;
+it must not silently enable CS/PL before the legal blocker and subsequent release
+gates are resolved. Participant mails and PDFs remain after #509 (d1/d2), not this
+slice. Administrative communication remains DE/EN.
+
 ## Verification
 
 The prepared passenger slice adds a four-locale contract/consent/projection matrix,

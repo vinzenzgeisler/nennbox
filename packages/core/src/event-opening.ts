@@ -1,5 +1,6 @@
 import type { RequestContext } from './context.js';
 import type { ParticipantLocale } from '@nennbox/contracts';
+import { defaultEventLanguages } from '@nennbox/contracts';
 import type { ClassPriceRule, EventClassPricingRepository } from './pricing.js';
 import { assertEventTransition, transitionEvent } from './events.js';
 import type {
@@ -18,7 +19,13 @@ export type EventOpenReadinessIssue =
 export function evaluateEventOpenReadiness(input: {
   classes: readonly Pick<EventClass, 'id' | 'closed'>[];
   prices: readonly Pick<ClassPriceRule, 'classId'>[];
-  terms: readonly { key: string; text: string }[];
+  terms: readonly {
+    key: string;
+    text: string;
+    language: ParticipantLocale;
+    required?: boolean;
+  }[];
+  languages?: readonly ParticipantLocale[] | undefined;
   /** Whether at least one payment method is usable; left out where payments are not checked. */
   paymentMethodAvailable?: boolean;
 }): { ready: boolean; issues: EventOpenReadinessIssue[] } {
@@ -31,9 +38,23 @@ export function evaluateEventOpenReadiness(input: {
     )
   )
     issues.push('price-required');
+  const requiredKeys = new Set([
+    'participation',
+    ...input.terms
+      .filter((term) => term.required !== false)
+      .map((term) => term.key),
+  ]);
   if (
-    !input.terms.some(
-      (term) => term.key === 'participation' && term.text.trim(),
+    (input.languages ?? defaultEventLanguages).some((language) =>
+      [...requiredKeys].some(
+        (key) =>
+          !input.terms.some(
+            (term) =>
+              term.key === key &&
+              term.language === language &&
+              term.text.trim(),
+          ),
+      ),
     )
   )
     issues.push('participation-terms-required');
@@ -48,6 +69,7 @@ export type EventConsentTerm = {
   language: ParticipantLocale;
   text: string;
   hash: string;
+  required?: boolean;
 };
 
 export type EventOpenResult =
@@ -94,6 +116,7 @@ export async function openEvent(
     classes,
     prices,
     terms: terms ?? [],
+    languages: current.languages,
     ...(deps.paymentMethodAvailable
       ? {
           paymentMethodAvailable: await deps.paymentMethodAvailable(

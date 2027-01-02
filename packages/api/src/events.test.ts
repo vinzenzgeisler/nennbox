@@ -49,6 +49,13 @@ const validTerms = [
     text: 'Teilnahmebedingungen',
     hash: 'a'.repeat(64),
   },
+  {
+    key: 'participation',
+    version: '1',
+    language: 'en' as const,
+    text: 'Participation terms',
+    hash: 'b'.repeat(64),
+  },
 ];
 
 function readinessApp(
@@ -135,6 +142,17 @@ async function open(app: ReturnType<typeof readinessApp>['app']) {
 }
 
 describe('opening an event', () => {
+  it('rejects a missing offered language without falling back to German', async () => {
+    const { app, transitions } = readinessApp({
+      terms: validTerms.slice(0, 1),
+    });
+    const response = await open(app);
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toContain(
+      'jeder angebotenen Sprache',
+    );
+    expect(transitions()).toBe(0);
+  });
   it.each([
     ['without any classes', { classes: [] }, 'mindestens eine offene Klasse'],
     [

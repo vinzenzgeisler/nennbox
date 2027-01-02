@@ -27,7 +27,10 @@ describe('event lifecycle and registration eligibility', () => {
   });
   it('reports all missing prerequisites before an event can be opened', () => {
     const classRow = { id: 'class-1', closed: false };
-    const terms = [{ key: 'participation', text: 'Regeln' }];
+    const terms = [
+      { key: 'participation', text: 'Regeln', language: 'de' as const },
+      { key: 'participation', text: 'Terms', language: 'en' as const },
+    ];
     expect(
       evaluateEventOpenReadiness({ classes: [], prices: [], terms }),
     ).toEqual({
@@ -57,7 +60,7 @@ describe('event lifecycle and registration eligibility', () => {
       evaluateEventOpenReadiness({
         classes: [{ id: 'class-1', closed: true }],
         prices: [{ classId: 'class-1' }],
-        terms: [{ key: 'participation', text: '  ' }],
+        terms: [{ key: 'participation', text: '  ', language: 'de' }],
       }).issues,
     ).toEqual([
       'class-required',

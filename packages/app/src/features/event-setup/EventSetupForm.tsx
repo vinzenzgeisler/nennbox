@@ -148,7 +148,11 @@ export function EventSetupForm({
               setDraft={setDraft}
               busy={busy}
             />
-            <EventLanguageFields draft={draft} setDraft={setDraft} />
+            <EventLanguageFields
+              draft={draft}
+              setDraft={setDraft}
+              onNavigate={onNavigate}
+            />
             <section id="event-setup-classes" className="nb-app-anchor">
               <AppSection appearance="card" title="Klassen und Startgeld">
                 <EventSetupClasses
