@@ -134,7 +134,7 @@ window budget: it is not the complete b1 remainder. In particular, registration
 request/draft schemas still accepted DE/EN only at that point (widened by the
 propagation slice below). No UI readiness hint is claimed.
 
-## Prepared registration locale propagation slice
+## Prepared registration locale propagation slice (Draft #512)
 
 Registration request and saved-draft contracts now use ParticipantLocale, as do
 adapter submission/draft inputs and typed resume responses. New submission
