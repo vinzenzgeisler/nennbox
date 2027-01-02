@@ -19,18 +19,19 @@ export function EventLegalReadinessHint({
   onNavigate?: ((id: string, eventId?: string) => void) | undefined;
   termsAnchor?: string | undefined;
 }) {
-  const terms = draft.id
-    ? (draft.consentTerms ?? [])
-    : draft.terms.trim()
+  const terms = [
+    ...(draft.consentTerms ?? []),
+    ...((!draft.id || draft.consentTerms === undefined) && draft.terms.trim()
       ? [
           {
             key: 'participation',
-            language: 'de',
+            language: 'de' as const,
             text: draft.terms,
             required: true,
           },
         ]
-      : [];
+      : []),
+  ];
   const keys = new Set([
     'participation',
     ...terms.filter((term) => term.required !== false).map((term) => term.key),
@@ -68,7 +69,7 @@ export function EventLegalReadinessHint({
               )
             }
           >
-            Teilnahmebedingungen und Einwilligungen bearbeiten
+            Rechtstexte bearbeiten
           </AppButton>
         )
       ) : termsAnchor ? (

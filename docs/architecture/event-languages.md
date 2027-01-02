@@ -163,7 +163,7 @@ The full remainder exceeds the prescribed bounded-slice budget. This slice is
 **not b1 completion or legal-readiness repair**. In particular it does not fix
 the organization-legal-text defect below or add a setup readiness hint.
 
-The next slices must:
+At #512, the remaining work was (current status and boundary below):
 
 - complete offered-list enforcement and ParticipantLocale propagation at remaining
   portal writes (form choices and passenger completion are already constrained);
@@ -237,6 +237,14 @@ setup hint tests cover missing languages, optional keys, legacy/single-language
 DE/EN and the direct editor target. One focused setup browser spec checks that
 target on the real stack and prepares only a 390 px image for lead acceptance.
 No new CSS, exports, services or migrations are introduced.
+
+Local verification for Draft #514: 60 focused unit/UI/HTTP tests, 10 PostgreSQL
+tests through the integration helper (only the changed specs selected), build and
+the regular pre-push gates pass. The one targeted Playwright spec passes on the
+isolated stack, including the 390 px field-overflow check and real editor focus.
+Its fixture explicitly removes inherited template terms rather than assuming they
+are absent. A shorter action label avoids mobile overflow without new CSS. Final
+390 px image acceptance remains with the lead; no full browser-suite run is claimed.
 
 The prepared passenger slice adds a four-locale contract/consent/projection matrix,
 focused app regressions proving DE/EN remain usable and CS/PL stay unavailable,

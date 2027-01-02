@@ -121,3 +121,35 @@ it('does not expose a dead source-field link in the creation wizard', async () =
   expect(host.querySelector('a')).toBeNull();
   expect(host.textContent).toContain('nach dem Speichern');
 });
+
+it('retains the known German source after first save, but never overrides a loaded empty consent list', async () => {
+  const saved = {
+    ...initialState().draft,
+    id: 'just-saved-109h',
+    terms: 'Regeln',
+  };
+  await act(async () => root.render(<EventLegalReadinessHint draft={saved} />));
+  expect(host.textContent).toContain('Für Englisch fehlen');
+  expect(host.textContent).not.toContain('Für Deutsch');
+  await act(async () =>
+    root.render(
+      <EventLegalReadinessHint draft={{ ...saved, consentTerms: [] }} />,
+    ),
+  );
+  expect(host.textContent).toContain('Für Deutsch, Englisch fehlen');
+});
+
+it('retains other authored locales when a new draft adds its German source', async () => {
+  await act(async () =>
+    root.render(
+      <EventLegalReadinessHint
+        draft={{
+          ...initialState().draft,
+          terms: 'Regeln',
+          consentTerms: [term('en')],
+        }}
+      />,
+    ),
+  );
+  expect(host.textContent).toBe('');
+});
