@@ -1,6 +1,9 @@
 import { OverviewGreeting } from './OverviewGreeting.js';
 import { CompactOverviewAnalysis } from './CompactOverviewAnalysis.js';
-import { OverviewFollowups } from './OverviewFollowups.js';
+import {
+  OverviewFollowups,
+  useOverviewFollowups,
+} from './OverviewFollowups.js';
 import { WorkbasketOverview } from '../workbasket/WorkbasketOverview.js';
 import { useCallback, useContext, useEffect } from 'react';
 import { MobileShellContext } from '../shell/MobileShellContext.js';
@@ -98,6 +101,7 @@ function OverviewForEvent({
     [eventId],
   );
   const { state, reload } = useRemoteResource(load);
+  const followups = useOverviewFollowups(eventId, compact);
   const total =
     state.status === 'ready' ? totalEntries(state.data.statuses) : null;
   useEffect(() => {
@@ -123,10 +127,11 @@ function OverviewForEvent({
       onOpenEntry={onOpenEntry}
       onOpenClass={(classId) => onOpenEntries({ classId })}
       onOpenList={onOpenEntries}
+      followupsPending={compact && followups.state.status === 'loading'}
       followups={
         compact ? (
           <OverviewFollowups
-            eventId={eventId}
+            followups={followups}
             onOpenPayments={onOpenPayments}
             onOpenTickets={onOpenTickets}
           />

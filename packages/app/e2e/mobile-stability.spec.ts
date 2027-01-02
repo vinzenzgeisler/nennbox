@@ -18,6 +18,12 @@ test('phone tab changes keep the shell mounted and the layout still', async ({
     hasTouch: true,
   });
   const page = await context.newPage();
+  // NENNBOX_CPU_THROTTLE=4 slows the CPU like a CI runner does; the limit stays the same.
+  const throttle = Number(process.env.NENNBOX_CPU_THROTTLE ?? 1);
+  if (throttle > 1)
+    await (
+      await context.newCDPSession(page)
+    ).send('Emulation.setCPUThrottlingRate', { rate: throttle });
   await signInAsAdmin(page);
   await chooseEventOnPhone(page, 'Historischer Bergpreis 2027');
   // Let the list of the chosen event settle: its reload is not a tab change.
