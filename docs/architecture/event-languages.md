@@ -80,16 +80,33 @@ exported from Core as `assertRegistrationLanguage`; its public-export snapshot i
 updated intentionally. No migration, CSS, preview or service changes are needed.
 
 **This is only the registration/draft server boundary, not completed b1.** The
-form selector still offers DE/EN unconditionally, so single-language event setup
-is not release-ready. Passenger and portal paths, ParticipantLocale propagation,
+form selector is constrained by the subsequent form-choice slice below.
+Passenger and portal paths, ParticipantLocale propagation,
 legal-language/readiness repair and mail/PDF ports remain unimplemented here.
 The known organization-legal-text defect described below also remains open.
+
+## Offered registration-form choices slice
+
+Public and protected preview form projections now include the stored event language
+list. The form validates that list, preserves DE/EN for legacy payloads without it,
+and only offers the intersection with the currently usable DE/EN form languages.
+A fresh form starts in the requested language when offered, otherwise in the first
+offered usable language. Switching retains entered data. Prepared CS/PL values do
+not create buttons; a CS/PL-only event has no usable form and stays unavailable.
+A resumed draft whose language disappears between resume and form loading is not
+silently relabeled. Existing exact-language consent selection is unchanged.
+
+This bounded slice deliberately completes only the form-choice item. The wider
+b1 remainder exceeds the prescribed slice budget and remains separate; no claim
+of legal readiness, complete b1 or CS/PL release readiness is made. No migration,
+mail/PDF contract, authored legal content or CSS changes are included. Visual
+acceptance of the 390 px selector remains with the lead.
 
 The next slices must:
 
 - widen registration request/draft/response, group and passenger locale paths,
   including the passenger DB check, and complete offered-list enforcement at
-  remaining passenger/portal writes and in available form choices;
+  remaining passenger/portal writes (form choices are now constrained);
 - persist legal authors' actual language and translation status, never relabel
   one language as another, require exact-language required consents and define
   language-aware readiness without changing existing DE/EN event behavior;
@@ -103,6 +120,14 @@ adding event/class translation metadata; the legal-language slice must remove
 that projection, with migration and dedicated consent regression tests.
 
 ## Verification
+
+The form-choice slice adds targeted UI regression tests for DE-only, EN-only,
+legacy DE/EN, retained input, prepared CS/PL, unavailable CS/PL-only events,
+draft-language removal and fresh memory imports. PostgreSQL assertions cover
+stored offered languages in public and protected preview form projections. A
+focused browser spec exercises the real projection through an isolated event's
+protected preview with its own invited administrator; it does not claim public
+submission or legal-readiness coverage. No public exports change in this slice.
 
 The registration/draft enforcement slice adds a four-locale guard matrix and
 HTTP error/neutral-response tests. Targeted PostgreSQL specs verify side-effect-free

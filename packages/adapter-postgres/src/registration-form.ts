@@ -116,6 +116,7 @@ export function createRegistrationFormMethods(
         id: event.id,
         slug: event.slug,
         name: event.name,
+        languages: event.languages,
         organizerName: event.organizerName,
         organizerAddress: event.organizerAddress,
         arrivalNotes: event.arrivalNotes,

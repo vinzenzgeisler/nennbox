@@ -3,6 +3,7 @@ import type {
   StandardRegistrationForm,
   RegistrationSettings,
   RegistrationFormConfig,
+  ParticipantLocale,
 } from '@nennbox/contracts';
 export type FormPayload = {
   organization: { name: string; contactEmail: string | null };
@@ -17,6 +18,7 @@ export type FormPayload = {
     paddockNotes: string | null;
     startsOn: string;
     registrationClosesAt: string | null;
+    languages?: ParticipantLocale[];
   };
   currency: string;
   pricing: Array<{
