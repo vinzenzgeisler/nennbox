@@ -15,8 +15,15 @@ export function overviewGreeting(
 }
 export function OverviewGreeting({
   name,
+  line,
 }: {
   name?: string | null | undefined;
+  /** Phone: a quiet line under the page title instead of the desktop corner. */
+  line?: boolean;
 }) {
-  return <p className="nb-overview-greeting">{overviewGreeting(name)}</p>;
+  return (
+    <p className={line ? 'nb-overview-greeting-line' : 'nb-overview-greeting'}>
+      {overviewGreeting(name)}
+    </p>
+  );
 }
