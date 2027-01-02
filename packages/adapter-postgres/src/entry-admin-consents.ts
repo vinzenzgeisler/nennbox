@@ -1,5 +1,5 @@
 import { and, eq, inArray } from 'drizzle-orm';
-import { ParticipantLocaleSchema } from '@nennbox/contracts';
+import { parseParticipantLocale } from '@nennbox/core';
 import type { AdminEntryConsent, RequestContext } from '@nennbox/core';
 import type { Database } from './database.js';
 import { consentEvidence } from './schema/forms.js';
@@ -81,7 +81,7 @@ export function toAdminConsent(row: {
   return {
     key: row.key,
     version: row.version,
-    language: ParticipantLocaleSchema.parse(row.language),
+    language: parseParticipantLocale(row.language),
     acceptedAt: row.acceptedAt.toISOString(),
     text: row.textSnapshot ?? term?.text ?? null,
     required: row.requiredSnapshot ?? (term ? term.required !== false : null),

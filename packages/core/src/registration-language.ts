@@ -1,5 +1,6 @@
 import {
   defaultEventLanguages,
+  ParticipantLocaleSchema,
   type ParticipantLocale,
 } from '@nennbox/contracts';
 import { RegistrationUnavailable } from './registration-errors.js';
@@ -15,4 +16,9 @@ export function assertRegistrationLanguage(
     )
   )
     throw new RegistrationUnavailable('language-not-offered');
+}
+
+/** Parse stored participant data strictly; system-message fallback must never relabel evidence. */
+export function parseParticipantLocale(value: string): ParticipantLocale {
+  return ParticipantLocaleSchema.parse(value);
 }

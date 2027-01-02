@@ -124,7 +124,9 @@ remain unavailable in the app rather than rendering German terms or controls.
 This does not enable CS/PL registration or repair missing legal-language readiness.
 The mail enqueue input accepts ParticipantLocale so issuing a prepared passenger
 link does not narrow its stored locale; worker/renderer/other mail and PDF paths
-remain a separate incomplete slice. No public barrel symbols or CSS change.
+remain a separate incomplete slice. Core exports the strict `parseParticipantLocale`
+parser (intentional public-export snapshot update); adapters do not bypass the
+Core-only runtime dependency boundary. No CSS change.
 
 This branch started on #502 (`feat/109-b1-form-readiness`), because that Draft was
 not yet on origin/main. The passenger slice is deliberately bounded by the assigned
