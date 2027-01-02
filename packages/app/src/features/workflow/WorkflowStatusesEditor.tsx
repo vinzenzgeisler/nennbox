@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import {
   AppButton,
   AppGrid,
@@ -12,11 +12,31 @@ import { WorkflowRemoveButton } from './WorkflowRemoveButton.js';
 import type { Status, Workflow } from './AdminWorkflow.js';
 
 const categories = [
-  ['pending', 'Offen'],
-  ['accepted', 'Zugelassen'],
-  ['rejected', 'Abgelehnt'],
-  ['waitlisted', 'Warteliste'],
-  ['withdrawn', 'Zurückgezogen'],
+  [
+    'pending',
+    'Platz bleibt reserviert (Offen)',
+    'Der Klassenplatz bleibt während der Prüfung reserviert.',
+  ],
+  [
+    'accepted',
+    'Platz ist bestätigt (Zugelassen)',
+    'Der Klassenplatz ist bestätigt; die Startnummer richtet sich nach den Nummernregeln.',
+  ],
+  [
+    'rejected',
+    'Platz wird frei (Abgelehnt)',
+    'Die Nennung belegt keinen Klassenplatz mehr; die Warteliste kann nachrücken.',
+  ],
+  [
+    'waitlisted',
+    'Wartet auf einen freien Platz (Warteliste)',
+    'Die Nennung wartet auf einen freien Klassenplatz; nur ein laufendes Angebot reserviert einen Platz.',
+  ],
+  [
+    'withdrawn',
+    'Platz wird frei (Zurückgezogen)',
+    'Die abgesagte Nennung belegt keinen Klassenplatz mehr; die Warteliste kann nachrücken.',
+  ],
 ] as const;
 
 export function WorkflowStatusesEditor({
@@ -28,11 +48,12 @@ export function WorkflowStatusesEditor({
   updateStatus: (index: number, patch: Partial<Status>) => void;
   updateWorkflow: (workflow: Workflow) => void;
 }) {
+  const hintId = useId();
   const [expanded, setExpanded] = useState<number | null>(null);
   return (
     <AppSection
       title="Nennungsstatus"
-      description="Wähle links einen Status. Rechts legst du fest, welchen Namen Teilnehmende sehen und was er für die Zulassung bedeutet."
+      description="Wähle links einen Status. Rechts legst du fest, welchen Namen Teilnehmende sehen und was mit dem Platz passiert. Für die meisten Vereine reicht die Vorlage."
     >
       <div
         className="nb-workflow-steps"
@@ -101,20 +122,35 @@ export function WorkflowStatusesEditor({
                     updateStatus(index, { color: event.target.value })
                   }
                 />
-                <AppSelect
-                  label="Bedeutung"
-                  aria-label={'Status ' + (index + 1) + ' Bedeutung'}
-                  value={status.category}
-                  onChange={(event) =>
-                    updateStatus(index, { category: event.target.value })
-                  }
-                >
-                  {categories.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </AppSelect>
+                <div>
+                  <AppSelect
+                    label="Was passiert mit dem Platz?"
+                    aria-label={
+                      'Status ' + (index + 1) + ': Was passiert mit dem Platz?'
+                    }
+                    aria-describedby={hintId + '-' + index}
+                    value={status.category}
+                    onChange={(event) =>
+                      updateStatus(index, { category: event.target.value })
+                    }
+                  >
+                    {categories.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </AppSelect>
+                  <p id={hintId + '-' + index}>
+                    {
+                      categories.find(
+                        ([value]) => value === status.category,
+                      )?.[2]
+                    }{' '}
+                    Startnummern und Nachrücken folgen den Einstellungen unter
+                    Nummern und Warteliste. Mails legst du über die Mail-Vorlage
+                    und den Übergang fest.
+                  </p>
+                </div>
                 <AppSelect
                   label="Mail-Vorlage bei diesem Status"
                   aria-label={'Status ' + (index + 1) + ' Mail-Vorlage'}
@@ -173,6 +209,10 @@ export function WorkflowStatusesEditor({
           ))}
         </div>
       </div>
+      <p>
+        Neue Status starten mit „Platz bleibt reserviert (Offen)“ für die
+        Prüfung der Nennung. Passe die Auswahl bei Bedarf an.
+      </p>
       <AppButton
         onClick={() => {
           setExpanded(workflow.statuses.length);
@@ -183,7 +223,7 @@ export function WorkflowStatusesEditor({
               {
                 id: 'status_' + crypto.randomUUID(),
                 key: 'status_' + (workflow.statuses.length + 1),
-                labels: { en: 'New status', de: 'Neuer Status' },
+                labels: { en: 'Under review', de: 'In Prüfung' },
                 color: '#64748b',
                 category: 'pending',
               },
