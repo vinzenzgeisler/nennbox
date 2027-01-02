@@ -32,6 +32,15 @@ Beim Statuswechsel kann NENNBOX Teilnehmende per E-Mail benachrichtigen. Das ste
 
 **Einstellungen › Nennungsablauf** (Status, Nummern und Warteliste): Status und Übergänge bearbeiten, zulässige Rollen wählen, Begründung verlangen und vor dem Aktivieren einen **Probelauf** machen.
 
+Für die meisten Vereine reicht die Vorlage. Passe zunächst nur die sichtbaren Statusnamen an. Das Feld **Was passiert mit dem Platz?** erklärt die fünf festen Bedeutungen direkt am Status:
+
+- **Platz bleibt reserviert (Offen):** Der Klassenplatz bleibt während der Prüfung reserviert. Neue eigene Status heißen zunächst **In Prüfung** und verwenden diese Auswahl.
+- **Platz ist bestätigt (Zugelassen):** Der Klassenplatz ist bestätigt; die Startnummer folgt den Nummernregeln.
+- **Platz wird frei (Abgelehnt)** bzw. **Platz wird frei (Zurückgezogen):** Die Nennung belegt keinen Klassenplatz mehr, die Warteliste kann nachrücken.
+- **Wartet auf einen freien Platz (Warteliste):** Nur ein laufendes Angebot reserviert einen Klassenplatz.
+
+Beispiel: „Unterlagen prüfen“ kann einen Platz reservieren, „Absage“ gibt ihn frei. Startnummern und Nachrücken folgen weiterhin den Einstellungen unter Nummern und Warteliste; Mails werden über Mail-Vorlage und Übergang gesteuert. Die Auswahl ändert nicht die erlaubten Statuswechsel.
+
 :::caution[Stand]
 Details zum Wartelisten-Angebot (Frist, Reaktion der Teilnehmenden) sind hier bewusst nicht beschrieben.
 :::

@@ -195,7 +195,7 @@ it('lists statuses by German name and category only; the English label lives in 
   );
   expect(
     vorauswahl?.querySelector('.nb-app-editor-description')?.textContent,
-  ).toBe('Warteliste');
+  ).toBe('Wartet auf einen freien Platz (Warteliste)');
   const english = host.querySelector<HTMLInputElement>(
     '[aria-label$="englische Bezeichnung"]',
   );
