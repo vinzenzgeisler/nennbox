@@ -43,7 +43,7 @@ export function variantWorkflow(
   const status = (
     id: string,
     category: EntryWorkflowStatus['category'],
-    meaning: EntryWorkflowStatus['meaning'],
+    meaning: NonNullable<EntryWorkflowStatus['meaning']>,
   ): EntryWorkflowStatus => ({
     id,
     key: id,

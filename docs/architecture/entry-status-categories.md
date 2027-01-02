@@ -43,6 +43,10 @@ announce a status the entry does not have. Reactivation directly into a
 
 ## Workflow without a waiting status
 
+Waiting and rejection categories are optional in workflow validation. Pending,
+accepted and withdrawn categories remain required. Every configured status,
+including optional categories when present, must still be reachable.
+
 Whether a waiting status is needed depends on class capacity, which a workflow
 cannot know, and existing workflows without one are valid. So the workflow
 validator is unchanged; the refusal happens where the waitlist is needed:

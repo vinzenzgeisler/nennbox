@@ -10,8 +10,14 @@ describe('workflow variant matrix (#498)', () => {
     expect(workflowVariants).toHaveLength(288);
     expect(new Set(workflowVariants.map((v) => v.id)).size).toBe(288);
     expect(
-      new Set(workflowVariants.map(({ id: _id, ...v }) => JSON.stringify(v)))
-        .size,
+      new Set(
+        workflowVariants.map((v) =>
+          JSON.stringify(
+            v,
+            Object.keys(v).filter((key) => key !== 'id'),
+          ),
+        ),
+      ).size,
     ).toBe(288);
     for (const flag of [
       'waitlist',
