@@ -19,7 +19,7 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
-- **Teilnehmersprachen · Beifahrer-Unterbau:** Beifahrer-Verträge und Datenbank bereiten DE/EN/CS/PL vor; nachgetragene Beifahrer übernehmen die gespeicherte Fahrersprache. Persönliche Links verbrauchen bei nicht mehr angebotener Sprache keine Zustimmung und keinen Token. Vorbereitete CS/PL-Ansichten bleiben gesperrt; vollständige Rechtstext-Bereitschaft sowie Mail-/PDF-Sprachpfade folgen separat (Part of #109).
+- **Teilnehmersprachen · Beifahrer-Unterbau:** Beifahrer-Verträge und Datenbank bereiten DE/EN/CS/PL vor; nachgetragene Beifahrer übernehmen die gespeicherte Fahrersprache. Persönliche Links verbrauchen bei nicht mehr angebotener Sprache keine Zustimmung und keinen Token. Vorbereitete CS/PL-Ansichten bleiben gesperrt; vollständige Rechtstext-Bereitschaft sowie Mail-/PDF-Sprachpfade folgen separat (#503, Part of #109).
 
 - **Teilnehmersprachen · Formularauswahl:** Das Nennformular und seine geschützte Vorschau zeigen nur angebotene, bereits nutzbare Veranstaltungssprachen. Einsprachige DE-/EN-Veranstaltungen starten in ihrer angebotenen Sprache; bestehende DE/EN-Formulare bleiben umschaltbar, vorbereitete CS/PL-Sprachen gesperrt. Beifahrer, sprachbezogene Rechtstext-Bereitschaft und Mail-/PDF-Ports bleiben eigene Folgeschnitte (#502, Part of #109).
 
