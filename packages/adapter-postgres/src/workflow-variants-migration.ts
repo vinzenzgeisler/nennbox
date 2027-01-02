@@ -66,6 +66,7 @@ export async function migrateVariant(
     ).rows;
     expect(pins).toEqual([{ revision }]);
     const after = await assertVariant(f, checkpoint);
+    for (const row of after.rows) expect(row.workflow).toEqual(draft);
     expect(after.claims).toEqual(before.claims);
     expect(after.invoices).toEqual(before.invoices);
   };

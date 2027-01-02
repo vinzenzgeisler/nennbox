@@ -59,6 +59,14 @@ describe.skipIf(!url)('workflow variant quality gate (#498)', () => {
         checkpoint.seats = 1;
         await check();
         await assertWaiver(f, first.entryId);
+        for (const days of [0, 30]) {
+          await f.pool.query(
+            "UPDATE event SET starts_on=(now() AT TIME ZONE 'Europe/Berlin')::date + $1::int, ends_on=(now() AT TIME ZONE 'Europe/Berlin')::date + $1::int WHERE id=$2",
+            [days, f.event.id],
+          );
+          await assertWaiver(f, first.entryId, days === 0);
+          await check();
+        }
         let receipt: Awaited<ReturnType<typeof payVariant>> | undefined;
         if (variant.timing === 'before') {
           receipt = await payVariant(f, first.invoiceId);

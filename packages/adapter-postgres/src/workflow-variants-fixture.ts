@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import { sql } from 'drizzle-orm';
 import {
   permissionsForRole,
   staticCanonicalOrigin,
@@ -155,5 +156,20 @@ export async function variantFixture(
     workflows,
     submit,
     move,
+    cleanup: async () => {
+      // Same transaction-scoped cleanup as the existing bank/cash fixtures.
+      await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select set_config('app.event_maintenance','on',true)`,
+        );
+        await tx.execute(
+          sql`delete from email_outbox where organization_id = ${s.org.id}`,
+        );
+        await tx.execute(
+          sql`delete from event where organization_id = ${s.org.id}`,
+        );
+        await tx.execute(sql`delete from organization where id = ${s.org.id}`);
+      });
+    },
   };
 }

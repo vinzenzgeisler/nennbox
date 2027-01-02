@@ -136,6 +136,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Fixed
 
+- **Konfigurierbarer Nennungsablauf:** Abläufe ohne Warteliste oder ohne Ablehnung lassen sich auch bei späteren Änderungen bestätigen; vorhandene Status müssen weiterhin erreichbar sein. Eine systematische Variantenprüfung begleitet die Änderung (#504, Part of #498).
+
 - **Flüssige Wischgesten auf dem Handy:** Listenzeilen folgen dem Finger, decken Aktionen erst bei eindeutigem horizontalem Wischen auf und schließen beim Scrollen oder Außenkontakt. Normales Tippen, Zoom und Browser-Zurück am Bildschirmrand bleiben verfügbar (#471, Fixes #465).
 
 - **Nennungsliste am Desktop:** Klasse, Status und Vollständigkeit lassen sich direkt im Spaltenkopf filtern und zurücksetzen; die Sortierung bleibt erreichbar. Strg/Cmd+A wählt alle sichtbaren Nennungen auch ohne Vorauswahl oder Tabellenfokus, nicht aber beim Bearbeiten eines Feldes oder in offenen Dialogen (#472, Fixes #470).

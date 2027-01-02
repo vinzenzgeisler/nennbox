@@ -114,9 +114,9 @@ export async function assertVariant(f: VariantFixture, checkpoint: Checkpoint) {
     const received = payments
       .filter((p) => p.amount_cents > 0)
       .reduce((sum, p) => sum + p.amount_cents, 0);
-    const refunded = -payments
+    const refunded = payments
       .filter((p) => p.amount_cents < 0)
-      .reduce((sum, p) => sum + p.amount_cents, 0);
+      .reduce((sum, p) => sum - p.amount_cents, 0);
     expect({ received, refunded }).toEqual(expected);
     expect(refunded).toBeLessThanOrEqual(received);
     expect(payments).toHaveLength(
@@ -144,7 +144,11 @@ export async function assertVariant(f: VariantFixture, checkpoint: Checkpoint) {
   return { rows, claims, invoices };
 }
 
-export async function assertWaiver(f: VariantFixture, entryId: string) {
+export async function assertWaiver(
+  f: VariantFixture,
+  entryId: string,
+  onEventDay = false,
+) {
   const entry = await f.entries.getById(f.ctx, entryId);
   expect(entry).not.toBeNull();
   const waiver = entry!.statusProjection?.dimensions.find(
@@ -155,7 +159,7 @@ export async function assertWaiver(f: VariantFixture, entryId: string) {
     expect(
       entry!.documentProjection?.lines.some((line) => line.kind === 'waiver'),
     ).toBe(false);
-  } else if (f.variant.waiver === 'on_site') {
+  } else if (f.variant.waiver === 'on_site' && !onEventDay) {
     expect(waiver).toMatchObject({ meaning: 'in_progress', deferred: true });
   } else {
     expect(waiver).toMatchObject({ meaning: 'missing' });
