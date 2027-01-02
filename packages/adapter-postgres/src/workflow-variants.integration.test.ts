@@ -32,8 +32,8 @@ describe.skipIf(!url)('workflow variant quality gate (#498)', () => {
       const f = await variantFixture(handle, variant);
       const checkpoint: Checkpoint = { entries: 0, seats: 0, money: new Map() };
       const check = () => assertVariant(f, checkpoint);
-      const admit = async (entryId: string, fromWaitlist = false) => {
-        if (variant.preselection && !fromWaitlist) {
+      const admit = async (entryId: string) => {
+        if (variant.preselection) {
           // The configured selection step must actually be taken.
           await expect(f.move(entryId, 'admitted')).rejects.toThrow();
           await check();
@@ -101,7 +101,10 @@ describe.skipIf(!url)('workflow variant quality gate (#498)', () => {
           });
           expect(await check()).toEqual(before);
         }
-        await f.move(first.entryId, 'withdrawn');
+        await f.move(
+          first.entryId,
+          variant.rejection ? 'declined' : 'withdrawn',
+        );
         checkpoint.seats = variant.waitlist ? 1 : 0;
         await check();
         if (variant.waitlist) {
@@ -117,7 +120,7 @@ describe.skipIf(!url)('workflow variant quality gate (#498)', () => {
           checkpoint.seats = 1;
           await check();
         }
-        await admit(second!.entryId, variant.waitlist);
+        await admit(second!.entryId);
         // Cover rejection where configured, withdrawal otherwise. Both release
         // the seat and make the next FIFO offer without charging waiting entries.
         await f.move(
@@ -134,7 +137,7 @@ describe.skipIf(!url)('workflow variant quality gate (#498)', () => {
           checkpoint.seats = 1;
           await check();
         }
-        await admit(third!.entryId, variant.waitlist);
+        await admit(third!.entryId);
         await migrateVariant(f, third!.entryId, checkpoint);
         await check();
         await assertWaiver(f, third!.entryId);

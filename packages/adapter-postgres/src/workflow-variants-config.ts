@@ -76,7 +76,10 @@ export function variantWorkflow(
       edge('pending', v.preselection ? 'review' : 'admitted'),
       ...(v.preselection ? [edge('review', 'admitted')] : []),
       ...(v.waitlist
-        ? [edge('pending', 'waiting'), edge('waiting', 'admitted')]
+        ? [
+            edge('pending', 'waiting'),
+            edge('waiting', v.preselection ? 'review' : 'admitted'),
+          ]
         : []),
       ...(v.custom ? [edge('admitted', 'confirmed')] : []),
       ...active.flatMap((s) => [
