@@ -70,6 +70,14 @@ it('opens only on activation and closes via button, Escape and backdrop, restori
       }
       act(() => modal.querySelector('img')!.click());
       expect(document.querySelector('dialog')).toBe(modal);
+      // A press on the image whose click is retargeted to the dialog (pointer capture) stays open.
+      act(() => {
+        modal
+          .querySelector('img')!
+          .dispatchEvent(new Event('pointerdown', { bubbles: true }));
+        modal.click();
+      });
+      expect(document.querySelector('dialog')).toBe(modal);
       act(() => {
         if (method === 'button') modal.querySelector('button')!.click();
         else if (method === 'cancel')

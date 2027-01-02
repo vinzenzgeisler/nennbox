@@ -24,6 +24,8 @@ export function ImageLightbox({
   const trigger = useRef<HTMLButtonElement>(null);
   const close = () => setOpen(false);
   const swipe = useSheetSwipe(dialog, close);
+  // Pointer capture of the swipe retargets clicks to the dialog: remember where the press began.
+  const pressedOnDialog = useRef(true);
   useEffect(() => {
     if (!open) return;
     const modal = dialog.current;
@@ -61,6 +63,10 @@ export function ImageLightbox({
             className="nb-image-lightbox"
             tabIndex={-1}
             {...swipe}
+            onPointerDown={(event) => {
+              pressedOnDialog.current = event.target === event.currentTarget;
+              swipe.onPointerDown(event);
+            }}
             aria-label={alt}
             onCancel={(event) => {
               event.preventDefault();
@@ -70,7 +76,9 @@ export function ImageLightbox({
             onClose={close}
             onClick={(event) => {
               event.stopPropagation();
-              if (event.target === event.currentTarget) close();
+              const onBackdrop = pressedOnDialog.current;
+              pressedOnDialog.current = true;
+              if (event.target === event.currentTarget && onBackdrop) close();
             }}
             onKeyDown={(event) => {
               event.stopPropagation();
