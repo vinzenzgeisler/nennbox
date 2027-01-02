@@ -1,0 +1,64 @@
+{
+  "_comment": "License policy for production dependencies (see ADR 0008). Not legal advice.",
+  "allowed": [
+    "MIT",
+    "MIT-0",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Apache-2.0",
+    "0BSD",
+    "BlueOak-1.0.0",
+    "Python-2.0",
+    "CC0-1.0",
+    "Unlicense",
+    "MPL-2.0",
+    "Zlib",
+    "AGPL-3.0-only"
+  ],
+  "denied": [
+    "GPL-2.0-only",
+    "GPL-2.0",
+    "SSPL-1.0",
+    "Commons-Clause",
+    "BUSL-1.1",
+    "Elastic-2.0"
+  ],
+  "exceptions": [
+    {
+      "package": "@fontsource-variable/archivo",
+      "license": "OFL-1.1",
+      "reason": "Font files under the SIL Open Font License; fonts are data, not linked code. Self-hosted and documented in packages/ui/licenses/."
+    },
+    {
+      "package": "@fontsource/ibm-plex-mono",
+      "license": "OFL-1.1",
+      "reason": "Font files under the SIL Open Font License; fonts are data, not linked code. Self-hosted and documented in packages/ui/licenses/."
+    },
+    {
+      "package": "@fontsource/ibm-plex-sans",
+      "license": "OFL-1.1",
+      "reason": "Font files under the SIL Open Font License; fonts are data, not linked code. Self-hosted and documented in packages/ui/licenses/."
+    },
+    {
+      "package": "@fontsource/inter",
+      "license": "OFL-1.1",
+      "reason": "Font files under the SIL Open Font License; fonts are data, not linked code. Self-hosted and documented in packages/ui/licenses/."
+    },
+    {
+      "package": "@fontsource/jetbrains-mono",
+      "license": "OFL-1.1",
+      "reason": "Font files under the SIL Open Font License; fonts are data, not linked code. Self-hosted and documented in packages/ui/licenses/."
+    },
+    {
+      "package": "@fontsource/source-serif-4",
+      "license": "OFL-1.1",
+      "reason": "Font files under the SIL Open Font License; fonts are data, not linked code. Self-hosted and documented in packages/ui/licenses/."
+    },
+    {
+      "package": "@fontsource/space-grotesk",
+      "license": "OFL-1.1",
+      "reason": "Font files under the SIL Open Font License; fonts are data, not linked code. Self-hosted and documented in packages/ui/licenses/."
+    }
+  ]
+}
