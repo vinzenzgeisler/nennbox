@@ -7,7 +7,7 @@ import {
 import { eq, and, sql } from 'drizzle-orm';
 import { registrationGroups } from './schema/entries.js';
 import { registrationFormUploads } from './schema/forms.js';
-import { matchAcceptedTerms } from './consent-terms.js';
+import { matchAcceptedTerms, type ConsentTerm } from './consent-terms.js';
 import type {
   RegistrationFileUploadReference,
   RegistrationSubmissionEvent,
@@ -27,7 +27,7 @@ export async function createRegistrationGroup(args: {
   receivedAt: Date;
 }): Promise<{
   groupId: string;
-  selectedTerms: NonNullable<RegistrationSubmissionEvent['consentTerms']>;
+  selectedTerms: ConsentTerm[];
 }> {
   const {
     tx,

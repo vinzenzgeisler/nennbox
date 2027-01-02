@@ -145,7 +145,10 @@ export const emailOutbox = pgTable(
       'email_outbox_template_key_check',
       sql`${t.templateKey} in ('verification','registration-resume','entry-received','accepted','rejected','status-change','message-campaign','passenger-link','driver-portal-link','payment-received','team-invitation','participant-memory-link','participant-memory-delete','refund','document-rejected','waitlist-promoted','change-request-decided','ticket-message','payment-reminder-1','payment-reminder-2','payment-methods-changed','driver-portal-stepup','driver-portal-challenge-lock','driver-portal-email-change','driver-portal-email-changed','support-request')`,
     ),
-    check('email_outbox_locale_check', sql`${t.locale} in ('de','en')`),
+    check(
+      'email_outbox_locale_check',
+      sql`${t.locale} in ('de','en','cs','pl')`,
+    ),
     check(
       'email_outbox_status_check',
       sql`${t.status} in ('pending','sending','sent','failed')`,

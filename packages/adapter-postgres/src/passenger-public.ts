@@ -1,4 +1,5 @@
 import { registrationLegalTerms } from './legal-texts.js';
+import { ageOn } from './passenger-age.js';
 import { lockChangeSource } from './entry-change-context.js';
 import { lockEventShared } from './guards/event-write-guard.js';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
@@ -19,24 +20,7 @@ import {
 } from './schema/passengers.js';
 import { hashPassengerToken } from './passenger-link.js';
 
-/** Whole years between two ISO dates (UTC), as the registration's age check counts them. */
-function ageOn(dateOfBirth: string, onDate: string): number {
-  const born = new Date(`${dateOfBirth}T00:00:00.000Z`);
-  const on = new Date(`${onDate}T00:00:00.000Z`);
-  let age = on.getUTCFullYear() - born.getUTCFullYear();
-  if (
-    on.getUTCMonth() < born.getUTCMonth() ||
-    (on.getUTCMonth() === born.getUTCMonth() &&
-      on.getUTCDate() < born.getUTCDate())
-  )
-    age--;
-  return age;
-}
-
-/**
- * Access with a personal link. Every query starts at the link row of the caller's organization and
- * reaches only the one entry behind it, so no other entry's data is reachable by any token.
- */
+/** Personal links expose only their own co-driver record within the caller's organization. */
 export function createPassengerPublicRepository(
   db: Database,
 ): PassengerPublicRepository {
@@ -53,6 +37,7 @@ export function createPassengerPublicRepository(
         eventName: events.name,
         eventStartsOn: events.startsOn,
         eventStatus: events.status,
+        eventLanguages: events.languages,
         consentTerms: events.consentTerms,
         className: eventClasses.name,
         driverFirstName: people.firstName,
@@ -124,13 +109,17 @@ export function createPassengerPublicRepository(
   return {
     resolve: async (ctx, token) => {
       const [row] = await openLink(db, ctx, token).limit(1);
-      if (!row || row.eventStatus === 'archived') return null;
+      if (
+        !row ||
+        row.eventStatus === 'archived' ||
+        !row.eventLanguages.includes(row.passenger.language)
+      )
+        return null;
       const passenger = row.passenger;
       return {
         eventName: row.eventName,
         className: row.className,
         language: passenger.language,
-        // Enough for the co-driver to recognise who named them, nothing more.
         driverName: `${row.driverFirstName} ${row.driverLastName.charAt(0)}.`,
         passenger: {
           firstName: passenger.firstName,
@@ -165,7 +154,6 @@ export function createPassengerPublicRepository(
     complete: async (ctx, token, language, details, consents) =>
       db.transaction(async (tx) => {
         const now = new Date();
-        // Lock order: event (share) first, then link/passenger rows.
         const [peek] = await openLink(tx, ctx, token).limit(1);
         if (!peek || peek.eventStatus === 'archived') return 'unavailable';
         await lockEventShared(tx, ctx.organizationId, peek.passenger.eventId);
@@ -180,7 +168,12 @@ export function createPassengerPublicRepository(
         const [row] = await openLink(tx, ctx, token)
           .for('update', { of: [entryPassengerLinks, entryPassengers] })
           .limit(1);
-        if (!row || row.eventStatus === 'archived') return 'unavailable';
+        if (
+          !row ||
+          row.eventStatus === 'archived' ||
+          !row.eventLanguages.includes(language)
+        )
+          return 'unavailable';
         if (
           validateDistinctParticipants({
             driver: {
@@ -285,7 +278,7 @@ export function createPassengerPublicRepository(
               passengerId: row.passenger.id,
               textKey: term.key,
               textVersion: term.version,
-              language,
+              language: term.language,
               textHash: term.hash,
               textSnapshot: term.text,
               requiredSnapshot: term.required !== false,
