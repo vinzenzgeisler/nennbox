@@ -30,8 +30,7 @@ export const variants: Variant[] = [
 
 export const eur = (cents: number) =>
   new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' })
-    .format(cents / 100)
-    .replace(/ /g, ' ');
+    .format(cents / 100);
 export const day = (iso: string, tz = demo.timeZone) =>
   new Intl.DateTimeFormat('de-DE', { dateStyle: 'long', timeZone: tz }).format(
     new Date(iso),

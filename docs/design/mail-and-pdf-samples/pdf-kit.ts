@@ -1,6 +1,6 @@
 // PDF-Raster: A4, Rand 20 mm, Inhaltsbreite 170 mm, Grundlinie 6 mm. Schrift: Text 10 pt / Titel 20 pt.
 import { readFile } from 'node:fs/promises';
-import { rgb, type PDFFont, type PDFImage, type PDFPage, type PDFDocument } from 'pdf-lib';
+import { rgb, type PDFFont, type PDFImage, type PDFPage } from 'pdf-lib';
 import { printDocument, mm, wrapText } from '../../../packages/artifacts/src/print-layout.js';
 import { demo, palette, type Variant } from './lib.js';
 
