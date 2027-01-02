@@ -109,14 +109,21 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  position: relative;
   max-width: 100%;
-  min-height: 44px;
+  min-height: 24px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--nb-brand);
   font: 600 14px/18px var(--nb-font);
   cursor: pointer;
+}
+/* Slim line under the title; the touch target still measures 44 px. */
+.nb-mheader-kicker::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
 }
 .nb-mheader-kicker > span {
   overflow: hidden;
@@ -183,4 +190,12 @@
   button
   > span {
   justify-content: flex-start;
+}
+/* Event switch in the bar: no extra height; hidden once the bar shows the title. */
+.nb-mheader-lead .nb-mheader-kicker {
+  min-height: 44px;
+  padding-left: 8px;
+}
+.nb-mheader.is-condensed .nb-mheader-lead .nb-mheader-kicker {
+  visibility: hidden;
 }

@@ -4,33 +4,39 @@ import { paymentsApi } from '../payments/paymentsApi.js';
 import { loadTickets } from '../tickets/ticketsApi.js';
 import { useSessionPermission } from '../shell/SessionPermissions.js';
 import { useRemoteResource } from '../remote/useRemoteResource.js';
-import { RemoteError, LoadingNotice } from '../remote/RemoteNotice.js';
+import { RemoteError } from '../remote/RemoteNotice.js';
 import { formatMoney } from '../../format.js';
 
-export function OverviewFollowups({
-  eventId,
-  onOpenPayments,
-  onOpenTickets,
-}: {
-  eventId: string;
-  onOpenPayments?: (() => void) | undefined;
-  onOpenTickets?: (() => void) | undefined;
-}) {
+export type FollowupsState = ReturnType<typeof useOverviewFollowups>;
+
+/** Loaded next to the workbasket, so both appear together instead of one pushing the other. */
+export function useOverviewFollowups(eventId: string, enabled: boolean) {
   const payments = useSessionPermission('payment:read');
   const tickets = useSessionPermission('ticket:read');
   const load = useCallback(
     async (signal: AbortSignal) => {
+      if (!enabled) return { money: null, inbox: [] };
       const [money, inbox] = await Promise.all([
         payments ? paymentsApi.overview(eventId, signal) : null,
         tickets ? loadTickets(false, { eventId, status: 'open' }, signal) : [],
       ]);
       return { money, inbox };
     },
-    [eventId, payments, tickets],
+    [eventId, payments, tickets, enabled],
   );
-  const { state, reload } = useRemoteResource(load);
-  if (state.status === 'loading')
-    return <LoadingNotice subject="Die Aufgaben" />;
+  return useRemoteResource(load);
+}
+
+export function OverviewFollowups({
+  followups: { state, reload },
+  onOpenPayments,
+  onOpenTickets,
+}: {
+  followups: FollowupsState;
+  onOpenPayments?: (() => void) | undefined;
+  onOpenTickets?: (() => void) | undefined;
+}) {
+  if (state.status === 'loading') return null;
   if (state.status === 'error')
     return (
       <RemoteError

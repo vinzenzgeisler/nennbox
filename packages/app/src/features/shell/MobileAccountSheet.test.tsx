@@ -4,6 +4,12 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MobileAccountSheet } from './MobileAccountSheet.js';
 import { MobileShellHeader } from './MobileShellHeader.js';
+import {
+  MobileShellContext,
+  useMobileShellState,
+} from './MobileShellContext.js';
+import { NoEventSelected } from '../remote/RemoteNotice.js';
+import { useRef } from 'react';
 import { HelpLinksSchema } from '@nennbox/contracts';
 import { RuntimeHelp } from './RuntimeCapabilities.js';
 const mocks = vi.hoisted(() => ({ support: false }));
@@ -214,14 +220,56 @@ it('puts the 44 px profile button on main pages, not on pages reached from it', 
   // Documents supply the same header locally so subpages can go back to their hub.
 });
 
-it('shows the event only as a kicker on the overview', () => {
+it('shows no event name or kicker on any phone page', () => {
   mount(header({ view: 'overview' }));
-  expect(host.querySelector('.nb-mheader-kicker')!.textContent).toContain(
-    'Bergpreis 2027',
-  );
+  expect(host.querySelector('.nb-mheader-kicker')).toBeNull();
+  expect(host.querySelector('.nb-mheader-lead')!.textContent).toBe('');
+  expect(host.textContent).not.toContain('Bergpreis 2027');
   act(() => root.unmount());
   host.remove();
   mount(header({ view: 'entries' }));
-  expect(host.querySelector('.nb-mheader-kicker')).toBeNull();
   expect(host.textContent).not.toContain('Bergpreis 2027');
+});
+
+it('switches the event from the profile sheet and closes it', () => {
+  const setSheet = vi.fn();
+  const onEventChange = vi.fn();
+  mount(
+    <MobileAccountSheet
+      sheet="events"
+      setSheet={setSheet}
+      identity={identity}
+      initials="AA"
+      events={events}
+      activeEvent="a"
+      canAdmin={false}
+      onEventChange={onEventChange}
+      onNavigate={vi.fn()}
+    />,
+  );
+  const dialog = document.querySelector('dialog[open], dialog')!;
+  press(dialog, 'Bergpreis 2027');
+  expect(onEventChange).toHaveBeenCalledWith('a');
+  expect(setSheet).toHaveBeenCalledWith(null);
+});
+
+function ShellWithEventAsks() {
+  const nav = useRef(() => undefined);
+  const search = useRef(null);
+  const [value] = useMobileShellState(nav, search);
+  return (
+    <MobileShellContext.Provider value={value}>
+      {header({ view: 'overview' })}
+      <NoEventSelected appDesign />
+    </MobileShellContext.Provider>
+  );
+}
+
+it('opens the same event chooser from the empty state as from the profile', () => {
+  mount(<ShellWithEventAsks />);
+  expect(host.textContent).toContain('Keine Veranstaltung gewählt');
+  press(host, 'Veranstaltung wählen');
+  expect(document.querySelector('dialog[open]')?.textContent ?? '').toContain(
+    'Bergpreis 2027',
+  );
 });

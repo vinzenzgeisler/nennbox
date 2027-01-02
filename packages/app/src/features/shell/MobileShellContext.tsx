@@ -20,6 +20,9 @@ export type MobileShellValue = {
   setSearch: (open: (() => void) | null) => void;
   /** Goes to another main view, e.g. from the list menu to the messages. */
   navigate: (id: string) => void;
+  /** The event and its chooser sheet, for quiet switches on the overview and empty states. */
+  event?: { name: string | null; open: () => void } | null;
+  setEvent?: (event: { name: string | null; open: () => void } | null) => void;
 };
 
 export const MobileShellContext = createContext<MobileShellValue>({
@@ -46,17 +49,22 @@ export function useMobileShellState(
   const [page, setPage] = useState<NonNullable<
     MobileShellValue['page']
   > | null>(null);
+  const [event, setEvent] = useState<NonNullable<
+    MobileShellValue['event']
+  > | null>(null);
   const value = useMemo(
     () => ({
       headerSlot,
       page,
       setPage,
+      event,
+      setEvent,
       navigate: (id: string) => navigateToRef.current(id),
       setSearch: (open: (() => void) | null) => {
         listSearchRef.current = open;
       },
     }),
-    [headerSlot, page, navigateToRef, listSearchRef],
+    [headerSlot, page, event, navigateToRef, listSearchRef],
   );
   return [value, setHeaderSlot] as const;
 }

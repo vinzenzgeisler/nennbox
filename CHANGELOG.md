@@ -19,6 +19,8 @@ und ein neuer, leerer „Unreleased“-Abschnitt angelegt. Siehe
 
 ### Added
 
+- **Teilnehmersprachen · Formularauswahl:** Das Nennformular und seine geschützte Vorschau zeigen nur angebotene, bereits nutzbare Veranstaltungssprachen. Einsprachige DE-/EN-Veranstaltungen starten in ihrer angebotenen Sprache; bestehende DE/EN-Formulare bleiben umschaltbar, vorbereitete CS/PL-Sprachen gesperrt. Beifahrer, sprachbezogene Rechtstext-Bereitschaft und Mail-/PDF-Ports bleiben eigene Folgeschnitte (#502, Part of #109).
+
 - **Angemeldet bleiben:** Vereinsadmins wählen in Einstellungen › Sicherheit eine gleitende Sitzungsdauer von 12 Stunden, 1, 7 oder 30 Tagen sowie eine begrenzte absolute Obergrenze. E-Mail-Code-, Passwort- und Passkey-Anmeldung bieten eine vorausgewählte Geräte-Checkbox; ausgeschaltet gilt eine kurze Sitzung von höchstens 12 Stunden. Deutsch und Englisch, ohne neue Seiten-Styles (#495, Fixes #486).
 
 - **Angemeldet bleiben · Backend-Grundlage:** Community-Sitzungen gelten standardmäßig 7 Tage gleitend und höchstens 30 Tage absolut. Vereinsadmins können die begrenzte Laufzeit per API ändern; die Änderung gilt auch bei der nächsten Prüfung vorhandener Sitzungen. Die Login-API unterstützt kurze Geräte-Sitzungen. Sicherheitseinstellungen und Geräte-Checkbox folgen als eigener UI-Schnitt (#492, Refs #486).
