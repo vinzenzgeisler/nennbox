@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { stepUpSession } from './participant-step-up-session.js';
 import { allowGroupStepUpRequest } from './participant-step-up-requests.js';
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
@@ -38,7 +39,7 @@ export async function requestParticipantStepUp(
   db: Database,
   ctx: RequestContext,
   token: string,
-  locale: 'de' | 'en',
+  locale: ParticipantLocale,
 ) {
   const session = await stepUpSession(db, ctx, token);
   if (!session || session.healthErasureOnly) return false;

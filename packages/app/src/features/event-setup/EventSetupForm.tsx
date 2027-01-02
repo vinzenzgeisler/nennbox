@@ -152,6 +152,7 @@ export function EventSetupForm({
               draft={draft}
               setDraft={setDraft}
               onNavigate={onNavigate}
+              termsAnchor="#event-setup-terms"
             />
             <section id="event-setup-classes" className="nb-app-anchor">
               <AppSection appearance="card" title="Klassen und Startgeld">
@@ -193,7 +194,7 @@ export function EventSetupForm({
                         terms: event.target.value,
                       }))
                     }
-                    hint="Für einen Entwurf optional. Vor dem Öffnen der Nennung müssen verwendbare Teilnahmebedingungen hinterlegt sein."
+                    hint="Dieser Text ist die deutsche Fassung. Für einen Entwurf optional. Vor dem Öffnen braucht jede angebotene Sprache eigene Teilnahmebedingungen; weitere Fassungen trägst du nach dem Speichern im Nennformular ein."
                   />
                 </AppSection>
               </section>

@@ -1,6 +1,9 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import type { ParticipantEmailChangeRepository } from '@nennbox/core';
+import {
+  parseParticipantLocale,
+  type ParticipantEmailChangeRepository,
+} from '@nennbox/core';
 import type { Database } from './database.js';
 import {
   emailChangeContext,
@@ -204,7 +207,7 @@ export function createParticipantEmailChange(
             registrationGroupId: group.id,
             templateKey: 'driver-portal-email-changed',
             templateVersion: 1,
-            locale: row.locale === 'en' ? 'en' : 'de',
+            locale: parseParticipantLocale(row.locale),
             recipient: row.oldEmail,
             idempotencyKey: `email-changed:${row.id}`,
             variables: { recipientName: current.name, eventName: event.name },

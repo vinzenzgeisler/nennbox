@@ -207,12 +207,36 @@ is therefore explicitly withheld. No author text is automatically translated.
 
 b1 now provides offered-list enforcement, prepared four-locale submission/draft/
 passenger data paths, and exact-language event legal readiness with a setup hint.
+The overview setup checklist uses the same event legal check. Its existing
+organization-adoption presence check remains, but cannot certify author languages.
+The admin consent route, editor and setup loader retain ParticipantLocale too;
+organizers can explicitly author prepared CS/PL legal versions without enabling
+CS/PL form controls. Saving a DE/EN edit never drops another locale's legal text.
+Portal link requests, resends, step-up requests and email-address changes accept
+and pass ParticipantLocale unchanged to the existing outbox. The address-change
+confirmation strictly parses the stored request locale; it no longer relabels
+CS/PL (or unknown data) as German. DE/EN request defaults and all authorization,
+rate-limit, token and revocation behavior stay unchanged. These are data-port
+preparations, not a claim that the current DE/EN portal UI or mail renderers support
+CS/PL. No migration is needed for these existing unconstrained locale fields.
+
 b2 starts with actual CS/PL form/system texts and their UI regression matrix;
 it must not silently enable CS/PL before the legal blocker and subsequent release
 gates are resolved. Participant mails and PDFs remain after #509 (d1/d2), not this
 slice. Administrative communication remains DE/EN.
 
 ## Verification
+
+The readiness follow-up adds four-locale Core, HTTP and PostgreSQL regressions
+for exact participation and required-key matching, no cross-language fallback,
+unchanged full DE/EN terms, stored offered lists, blocked transitions without
+lifecycle writes and agreement with the overview checklist. Portal HTTP/DB tests
+cover all four locales through request, resend, step-up and both address-change
+mails; unknown stored request locales roll back without German fallback. The
+setup hint tests cover missing languages, optional keys, legacy/single-language
+DE/EN and the direct editor target. One focused setup browser spec checks that
+target on the real stack and prepares only a 390 px image for lead acceptance.
+No new CSS, exports, services or migrations are introduced.
 
 The prepared passenger slice adds a four-locale contract/consent/projection matrix,
 focused app regressions proving DE/EN remain usable and CS/PL stay unavailable,

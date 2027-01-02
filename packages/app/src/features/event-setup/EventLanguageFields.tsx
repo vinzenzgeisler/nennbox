@@ -9,10 +9,12 @@ export function EventLanguageFields({
   draft,
   setDraft,
   onNavigate,
+  termsAnchor,
 }: {
   draft: SetupDraft;
   setDraft: (update: (draft: SetupDraft) => SetupDraft) => void;
   onNavigate?: ((id: string, eventId?: string) => void) | undefined;
+  termsAnchor?: string | undefined;
 }) {
   const hintId = useId();
   const languages = draft.languages ?? [...defaultEventLanguages];
@@ -63,7 +65,11 @@ export function EventLanguageFields({
           aria-describedby={hintId}
         />
       </AppChoiceGroup>
-      <EventLegalReadinessHint draft={draft} onNavigate={onNavigate} />
+      <EventLegalReadinessHint
+        draft={draft}
+        onNavigate={onNavigate}
+        termsAnchor={termsAnchor}
+      />
     </div>
   );
 }

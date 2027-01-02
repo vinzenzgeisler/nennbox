@@ -13,9 +13,11 @@ const languageNames = {
 export function EventLegalReadinessHint({
   draft,
   onNavigate,
+  termsAnchor,
 }: {
   draft: SetupDraft;
   onNavigate?: ((id: string, eventId?: string) => void) | undefined;
+  termsAnchor?: string | undefined;
 }) {
   const terms = draft.id
     ? (draft.consentTerms ?? [])
@@ -69,9 +71,9 @@ export function EventLegalReadinessHint({
             Teilnahmebedingungen und Einwilligungen bearbeiten
           </AppButton>
         )
-      ) : (
-        <a href="#event-setup-terms">Deutsche Teilnahmebedingungen eintragen</a>
-      )}
+      ) : termsAnchor ? (
+        <a href={termsAnchor}>Deutsche Teilnahmebedingungen eintragen</a>
+      ) : null}
       {!draft.id && (
         <p>
           Weitere Sprachfassungen kannst du nach dem Speichern unter

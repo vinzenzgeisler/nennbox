@@ -103,6 +103,7 @@ it('links new events to the German source field and explains when more languages
     root.render(
       <EventLegalReadinessHint
         draft={{ ...initialState().draft, terms: 'Regeln' }}
+        termsAnchor="#event-setup-terms"
       />,
     ),
   );
@@ -110,5 +111,13 @@ it('links new events to the German source field and explains when more languages
   expect(host.querySelector('a')?.getAttribute('href')).toBe(
     '#event-setup-terms',
   );
+  expect(host.textContent).toContain('nach dem Speichern');
+});
+
+it('does not expose a dead source-field link in the creation wizard', async () => {
+  await act(async () =>
+    root.render(<EventLegalReadinessHint draft={initialState().draft} />),
+  );
+  expect(host.querySelector('a')).toBeNull();
   expect(host.textContent).toContain('nach dem Speichern');
 });

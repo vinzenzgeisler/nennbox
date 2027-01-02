@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { RequestContext } from '@nennbox/core';
 import type { ApiDeps } from '../types.js';
 import { logMissingParticipantAccessKey } from '../participant-access-key-check.js';
@@ -9,7 +10,7 @@ export async function requestDriverPortalAccess(
   context: RequestContext,
   eventSlug: string,
   email: string,
-  locale: 'de' | 'en',
+  locale: ParticipantLocale,
 ): Promise<void> {
   await withParticipantRequestTiming(async () => {
     try {

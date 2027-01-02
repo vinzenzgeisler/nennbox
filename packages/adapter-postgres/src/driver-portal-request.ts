@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
   resolveCanonicalOrigin,
@@ -31,7 +32,7 @@ export async function requestDriverPortalLink(
   ctx: RequestContext,
   eventSlug: string,
   email: string,
-  locale: 'de' | 'en',
+  locale: ParticipantLocale,
 ) {
   // The worker binds the relative link to this origin when it renders the mail.
   if (!(await resolveCanonicalOrigin(canonicalOrigin, ctx))) return;

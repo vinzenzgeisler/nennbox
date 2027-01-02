@@ -1,3 +1,4 @@
+import type { ParticipantLocale } from '@nennbox/contracts';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import {
   resolveCanonicalOrigin,
@@ -146,7 +147,11 @@ export function createParticipantAccess(
      * contact address, so a forwarded or leaked old link hands nothing to its
      * holder. The route answers uniformly, whatever the token's state.
      */
-    async resendLink(ctx: RequestContext, token: string, locale: 'de' | 'en') {
+    async resendLink(
+      ctx: RequestContext,
+      token: string,
+      locale: ParticipantLocale,
+    ) {
       if (!(await resolveCanonicalOrigin(canonicalOrigin, ctx))) return null;
       const row = await resendTarget(ctx, token);
       if (!row?.contactEmail) return null;
@@ -219,8 +224,11 @@ export function createParticipantAccess(
       });
       return mailed ? { maskedEmail: maskEmail(row.contactEmail) } : null;
     },
-    requestStepUp: (ctx: RequestContext, token: string, locale: 'de' | 'en') =>
-      requestParticipantStepUp(db, ctx, token, locale),
+    requestStepUp: (
+      ctx: RequestContext,
+      token: string,
+      locale: ParticipantLocale,
+    ) => requestParticipantStepUp(db, ctx, token, locale),
     confirmStepUp: (ctx: RequestContext, token: string, code: string) =>
       confirmParticipantStepUp(db, ctx, token, code),
     confirmStepUpAnswer: (ctx: RequestContext, token: string, answer: string) =>

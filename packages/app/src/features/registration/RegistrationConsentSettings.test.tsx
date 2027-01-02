@@ -33,6 +33,49 @@ const terms = [
 ];
 afterEach(() => vi.unstubAllGlobals());
 
+it('loads and preserves prepared CS/PL texts alongside DE/EN without enabling the public form', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('crypto', webcrypto);
+  const prepared = [
+    ...terms,
+    ...(['cs', 'pl'] as const).map((language) => ({
+      ...terms[0],
+      language,
+      text: 'Authored ' + language,
+    })),
+  ];
+  const fetch = vi.fn(async (_url: string, init?: RequestInit) => ({
+    ok: true,
+    json: async () =>
+      init?.method === 'PUT'
+        ? JSON.parse(String(init.body))
+        : { terms: prepared },
+  }));
+  vi.stubGlobal('fetch', fetch);
+  const container = document.createElement('div');
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(<RegistrationConsentSettings eventId="prepared-109h" />),
+    );
+    expect(
+      [...container.querySelectorAll('select')].map((select) => select.value),
+    ).toEqual(['de', 'en', 'de', 'cs', 'pl']);
+    expect(container.textContent).toContain(
+      'schalten das öffentliche Formular nicht frei',
+    );
+    await act(async () =>
+      [...container.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Einwilligungen speichern')!
+        .click(),
+    );
+    const write = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')!;
+    expect(JSON.parse(String(write[1]?.body)).terms).toEqual(prepared);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it('edits terms and optional consents together, versions only changes and preserves other languages', async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('crypto', webcrypto);

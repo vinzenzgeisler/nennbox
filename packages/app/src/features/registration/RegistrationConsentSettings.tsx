@@ -89,7 +89,7 @@ function ConsentEditor({ eventId }: { eventId: string }) {
   return (
     <AppSection
       title="Teilnahmebedingungen und Einwilligungen"
-      description="Teilnahmebedingungen, Datenschutz und weitere Einwilligungen in Deutsch und Englisch. Änderungen veröffentlichen eine neue Version; bestehende Zustimmungen bleiben dokumentiert."
+      description="Für jede angebotene Sprache eigene Teilnahmebedingungen und erforderliche Einwilligungen hinterlegen. Änderungen veröffentlichen eine neue Version; bestehende Zustimmungen bleiben dokumentiert. Vorbereitete tschechische und polnische Rechtstexte schalten das öffentliche Formular nicht frei."
     >
       {terms.map((term, index) => (
         <AppSection
@@ -129,6 +129,8 @@ function ConsentEditor({ eventId }: { eventId: string }) {
           >
             <option value="de">Deutsch</option>
             <option value="en">English</option>
+            <option value="cs">Čeština · vorbereitet</option>
+            <option value="pl">Polski · vorbereitet</option>
           </AppSelect>
           <AppTextarea
             label="Text der Einwilligung"
