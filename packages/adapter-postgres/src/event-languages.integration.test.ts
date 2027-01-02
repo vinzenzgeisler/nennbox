@@ -94,7 +94,8 @@ describe.skipIf(!url)('event language persistence', () => {
           [seed.event.id],
         )
       ).rows[0];
-      expect(event).toEqual({ languages: ['de', 'en'], translations: {} });
+      // 0097 adds the DE/EN default; 0101 narrows this text-free legacy event.
+      expect(event).toEqual({ languages: ['de'], translations: {} });
     } finally {
       await fixture.cleanup();
     }

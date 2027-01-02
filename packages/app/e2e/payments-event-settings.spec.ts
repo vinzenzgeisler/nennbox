@@ -48,6 +48,7 @@ async function prepare(page: Page, request: APIRequestContext) {
     slug: `zahlungsarten-${suffix}`,
     name,
     startsOn: '2027-06-01',
+    languages: ['de'],
     endsOn: '2027-06-02',
   })) as { id: string };
   const klass = (await call(`/admin/events/${event.id}/classes`, 'POST', {

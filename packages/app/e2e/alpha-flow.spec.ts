@@ -84,6 +84,7 @@ test('Community registration and admin lifecycle with API setup', async ({
       slug,
       name: 'Alpha E2E Event',
       startsOn: '2027-06-01',
+      languages: ['de'],
       endsOn: '2027-06-02',
     },
     201,
@@ -143,8 +144,10 @@ test('Community registration and admin lifecycle with API setup', async ({
       },
     ],
   });
-  const consent = 'I accept the Alpha E2E participation terms.';
-  const healthConsent = 'I consent to storing my health details.';
+  const consent =
+    'Ich akzeptiere die Teilnahmebedingungen des Alpha-E2E-Tests.';
+  const healthConsent =
+    'Ich willige in die Speicherung meiner Gesundheitsangaben ein.';
   await call(`/admin/events/${event.id}/consents`, 'PUT', {
     terms: [
       {

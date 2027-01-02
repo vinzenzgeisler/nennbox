@@ -200,6 +200,7 @@ test('delivered registration, status and participant-access mails fit 600px and 
       slug,
       name: eventName,
       startsOn: '2027-06-01',
+      languages: ['de'],
       endsOn: '2027-06-02',
     },
     201,

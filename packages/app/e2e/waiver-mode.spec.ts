@@ -35,7 +35,13 @@ async function waiverFixture(page: Page, startsOn: string, label: string) {
   const event = await call(
     '/admin/events',
     'POST',
-    { slug, name: `Haftverzicht ${label}`, startsOn, endsOn: startsOn },
+    {
+      languages: ['de'],
+      slug,
+      name: `Haftverzicht ${label}`,
+      startsOn,
+      endsOn: startsOn,
+    },
     201,
   );
   const klass = await call(

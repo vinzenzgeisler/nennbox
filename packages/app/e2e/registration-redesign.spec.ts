@@ -57,6 +57,7 @@ for (const width of [1440, 390])
           slug,
           name: 'Nennformular-Prüfung ' + slug,
           startsOn: '2027-06-12',
+          languages: ['de'],
           endsOn: '2027-06-13',
         },
         201,

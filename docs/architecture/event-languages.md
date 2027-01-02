@@ -181,13 +181,18 @@ that projection, with migration and dedicated consent regression tests.
 
 ## Language-aware readiness and setup hint (b1 follow-up)
 
-Opening an event now checks the stored offered list (legacy default DE/EN).
+Opening an event now checks the stored offered list (new-event default DE/EN).
 Each offered language needs nonempty participation terms and every event consent
 key required in any language. Optional consent keys do not create a translation
 requirement. A different language never satisfies a missing text. Complete DE/EN
-and single-language DE/EN events remain usable; an incomplete bilingual event is
-now correctly blocked instead of being opened on one language's terms alone.
-Already open events and stored consent evidence are not rewritten.
+and single-language DE/EN events remain usable. Migration 0101 narrows existing
+offered lists to languages with participation and all required event legal texts;
+if none qualify, it keeps DE as fallback (without inventing a text). Complete
+bilingual lists and list order remain unchanged; only the DE fallback can add a language.
+Only event.languages changes: texts, lifecycle state, participant registrations,
+drafts and consent evidence remain byte-for-byte unchanged. New events still
+default to DE/EN and cannot open until both authored sets exist. The backfill runs
+once, not on subsequent starts or new-event creation.
 
 The setup language field names the languages still missing an event legal text,
 with a direct settings-field link to participation terms and consents. New drafts
@@ -195,12 +200,12 @@ identify the initial text as German and explain that further versions are edited
 after saving. This is a snapshot hint; the server rechecks current persisted texts
 when opening and never overwrites texts edited elsewhere.
 
-**Explicit remaining b1 blocker, not b2 work:** adopted organization legal texts
+**Separate remaining legal-author-language slice, not a b1 blocker:** adopted organization legal texts
 still have neither author locale nor translation status in storage; their existing
 DE/EN double projection is not evidence of two authored versions. Repair is not a
 small projection cleanup: it needs a nullable/unknown legacy author locale (never
 guessed from organization UI language), locale/version-specific adoption and editor
-contracts, migration after 0100, and coordinated public legal, memory, consent and
+contracts, a separate migration, and coordinated public legal, memory, consent and
 print consumers. This follow-up does not alter that projection or count it as
 event-authored readiness. A full organization-wide legal-language readiness claim
 is therefore explicitly withheld. No author text is automatically translated.
@@ -221,7 +226,7 @@ preparations, not a claim that the current DE/EN portal UI or mail renderers sup
 CS/PL. No migration is needed for these existing unconstrained locale fields.
 
 b2 starts with actual CS/PL form/system texts and their UI regression matrix;
-it must not silently enable CS/PL before the legal blocker and subsequent release
+it must not silently enable CS/PL before the separate legal-language and release
 gates are resolved. Participant mails and PDFs remain after #509 (d1/d2), not this
 slice. Administrative communication remains DE/EN.
 
@@ -236,7 +241,8 @@ mails; unknown stored request locales roll back without German fallback. The
 setup hint tests cover missing languages, optional keys, legacy/single-language
 DE/EN and the direct editor target. One focused setup browser spec checks that
 target on the real stack and prepares only a 390 px image for lead acceptance.
-No new CSS, exports, services or migrations are introduced.
+No new CSS, exports or services are introduced. Data-only migration 0101 preserves
+the unchanged DE/EN schema default; the journal records this one-time backfill.
 
 Local verification for Draft #514: 60 focused unit/UI/HTTP tests, 10 PostgreSQL
 tests through the integration helper (only the changed specs selected), build and

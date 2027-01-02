@@ -155,6 +155,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
     {
       slug,
       name: 'Portal Rallye',
+      languages: ['de', 'en'],
       startsOn: '2027-06-01',
       endsOn: '2027-06-02',
     },
@@ -180,6 +181,7 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
     earlyBirdDiscountCents: 0,
   });
   const terms = 'Ich akzeptiere die Teilnahmebedingungen des Portal-Tests.';
+  const englishTerms = 'I accept the participation terms for the portal test.';
   await call(`/admin/events/${event.id}/consents`, 'PUT', {
     terms: [
       {
@@ -188,6 +190,14 @@ test('driver requests a Mailpit link, uploads a document, and the office sees it
         language: 'de',
         text: terms,
         hash: createHash('sha256').update(terms).digest('hex'),
+        required: true,
+      },
+      {
+        key: 'participation',
+        version: '1',
+        language: 'en',
+        text: englishTerms,
+        hash: createHash('sha256').update(englishTerms).digest('hex'),
         required: true,
       },
     ],

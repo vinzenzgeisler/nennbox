@@ -39,9 +39,11 @@ berücksichtigen sie ebenfalls. Vor dem Öffnen braucht jede angebotene Sprache
 eigene Teilnahmebedingungen und erforderliche Veranstaltungs-Rechtstexte; der
 Hinweis bei der Sprachauswahl führt direkt zum Editor. Portal-Aufrufe reichen
 die vorbereitete Teilnehmersprache unverändert weiter. Die Autorensprache
-übernommener Vereins-Rechtstexte bleibt ein offener b1-Blocker; vollständige
+übernommener Vereins-Rechtstexte bleibt ein eigener offener Schnitt; vollständige
 Mail-/PDF-Sprachpfade folgen nach #509. Es werden keine zusätzlichen
-Formularsprachen freigeschaltet.
+Formularsprachen freigeschaltet. Migration 0101 begrenzt bestehende Sprachlisten
+auf die vorhandenen vollständigen Event-Rechtstexte (Fallback DE), ohne Nennungen,
+Entwürfe oder Zustimmungen zu ändern. Neue Events behalten den Standard DE+EN.
 Details: [Event-Sprachen und verbleibende Release-Grenze](docs/architecture/event-languages.md).
 
 Mobile Listen unterstützen horizontales Wischen innerhalb der Zeile: Die Aktion

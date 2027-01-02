@@ -88,6 +88,7 @@ test('form settings → participant requests a change → office accepts with ma
       slug,
       name: 'Portal Rallye',
       startsOn: '2027-06-01',
+      languages: ['de'],
       endsOn: '2027-06-02',
     },
     201,

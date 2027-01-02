@@ -39,6 +39,7 @@ export async function eventWithEntries(
       slug,
       name: `Listentest ${label}`,
       startsOn: '2027-06-01',
+      languages: ['de'],
       endsOn: '2027-06-02',
     },
     201,

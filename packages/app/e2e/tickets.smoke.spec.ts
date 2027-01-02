@@ -91,6 +91,7 @@ test('participant question, office reply and internal note stay in their authori
       slug,
       name: `Ticket Rallye ${suffix}`,
       startsOn: '2027-06-01',
+      languages: ['de'],
       endsOn: '2027-06-02',
     },
     201,

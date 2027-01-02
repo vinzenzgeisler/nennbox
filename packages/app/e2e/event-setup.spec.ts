@@ -35,6 +35,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   await page.getByLabel('Name der Veranstaltung', { exact: true }).fill(name);
   await page.getByLabel('Beginn', { exact: true }).fill('2027-06-01');
   await page.getByLabel('Ende', { exact: true }).fill('2027-06-02');
+  await page.getByRole('checkbox', { name: 'Englisch', exact: true }).uncheck();
   // Named setup actions replace generic labels; all domain assertions stay unchanged.
   await page
     .getByLabel('Nennbeginn', { exact: true })
@@ -76,7 +77,7 @@ test('admin creates a class, terms and opens its public registration in the UI',
   // Existing-event terms have one editor in Formular, not in Einrichten.
   await openProfileEntry(page, 'Einstellungen');
   await openSettingsCard(page, 'Formular');
-  // The event starts with participation terms in both languages; edit the German one.
+  // This German-only event needs only German participation terms.
   await page
     .getByLabel('Text der Einwilligung', { exact: true })
     .first()
