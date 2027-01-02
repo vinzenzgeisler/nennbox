@@ -36,6 +36,7 @@ export function Registration({
     eventSlug,
     defaultLocale,
     preview,
+    preserveDraftLanguage: Boolean(initialDraft && !memoryImported),
     ...(initialDraft ? { initialDraft } : {}),
   });
   const { loadError, t, submitted, locale } = state;

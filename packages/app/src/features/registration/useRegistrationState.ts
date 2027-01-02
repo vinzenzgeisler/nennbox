@@ -5,6 +5,8 @@ import {
   StandardRegistrationFormSchema,
   RegistrationFormConfigSchema,
   defaultRegistrationFormConfig,
+  EventLanguagesSchema,
+  defaultEventLanguages,
   type RegistrationDraft,
 } from '@nennbox/contracts';
 import {
@@ -13,18 +15,21 @@ import {
   type FormPayload,
   type VehicleEntry,
 } from './RegistrationDomain.js';
+import { registrationLanguages } from './registrationLanguages.js';
 export function useRegistrationState({
   organizationId,
   eventSlug,
   defaultLocale,
   initialDraft,
   preview = false,
+  preserveDraftLanguage = false,
 }: {
   organizationId: string;
   eventSlug: string;
   defaultLocale: string;
   initialDraft?: RegistrationDraft;
   preview?: boolean;
+  preserveDraftLanguage?: boolean;
 }) {
   const [locale, setLocale] = useState<'de' | 'en'>(
     defaultLocale.toLowerCase().startsWith('de') ? 'de' : 'en',
@@ -116,11 +121,34 @@ export function useRegistrationState({
       .then((body: unknown) => {
         if (!alive || !body || typeof body !== 'object') return;
         const value = body as FormPayload;
+        const languages = EventLanguagesSchema.parse(
+          value.event.languages ?? [...defaultEventLanguages],
+        );
+        const available = registrationLanguages(languages);
+        // Never relabel a resumed draft, even if the event changed since resume.
+        if (
+          !available.length ||
+          (preserveDraftLanguage &&
+            !available.some((language) => language === defaultLocale))
+        ) {
+          setFormMissing(true);
+          throw new Error('Registration language unavailable');
+        }
         const form = StandardRegistrationFormSchema.parse(value.form);
         const registrationFormConfig = RegistrationFormConfigSchema.parse(
           value.registrationFormConfig ?? defaultRegistrationFormConfig,
         );
-        if (alive) setPayload({ ...value, form, registrationFormConfig });
+        if (alive) {
+          setLocale((current) =>
+            available.includes(current) ? current : available[0]!,
+          );
+          setPayload({
+            ...value,
+            event: { ...value.event, languages },
+            form,
+            registrationFormConfig,
+          });
+        }
       })
       .catch(() => {
         if (alive) setLoadError(true);
@@ -128,7 +156,15 @@ export function useRegistrationState({
     return () => {
       alive = false;
     };
-  }, [organizationId, eventSlug, loadRevision, preview]);
+  }, [
+    organizationId,
+    eventSlug,
+    loadRevision,
+    preview,
+    initialDraft,
+    defaultLocale,
+    preserveDraftLanguage,
+  ]);
 
   return {
     preview,

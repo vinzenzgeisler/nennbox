@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import './styles.css';
 import { Button, RegistrationCard } from '@nennbox/ui';
 import type { RegistrationModel } from './RegistrationModel.js';
+import { registrationLanguages } from './registrationLanguages.js';
 
 function formatEventStartDate(startsOn: string, locale: 'de' | 'en') {
   // Event dates are calendar dates, not instants; UTC prevents time-zone shifts.
@@ -102,24 +103,18 @@ export function RegistrationHeader({
             role="group"
             aria-label={locale === 'de' ? 'Sprache' : 'Language'}
           >
-            <Button
-              type="button"
-              variant={locale === 'de' ? 'primary-dark' : 'secondary'}
-              aria-label="Deutsch"
-              aria-pressed={locale === 'de'}
-              onClick={() => changeLocale('de')}
-            >
-              DE
-            </Button>
-            <Button
-              type="button"
-              variant={locale === 'en' ? 'primary-dark' : 'secondary'}
-              aria-label="English"
-              aria-pressed={locale === 'en'}
-              onClick={() => changeLocale('en')}
-            >
-              EN
-            </Button>
+            {registrationLanguages(payload.event.languages).map((language) => (
+              <Button
+                key={language}
+                type="button"
+                variant={locale === language ? 'primary-dark' : 'secondary'}
+                aria-label={language === 'de' ? 'Deutsch' : 'English'}
+                aria-pressed={locale === language}
+                onClick={() => changeLocale(language)}
+              >
+                {language.toUpperCase()}
+              </Button>
+            ))}
           </div>
         </div>
       </header>

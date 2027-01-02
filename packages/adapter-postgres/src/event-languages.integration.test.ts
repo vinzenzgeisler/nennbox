@@ -254,6 +254,16 @@ describe.skipIf(!url)('event language persistence', () => {
         hashToken: (token) => token,
       });
       const form = await forms.getForm(ctx, setup.slug);
+      expect(form?.event.languages).toEqual(['en']);
+      expect(
+        (await forms.getPreviewForm(ctx, setup.slug))?.event.languages,
+      ).toEqual(['en']);
+      for (const languages of [['de'], ['de', 'en'], ['cs', 'pl']] as const) {
+        await repo.update!(ctx, setup.id, { languages: [...languages] });
+        expect((await forms.getForm(ctx, setup.slug))?.event.languages).toEqual(
+          languages,
+        );
+      }
       expect(form?.classes[0]).not.toHaveProperty('translations');
       await classes.update(ctx, setup.id, klass!.id, {
         translations: { cs: { status: 'missing' } },
