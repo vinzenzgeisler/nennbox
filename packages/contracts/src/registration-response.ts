@@ -1,9 +1,12 @@
 import { z } from 'zod';
+import { ParticipantLocaleSchema } from './event-languages.js';
 
 /** Submission outcomes in request order; positions are scoped to each class. */
 export const PublicRegistrationResponseSchema = z
   .object({
     accepted: z.literal(true),
+    // Stored responses from before locale propagation replay unchanged.
+    language: ParticipantLocaleSchema.optional(),
     entryCount: z.number().int().positive(),
     entries: z.array(
       z.discriminatedUnion('status', [

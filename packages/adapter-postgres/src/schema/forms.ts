@@ -42,6 +42,10 @@ export const registrationFormDrafts = pgTable(
       name: 'registration_form_draft_event_fk',
     }).onDelete('cascade'),
     index('registration_form_draft_expiry_idx').on(t.expiresAt),
+    check(
+      'registration_form_draft_language_check',
+      sql`${t.language} in ('de','en','cs','pl')`,
+    ),
   ],
 );
 export const registrationFormUploads = pgTable(
@@ -114,6 +118,10 @@ export const consentEvidence = pgTable(
       ],
       name: 'consent_evidence_group_fk',
     }).onDelete('cascade'),
+    check(
+      'consent_evidence_language_check',
+      sql`${t.language} in ('de','en','cs','pl')`,
+    ),
     index('consent_evidence_group_idx').on(
       t.organizationId,
       t.registrationGroupId,

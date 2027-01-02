@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   RegistrationDraftSchema,
+  ParticipantLocaleSchema,
+  type ParticipantLocale,
   type RegistrationDraft,
 } from '@nennbox/contracts';
 import { Registration } from './Registration.js';
@@ -12,7 +14,7 @@ export function RegistrationResume({
 }) {
   const [resume, setResume] = useState<{
     eventSlug: string;
-    language: 'de' | 'en';
+    language: ParticipantLocale;
     draft: RegistrationDraft;
   } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -32,15 +34,11 @@ export function RegistrationResume({
         return response.json();
       })
       .then(
-        (result: {
-          eventSlug: string;
-          language: 'de' | 'en';
-          draft: unknown;
-        }) => {
+        (result: { eventSlug: string; language: unknown; draft: unknown }) => {
           const draft = RegistrationDraftSchema.parse(result.draft);
           setResume({
             eventSlug: result.eventSlug,
-            language: result.language,
+            language: ParticipantLocaleSchema.parse(result.language),
             draft,
           });
         },

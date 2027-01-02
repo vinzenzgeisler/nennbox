@@ -1,4 +1,5 @@
 import type { RequestContext } from './context.js';
+import type { ParticipantLocale } from '@nennbox/contracts';
 import type { ClassPriceRule, EventClassPricingRepository } from './pricing.js';
 import { assertEventTransition, transitionEvent } from './events.js';
 import type {
@@ -44,7 +45,7 @@ export function evaluateEventOpenReadiness(input: {
 export type EventConsentTerm = {
   key: string;
   version: string;
-  language: 'de' | 'en';
+  language: ParticipantLocale;
   text: string;
   hash: string;
 };

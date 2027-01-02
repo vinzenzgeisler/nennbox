@@ -10,6 +10,7 @@ import type {
 } from '@nennbox/core';
 import type {
   PublicRegistrationRequest,
+  ParticipantLocale,
   RegistrationSettings,
 } from '@nennbox/contracts';
 
@@ -108,7 +109,7 @@ export interface PublicRegistrationService {
     context: RequestContext,
     eventSlug: string,
     email: string,
-    language: 'de' | 'en',
+    language: ParticipantLocale,
     draft: Record<string, unknown>,
   ): Promise<{ sent: true }>;
   resumeDraft(context: RequestContext, token: string): Promise<unknown | null>;
@@ -195,11 +196,5 @@ export interface EventConsentService {
       hash: string;
     }>,
     actor: string,
-  ): Promise<Array<{
-    key: string;
-    version: string;
-    language: 'de' | 'en';
-    text: string;
-    hash: string;
-  }> | null>;
+  ): Promise<EventConsentTerm[] | null>;
 }

@@ -43,7 +43,7 @@ export type FormPayload = {
   consents: Array<{
     key: string;
     version: string;
-    language: 'de' | 'en';
+    language: ParticipantLocale;
     text: string;
     hash: string;
     required?: boolean;
