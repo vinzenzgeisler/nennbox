@@ -238,7 +238,9 @@ export function validateEntryWorkflow(workflow: EntryWorkflow): string[] {
     for (const next of edges.get(key) ?? []) walk(next);
   };
   if (start) walk(start);
-  for (const category of entryWorkflowCategories)
+  // Waiting lists and rejection are optional; any configured status must still
+  // be reachable below. Admission and withdrawal remain required.
+  for (const category of ['pending', 'accepted', 'withdrawn'] as const)
     if (
       !workflow.statuses.some(
         (status) =>
